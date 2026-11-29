@@ -44,11 +44,13 @@ class HomeHeaderSlideTests(TestCase):
         self.assertIn("video_url", HomeAdSlideForm({**fields, "video_url": "https://example.com/watch?demo=1"}).errors)
         self.assertIn("image", HomeAdSlideForm({**fields, "media_type": "image"}).errors)
 
-    def test_restaurant_videos_appear_before_offers_only_when_published(self):
+    def test_restaurant_demo_section_is_visible_before_offers_with_or_without_videos(self):
         home = reverse("home")
         response = self.client.get(home)
-        self.assertNotContains(response, 'id="demos-restaurant"')
-        self.assertContains(response, 'href="#demo"')
+        self.assertContains(response, 'href="#demos-restaurant"')
+        self.assertContains(response, 'Voir un exemple de fiche')
+        html = response.content.decode()
+        self.assertLess(html.index('id="demos-restaurant"'), html.index('id="restaurant-offers-title"'))
 
         video = HomeAdSlide.objects.create(
             title="Démo menu", media_type="video", show_in_restaurant_demos=True,
@@ -69,6 +71,7 @@ class HomeHeaderSlideTests(TestCase):
         self.assertEqual(response.context["restaurant_demo_videos"], [video])
         self.assertEqual(response.context["home_header_slides"], [])
         self.assertContains(response, 'href="#demos-restaurant"')
+        self.assertNotContains(response, 'Voir un exemple de fiche')
         self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)
         html = response.content.decode()
         self.assertLess(html.index('id="demos-restaurant"'), html.index('id="restaurant-offers-title"'))
