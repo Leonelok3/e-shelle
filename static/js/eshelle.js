@@ -135,8 +135,8 @@ function initScrollNav() {
       navbar.classList.remove('scrolled');
     }
 
-    // Masquer la navbar en scrollant vers le bas, réafficher en remontant (désactivé sur Canada et Allemagne)
-    if (window.location.pathname.includes('/canada') || window.location.pathname.includes('/allemand') || window.location.pathname.includes('/allemagne')) {
+    // La navigation commune reste visible pendant la consultation.
+    if (navbar.classList.contains('es-main-navbar') || window.location.pathname.includes('/canada') || window.location.pathname.includes('/allemand') || window.location.pathname.includes('/allemagne')) {
       navbar.style.transform = 'translateY(0)';
     } else if (scrollY > lastScroll && scrollY > 300) {
       navbar.style.transform = 'translateY(-100%)';
@@ -195,12 +195,16 @@ function initMobileMenu() {
 
   // Fermer avec Escape
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeMenu();
+    if (e.key === 'Escape' && mobileNav.classList.contains('open')) {
+      const restoreFocus = mobileNav.contains(document.activeElement);
+      closeMenu();
+      if (restoreFocus) burger.focus();
+    }
   });
 
   // Fermer si on repasse en desktop
   window.addEventListener('resize', () => {
-    if (window.innerWidth > 768) closeMenu();
+    if (window.getComputedStyle(burger).display === 'none') closeMenu();
   });
 }
 

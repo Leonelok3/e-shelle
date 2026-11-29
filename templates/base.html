@@ -581,6 +581,35 @@
       height: 38px !important;
     }
 
+    #main-navbar.es-main-navbar {
+      padding: 0 !important;
+      background: #0b1625 !important;
+      border-bottom: 1px solid #8da9a02b !important;
+    }
+    .es-main-navbar .navbar-inner { min-height: 72px; }
+    .es-main-navbar .navbar-logo { display: inline-flex; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .es-main-navbar .navbar-logo img { width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
+    .es-main-navbar .navbar-logo span { color: #f0f7f5; font-weight: 800; letter-spacing: -.035em; }
+    .es-main-navbar .es-agents-nav { color: #c9f392; font-weight: 750; }
+    .es-main-navbar .nav-link[aria-current="page"] {
+      color: #e1ffc2;
+      background: #b7f07819;
+      border-color: #b7f07842;
+    }
+    .es-main-navbar :is(a, button):focus-visible { outline: 2px solid #c9f392; outline-offset: 3px; }
+    .es-main-navbar .es-agents-shortcut { display: none; }
+    .es-main-navbar .es-navbar-account { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .es-main-navbar .navbar-mobile { background: #0b1625; max-height: calc(100dvh - 72px); }
+
+    @media (max-width: 1180px) {
+      .es-main-navbar .navbar-actions > .es-agents-shortcut:not(#burger-btn) {
+        display: inline-flex !important;
+        align-items: center;
+        min-height: 42px;
+        padding-inline: .8rem;
+      }
+    }
+
     /* Dropdown */
     .nav-dropdown {
       position: relative;
@@ -890,22 +919,24 @@
 
     </nav>
   {% else %}
-  <nav class="navbar" id="main-navbar" role="navigation" aria-label="Navigation principale" style="background: #0b1528 !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;">
+  {% with current=request.resolver_match.url_name %}
+  <nav class="navbar es-main-navbar" id="main-navbar" aria-label="Navigation principale">
     <div class="container navbar-inner">
 
       {# Logo E-Shelle #}
-      <a href="/" class="navbar-logo">
-        <img src="{% static 'img/logo.png' %}" alt="E-Shelle" height="44" width="44"
-          style="height:44px;width:44px;display:block;border-radius:6px;object-fit:contain;">
+      <a href="{% url 'home' %}" class="navbar-logo">
+        <img src="{% static 'img/logo.png' %}" alt="" height="36" width="36">
+        <span>E-Shelle</span>
       </a>
 
       {# Liens de navigation #}
       <ul class="navbar-nav" role="list">
-        <li><a href="/" class="nav-link {% block nav_home %}{% endblock %}">{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a></li>
-        <li><a href="{% url 'restaurant_landing' %}" class="nav-link">🍽️ Restaurant</a></li>
-        <li><a href="{% url 'immobilier:offres_agences' %}" class="nav-link">Immobilier</a></li>
-        <li><a href="{% url 'whatsapp_seller_landing' %}" class="nav-link">💬 Vendeur WhatsApp</a></li>
-        <li><a href="{% url 'done_for_you_landing' %}" class="nav-link">🛠️ On fait ta fiche</a></li>
+        <li><a href="{% url 'home' %}" class="nav-link {% block nav_home %}{% endblock %}"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a></li>
+        <li><a href="{% url 'public_agents' %}" class="nav-link es-agents-nav"{% if current == 'public_agents' %} aria-current="page"{% endif %}>Agents IA</a></li>
+        <li><a href="{% url 'restaurant_landing' %}" class="nav-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a></li>
+        <li><a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>Immobilier</a></li>
+        <li><a href="{% url 'whatsapp_seller_landing' %}" class="nav-link"{% if current == 'whatsapp_seller_landing' %} aria-current="page"{% endif %}>Vendeur WhatsApp</a></li>
+        <li><a href="{% url 'done_for_you_landing' %}" class="nav-link"{% if current == 'done_for_you_landing' %} aria-current="page"{% endif %}>On fait ta fiche</a></li>
 
         <li><a href="/presentation/" class="nav-link {% block nav_presentation %}{% endblock %}">{% if LANGUAGE_CODE == 'en' %}About{% else %}À propos{% endif %}</a></li>
         <li><a href="/services/contact/" class="nav-link {% block nav_contact %}{% endblock %}">{% if LANGUAGE_CODE == 'en' %}Contact{% else %}Contact{% endif %}</a></li>
@@ -955,7 +986,7 @@
         {% endif %}
 
         {# Lien dashboard #}
-        <a href="/dashboard/" class="btn btn-outline btn-sm">
+        <a href="/dashboard/" class="btn btn-outline btn-sm es-navbar-account">
           {{ user.get_short_name|default:user.username }} →
         </a>
 
@@ -965,29 +996,30 @@
         {% endif %}
 
         {# Burger mobile #}
-        <button class="burger" id="burger-btn" aria-label="Ouvrir le menu" aria-expanded="false">
+        <a href="{% url 'public_agents' %}" class="nav-link es-agents-nav es-agents-shortcut"{% if current == 'public_agents' %} aria-current="page"{% endif %}>Agents IA</a>
+        <button type="button" class="burger" id="burger-btn" aria-label="Menu principal" aria-controls="navbar-mobile" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
       </div>
     </div>
 
     {# Menu mobile déroulant #}
-    <div class="navbar-mobile" id="navbar-mobile" role="menu">
+    <div class="navbar-mobile" id="navbar-mobile">
       <div style="padding:0 .5rem">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.75rem;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:0.5rem">
           <span style="font-size:0.85rem;color:#94a3b8;font-weight:600;">🌐 Langue du site</span>
           <span class="language-fixed" aria-label="Langue du site : français">FR</span>
         </div>
-        <a href="/" class="nav-link" role="menuitem">🏠 {% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a>
-        <a href="{% url 'restaurant_landing' %}" class="nav-link" role="menuitem">🍽️ Restaurant</a>
-        <a href="{% url 'immobilier:offres_agences' %}" class="nav-link" role="menuitem">Immobilier</a>
-        <a href="{% url 'whatsapp_seller_landing' %}" class="nav-link" role="menuitem">💬 Vendeur WhatsApp</a>
-        <a href="{% url 'done_for_you_landing' %}" class="nav-link" role="menuitem">🛠️ On fait ta fiche</a>
-        <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link" role="menuitem">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
-        <a href="/presentation/" class="nav-link" role="menuitem">ℹ️ {% if LANGUAGE_CODE == 'en' %}About{% else %}À propos{% endif %}</a>
-        <a href="/services/contact/" class="nav-link" role="menuitem">📩 Contact</a>
+        <a href="{% url 'home' %}" class="nav-link"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a>
+        <a href="{% url 'restaurant_landing' %}" class="nav-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a>
+        <a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>Immobilier</a>
+        <a href="{% url 'whatsapp_seller_landing' %}" class="nav-link"{% if current == 'whatsapp_seller_landing' %} aria-current="page"{% endif %}>Vendeur WhatsApp</a>
+        <a href="{% url 'done_for_you_landing' %}" class="nav-link"{% if current == 'done_for_you_landing' %} aria-current="page"{% endif %}>On fait ta fiche</a>
+        <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
+        <a href="/presentation/" class="nav-link">{% if LANGUAGE_CODE == 'en' %}About{% else %}À propos{% endif %}</a>
+        <a href="/services/contact/" class="nav-link">Contact</a>
         {% if not user_has_business %}
-        <a href="{% url 'business:onboarding' %}" class="nav-link" role="menuitem" style="color:#7dec6c;font-weight:900">🚀 Créer ma fiche</a>
+        <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:#c9f392;font-weight:800">Créer ma fiche</a>
         {% endif %}
 
         <div style="display:flex;gap:.75rem;padding:.75rem 1rem 1rem">
@@ -1001,6 +1033,7 @@
       </div>
     </div>
   </nav>
+  {% endwith %}
 
   {# Overlay de recherche #}
   <div id="search-overlay" style="

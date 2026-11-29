@@ -12,7 +12,10 @@ from .models import HomeAdSlide
 class HomeHeaderSlideTests(TestCase):
     def test_header_lists_only_selected_live_media_and_keeps_fallback(self):
         home = reverse("home")
-        self.assertContains(self.client.get(home), 'class="es-home-phone-preview"')
+        defaults = self.client.get(home)
+        self.assertContains(defaults, "img/restaurant-demo.jpeg")
+        self.assertContains(defaults, "img/immobilier-agences.webp")
+        self.assertContains(defaults, "Diapositive suivante")
         image = HomeAdSlide.objects.create(title="Catalogue témoin", image="test-slide.webp", show_in_home_header=True, order=20)
         cinema = HomeAdSlide.objects.create(
             title="Vidéo de réservation témoin", media_type="video",
@@ -30,7 +33,7 @@ class HomeHeaderSlideTests(TestCase):
         self.assertContains(response, '<source src="https://cdn.example.com/demo.webm?clip=1" type="video/webm">', html=True)
         self.assertContains(response, 'alt="Catalogue témoin"')
         self.assertContains(response, "Diapositive suivante")
-        self.assertNotContains(response, 'class="es-home-phone-preview"')
+        self.assertNotContains(response, "Démo agence immobilière")
 
     def test_header_accepts_uploaded_video_without_poster_and_rejects_wrong_format(self):
         fields = {"title": "Démo", "media_type": "video", "show_in_home_header": True, "order": 0,

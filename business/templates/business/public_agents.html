@@ -1,59 +1,77 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Les agents IA pour entreprises | E-Shelle{% endblock %}
-{% block meta_description %}Découvrez les agents IA et les outils E-Shelle pour vendre sur WhatsApp, organiser des rendez-vous, gérer vos offres et créer des campagnes vidéo.{% endblock %}
+{% block title %}Catalogue des agents IA et logiciels | E-Shelle{% endblock %}
+{% block meta_description %}Retrouvez les agents IA, les logiciels et les applications E-Shelle pour la vente WhatsApp, le marketing, les services locaux et la formation.{% endblock %}
+{% block og_title %}Catalogue des agents IA et logiciels E-Shelle{% endblock %}
+{% block og_description %}Des agents et des outils pour répondre aux clients, suivre les ventes et développer la visibilité de votre entreprise.{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=agences-immobilieres">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=agents-annuaire">
 {% endblock %}
 
 {% block content %}
-<div class="es-home-page-content" lang="fr">
-  <section class="es-home-hero" aria-labelledby="agents-title">
-    <div class="es-home-wrap">
-      <a class="es-home-text-link" href="{% url 'home' %}">← Accueil E-Shelle</a>
-      <h1 id="agents-title">Les agents IA d’E-Shelle</h1>
-      <p class="es-home-lead">Répondez à vos clients sur WhatsApp, présentez vos offres et suivez les commandes et rendez-vous qui en découlent.</p>
-      <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">Ouvrir Mes agents</a>
-        <a class="es-home-btn es-home-btn-outline" href="{% url 'chat:home' %}">Essayer l’assistant E-Shelle</a>
+<div class="es-home-page-content es-agents" lang="fr">
+  <section class="es-agents-hero" aria-labelledby="agents-title">
+    <div class="es-home-wrap es-agents-hero-grid">
+      <div>
+        <h1 id="agents-title">Les agents IA et logiciels <span>d’E-Shelle</span></h1>
+        <p class="es-agents-lead">Explorez les agents, les logiciels métier et les applications E-Shelle, de la vente sur WhatsApp à la formation.</p>
+        <div class="es-home-actions">
+          <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">Ouvrir Mes agents <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'chat:home' %}">Essayer l’assistant E-Shelle</a>
+        </div>
+      </div>
+      <div class="es-agents-hero-panel" aria-label="Explorer le catalogue">
+        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#ventes"><span><strong>Ventes et rendez-vous</strong><small>WhatsApp, commandes et visites</small></span><span aria-hidden="true">↘</span></a>
+        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#visibilite"><span><strong>Marketing et visibilité</strong><small>Campagnes, vidéo et SEO</small></span><span aria-hidden="true">↘</span></a>
+        <a href="#catalogue"><span><strong>Rechercher un agent ou un logiciel</strong><small>Accéder au catalogue complet</small></span><span aria-hidden="true">↘</span></a>
       </div>
     </div>
   </section>
 
-  <section class="es-home-section es-home-wrap" aria-labelledby="agents-business">
-    <h2 id="agents-business">Ventes et rendez-vous</h2>
-    <div class="es-home-grid es-home-grid-three">
-      <article class="es-home-card"><h3>Vendeur WhatsApp et vocal</h3><p>Répondez sur votre catalogue, préparez des commandes et traitez les notes vocales selon vos réglages.</p><a class="es-home-text-link" href="{% url 'whatsapp_seller_landing' %}">Découvrir le Vendeur WhatsApp</a></article>
-      <article class="es-home-card"><h3>Catalogue et import WhatsApp</h3><p>Préparez des articles et des prix depuis les messages transférés au numéro d’import configuré. Validez les brouillons avant publication.</p></article>
-      <article class="es-home-card"><h3>Rendez-vous</h3><p>Proposez des créneaux disponibles, confirmez les réservations et gérez les reports depuis l’agenda relié.</p></article>
-      <article class="es-home-card"><h3>Conseiller immobilier</h3><p>Présentez les biens publiés de votre agence et proposez des créneaux de visite.</p><a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">Découvrir l’offre pour les agences</a></article>
-      <article class="es-home-card"><h3>Commandes, stock et paiements</h3><p>Suivez la disponibilité, le règlement et la livraison d’une commande dans votre espace Business.</p></article>
-      <article class="es-home-card"><h3>CRM, SAV et fidélisation</h3><p>Préparez les devis, retrouvez les dossiers à reprendre et configurez le suivi après un achat ou un rendez-vous.</p></article>
-    </div>
+  <section id="catalogue" class="es-agents-directory es-home-wrap" aria-labelledby="catalogue-title">
+    <h2 id="catalogue-title">Catalogue E-Shelle</h2>
+    <form class="es-agents-search" action="{% url 'public_agents' %}#catalogue" method="get" role="search" aria-label="Catalogue E-Shelle">
+      <label for="agent-query">Rechercher dans le catalogue</label>
+      <div>
+        <input id="agent-query" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="WhatsApp, AdGen, immobilier…">
+        <button type="submit" class="es-home-btn es-home-btn-accent">Rechercher</button>
+        {% if query %}<a class="es-home-text-link" href="{% url 'public_agents' %}#catalogue">Réinitialiser</a>{% endif %}
+      </div>
+    </form>
+    <p class="es-agents-result-count">{% if query %}{{ result_count }} résultat{{ result_count|pluralize }} pour « {{ query }} »{% else %}{{ result_count }} agents, logiciels et outils{% endif %}</p>
+    {% if catalogue_groups %}
+      <ul class="es-agents-jumps" aria-label="Sections du catalogue">
+        {% for group in catalogue_groups %}<li><a href="#{{ group.slug }}">{{ group.title }}</a></li>{% endfor %}
+      </ul>
+    {% endif %}
   </section>
 
-  <section class="es-home-section es-home-wrap" aria-labelledby="agents-growth">
-    <h2 id="agents-growth">Marketing et visibilité</h2>
-    <div class="es-home-grid es-home-grid-three">
-      <article class="es-home-card"><h3>Marketing WhatsApp</h3><p>Préparez des campagnes pour vos contacts consentants et suivez leur activité.</p></article>
-      <article class="es-home-card"><h3>AdGen et Audio Studio</h3><p>Créez des publicités vidéo à partir de photos, ajoutez une voix-off et comparez les résultats de plusieurs versions.</p><a class="es-home-text-link" href="{% url 'video_ads_landing' %}">Découvrir le studio vidéo</a></article>
-      <article class="es-home-card"><h3>SEO local et produit</h3><p>Repérez les informations manquantes et relisez les descriptions générées avant leur publication.</p></article>
-      <article class="es-home-card"><h3>Mise en route et pilotage</h3><p>Connectez votre numéro, testez l’agent et suivez les conversations, ventes et rendez-vous dans Mes agents.</p></article>
-      <article class="es-home-card"><h3>Assistant central E-Shelle</h3><p>Décrivez ce que vous cherchez. L’assistant vous oriente vers les offres et services pertinents.</p><a class="es-home-text-link" href="{% url 'chat:home' %}">Ouvrir l’assistant</a></article>
-      <article class="es-home-card"><h3>E-Shelle AI</h3><p>Discutez avec l’assistant IA et utilisez les outils de génération de contenus de votre compte.</p><a class="es-home-text-link" href="{% url 'eshelle_ai:chat' %}">Ouvrir E-Shelle AI</a></article>
+  {% for group in catalogue_groups %}
+  <section class="es-agents-section{% if group.slug == 'ventes' %} es-agents-sales{% elif group.slug == 'visibilite' %} es-agents-growth{% endif %}" id="{{ group.slug }}" aria-labelledby="catalogue-{{ group.slug }}">
+    <div class="es-home-wrap">
+      <header class="es-agents-section-heading">
+        <h2 id="catalogue-{{ group.slug }}">{{ group.title }}</h2>
+        <p>{{ group.summary }}</p>
+      </header>
+      <div class="es-agents-grid">
+        {% for entry in group.entries %}
+        <article class="es-agents-card{% if entry.featured %} es-agents-card-featured{% endif %}">
+          <h3>{{ entry.name }}</h3>
+          <p>{{ entry.description }}</p>
+          {% if entry.access %}<p class="es-agents-access">{{ entry.access }}</p>{% endif %}
+          {% if entry.url %}
+            <a class="es-agents-card-action" href="{{ entry.url }}" aria-label="Ouvrir {{ entry.name }}">Ouvrir <span aria-hidden="true">→</span></a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
     </div>
   </section>
-
-  <section class="es-home-section es-home-wrap" aria-labelledby="agents-team">
-    <h2 id="agents-team">Outils de l’équipe E-Shelle</h2>
-    <p>L’équipe utilise également des outils de prospection, de publication Facebook, d’audit SEO, d’identification des opportunités, de gestion des connexions Meta, de lecture OCR des contacts et d’import Shopify.</p>
-    <div class="es-home-actions">
-      <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">Ouvrir Mes agents</a>
-      <a class="es-home-btn es-home-btn-outline" href="{% url 'business:provider_plans' %}">Voir les formules</a>
-    </div>
-  </section>
+  {% empty %}
+    <div class="es-agents-section es-home-wrap"><p>Essaie un nom d’application ou un mot-clé comme « vidéo ».</p></div>
+  {% endfor %}
 </div>
 {% endblock %}

@@ -96,14 +96,21 @@ class AgentCenterTests(TestCase):
         self.assertIn("no-store", response["Cache-Control"])
 
     def test_homepage_links_to_public_catalogue_without_exposing_arsenal(self):
+        from business.agent_catalogue import GROUPS
+
         self.client.logout()
         public = reverse("public_agents")
         home = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="fr")
-        self.assertContains(home, f'<a class="es-home-header-link" href="{public}">Agents IA</a>', html=True)
+        self.assertContains(home, f'<a href="{public}" class="nav-link es-agents-nav">Agents IA</a>', html=True)
+        self.assertContains(home, 'id="main-navbar"', count=1)
+        self.assertContains(home, 'class="nav-link es-agents-nav es-agents-shortcut"')
         self.assertContains(home, "Découvrir les agents IA")
         response = self.client.get(public, HTTP_ACCEPT_LANGUAGE="fr")
         self.assertContains(response, "Vendeur WhatsApp et vocal")
         self.assertContains(response, "Conseiller immobilier")
+        self.assertContains(response, 'id="main-navbar"', count=1)
+        self.assertContains(response, f'<a href="{public}" class="nav-link es-agents-nav" aria-current="page">Agents IA</a>', html=True)
+        self.assertContains(response, '<article class="es-agents-card', count=sum(len(group.entries) for group in GROUPS))
         self.assertContains(response, reverse("business:agents_home"))
         self.assertNotContains(response, f'href="{reverse("business:ai_arsenal")}"')
 

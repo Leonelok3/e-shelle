@@ -14,6 +14,7 @@ def arsenal_agents():
     return [
         {
             "name": "Agent IA Central",
+            "catalogue_key": "central",
             "status": "operationnel",
             "level": "core",
             "url": "/chat/",
@@ -22,6 +23,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Prospection",
+            "catalogue_key": "prospection",
             "status": "operationnel",
             "level": "sales",
             "url": "/commercial-agent/",
@@ -30,6 +32,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Marketing AdGen",
+            "catalogue_key": "adgen",
             "status": "operationnel",
             "level": "marketing",
             "url": "/pub/",
@@ -38,6 +41,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent WhatsApp",
+            "catalogue_key": "whatsapp",
             "status": "operationnel local",
             "level": "messaging",
             "url": "/whatsapp/campagnes/",
@@ -46,6 +50,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Facebook",
+            "catalogue_key": "facebook",
             "status": "pret a configurer",
             "level": "social",
             "url": "/facebook-agent/",
@@ -54,6 +59,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent SEO Local",
+            "catalogue_key": "seo",
             "status": "operationnel",
             "level": "seo",
             "url": "/seo/",
@@ -62,6 +68,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Audio Studio",
+            "catalogue_key": "audio",
             "status": "prototype local",
             "level": "video",
             "url": "/audio-studio/",
@@ -70,6 +77,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Import Shopify",
+            "catalogue_key": "shopify",
             "status": "operationnel local",
             "level": "commerce",
             "url": "/lebelage-importer/",
@@ -78,6 +86,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Livraison Client",
+            "catalogue_key": "livraison-client",
             "status": "operationnel",
             "level": "delivery",
             "url": "/business/dashboard/",
@@ -86,6 +95,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Fidelisation",
+            "catalogue_key": "fidelisation",
             "status": "ajoute",
             "level": "retention",
             "url": reverse("business:ai_arsenal") + "#agent-fidelisation",
@@ -94,6 +104,7 @@ def arsenal_agents():
         },
         {
             "name": "Agent Opportunites",
+            "catalogue_key": "opportunites",
             "status": "ajoute",
             "level": "opportunity",
             "url": reverse("business:ai_arsenal") + "#agent-opportunites",

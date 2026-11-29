@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.utils import timezone
 from business import views as business_views
+from business.agent_catalogue import public_agent_catalogue
 from billing import views_affiliate
 from seo_agent import views as seo_views
 from whatsapp_agent import views as whatsapp_agent_views
@@ -991,7 +992,7 @@ urlpatterns = [
 
     # Page d'accueil
     path("", home_view, name="home"),
-    path("agents-ia/", TemplateView.as_view(template_name="business/public_agents.html"), name="public_agents"),
+    path("agents-ia/", public_agent_catalogue, name="public_agents"),
     path("restaurant/", business_views.restaurant_landing, name="restaurant_landing"),
     path("restaurants/", business_views.restaurant_directory, name="restaurant_directory"),
     path("vendeur-whatsapp/", business_views.whatsapp_seller_landing, name="whatsapp_seller_landing"),

@@ -11,7 +11,6 @@
 {% block twitter_description %}Commandes, paiements et rendez-vous depuis les conversations WhatsApp de votre entreprise.{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
 {% block vendors_css %}{% endblock %}
-{% block navbar %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block extra_head %}
@@ -19,7 +18,7 @@
 {% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=hero-media">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=agents-annuaire">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">
 {% endblock %}
 
@@ -31,21 +30,6 @@
 {% url 'business:onboarding' as onboarding_url %}
 {% with whatsapp_url="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20une%20d%C3%A9mo%20de%20l%27agent%20WhatsApp%20E-Shelle." %}
 <div class="es-home-page-content" id="accueil" lang="fr">
-  <header class="es-home-header">
-    <div class="es-home-wrap es-home-header-inner">
-      <a class="es-home-brand" href="#accueil">
-        <img src="{% static 'img/logo.png' %}" width="36" height="36" alt="">
-        <span>E-Shelle</span>
-      </a>
-      <nav class="es-dir-home-nav" aria-label="Navigation E-Shelle">
-        <a class="es-home-header-link" href="{% url 'public_agents' %}">Agents IA</a>
-        <a class="es-home-header-link" href="{% url 'restaurant_landing' %}#annuaire">Restaurants</a>
-        <a class="es-home-header-link" href="{% url 'immobilier:offres_agences' %}">Agences immobilières</a>
-        <a class="es-home-header-link" href="#tarifs">Voir les tarifs</a>
-      </nav>
-    </div>
-  </header>
-
   <section class="es-home-hero" aria-labelledby="hero-title">
     <div class="es-home-wrap es-home-hero-grid">
       <div>
@@ -62,22 +46,7 @@
         </div>
         <a class="es-home-text-link" href="#demo">{% translate "Voir la démo" %} <span aria-hidden="true">↓</span></a>
       </div>
-      {% if home_header_slides %}
-        {% include "partials/es_home/header_slides.html" %}
-      {% else %}
-      <figure class="es-home-phone-preview">
-        <div class="es-home-phone" aria-hidden="true">
-          <div class="es-home-phone-top"><span>9:41</span><span>●●●</span></div>
-          <div class="es-home-phone-banner">🍲</div>
-          <div class="es-home-phone-name"><strong>Carte du jour</strong><small>Douala · Bonapriso</small></div>
-          <div class="es-home-phone-line"><span>Ndolé maison</span><b>2 500 F</b></div>
-          <div class="es-home-phone-line"><span>Poulet braisé</span><b>3 500 F</b></div>
-          <div class="es-home-phone-line"><span>Jus de gingembre</span><b>1 000 F</b></div>
-          <div class="es-home-phone-cta">Écrire sur WhatsApp</div>
-        </div>
-        <figcaption>Aperçu illustratif. Plats et prix d’exemple.</figcaption>
-      </figure>
-      {% endif %}
+      {% include "partials/es_home/header_slides.html" %}
     </div>
   </section>
 
@@ -157,12 +126,6 @@
   </section>
 
   {% include "partials/es_home/footer.html" %}
-  <nav class="es-home-mobile-actions" aria-label="Créer une fiche ou contacter E-Shelle">
-    <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite</a>
-    <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="Écrire sur WhatsApp">
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-4.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 8.5c.5 3 2 4.5 5 5l1-1.5 2-1-1 1c-1 .4-1.6.7-2 .5"/></svg>
-    </a>
-  </nav>
 </div>
 {% endwith %}
 {% endblock %}
