@@ -1,23 +1,46 @@
-<section class="es-home-section es-home-wrap" aria-labelledby="solutions-title">
-  <h2 id="solutions-title">D’autres outils pour ton activité</h2>
-  <ul class="es-home-grid es-home-grid-three es-home-link-grid">
-    <li><a class="es-home-text-link" href="{% url 'shop_landing' %}">Boutique en ligne <span aria-hidden="true">→</span></a></li>
-    <li><a class="es-home-text-link" href="{% url 'boutique:index' %}">Produits numériques <span aria-hidden="true">→</span></a></li>
-    <li><a class="es-home-text-link" href="{% url 'video_ads_landing' %}">Vidéo publicitaire <span aria-hidden="true">→</span></a></li>
-    <li><a class="es-home-text-link" href="{% url 'message_campaigns_landing' %}">Campagnes WhatsApp et SMS <span aria-hidden="true">→</span></a></li>
-    <li><a class="es-home-text-link" href="{% url 'saas_landing' %}">Création d’application ou SaaS <span aria-hidden="true">→</span></a></li>
-    <li><a class="es-home-text-link" href="{% url 'immobilier:liste_biens' %}">Immobilier au Cameroun <span aria-hidden="true">→</span></a></li>
-  </ul>
-  <div class="es-home-info">
-    <h3>E-Shelle IA Academy</h3>
-    <p>Des formations en français sur l’IA, les outils numériques, le marketing et l’entrepreneuriat.</p>
-    {% if academy_formations %}
-      <ul class="es-home-grid es-home-grid-three es-home-link-grid">
-        {% for formation in academy_formations %}
-          <li><a class="es-home-text-link" href="{% url 'formations:detail' slug=formation.slug %}">{{ formation.titre }}</a></li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-    <a class="es-home-text-link" href="{% url 'formations:catalogue' %}">Voir le catalogue des formations <span aria-hidden="true">→</span></a>
+<section class="es-home-section es-home-wrap" id="services" aria-labelledby="solutions-title">
+  <h2 id="solutions-title">Les services E‑Shelle pour ton entreprise</h2>
+  <p class="es-home-section-intro">Publie tes offres, organise tes ventes et fais connaître ton activité. Choisis le service dont tu as besoin aujourd’hui.</p>
+  <div class="es-home-grid es-home-services-grid">
+    <article class="es-home-card es-home-service es-home-service-green">
+      <h3>Fiches et boutiques en ligne</h3>
+      <p>Présente tes produits ou prestations avec leurs photos, leurs prix et un accès direct à WhatsApp.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'shop_landing' %}">Découvrir la boutique en ligne <span aria-hidden="true">→</span></a>
+      <a class="es-home-text-link" href="{% url 'boutique:index' %}">Voir les produits numériques</a>
+    </article>
+    <article class="es-home-card es-home-service es-home-service-violet">
+      <h3>Agents IA WhatsApp</h3>
+      <p>Réponds sur tes offres, prépare des commandes ou propose des créneaux avec un agent configuré pour ton activité.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}">Explorer les agents IA <span aria-hidden="true">→</span></a>
+      <a class="es-home-text-link" href="{% url 'whatsapp_seller_landing' %}">Découvrir le Vendeur WhatsApp</a>
+    </article>
+    <article class="es-home-card es-home-service">
+      <h3>Campagnes WhatsApp et SMS</h3>
+      <p>Prépare une annonce, un lancement ou une relance et suis l’activité de tes campagnes auprès de tes contacts consentants.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'message_campaigns_landing' %}">Découvrir les campagnes <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="es-home-card es-home-service es-home-service-amber">
+      <h3>Studio vidéo et audio</h3>
+      <p>Crée une vidéo publicitaire à partir de tes photos et ajoute une voix-off pour présenter ton offre.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'video_ads_landing' %}">Découvrir le studio <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="es-home-card es-home-service">
+      <h3>Sites et applications sur mesure</h3>
+      <p>Fais créer un site vitrine, une application métier ou un SaaS. Le devis précise les fonctionnalités et les conditions d’hébergement.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'saas_landing' %}">Découvrir la création sur mesure <span aria-hidden="true">→</span></a>
+      <a class="es-home-text-link" href="{% url 'services:devis' %}">Demander un devis</a>
+    </article>
+    <article class="es-home-card es-home-service es-home-service-green">
+      <h3>E‑Shelle IA Academy</h3>
+      <p>Forme-toi en français à l’IA, aux outils numériques, au marketing et à l’entrepreneuriat.</p>
+      <a class="es-home-btn es-home-btn-outline" href="{% url 'formations:catalogue' %}">Voir les formations <span aria-hidden="true">→</span></a>
+      {% if academy_formations %}
+        <ul class="es-home-course-links" aria-label="Formations à découvrir">
+          {% for formation in academy_formations %}
+            <li><a class="es-home-text-link" href="{% url 'formations:detail' slug=formation.slug %}">{{ formation.titre }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </article>
   </div>
 </section>

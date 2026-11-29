@@ -40,8 +40,8 @@ def home_faq():
     return (
         (
             "Qu’est-ce qu’E-Shelle ?",
-            _("E-Shelle aide les restaurants à publier un menu en ligne avec leurs prix, "
-              "à créer un site sur devis ou à utiliser un agent IA WhatsApp selon leur formule."),
+            _("E-Shelle aide les entreprises à publier leurs offres, à gérer les commandes ou les rendez-vous "
+              "sur WhatsApp selon leur configuration, et à faire connaître leur activité avec les campagnes et le studio vidéo."),
         ),
         (
             "Combien coûte une fiche E-Shelle ?",
@@ -56,7 +56,7 @@ def home_faq():
             "renouvellement affichées au moment de l’activation.",
         ),
         (
-            "Qui crée ma fiche restaurant ?",
+            "Qui crée ma fiche professionnelle ?",
             "Tu peux la créer toi-même depuis ton compte. Si tu veux de l’aide, écris à "
             "E-Shelle sur WhatsApp pour connaître les options et leurs tarifs.",
         ),
@@ -78,13 +78,13 @@ def home_faq():
               "Prépare ton numéro et tes accès Meta. Notre équipe peut t’aider à suivre les étapes."),
         ),
         (
-            _("Puis-je avoir un site restaurant sur mesure ?"),
+            _("Puis-je avoir un site ou une application sur mesure ?"),
             _("Oui, tu peux demander un devis. On définit ensemble le contenu, les "
               "fonctionnalités et les conditions d’hébergement selon ton projet."),
         ),
         (
             _("L’agent IA remplace-t-il mon personnel ?"),
-            _("L’agent répond aux questions courantes à partir de ta fiche et de ton menu. "
+            _("L’agent répond aux questions courantes à partir de ta fiche et de tes offres. "
               "Ton équipe garde la main sur les décisions et les demandes qui exigent une validation."),
         ),
         (
@@ -96,12 +96,12 @@ def home_faq():
             "dont le RGPD lorsqu’il s’applique. Meta facture les frais de messagerie.",
         ),
         (
-            "Puis-je gérer mon restaurant en Afrique depuis l’étranger ?",
+            "Puis-je gérer mon activité en Afrique depuis l’étranger ?",
             "Oui. Tu peux créer et gérer ta fiche depuis Paris, Bruxelles, Londres ou "
             "Montréal et consulter les vues et les clics dans ton tableau de bord.",
         ),
         (
-            "Comment publier mon restaurant sur Google Maps ?",
+            "Comment publier mon établissement sur Google Maps ?",
             "E-Shelle peut t’accompagner pour préparer ta fiche Google Business. "
             "La publication et l’affichage sur Maps dépendent de ton éligibilité "
             "et des validations de Google.",
