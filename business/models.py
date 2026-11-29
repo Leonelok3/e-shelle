@@ -695,7 +695,7 @@ class HomeAdSlide(models.Model):
     title_en = models.CharField(max_length=140, blank=True, verbose_name="Title (English)")
     subtitle = models.CharField(max_length=190, blank=True)
     subtitle_en = models.CharField(max_length=190, blank=True, verbose_name="Subtitle (English)")
-    image = models.ImageField(upload_to="business/home-slides/")
+    image = models.ImageField(upload_to="business/home-slides/", blank=True)
     media_type = models.CharField(max_length=10, choices=MediaType.choices, default=MediaType.IMAGE)
     video = models.FileField(upload_to="business/home-slides/videos/", blank=True, null=True)
     video_url = models.URLField(blank=True, help_text="Lien direct MP4 optionnel si la video n'est pas uploadee.")
@@ -709,6 +709,7 @@ class HomeAdSlide(models.Model):
     )
     city = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
+    show_in_home_header = models.BooleanField("Afficher dans l’en-tête de l’accueil", default=False)
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)
@@ -740,6 +741,17 @@ class HomeAdSlide(models.Model):
     @property
     def display_cta_label(self):
         return (self.cta_label_en or self.cta_label) if get_language() == "en" else self.cta_label
+
+    @property
+    def header_video_url(self):
+        if self.media_type != self.MediaType.VIDEO:
+            return ""
+        return self.video.url if self.video else self.video_url
+
+    @property
+    def header_video_mime(self):
+        path = urllib.parse.urlsplit(self.header_video_url).path.lower()
+        return "video/webm" if path.endswith(".webm") else "video/mp4"
 
     @property
     def is_live(self):

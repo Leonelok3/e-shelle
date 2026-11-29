@@ -178,8 +178,46 @@ class ProviderPlanAdmin(admin.ModelAdmin):
     list_editable = ("is_active",)
 
 
+class HomeAdSlideForm(forms.ModelForm):
+    class Meta:
+        model = HomeAdSlide
+        fields = "__all__"
+
+    def clean(self):
+        values = super().clean()
+        if "media_type" not in self.fields:
+            return values
+        image, video, video_url = values.get("image"), values.get("video"), values.get("video_url")
+        in_header = values.get("show_in_home_header")
+        media_type = values.get("media_type")
+        if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not in_header):
+            self.add_error("image", "Ajoute une image. Dans l’en-tête, une vidéo peut aussi être publiée sans affiche.")
+        if not in_header:
+            return values
+        if image and "image" in self.files:
+            if not image.name.lower().endswith((".webp", ".jpg", ".jpeg", ".png")):
+                self.add_error("image", "Utilise une image WebP, JPEG ou PNG.")
+            if image.size > 5 * 1024 * 1024:
+                self.add_error("image", "L’image doit peser au maximum 5 Mo.")
+        if media_type == HomeAdSlide.MediaType.VIDEO:
+            if not video and not video_url:
+                self.add_error("video", "Ajoute une vidéo ou son lien HTTPS direct.")
+            if video and not video.name.lower().endswith((".mp4", ".webm")):
+                self.add_error("video", "Utilise un fichier MP4 ou WebM.")
+            if video and "video" in self.files and video.size > 40 * 1024 * 1024:
+                self.add_error("video", "La vidéo doit peser au maximum 40 Mo.")
+            if video_url:
+                url = urllib.parse.urlsplit(video_url)
+                if url.scheme != "https" or not url.path.lower().endswith((".mp4", ".webm")):
+                    self.add_error("video_url", "Utilise un lien HTTPS direct vers un fichier MP4 ou WebM.")
+        if values.get("starts_at") and values.get("ends_at") and values["starts_at"] >= values["ends_at"]:
+            self.add_error("ends_at", "La fin doit être postérieure au début.")
+        return values
+
+
 @admin.register(HomeAdSlide)
 class HomeAdSlideAdmin(admin.ModelAdmin):
+    form = HomeAdSlideForm
     list_display = (
         "preview",
         "title",
@@ -189,6 +227,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "city",
         "order",
         "is_active",
+        "show_in_home_header",
         "impressions_count",
         "clicks_count",
         "ctr_display",
@@ -196,7 +235,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "ends_at",
         "updated_at",
     )
-    list_filter = ("is_active", "media_type", "badge", "business__module", "business__plan")
+    list_filter = ("is_active", "show_in_home_header", "media_type", "badge", "business__module", "business__plan")
     search_fields = ("title", "subtitle", "business__name", "city")
     list_editable = ("order", "is_active")
     autocomplete_fields = ("business",)
@@ -204,20 +243,20 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Contenu du slide", {
             "fields": ("business", "title", "title_en", "subtitle", "subtitle_en", "media_type", "image", "video", "video_url", "badge", "badge_en", "city"),
-            "description": "Ajoutez ici le montage publicitaire: flyer, plat de restaurant, ecole, produit vedette, offre speciale ou video.",
+            "description": "En-tête. Image WebP/JPEG/PNG, idéalement 1 200 × 1 500 px (4:5), 5 Mo maximum. Vidéo MP4 H.264 + AAC ou WebM, 40 Mo maximum. Formats acceptés sans recadrage : 1 920 × 1 080 (16:9), 1 080 × 1 920 (9:16), 1 080 × 1 350 (4:5) et 1 080 × 1 080 (1:1). Le champ Image sert d’affiche facultative pour une vidéo d’en-tête.",
         }),
         ("Action client", {
             "fields": ("cta_label", "cta_label_en", "cta_url"),
-            "description": "Si le lien est vide, le bouton utilisera WhatsApp du business ou E-Shelle IA.",
+            "description": "Dans l’en-tête, renseigne un lien pour afficher un bouton. Les autres emplacements peuvent utiliser le WhatsApp du business ou E-Shelle IA par défaut.",
         }),
         ("Publication", {
-            "fields": ("is_active", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
+            "fields": ("is_active", "show_in_home_header", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
         }),
     )
 
     @admin.display(description="Aperçu")
     def preview(self, obj):
-        if obj.media_type == HomeAdSlide.MediaType.VIDEO and obj.video:
+        if obj.media_type == HomeAdSlide.MediaType.VIDEO and obj.header_video_url:
             return format_html('<span style="font-weight:700;color:#16a34a">Video</span>')
         if not obj.image:
             return "-"

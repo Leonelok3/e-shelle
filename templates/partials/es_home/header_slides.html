@@ -1,0 +1,32 @@
+<section class="es-home-hero-media" aria-label="Démonstrations et visuels E-Shelle" data-hero-slides>
+  <div id="es-home-hero-media-slides">
+    {% for slide in home_header_slides %}
+      {% with video_url=slide.header_video_url %}
+      <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive {{ forloop.counter }} sur {{ home_header_slides|length }}">
+        <div class="es-home-hero-stage">
+          {% if video_url %}
+            <video controls playsinline preload="none" aria-label="{{ slide.display_title }}" {% if slide.image %}poster="{{ slide.image.url }}"{% endif %}>
+              <source src="{{ video_url }}" type="{{ slide.header_video_mime }}">
+              <a href="{{ video_url }}">Ouvrir la vidéo</a>
+            </video>
+          {% else %}
+            <img src="{{ slide.image.url }}" alt="{{ slide.display_title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+          {% endif %}
+        </div>
+        <figcaption>
+          <strong>{{ slide.display_title }}</strong>
+          {% if slide.display_subtitle %}<p>{{ slide.display_subtitle }}</p>{% endif %}
+          {% if slide.cta_url %}<a class="es-home-text-link" href="{{ slide.cta_url }}">{{ slide.display_cta_label|default:"Découvrir" }} <span aria-hidden="true">→</span></a>{% endif %}
+        </figcaption>
+      </figure>
+      {% endwith %}
+    {% endfor %}
+  </div>
+  {% if home_header_slides|length > 1 %}
+    <div class="es-home-hero-media-controls" data-hero-controls hidden>
+      <button type="button" class="es-home-demo-arrow" data-hero-prev aria-controls="es-home-hero-media-slides" aria-label="Diapositive précédente">‹</button>
+      <span aria-live="polite" data-hero-count>1 / {{ home_header_slides|length }}</span>
+      <button type="button" class="es-home-demo-arrow" data-hero-next aria-controls="es-home-hero-media-slides" aria-label="Diapositive suivante">›</button>
+    </div>
+  {% endif %}
+</section>

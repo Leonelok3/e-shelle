@@ -5,6 +5,27 @@
   document.getElementById('cart-backdrop')?.remove();
 
   (() => {
+    const carousel = document.querySelector('[data-hero-slides]');
+    if (!carousel) return;
+    const slides = [...carousel.querySelectorAll('[data-hero-slide]')];
+    if (slides.length < 2) return;
+    let active = 0;
+    const count = carousel.querySelector('[data-hero-count]');
+    const show = (index) => {
+      active = (index + slides.length) % slides.length;
+      slides.forEach((slide, position) => {
+        slide.hidden = position !== active;
+        if (slide.hidden) slide.querySelector('video')?.pause();
+      });
+      count.textContent = `${active + 1} / ${slides.length}`;
+    };
+    carousel.querySelector('[data-hero-prev]').addEventListener('click', () => show(active - 1));
+    carousel.querySelector('[data-hero-next]').addEventListener('click', () => show(active + 1));
+    carousel.querySelector('[data-hero-controls]').hidden = false;
+    show(0);
+  })();
+
+  (() => {
     const carousel = document.querySelector('[data-demo-carousel]');
     if (!carousel) return;
     const track = carousel.querySelector('[data-demo-track]');

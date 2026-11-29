@@ -95,6 +95,18 @@ class AgentCenterTests(TestCase):
         self.assertContains(response, reverse("whatsapp_commerce:tech_provider_dashboard"))
         self.assertIn("no-store", response["Cache-Control"])
 
+    def test_homepage_links_to_public_catalogue_without_exposing_arsenal(self):
+        self.client.logout()
+        public = reverse("public_agents")
+        home = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(home, f'<a class="es-home-header-link" href="{public}">Agents IA</a>', html=True)
+        self.assertContains(home, "Découvrir les agents IA")
+        response = self.client.get(public, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(response, "Vendeur WhatsApp et vocal")
+        self.assertContains(response, "Conseiller immobilier")
+        self.assertContains(response, reverse("business:agents_home"))
+        self.assertNotContains(response, f'href="{reverse("business:ai_arsenal")}"')
+
     def test_stock_reservation_cancellation_and_paid_receipt(self):
         item = BusinessCatalogItem.objects.create(business=self.business, title="Lampe", stock_quantity=2)
         first = self.draft(self.contact, item, 2)

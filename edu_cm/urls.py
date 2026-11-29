@@ -321,6 +321,24 @@ def home_view(request):
         ctx["directory_cards"] = featured_cards()
     except DatabaseError:
         ctx["directory_cards"] = []
+    try:
+        from django.db.models import Q
+        from django.utils import timezone
+        from business.models import BusinessProfile, HomeAdSlide
+
+        now = timezone.now()
+        profiles = BusinessProfile.publicly_visible().filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM])
+        ctx["home_header_slides"] = list(
+            HomeAdSlide.objects.filter(is_active=True, show_in_home_header=True)
+            .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
+            .filter(Q(ends_at__isnull=True) | Q(ends_at__gte=now))
+            .filter(Q(business__isnull=True) | Q(business__in=profiles))
+            .exclude(Q(media_type=HomeAdSlide.MediaType.IMAGE, image=""))
+            .exclude(Q(media_type=HomeAdSlide.MediaType.VIDEO, video_url="") & (Q(video__isnull=True) | Q(video="")))
+            .order_by("order", "pk")[:8]
+        )
+    except DatabaseError:
+        ctx["home_header_slides"] = []
     return render(request, "home.html", ctx)
 
 
@@ -973,6 +991,7 @@ urlpatterns = [
 
     # Page d'accueil
     path("", home_view, name="home"),
+    path("agents-ia/", TemplateView.as_view(template_name="business/public_agents.html"), name="public_agents"),
     path("restaurant/", business_views.restaurant_landing, name="restaurant_landing"),
     path("restaurants/", business_views.restaurant_directory, name="restaurant_directory"),
     path("vendeur-whatsapp/", business_views.whatsapp_seller_landing, name="whatsapp_seller_landing"),

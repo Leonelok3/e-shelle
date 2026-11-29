@@ -19,7 +19,7 @@
 {% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=agences-immobilieres">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=hero-media">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">
 {% endblock %}
 
@@ -38,6 +38,7 @@
         <span>E-Shelle</span>
       </a>
       <nav class="es-dir-home-nav" aria-label="Navigation E-Shelle">
+        <a class="es-home-header-link" href="{% url 'public_agents' %}">Agents IA</a>
         <a class="es-home-header-link" href="{% url 'restaurant_landing' %}#annuaire">Restaurants</a>
         <a class="es-home-header-link" href="{% url 'immobilier:offres_agences' %}">Agences immobilières</a>
         <a class="es-home-header-link" href="#tarifs">Voir les tarifs</a>
@@ -57,9 +58,13 @@
         <div class="es-home-actions">
           <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite <span aria-hidden="true">→</span></a>
           <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Demander une démo sur WhatsApp</a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}">Découvrir les agents IA <span aria-hidden="true">→</span></a>
         </div>
         <a class="es-home-text-link" href="#demo">{% translate "Voir la démo" %} <span aria-hidden="true">↓</span></a>
       </div>
+      {% if home_header_slides %}
+        {% include "partials/es_home/header_slides.html" %}
+      {% else %}
       <figure class="es-home-phone-preview">
         <div class="es-home-phone" aria-hidden="true">
           <div class="es-home-phone-top"><span>9:41</span><span>●●●</span></div>
@@ -72,6 +77,7 @@
         </div>
         <figcaption>Aperçu illustratif. Plats et prix d’exemple.</figcaption>
       </figure>
+      {% endif %}
     </div>
   </section>
 
