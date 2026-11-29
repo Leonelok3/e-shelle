@@ -41,7 +41,7 @@ class PartnerSalesTests(TestCase):
         )
         statement = reverse("business:partner_sales")
         self.client.force_login(self.first.user)
-        summary = self.client.get(reverse("business:partner_dashboard"))
+        summary = self.client.get(reverse("business:partner_dashboard"), follow=True)
         self.assertEqual((summary.context["registered_merchants"], summary.context["paid_merchants"]), (1, 0))
         self.assertContains(self.client.get(statement), "Aucune vente avec commission")
 
@@ -57,7 +57,7 @@ class PartnerSalesTests(TestCase):
         self.assertContains(page, first_ref_code)
         self.assertNotContains(page, business.name)
         self.assertContains(page, f"Fiche #{business.pk}")
-        self.assertEqual(self.client.get(reverse("business:partner_dashboard")).context["conversion_rate"], 100.0)
+        self.assertEqual(self.client.get(reverse("business:partner_dashboard"), follow=True).context["conversion_rate"], 100.0)
 
         self.client.force_login(self.owner)
         self.assertContains(self.client.get(reverse("business:business_progress", args=[business.pk])), first_ref_code)

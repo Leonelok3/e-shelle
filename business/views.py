@@ -15,7 +15,7 @@ from django.core.validators import URLValidator
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_safe
 from urllib.parse import urlparse
 
 from billing.models import AffiliateProfile, Commission, Referral
@@ -133,27 +133,15 @@ def _get_business_key_account(user):
     return account
 
 
-def _business_key_missions(user, profile, referrals_count, converted_businesses):
-    contacts_count = 0
-    campaigns_count = 0
-    seo_pages_count = 0
-    try:
-        from whatsapp_agent.models import Campagne, ContactWhatsApp
+def _business_key_missions(user, profile, converted_businesses, paid_merchants):
+    from whatsapp_agent.models import Campagne
 
-        contacts_count = ContactWhatsApp.objects.count()
-        campaigns_count = Campagne.objects.count()
-    except Exception:
-        pass
-    try:
-        from seo_agent.services import LocalSEOAgent
-
-        seo_pages_count = len(LocalSEOAgent().prioritized_pages())
-    except Exception:
-        pass
+    contacts_count = PartnerCRMLead.objects.filter(partner=user).count()
+    campaigns_count = Campagne.objects.filter(cree_par=user).count()
 
     return [
         {
-            "title": "Ajouter 10 contacts business",
+            "title": "Ajouter 10 prospects dans ton CRM",
             "progress": min(contacts_count, 10),
             "target": 10,
             "done": contacts_count >= 10,
@@ -181,11 +169,11 @@ def _business_key_missions(user, profile, referrals_count, converted_businesses)
             "reward": "Preuve que ton message attire.",
         },
         {
-            "title": "Generer une page SEO locale",
-            "progress": min(seo_pages_count, 1),
+            "title": "Accompagner un prestataire jusqu’au premier paiement",
+            "progress": min(paid_merchants, 1),
             "target": 1,
-            "done": seo_pages_count >= 1,
-            "reward": "Visibilite Google locale.",
+            "done": paid_merchants >= 1,
+            "reward": "Suis la commission dans Ventes et commissions.",
         },
     ]
 
@@ -2265,7 +2253,15 @@ def commercial_admin_dashboard(request):
 
 
 @login_required
+@require_safe
+@never_cache
 def partner_dashboard(request):
+    from dashboard.views import redirect_workspace
+
+    return redirect_workspace(request, "partenaire")
+
+
+def render_partner_workspace(request, workspace):
     """Dashboard partenaire: lien, clics, inscrits, conversions, commissions."""
     profile = get_or_create_affiliate_profile(request.user)
     account = _get_business_key_account(request.user)
@@ -2292,9 +2288,10 @@ def partner_dashboard(request):
     commissions = Commission.objects.filter(affiliate=profile)
     commission_sums = commissions.filter(status__in=["PENDING", "PAID"]).order_by().values("currency", "status").annotate(total=Sum("amount"))
     recent_referrals = referrals.order_by("-created_at")[:8]
-    conversion_rate = round((paid_merchants / max(referrals.count(), 1)) * 100, 1)
+    referrals_count = referrals.count()
+    conversion_rate = round((paid_merchants / max(referrals_count, 1)) * 100, 1)
 
-    missions = _business_key_missions(request.user, profile, referrals.count(), converted_businesses)
+    missions = _business_key_missions(request.user, profile, converted_businesses, paid_merchants)
     scripts = [
         {
             "label": "Restaurant",
@@ -2327,11 +2324,12 @@ def partner_dashboard(request):
     payment_requests = BusinessKeyPaymentRequest.objects.filter(user=request.user).order_by("-created_at")[:5]
 
     context = {
+        **workspace,
         "account": account,
         "profile": profile,
         "referral_link": referral_link,
         "whatsapp_share_url": whatsapp_share_url,
-        "referrals_count": referrals.count(),
+        "referrals_count": referrals_count,
         "converted_businesses": converted_businesses,
         "registered_merchants": registered_merchants,
         "paid_merchants": paid_merchants,
@@ -2610,13 +2608,23 @@ def special_offer(request):
 
 
 @login_required
+@require_safe
+@never_cache
 def dashboard(request):
+    from dashboard.views import redirect_workspace
+
+    return redirect_workspace(request, "prestataire")
+
+
+def render_provider_workspace(request, workspace):
     from hashlib import sha256
     from seo_agent.services import audit_business_profile
 
     businesses = BusinessProfile.objects.filter(owner=request.user).order_by("-updated_at")
     current_id = request.GET.get("business")
-    current = businesses.filter(pk=current_id).first() if current_id else businesses.first()
+    if current_id and not _positive_int_simple(current_id):
+        raise Http404
+    current = get_object_or_404(businesses, pk=int(current_id)) if current_id else businesses.first()
     days = _positive_int(request.GET.get("days"), 30)
     since = timezone.now() - timezone.timedelta(days=days)
     pending_requests = PaymentRequest.objects.filter(requested_by=request.user).select_related("business", "plan")[:8]
@@ -2696,6 +2704,7 @@ def dashboard(request):
         request,
         "business/dashboard.html",
         {
+            **workspace,
             "businesses": businesses,
             "current": current,
             "pending_requests": pending_requests,

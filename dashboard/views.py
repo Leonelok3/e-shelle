@@ -2,13 +2,19 @@
 dashboard/views.py — Tableau de bord multi-rôle E-Shelle
 Admin, formateur, hub unifié (apprenant / client / vendeur / parent).
 """
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Sum, Count
+from django.urls import reverse
 from django.utils import timezone
 from django.conf import settings
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 from datetime import timedelta
 
+from accounts.models import Role
 
 # ── Catalogue de tous les services E-Shelle ──────────────────────────────────
 
@@ -224,23 +230,55 @@ CATEGORY_LABELS = {
 
 
 @login_required
+@require_safe
+@never_cache
 def index(request):
-    """Dashboard principal — admin et formateur gardent leur vue spécifique,
-    tous les autres utilisateurs voient le hub unifié."""
-    user = request.user
-    role = getattr(user, "role", "STUDENT")
+    """Ouvre l'espace demandé ou l'espace principal du compte."""
+    from billing.models import AffiliateProfile
+    from business.models import BusinessKeyAccount, BusinessProfile
+    from business.views import render_partner_workspace, render_provider_workspace
 
-    if role in ("SUPERADMIN",) or user.is_superuser:
-        return _dashboard_admin(request)
-    elif role == "TEACHER":
-        return _dashboard_formateur(request)
-    else:
-        return _dashboard_hub(request)
+    user = request.user
+    if not user.is_active:
+        raise PermissionDenied
+
+    requested = request.GET.get("espace")
+    owns_business = BusinessProfile.objects.filter(owner=user).exists()
+    is_partner = (
+        user.role == Role.VENDOR
+        or AffiliateProfile.objects.filter(user=user).exists()
+        or BusinessKeyAccount.objects.filter(user=user).exclude(tier=BusinessKeyAccount.Tier.FREE).exists()
+    )
+    sections = {}
+    if user.is_admin:
+        sections["administration"] = (_("Administration"), _dashboard_admin)
+    if user.is_teacher:
+        sections["formation"] = (_("Formateur"), _dashboard_formateur)
+    if owns_business or requested == "prestataire":
+        sections["prestataire"] = (_("Prestataire"), render_provider_workspace)
+    if is_partner or requested == "partenaire":
+        sections["partenaire"] = (_("Business Key"), render_partner_workspace)
+    sections["personnel"] = (_("Espace personnel"), _dashboard_hub)
+    active = requested or next(iter(sections))
+    if active not in sections:
+        raise PermissionDenied
+    workspace = {
+        "workspace_active": active,
+        "workspace_sections": [(slug, label) for slug, (label, _) in sections.items()],
+    }
+    return sections[active][1](request, workspace)
+
+
+def redirect_workspace(request, section):
+    """Conserve les filtres des anciens liens avant d'ouvrir l'espace commun."""
+    query = request.GET.copy()
+    query["espace"] = section
+    return redirect(f"{reverse('dashboard:index')}?{query.urlencode()}")
 
 
 # ── Hub unifié ────────────────────────────────────────────────────────────────
 
-def _dashboard_hub(request):
+def _dashboard_hub(request, workspace):
     """Dashboard hub — tous les utilisateurs non-admin/non-formateur.
     Affiche les stats personnelles + toutes les apps E-Shelle."""
     user = request.user
@@ -509,6 +547,7 @@ def _dashboard_hub(request):
         })
 
     context = {
+        **workspace,
         "role":               getattr(user, "role", "STUDENT"),
         "stats":              stats,
         "inscriptions":       inscriptions,
@@ -526,12 +565,12 @@ def _dashboard_hub(request):
 
 # ── Dashboard Admin ───────────────────────────────────────────────────────────
 
-def _dashboard_admin(request):
+def _dashboard_admin(request, workspace):
     """Dashboard administrateur — vue globale plateforme."""
     from formations.models import Formation, Inscription
-    from boutique.models import Commande, Produit
+    from boutique.models import Commande
     from accounts.models import CustomUser
-    from dashboard.models import Notification
+    from business.models import BusinessKeyPaymentRequest, BusinessProfile, PaymentRequest
     from payments.models import Transaction
 
     nb_users      = CustomUser.objects.count()
@@ -541,7 +580,7 @@ def _dashboard_admin(request):
 
     date_debut = timezone.now() - timedelta(days=30)
     revenus    = Transaction.objects.filter(
-        statut="succes", created_at__gte=date_debut
+        statut="succes", devise="XAF", created_at__gte=date_debut
     ).aggregate(total=Sum("montant"))["total"] or 0
 
     date_7j   = timezone.now() - timedelta(days=7)
@@ -551,11 +590,8 @@ def _dashboard_admin(request):
         "utilisateur"
     ).order_by("-created_at")[:10]
 
-    notifications = Notification.objects.filter(
-        destinataire=request.user, lue=False
-    ).order_by("-created_at")[:5]
-
     context = {
+        **workspace,
         "role":          "admin",
         "nb_users":      nb_users,
         "nb_formations": nb_formations,
@@ -564,16 +600,18 @@ def _dashboard_admin(request):
         "revenus":       revenus,
         "new_users":     new_users,
         "transactions":  transactions,
-        "notifications": notifications,
+        "nb_businesses": BusinessProfile.objects.filter(is_active=True).count(),
+        "pending_provider_payments": PaymentRequest.objects.filter(status=PaymentRequest.Status.PENDING).count(),
+        "pending_partner_payments": BusinessKeyPaymentRequest.objects.filter(status=BusinessKeyPaymentRequest.Status.PENDING).count(),
     }
     return render(request, "dashboard/admin.html", context)
 
 
 # ── Dashboard Formateur ───────────────────────────────────────────────────────
 
-def _dashboard_formateur(request):
+def _dashboard_formateur(request, workspace):
     """Dashboard formateur — ses cours et leurs stats."""
-    from formations.models import Formation, Inscription, AvisFormation
+    from formations.models import Formation, Inscription
 
     formations = Formation.objects.filter(
         formateur=request.user
@@ -584,6 +622,7 @@ def _dashboard_formateur(request):
     ).values("utilisateur").distinct().count()
 
     context = {
+        **workspace,
         "role":          "formateur",
         "formations":    formations,
         "nb_apprenants": nb_apprenants,

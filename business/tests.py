@@ -281,7 +281,7 @@ class ProviderOnboardingPaymentTests(TestCase):
             follow=True,
         )
 
-        self.assertRedirects(response, reverse("business:dashboard"))
+        self.assertRedirects(response, reverse("dashboard:index") + "?espace=prestataire")
         self.assertFalse(BusinessProfile.objects.filter(name="Deuxieme boutique").exists())
         self.assertContains(response, "Le forfait Gratuit est limité à une fiche Business.")
 

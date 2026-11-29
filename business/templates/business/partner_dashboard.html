@@ -1,37 +1,30 @@
-{% extends "base.html" %}
+{% extends "dashboard/workspace.html" %}
 
 {% block title %}Business Key - Dashboard partenaire{% endblock %}
 
-{% block content %}
+{% block workspace_content %}
 <section class="key-dashboard">
   <div class="kd-container">
-    <div class="kd-top">
+    <div class="es-workspace-heading kd-top">
       <div>
-        <a class="kd-back" href="{% url 'business:partner' %}">Retour a l'offre</a>
         <h1>Ma Business Key</h1>
-        <p>Ton centre de mission: Business Key a {{ business_key_price }} FCFA, acces complet, {{ partner_recruit_rate }}% sur partenaires et {{ provider_rate }}% sur prestataires.</p>
+        <p>Suis tes recommandations, les abonnements payés et les commissions attribuées à ton compte.</p>
       </div>
       <div class="kd-actions">
-        <a href="{% url 'business:business_key_packs' %}" class="kd-btn kd-btn-gold">Activer ma Business Key</a>
-        <a href="{% url 'business:business_key_daily_academy' %}" class="kd-btn kd-btn-green">Formation du jour</a>
-        <a href="{{ whatsapp_share_url }}" target="_blank" rel="noopener" class="kd-btn kd-btn-green">Partager sur WhatsApp</a>
-        <a href="{% url 'business:business_key_kit' %}" class="kd-btn kd-btn-blue">Kit commercial</a>
-        <a href="{% url 'business:unmet_search_opportunities' %}" class="kd-btn kd-btn-green">Opportunites E-Shelle</a>
-        <a href="{% url 'business:unmet_search_requests' %}" class="kd-btn">Demandes clients</a>
-        <a href="{% url 'business:catalogue_commissions' %}" class="kd-btn kd-btn-gold">Catalogue commissions</a>
-        <a href="{% url 'business:business_key_academy' %}" class="kd-btn kd-btn-blue">Academy</a>
-        <a href="{% url 'business:business_key_crm' %}" class="kd-btn kd-btn-gold">CRM prospects</a>
-        <a href="{% url 'business:partner_portfolio' %}" class="kd-btn kd-btn-green">Portefeuille prestataires</a>
-        <a href="{% url 'business:partner_sales' %}" class="kd-btn kd-btn-gold">Ventes et commissions</a>
-        <a href="/business/onboarding/?plan=free" class="kd-btn kd-btn-green">Creer une fiche</a>
+        <a href="{% url 'business:business_key_packs' %}" class="kd-btn kd-btn-gold">{% if account.is_active_paid %}Gérer ma Business Key{% else %}Activer ma Business Key{% endif %}</a>
       </div>
     </div>
 
+    <div class="es-workspace-actions">
+      <a class="es-workspace-action" href="{% url 'business:partner_sales' %}"><strong>Ventes et commissions</strong><small>Retrouver l’origine de chaque vente</small></a>
+      <a class="es-workspace-action" href="{% url 'business:partner_portfolio' %}"><strong>Portefeuille prestataires</strong><small>Suivre les fiches qui partagent leur suivi</small></a>
+      <a class="es-workspace-action" href="{% url 'business:business_key_crm' %}"><strong>CRM prospects</strong><small>Préparer les prochaines relances</small></a>
+    </div>
     <div class="kd-status-card">
       <div>
         <span>Mon statut</span>
         <strong>{{ account.get_tier_display }}</strong>
-        {% if account.expires_at %}<small>Actif jusqu'au {{ account.expires_at|date:"d/m/Y" }}</small>{% endif %}
+        {% if account.expires_at %}<small>{% if account.is_active_paid %}Actif jusqu’au{% else %}Échéance le{% endif %} {{ account.expires_at|date:"d/m/Y" }}</small>{% endif %}
       </div>
       <div>
         <span>Outils debloques</span>
@@ -44,11 +37,18 @@
     </div>
 
     <div class="kd-link-card">
+      {% if profile.is_enabled %}
       <div>
         <span>Lien partenaire</span>
         <strong>{{ referral_link }}</strong>
       </div>
-      <button type="button" class="kd-btn kd-btn-gold" data-copy="{{ referral_link }}">Copier</button>
+      <div class="kd-actions">
+        <button type="button" class="kd-btn kd-btn-gold" data-partner-copy="{{ referral_link }}">Copier</button>
+        <a href="{{ whatsapp_share_url }}" target="_blank" rel="noopener" class="kd-btn kd-btn-green">Partager sur WhatsApp</a>
+      </div>
+      {% else %}
+      <strong>Le lien de recommandation est désactivé.</strong>
+      {% endif %}
     </div>
 
     <div class="kd-stats">
@@ -61,6 +61,19 @@
     <div class="kd-stats">
       {% for row in commission_sums %}<article><span>{% if row.status == 'PAID' %}Versé{% else %}En attente de versement{% endif %}</span><strong>{{ row.total|floatformat:'-2g' }} {{ row.currency }}</strong></article>{% endfor %}
     </div>
+
+    <details class="kd-card">
+      <summary>Ressources et opportunités</summary>
+      <div class="kd-actions" style="margin-top:.8rem">
+        <a href="{% url 'business:business_key_daily_academy' %}" class="kd-btn">Formation du jour</a>
+        <a href="{% url 'business:business_key_kit' %}" class="kd-btn">Kit commercial</a>
+        <a href="{% url 'business:unmet_search_opportunities' %}" class="kd-btn">Opportunités E-Shelle</a>
+        <a href="{% url 'business:unmet_search_requests' %}" class="kd-btn">Demandes clients</a>
+        <a href="{% url 'business:catalogue_commissions' %}" class="kd-btn">Catalogue des commissions</a>
+        <a href="{% url 'business:business_key_academy' %}" class="kd-btn">Academy</a>
+        <a href="{% url 'business:onboarding' %}?plan=free" class="kd-btn">Créer une fiche</a>
+      </div>
+    </details>
 
     <div class="kd-grid">
       <section class="kd-card">
@@ -191,21 +204,24 @@
 </section>
 
 <script>
-document.addEventListener("click", function (event) {
-  const button = event.target.closest("[data-copy]");
+document.addEventListener("click", async function (event) {
+  const button = event.target.closest("[data-partner-copy]");
   if (!button) return;
-  navigator.clipboard.writeText(button.dataset.copy || "");
   const oldText = button.textContent;
-  button.textContent = "Copie";
+  try {
+    await navigator.clipboard.writeText(button.dataset.partnerCopy);
+    button.textContent = "Copié";
+  } catch {
+    button.textContent = "Sélectionne le lien pour le copier";
+  }
   setTimeout(function () { button.textContent = oldText; }, 1200);
 });
 </script>
 
 <style>
-.key-dashboard{background:#03130c;color:#eefdf0;min-height:100vh;padding:7.5rem 0 4rem}
-.kd-container{width:min(1180px,92vw);margin:0 auto}
+.key-dashboard{color:#eefdf0}
+.kd-container{min-width:0}
 .kd-top{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
-.kd-back{color:#78ff97;text-decoration:none;font-weight:900}
 .kd-top h1{font-size:clamp(2.4rem,6vw,5rem);line-height:.85;margin:.6rem 0;color:#fffbe8;letter-spacing:0}
 .kd-top p{color:#b9ddc3;max-width:720px;font-size:1.05rem;line-height:1.55}
 .kd-actions,.kd-tools{display:flex;gap:.7rem;flex-wrap:wrap}
@@ -245,6 +261,6 @@ document.addEventListener("click", function (event) {
 .kd-table td{padding:.8rem;border-top:1px solid rgba(114,255,146,.1)}
 .kd-status{display:inline-flex;border-radius:999px;background:#123d28;color:#78ff97;padding:.25rem .55rem;font-weight:900}
 @media(max-width:980px){.kd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-grid,.kd-status-card{grid-template-columns:1fr}.kd-link-card{align-items:stretch;flex-direction:column}}
-@media(max-width:560px){.kd-stats{grid-template-columns:1fr}.key-dashboard{padding-top:6rem}}
+@media(max-width:560px){.kd-stats{grid-template-columns:1fr}}
 </style>
 {% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Tableau de bord E-Shelle" %}{% endblock %}
+{% block body_class %}es-workspace-page{% endblock %}
+{% block footer %}{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/es-workspace.css' %}?v=1">
+{% endblock %}
+{% block content %}
+<div class="es-workspace" data-workspace="{{ workspace_active }}">
+  <header class="es-workspace-header">
+    <div>
+      <a class="es-workspace-home" href="{% url 'dashboard:index' %}">{% translate "Tableau de bord" %}</a>
+      <span>{{ request.user.get_full_name|default:request.user.username }}</span>
+    </div>
+    <div class="es-workspace-account">
+      <a href="{% url 'dashboard:notifications' %}">{% translate "Notifications" %}</a>
+      <a href="{% url 'accounts:profil' %}">{% translate "Mon profil" %}</a>
+    </div>
+  </header>
+  {% if workspace_sections|length > 1 %}
+  <nav class="es-workspace-nav" aria-label="{% translate 'Espaces de travail' %}">
+    {% for slug, label in workspace_sections %}
+      <a href="{% url 'dashboard:index' %}?espace={{ slug }}"{% if slug == workspace_active %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  <div class="es-workspace-content">
+    {% block workspace_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

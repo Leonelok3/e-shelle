@@ -138,7 +138,7 @@ class BusinessAgentsTests(TestCase):
         BusinessLeadEvent.objects.create(business=self.business, event_type="whatsapp", source="profile")
         BusinessLeadEvent.objects.create(business=self.business, event_type="whatsapp", source="home")
         self.client.force_login(self.owner)
-        response = self.client.get(reverse("business:dashboard"), {"business": self.business.pk})
+        response = self.client.get(reverse("business:dashboard"), {"business": self.business.pk}, follow=True)
         self.assertEqual(response.context["visibility"]["profile_clicks"], 1)
         url = reverse("business:business_visibility_apply", args=[self.business.pk])
         version = sha256(b"").hexdigest()

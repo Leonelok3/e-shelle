@@ -986,7 +986,7 @@
         {% endif %}
 
         {# Lien dashboard #}
-        <a href="/dashboard/" class="btn btn-outline btn-sm es-navbar-account">
+        <a href="{% url 'dashboard:index' %}" class="btn btn-outline btn-sm es-navbar-account">
           {{ user.get_short_name|default:user.username }} →
         </a>
 
@@ -1024,7 +1024,7 @@
 
         <div style="display:flex;gap:.75rem;padding:.75rem 1rem 1rem">
           {% if user.is_authenticated %}
-          <a href="/dashboard/" class="btn btn-primary btn-sm" style="flex:1">{% if LANGUAGE_CODE == 'en' %}My dashboard →{% else %}Mon espace →{% endif %}</a>
+          <a href="{% url 'dashboard:index' %}" class="btn btn-primary btn-sm" style="flex:1">{% if LANGUAGE_CODE == 'en' %}My dashboard →{% else %}Mon espace →{% endif %}</a>
           {% else %}
           <a href="/accounts/login/" class="btn btn-outline btn-sm" style="flex:1">{% if LANGUAGE_CODE == 'en' %}Sign in{% else %}Connexion{% endif %}</a>
           <a href="/accounts/register/" class="btn btn-accent  btn-sm" style="flex:1">{% if LANGUAGE_CODE == 'en' %}Create account{% else %}S'inscrire{% endif %}</a>

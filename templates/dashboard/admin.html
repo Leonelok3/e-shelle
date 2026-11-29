@@ -1,158 +1,89 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "dashboard/workspace.html" %}
+{% load i18n %}
 
-{% block title %}Dashboard Admin — E-Shelle{% endblock %}
-{% block footer %}{% endblock %}
+{% block title %}{% translate "Administration E-Shelle" %}{% endblock %}
 
-{% block content %}
-<div class="app-layout" style="padding-top:0">
+{% block workspace_content %}
+<header class="es-workspace-heading">
+  <h1>{% translate "Administration" %}</h1>
+  <p>Suivez les validations de paiement, les fiches professionnelles et l’activité de la plateforme.</p>
+</header>
 
-  {# Sidebar admin #}
-  <nav class="sidebar" id="app-sidebar" style="padding-top:4rem">
-    <div class="sidebar-header">
-      <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
-        <rect width="40" height="40" rx="8" fill="#0D1F0D"/>
-        <path d="M10 20 C10 12 18 8 20 14 C22 8 30 12 30 20" fill="#2E7D32"/>
-        <rect x="10" y="29" width="20" height="4" rx="2" fill="#F57C00"/>
-      </svg>
-      <span>Admin</span>
-    </div>
-    <div class="sidebar-nav">
-      <div class="sidebar-section-label">Vue d'ensemble</div>
-      <a href="{% url 'dashboard:index' %}" class="sidebar-link active">
-        <span class="icon">📊</span> Dashboard
-      </a>
-      <a href="{% url 'formations:catalogue' %}" class="sidebar-link">
-        <span class="icon">📚</span> Formations
-      </a>
-      <a href="{% url 'boutique:catalogue' %}" class="sidebar-link">
-        <span class="icon">🛒</span> Boutique
-      </a>
-      <a href="{% url 'services:index' %}" class="sidebar-link">
-        <span class="icon">🌐</span> Services
-      </a>
+{% if request.user.is_staff %}
+<section class="es-workspace-block" aria-labelledby="admin-actions">
+  <h2 id="admin-actions">À traiter et gérer</h2>
+  <div class="es-workspace-actions">
+    {% if perms.business.view_paymentrequest or perms.business.change_paymentrequest %}
+    <a class="es-workspace-action" href="{% url 'admin:business_paymentrequest_changelist' %}?status__exact=pending">
+      <strong>Validations prestataires</strong><small>{{ pending_provider_payments }} en attente</small>
+    </a>
+    {% endif %}
+    <a class="es-workspace-action" href="{% url 'business:business_key_admin' %}">
+      <strong>Paiements Business Key</strong><small>{{ pending_partner_payments }} en attente</small>
+    </a>
+    {% if perms.business.view_businessprofile or perms.business.change_businessprofile %}
+    <a class="es-workspace-action" href="{% url 'admin:business_businessprofile_changelist' %}">
+      <strong>Fiches et abonnements</strong><small>Consulter les fiches et leurs formules</small>
+    </a>
+    {% endif %}
+    {% if perms.business.view_businessactivationcode or perms.business.add_businessactivationcode %}
+    <a class="es-workspace-action" href="{% url 'admin:business_businessactivationcode_changelist' %}">
+      <strong>Codes d’activation</strong><small>Gérer les codes prestataire</small>
+    </a>
+    {% endif %}
+    {% if perms.business.view_homeadslide or perms.business.change_homeadslide %}
+    <a class="es-workspace-action" href="{% url 'admin:business_homeadslide_changelist' %}">
+      <strong>Médias de l’accueil</strong><small>Carrousel et vidéos de démonstration</small>
+    </a>
+    {% endif %}
+    <a class="es-workspace-action" href="{% url 'whatsapp_commerce:tech_provider_dashboard' %}">
+      <strong>Connexions Meta</strong><small>Suivre les comptes WhatsApp Business</small>
+    </a>
+    <a class="es-workspace-action" href="{% url 'business:ai_arsenal' %}">
+      <strong>Arsenal IA</strong><small>Outils internes de l’équipe</small>
+    </a>
+    <a class="es-workspace-action" href="{% url 'admin:index' %}">
+      <strong>Administration Django</strong><small>Gestion détaillée de la plateforme</small>
+    </a>
+  </div>
+</section>
+{% endif %}
 
-      <div class="sidebar-section-label" style="margin-top:1rem">Administration</div>
-      <a href="/admin/" class="sidebar-link">
-        <span class="icon">⚙️</span> Django Admin
-      </a>
-      <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">
-        {% csrf_token %}
-        <button type="submit" class="sidebar-link" style="color:#EF9A9A;background:none;border:none;cursor:pointer;width:100%;text-align:left;padding:0">
-          <span class="icon">↩️</span> Déconnexion
-        </button>
-      </form>
-    </div>
-  </nav>
+<section class="es-workspace-block" aria-labelledby="admin-metrics">
+  <h2 id="admin-metrics">Activité de la plateforme</h2>
+  <dl class="es-workspace-metrics">
+    <div class="es-workspace-metric"><dt>Utilisateurs</dt><dd>{{ nb_users }}</dd><small>{{ new_users }} nouveaux sur 7 jours</small></div>
+    <div class="es-workspace-metric"><dt>Fiches actives</dt><dd>{{ nb_businesses }}</dd></div>
+    <div class="es-workspace-metric"><dt>Paiements web réussis sur 30 jours</dt><dd>{{ revenus|floatformat:'0g' }} XAF</dd></div>
+    <div class="es-workspace-metric"><dt>Commandes boutique payées</dt><dd>{{ nb_commandes }}</dd></div>
+    <div class="es-workspace-metric"><dt>Formations publiées</dt><dd>{{ nb_formations }}</dd></div>
+    <div class="es-workspace-metric"><dt>Inscriptions aux formations</dt><dd>{{ nb_inscrits }}</dd></div>
+  </dl>
+</section>
 
-  <main class="app-main">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem">
-      <div>
-        <h1 style="font-family:var(--font-display);font-size:1.5rem;font-weight:800">
-          Dashboard Administrateur 🚀
-        </h1>
-        <p style="color:var(--text-secondary);font-size:.9rem">Vue globale de la plateforme E-Shelle.</p>
-      </div>
-      <button class="btn-icon btn-ghost" data-toggle-sidebar>☰</button>
-    </div>
-
-    {# Stats widgets #}
-    <div class="stats-grid">
-      <div class="stat-widget green aos-hidden">
-        <span class="stat-change up">+{{ new_users }} cette semaine</span>
-        <div class="stat-icon">👥</div>
-        <div class="stat-value" data-counter="{{ nb_users }}">{{ nb_users }}</div>
-        <div class="stat-label">Utilisateurs totaux</div>
-      </div>
-      <div class="stat-widget orange aos-hidden aos-delay-1">
-        <div class="stat-icon">📚</div>
-        <div class="stat-value" data-counter="{{ nb_formations }}">{{ nb_formations }}</div>
-        <div class="stat-label">Formations publiées</div>
-      </div>
-      <div class="stat-widget aos-hidden aos-delay-2">
-        <div class="stat-icon">🎓</div>
-        <div class="stat-value" data-counter="{{ nb_inscrits }}">{{ nb_inscrits }}</div>
-        <div class="stat-label">Inscriptions totales</div>
-      </div>
-      <div class="stat-widget aos-hidden aos-delay-3">
-        <div class="stat-icon">💰</div>
-        <div class="stat-value">{{ revenus|floatformat:0 }}</div>
-        <div class="stat-label">FCFA ce mois (30j)</div>
-      </div>
-    </div>
-
-    {# Transactions récentes #}
-    <div style="margin-bottom:2rem">
-      <h2 style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;margin-bottom:1rem">
-        💳 Transactions récentes
-      </h2>
-      {% if transactions %}
-      <div class="table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Référence</th>
-              <th>Utilisateur</th>
-              <th>Type</th>
-              <th>Montant</th>
-              <th>Méthode</th>
-              <th>Statut</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for tx in transactions %}
-            <tr>
-              <td><strong>{{ tx.reference }}</strong></td>
-              <td>{{ tx.utilisateur.username }}</td>
-              <td>{{ tx.get_type_tx_display }}</td>
-              <td style="color:var(--primary-light);font-weight:600">{{ tx.montant|floatformat:0 }} {{ tx.devise }}</td>
-              <td>{{ tx.get_methode_display }}</td>
-              <td>
-                {% if tx.statut == 'succes' %}
-                  <span class="badge badge-green">✓ Succès</span>
-                {% elif tx.statut == 'echec' %}
-                  <span class="badge badge-red">✗ Échec</span>
-                {% else %}
-                  <span class="badge badge-gray">{{ tx.get_statut_display }}</span>
-                {% endif %}
-              </td>
-              <td>{{ tx.created_at|date:"d/m/Y H:i" }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-        <div style="text-align:center;padding:2rem;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-secondary)">
-          Aucune transaction pour le moment.
-        </div>
-      {% endif %}
-    </div>
-
-    {# Actions rapides #}
-    <div>
-      <h2 style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;margin-bottom:1rem">⚡ Actions rapides</h2>
-      <div class="grid-4">
-        <a href="/admin/formations/formation/add/" class="glass-card" style="text-align:center;text-decoration:none">
-          <div style="font-size:2rem;margin-bottom:.5rem">➕</div>
-          <div style="font-size:.85rem;font-weight:600">Créer formation</div>
-        </a>
-        <a href="/admin/boutique/produit/add/" class="glass-card" style="text-align:center;text-decoration:none">
-          <div style="font-size:2rem;margin-bottom:.5rem">🛒</div>
-          <div style="font-size:.85rem;font-weight:600">Ajouter produit</div>
-        </a>
-        <a href="/admin/services/projetportfolio/add/" class="glass-card" style="text-align:center;text-decoration:none">
-          <div style="font-size:2rem;margin-bottom:.5rem">🖼️</div>
-          <div style="font-size:.85rem;font-weight:600">Ajouter portfolio</div>
-        </a>
-        <a href="/admin/" class="glass-card" style="text-align:center;text-decoration:none">
-          <div style="font-size:2rem;margin-bottom:.5rem">⚙️</div>
-          <div style="font-size:.85rem;font-weight:600">Admin complet</div>
-        </a>
-      </div>
-    </div>
-
-  </main>
-</div>
+<section class="es-workspace-block" aria-labelledby="admin-transactions">
+  <h2 id="admin-transactions">Transactions récentes</h2>
+  {% if transactions %}
+  <div class="table-wrapper es-workspace-scroll" role="region" aria-labelledby="admin-transactions" tabindex="0">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">Référence</th><th scope="col">Utilisateur</th><th scope="col">Type</th><th scope="col">Montant</th><th scope="col">Méthode</th><th scope="col">Statut</th><th scope="col">Date</th></tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td><strong>{{ tx.reference }}</strong></td><td>{{ tx.utilisateur.username|default:"—" }}</td>
+          <td>{{ tx.get_type_tx_display }}</td><td>{{ tx.montant|floatformat:'-2g' }} {{ tx.devise }}</td>
+          <td>{{ tx.get_methode_display }}</td>
+          <td><span class="badge {% if tx.statut == 'succes' %}badge-green{% elif tx.statut == 'echec' %}badge-red{% else %}badge-gray{% endif %}">{{ tx.get_statut_display }}</span></td>
+          <td>{{ tx.created_at|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Aucune transaction pour le moment.</p>
+  {% endif %}
+</section>
 {% endblock %}

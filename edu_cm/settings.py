@@ -361,7 +361,7 @@ AUTH_USER_MODEL = "accounts.CustomUser"
 
 # Auth redirects
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "home"
+LOGIN_REDIRECT_URL = "dashboard:index"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 # ── Backends d'authentification ───────────────────────────────────────

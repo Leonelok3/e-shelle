@@ -107,6 +107,7 @@ def register(request):
     if request.user.is_authenticated:
         return redirect("dashboard:index")
 
+    public_roles = {value: label for value, label in Role.choices if value != Role.SUPERADMIN}
     if request.method == "POST":
         username   = request.POST.get("username", "").strip()
         email      = request.POST.get("email", "").strip()
@@ -135,7 +136,7 @@ def register(request):
                 password=password1,
                 first_name=first_name,
                 last_name=last_name,
-                role=role if role in dict(Role.choices) else Role.STUDENT,
+                role=role if role in public_roles else Role.STUDENT,
                 is_active=True,
             )
             UserProfile.objects.get_or_create(user=user)
@@ -156,7 +157,7 @@ def register(request):
             return redirect("dashboard:index")
 
     plan = request.GET.get("plan", "free")
-    return render(request, "accounts/register.html", {"plan": plan, "roles": Role.choices})
+    return render(request, "accounts/register.html", {"plan": plan, "roles": public_roles.items()})
 
 
 def verify_email(request):

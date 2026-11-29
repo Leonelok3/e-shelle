@@ -85,7 +85,7 @@ class CustomUser(AbstractUser):
 
     @property
     def is_admin(self):
-        return self.role == Role.SUPERADMIN or self.is_superuser
+        return self.is_active and (self.is_superuser or (self.is_staff and self.role == Role.SUPERADMIN))
 
     @property
     def is_teacher(self):

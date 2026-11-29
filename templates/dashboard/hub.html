@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "dashboard/workspace.html" %}
 {% block title %}Mon Espace — E-Shelle{% endblock %}
-{% block footer %}{% endblock %}
 
 {% block extra_css %}
+{{ block.super }}
 <style>
 /* ── Hub Dashboard ──────────────────────────────────────────────── */
 .hub-greeting {
@@ -23,18 +23,6 @@
   color: var(--text-secondary);
   font-size: .9rem;
   margin: .25rem 0 0;
-}
-.role-badge {
-  display: inline-block;
-  padding: .2rem .65rem;
-  border-radius: 999px;
-  font-size: .7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  background: rgba(46,125,50,.2);
-  color: var(--primary-light);
-  border: 1px solid rgba(46,125,50,.3);
 }
 
 /* ── Stats actives ──────────────────────────────────────────────── */
@@ -283,97 +271,23 @@
 </style>
 {% endblock %}
 
-{% block extra_head %}
-{# Mesh background animé — injecté avant le rendu pour éviter FOUC #}
-<style>
-.app-main::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 700px 500px at 80% 10%, rgba(46,125,50,0.07) 0%, transparent 70%),
-    radial-gradient(ellipse 500px 400px at 10% 80%, rgba(245,124,0,0.05) 0%, transparent 70%),
-    radial-gradient(ellipse 400px 300px at 50% 50%, rgba(14,165,233,0.03) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-.app-main > * { position: relative; z-index: 1; }
-</style>
-{% endblock %}
-
-{% block content %}
-<div class="app-layout" style="padding-top:0">
-
-  {# ── Sidebar ───────────────────────────────────────────────────────────── #}
-  <nav class="sidebar" id="app-sidebar" style="padding-top:4rem">
-    <div class="sidebar-header">
-      <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
-        <rect width="40" height="40" rx="8" fill="#0D1F0D"/>
-        <path d="M10 20 C10 12 18 8 20 14 C22 8 30 12 30 20" fill="#2E7D32"/>
-        <rect x="10" y="29" width="20" height="4" rx="2" fill="#F57C00"/>
-      </svg>
-      <span>E-Shelle</span>
-    </div>
-
-    <div class="sidebar-nav">
-      <div class="sidebar-section-label">Navigation</div>
-      <a href="{% url 'dashboard:index' %}" class="sidebar-link active">
-        <span class="icon">🏠</span> Mon Espace
-      </a>
-      <a href="{% url 'formations:catalogue' %}" class="sidebar-link">
-        <span class="icon">📚</span> Formations
-      </a>
-      <a href="{% url 'boutique:index' %}" class="sidebar-link">
-        <span class="icon">🛒</span> Boutique
-      </a>
-      <a href="{% url 'resto:home' %}" class="sidebar-link">
-        <span class="icon">🍽️</span> Restaurants
-      </a>
-      <a href="{% url 'eshelle_ai:chat' %}" class="sidebar-link">
-        <span class="icon">🤖</span> E-Shelle AI
-      </a>
-
-      <div class="sidebar-section-label" style="margin-top:1rem">Compte</div>
-      <a href="{% url 'payments:historique' %}" class="sidebar-link">
-        <span class="icon">💳</span> Mes achats
-      </a>
-      <a href="{% url 'accounts:profil' %}" class="sidebar-link">
-        <span class="icon">👤</span> Mon profil
-      </a>
-      <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">
-        {% csrf_token %}
-        <button type="submit" class="sidebar-link" style="color:#EF9A9A;background:none;border:none;cursor:pointer;width:100%;text-align:left;padding:0">
-          <span class="icon">↩️</span> Déconnexion
-        </button>
-      </form>
-    </div>
-  </nav>
-
-  {# ── Contenu principal ────────────────────────────────────────────────── #}
-  <main class="app-main">
-
+{% block workspace_content %}
     {# Greeting #}
     <div class="hub-greeting">
       <div>
-        <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.35rem">
-          <span class="role-badge">{{ role }}</span>
-          <span class="dot-live"></span>
-          <span style="font-size:.72rem;color:var(--text-muted)">En ligne</span>
-        </div>
         <h1>
           Bonjour {{ request.user.first_name|default:request.user.username }} 👋
         </h1>
-        <p>Tout ce dont vous avez besoin, <span style="color:var(--primary-light)">en un seul endroit.</span></p>
-      </div>
-      <div style="display:flex;align-items:center;gap:.75rem">
-        <a href="{% url 'accounts:profil' %}" style="width:38px;height:38px;border-radius:50%;background:var(--gradient-cta);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem;color:#fff;text-decoration:none;flex-shrink:0;border:2px solid rgba(255,255,255,.15)">
-          {{ request.user.first_name|first|upper|default:request.user.username|first|upper }}
-        </a>
-        <button class="btn-icon btn-ghost" data-toggle-sidebar aria-label="Menu">☰</button>
+        <p>Retrouvez vos formations, vos achats et vos applications.</p>
       </div>
     </div>
 
-    {# ── Stats actives (services utilisés) ── #}
+    <div class="es-workspace-actions">
+      <a class="es-workspace-action" href="{% url 'dashboard:index' %}?espace=prestataire"><strong>Gérer mon activité</strong><small>Fiches, catalogue et agents WhatsApp</small></a>
+      <a class="es-workspace-action" href="{% url 'dashboard:index' %}?espace=partenaire"><strong>Ouvrir Business Key</strong><small>Recommandations, ventes et commissions</small></a>
+      <a class="es-workspace-action" href="{% url 'payments:historique' %}"><strong>Mes paiements</strong><small>Historique personnel</small></a>
+    </div>
+
     {% if stats %}
     <div style="margin-bottom:2.5rem">
       <div class="section-title">
@@ -490,6 +404,4 @@
       {% endfor %}
     </div>
 
-  </main>
-</div>
 {% endblock %}
