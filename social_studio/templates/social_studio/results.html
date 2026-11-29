@@ -1,0 +1,59 @@
+{% extends "social_studio/base.html" %}
+{% block studio_content %}
+<header class="social-hero">
+  <div>
+    <h1>Résultats des publications</h1>
+    <p>Retrouve les conversations, les commandes payées et les rendez-vous confirmés issus des liens suivis.</p>
+  </div>
+</header>
+{% with prev_date=previous|date:"Y-m-d" next_date=following|date:"Y-m-d" %}
+<div class="social-toolbar">
+  <h2>Du {{ start|date:"j M" }} au {{ last_day|date:"j M Y" }}</h2>
+  <nav class="social-segments" aria-label="Périodes du bilan">
+    <a href="{% querystring semaine=prev_date page=None %}" aria-label="Semaine précédente">←</a>
+    <a href="{% url 'social_studio:results' %}{% querystring semaine=None page=None %}">Cette semaine</a>
+    <a href="{% querystring semaine=next_date page=None %}" aria-label="Semaine suivante">→</a>
+  </nav>
+</div>
+{% endwith %}
+<dl class="social-stats">
+  <div><dt>Clics vers WhatsApp</dt><dd>{{ totals.clicks }}</dd></div>
+  <div><dt>Conversations par publication</dt><dd>{{ totals.conversations }}</dd></div>
+  <div><dt>Commandes payées</dt><dd>{{ totals.paid }}</dd></div>
+  <div><dt>Rendez-vous confirmés</dt><dd>{{ totals.bookings }}</dd></div>
+</dl>
+<aside class="social-panel social-recommendation">
+  <h2>Prochaine action</h2>
+  <p>{{ recommendation }}</p>
+  {% if highlight %}<p><a href="{% url 'social_studio:post' highlight.pk %}">Revoir {{ highlight.brief.title }} · Version {{ highlight.version }} →</a></p>{% endif %}
+</aside>
+<section class="social-recent">
+  <h2>Activité par variante</h2>
+  {% if request.GET.publication %}<p class="social-return"><a href="{% url 'social_studio:results' %}{% querystring publication=None page=None %}">Voir toutes les publications</a></p>{% endif %}
+  {% if rows %}
+  <div class="social-results-table" role="region" aria-label="Résultats par publication" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Publication</th><th scope="col">Réseau</th><th scope="col">Clics</th><th scope="col">Conversations</th><th scope="col">Commandes payées</th><th scope="col">Rendez-vous</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row"><a href="{% url 'social_studio:post' row.post.pk %}">{{ row.post.brief.title }} · {{ row.post.version }}</a></th>
+          <td>{{ row.post.get_channel_display }}</td><td>{{ row.clicks }}</td><td>{{ row.conversations }}</td><td>{{ row.paid }}</td><td>{{ row.bookings }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="social-empty">Aucun clic suivi sur cette période. Vérifie que le lien de la variante est bien présent dans la publication.</p>
+  {% endif %}
+  <p class="social-note">Les résultats sont regroupés par semaine de clic et peuvent évoluer après un clic. Un contact qui écrit depuis deux variantes peut compter dans chacune.</p>
+  {% if page.has_other_pages %}
+    <nav class="social-pagination" aria-label="Pages des résultats">
+      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Précédent</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Suivant</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

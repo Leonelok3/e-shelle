@@ -847,6 +847,7 @@ urlpatterns = [
     path("services/",    include("services.urls",    namespace="services")),
     path("artisans/",    include("artisans.urls",    namespace="artisans")),
     path("dashboard/",   include("dashboard.urls",   namespace="dashboard")),
+    path("marketing/", include("social_studio.urls", namespace="social_studio")),
     path("payments/",    include("payments.urls",    namespace="payments")),
     path("ia/",          include("ai_engine.urls",   namespace="ai_engine")),
 

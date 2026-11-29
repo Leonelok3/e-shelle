@@ -202,6 +202,18 @@ def publish_scheduled_post(self, scheduled_post_id: str):
             logger.info(f"[Task] Post {scheduled_post_id} en attente d'approbation")
             return {"status": "pending_approval"}
 
+        if post.source_object_type == "social_studio":
+            from django.core.exceptions import ValidationError
+            from social_studio.offers import check_facebook_offer
+
+            try:
+                check_facebook_offer(post)
+            except ValidationError as error:
+                post.status = "echec"
+                post.error_message = error.message
+                post.save(update_fields=["status", "error_message", "updated_at"])
+                return {"status": "offer_review_required"}
+
         max_daily_posts = max(1, int(getattr(settings, "FACEBOOK_AGENT_MAX_POSTS_PER_DAY", 3)))
         if PublishedPost.objects.filter(published_at__date=timezone.localdate()).count() >= max_daily_posts:
             post.error_message = "Limite quotidienne de publications atteinte."

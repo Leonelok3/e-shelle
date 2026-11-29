@@ -61,14 +61,18 @@ def offer_whatsapp_url(request, connection, *, message, item=None, listing=None)
         kind, offer_id = ("bien" if listing else "article"), (listing or item).pk
         campaign = _source_campaign(request, connection.business_id, kind, offer_id)
         adgen_render = None
+        social_post_id = None
         token = request.GET.get("campagne", "")[:512]
         if token and not campaign:
-            from adgen.services.studio_offers import resolve_variant
-            adgen_render = resolve_variant(token, connection.business_id, kind, offer_id)
+            from social_studio.offers import resolve_social_post_id
+            social_post_id = resolve_social_post_id(token, connection.business_id, kind, offer_id)
+            if not social_post_id:
+                from adgen.services.studio_offers import resolve_variant
+                adgen_render = resolve_variant(token, connection.business_id, kind, offer_id)
         click = WhatsAppOfferClick.objects.create(
             connection=connection, phone_number_id=connection.phone_number_id,
             catalog_item=item, property_listing=listing,
-            campaign=campaign, adgen_render=adgen_render,
+            campaign=campaign, adgen_render=adgen_render, social_post_id=social_post_id,
         )
         message = f"{message} [ES-{click.reference.hex}]"
     phone = normalize_phone(connection.display_phone_number).lstrip("+")

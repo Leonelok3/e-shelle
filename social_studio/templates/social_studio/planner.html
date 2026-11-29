@@ -1,0 +1,110 @@
+{% extends "social_studio/base.html" %}
+{% block studio_content %}
+<header class="social-hero">
+  <div>
+    <h1>Planning éditorial</h1>
+    <p>Préparez vos contenus, répartissez-les par réseau et suivez les publications confirmées.</p>
+  </div>
+  <div class="social-tools" aria-label="Outils de création et de diffusion">
+    <a href="{% url 'adgen:dashboard' %}">AdGen Studio <span aria-hidden="true">↗</span></a>
+    <a href="{% url 'whatsapp_commerce:campaigns_home' %}">Campagnes WhatsApp <span aria-hidden="true">↗</span></a>
+    {% if request.user.is_staff %}<a href="{% url 'facebook_agent:scheduled_posts' %}">Agent Facebook <span aria-hidden="true">↗</span></a>{% endif %}
+  </div>
+</header>
+<dl class="social-stats">
+  {% for label, total in summary %}
+    <div><dt>{{ label }}</dt><dd>{{ total }}</dd></div>
+  {% endfor %}
+</dl>
+
+<div class="social-toolbar">
+  <nav class="social-segments" aria-label="Vues du planning">
+    <a href="{% querystring vue='tableau' etat=None page=None %}"{% if mode == 'tableau' %} aria-current="page"{% endif %}>Tableau</a>
+    <a href="{% querystring vue='semaine' etat=None page=None %}"{% if mode == 'semaine' %} aria-current="page"{% endif %}>Semaine</a>
+    <a href="{% querystring vue='mois' etat=None page=None %}"{% if mode == 'mois' %} aria-current="page"{% endif %}>Mois</a>
+  </nav>
+  <form method="get" class="social-filter">
+    <input type="hidden" name="vue" value="{{ mode }}">
+    <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+    {% if stage_filter %}<input type="hidden" name="etat" value="{{ stage_filter }}">{% endif %}
+    <label for="studio-channel">Réseau</label>
+    <select name="canal" id="studio-channel">
+      <option value="">Tous les réseaux</option>
+      {% for key, label in channels %}<option value="{{ key }}"{% if key == channel %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if businesses %}
+      <label for="studio-business">Fiche</label>
+      <select name="fiche" id="studio-business">
+        <option value="">Toutes les fiches</option>
+        {% for business in businesses %}<option value="{{ business.pk }}"{% if business.pk == business_id %} selected{% endif %}>{{ business.display_name }}</option>{% endfor %}
+      </select>
+    {% endif %}
+    <button class="social-button" type="submit">Filtrer</button>
+  </form>
+</div>
+
+{% if mode == 'tableau' %}
+  {% if stage_filter %}<p class="social-return"><a href="{% url 'social_studio:index' %}{% querystring etat=None page=None %}">← Tous les états</a></p>{% endif %}
+  <div class="social-board{% if stage_filter %} social-board-detail{% endif %}" data-planner="tableau">
+    {% for column in columns %}
+      <section class="social-column" data-stage="{{ column.key }}" aria-labelledby="stage-{{ column.key }}">
+        <header>
+          <h2 id="stage-{{ column.key }}">{{ column.label }}</h2>
+          <span>{{ column.total }}</span>
+        </header>
+        <div class="social-column-content">
+          {% for post in column.posts %}
+            {% include "social_studio/card.html" %}
+          {% empty %}
+            <p class="social-empty">Aucun contenu</p>
+          {% endfor %}
+        </div>
+        {% if column.posts.has_other_pages %}
+          <nav class="social-pagination" aria-label="{{ column.label }}">
+            {% if not stage_filter %}<a href="{% querystring etat=column.key page=None %}">Voir les {{ column.total }} contenus</a>{% else %}
+              {% if column.posts.has_previous %}<a href="{% querystring page=column.posts.previous_page_number %}">Précédent</a>{% endif %}
+              <span>{{ column.posts.number }} / {{ column.posts.paginator.num_pages }}</span>
+              {% if column.posts.has_next %}<a href="{% querystring page=column.posts.next_page_number %}">Suivant</a>{% endif %}
+            {% endif %}
+          </nav>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
+  {% with prev_date=previous|date:"Y-m-d" next_date=following|date:"Y-m-d" today_date=today|date:"Y-m-d" %}
+    <section class="social-calendar-panel" aria-labelledby="studio-period-title" data-planner="{{ mode }}">
+      <div class="social-calendar-header">
+        <h2 id="studio-period-title">{% if mode == 'mois' %}{{ selected|date:"F Y" }}{% else %}Du {{ start|date:"j M" }} au {{ end|date:"j M Y" }}{% endif %}</h2>
+        <nav class="social-segments" aria-label="Périodes du calendrier">
+          <a href="{% querystring date=prev_date %}" aria-label="Période précédente">←</a>
+          <a href="{% querystring date=today_date %}">Aujourd’hui</a>
+          <a href="{% querystring date=next_date %}" aria-label="Période suivante">→</a>
+        </nav>
+      </div>
+      {% if not has_calendar_posts %}<p class="social-empty">Aucune publication datée sur cette période.</p>{% endif %}
+      <div class="social-calendar">
+        {% for day in days %}
+          <section class="social-day{% if day.is_today %} is-today{% endif %}{% if day.outside %} is-outside{% endif %}{% if day.posts %} has-posts{% endif %}">
+            <h3><time datetime="{{ day.date|date:'Y-m-d' }}"{% if day.is_today %} aria-current="date"{% endif %}>{{ day.date|date:"D j" }}</time></h3>
+            {% for post in day.posts %}{% include "social_studio/card.html" with compact=True %}{% endfor %}
+          </section>
+        {% endfor %}
+      </div>
+    </section>
+  {% endwith %}
+{% endif %}
+
+{% if last_briefs %}
+<section class="social-recent" aria-labelledby="recent-briefs-title">
+  <header><h2 id="recent-briefs-title">Derniers briefs</h2><a href="{% url 'social_studio:briefs' %}">Tous les briefs →</a></header>
+  <div class="social-list">
+  {% for brief in last_briefs %}
+    <a href="{% url 'social_studio:brief' brief.pk %}"><strong>{{ brief.title }}</strong><small>{{ brief.updated_at|date:"d/m/Y" }}</small></a>
+  {% endfor %}
+  </div>
+</section>
+{% else %}
+  <p class="social-return"><a href="{% url 'social_studio:new_brief' %}">Créer votre premier brief →</a></p>
+{% endif %}
+{% endblock %}

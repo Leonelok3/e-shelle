@@ -48,7 +48,7 @@ class HomeHeaderSlideTests(TestCase):
         home = reverse("home")
         response = self.client.get(home)
         self.assertContains(response, 'href="#demos-restaurant"')
-        self.assertContains(response, 'Voir un exemple de fiche')
+        self.assertContains(response, 'video/restaurant-parcours-demo.mp4')
         html = response.content.decode()
         self.assertLess(html.index('id="solutions-title"'), html.index('id="demos-restaurant"'))
         self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
@@ -72,10 +72,23 @@ class HomeHeaderSlideTests(TestCase):
         self.assertEqual(response.context["restaurant_demo_videos"], [video])
         self.assertEqual(response.context["home_header_slides"], [])
         self.assertContains(response, 'href="#demos-restaurant"')
-        self.assertNotContains(response, 'Voir un exemple de fiche')
+        self.assertContains(response, 'video/restaurant-parcours-demo.mp4')
         self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)
         html = response.content.decode()
         self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
+
+    def test_restaurant_offer_is_shared_and_demo_appears_in_landing_header(self):
+        home = self.client.get(reverse("home"))
+        restaurant = self.client.get(reverse("restaurant_landing"))
+        for response in (home, restaurant):
+            self.assertContains(response, 'id="offre-lancement-restaurant"', count=1)
+            self.assertContains(response, "15\u202f000\u00a0F\u00a0CFA / 30 jours par fiche")
+            self.assertContains(response, "20\u202f000\u00a0F\u00a0CFA</strong> pour 4 vidéos et 8 visuels")
+            self.assertContains(response, "10\u202f000\u00a0F\u00a0CFA</strong> pour l’accompagnement")
+            self.assertContains(response, "30\u202f000\u00a0F\u00a0CFA</strong> pour les deux prestations")
+            self.assertNotContains(response, "places restantes")
+        html = restaurant.content.decode()
+        self.assertLess(html.index('id="demo-menu-restaurant"'), html.index('id="offre-lancement-restaurant"'))
 
     def test_restaurant_demo_form_requires_video_but_allows_no_poster(self):
         fields = {

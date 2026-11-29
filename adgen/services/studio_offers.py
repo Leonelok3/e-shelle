@@ -27,7 +27,7 @@ class Offer:
         return f"{self.kind}-{self.pk}"
 
 
-def owned_offers(user, key=""):
+def owned_offers(user, key="", *, limit=40):
     if not apps.is_installed("business"):
         return []
     from business.models import BusinessCatalogItem, BusinessProfile
@@ -45,13 +45,13 @@ def owned_offers(user, key=""):
         articles = articles.filter(pk=pk) if kind == "article" else articles.none()
         listings = listings.filter(pk=pk) if kind == "bien" else listings.none()
     results = []
-    for item in articles[:40]:
+    for item in articles[:limit]:
         label = item.price_label or item.price_label_en
         price = catalogue_price_label(label, catalogue_price(label)) or "Prix sur demande"
         photos = [item.image] + [photo.image for photo in item.images.all()[:3]] if key else []
         results.append(Offer("article", item.pk, item.business, item.display_title, item.display_description, price,
                              item.business.city, offer_path(item.business.public_slug, item.pk), photos))
-    for listing in listings[:40]:
+    for listing in listings[:limit]:
         price = listing.prix_formate
         if listing.type_transaction != TypeTransaction.VENTE and listing.periode_prix:
             price = f"{price} · {listing.get_periode_prix_display()}"

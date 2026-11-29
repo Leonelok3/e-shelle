@@ -40,6 +40,8 @@ GROUPS = (
         Entry("Agent Livraison Client", "Préparez depuis votre fiche le kit client avec les éléments de présence en ligne et de communication.", "business:dashboard", "business", "livraison-client"),
     ), "Vendeur WhatsApp et vocal"),
     Group("visibilite", "Marketing et visibilité", "Préparer les campagnes, les visuels et la visibilité de vos offres.", (
+        Entry("Studio Social", "Préparez les briefs, déclinez vos publications et organisez le calendrier de vos réseaux.", "social_studio:index", "account"),
+        Entry("Agent Opportunités Marketing", "Repérez les créneaux libres et les retours en stock pour préparer une campagne et suivre ses résultats.", "social_studio:opportunities", "account"),
         Entry("Marketing WhatsApp Business", "Préparez les campagnes de votre fiche pour les contacts consentants et consultez les résultats.", "whatsapp_commerce:campaigns_home", "business"),
         Entry("AdGen Studio", "Préparez les textes publicitaires, exportez vos montages et comparez les résultats des versions reliées à vos offres.", "adgen:dashboard", "account", "adgen", "ADGEN_PUBLIC_URL"),
         Entry("Audio Studio", "Préparez une voix-off ou une ambiance musicale et associez-les à une campagne AdGen.", "adgen:studio_audio", "account", "audio"),

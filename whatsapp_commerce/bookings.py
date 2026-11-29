@@ -40,9 +40,13 @@ def owner_services(owner_id):
 
 
 def catalogue_booking_service(activation, contact, item):
-    if not activation.booking_service_id or not item.is_active or item.business_id != contact.business_id:
+    return booking_service_for_item(activation, contact.business, item)
+
+
+def booking_service_for_item(activation, business, item):
+    if not activation.booking_service_id or not item.is_active or item.business_id != business.pk:
         return None
-    services = list(owner_services(contact.business.owner_id).select_related("salon").filter(
+    services = list(owner_services(business.owner_id).select_related("salon").filter(
         salon_id=activation.booking_service.salon_id, name__iexact=item.title,
     )[:2])
     return services[0] if len(services) == 1 else None

@@ -359,6 +359,7 @@ class WhatsAppOfferClick(models.Model):
 	entry_message = models.OneToOneField(BusinessWhatsAppMessage, null=True, blank=True, on_delete=models.SET_NULL)
 	campaign = models.ForeignKey("whatsapp_agent.Campagne", null=True, blank=True, on_delete=models.SET_NULL)
 	adgen_render = models.ForeignKey("adgen.StudioUsage", null=True, blank=True, on_delete=models.SET_NULL)
+	social_post = models.ForeignKey("social_studio.SocialPost", null=True, blank=True, on_delete=models.SET_NULL)
 	created_at = models.DateTimeField(auto_now_add=True)
 
 	class Meta:

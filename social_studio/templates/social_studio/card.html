@@ -1,0 +1,11 @@
+<a class="social-post-card" href="{% url 'social_studio:post' post.pk %}">
+  <span class="social-channel" data-channel="{{ post.channel }}">{{ post.get_channel_display }}</span>
+  <strong>{{ post.brief.title }} <small>· {{ post.version }}</small></strong>
+  {% if compact %}<small>{{ post.calendar_at|time:"H:i" }}</small>{% elif post.display_stage == 'published' %}
+    <small>{{ post.display_published_at|date:"d/m/Y" }}</small>
+  {% elif post.scheduled_at %}
+    <small>{{ post.scheduled_at|date:"d/m/Y à H:i" }}</small>
+  {% else %}
+    <small>Sans date</small>
+  {% endif %}
+</a>

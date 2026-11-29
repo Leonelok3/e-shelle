@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Studio Social · E-Shelle{% endblock %}
+{% block body_class %}social-studio-page{% endblock %}
+{% block footer %}{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/social-studio.css' %}?v=opportunites">
+{% endblock %}
+{% block content %}
+  <div class="social-shell">
+    <nav class="social-nav" aria-label="Studio Social">
+      <a class="social-brand" href="{% url 'social_studio:index' %}">Studio Social</a>
+      <div class="social-nav-links">
+        <a href="{% url 'social_studio:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Planning</a>
+        <a href="{% url 'social_studio:briefs' %}"{% if request.resolver_match.url_name == 'briefs' %} aria-current="page"{% endif %}>Mes briefs</a>
+        <a href="{% url 'social_studio:opportunities' %}"{% if request.resolver_match.url_name == 'opportunities' %} aria-current="page"{% endif %}>Opportunités</a>
+        <a href="{% url 'social_studio:results' %}"{% if request.resolver_match.url_name == 'results' %} aria-current="page"{% endif %}>Résultats</a>
+        <a href="{% url 'dashboard:index' %}">Mon tableau de bord</a>
+      </div>
+      <a class="social-button social-primary" href="{% url 'social_studio:new_brief' %}">Nouveau brief <span aria-hidden="true">+</span></a>
+    </nav>
+    {% block studio_content %}{% endblock %}
+  </div>
+{% endblock %}

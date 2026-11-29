@@ -130,6 +130,8 @@ class AgentCenterTests(TestCase):
         self.client.post(update, {"action": "cancel"})
         item.refresh_from_db()
         self.assertEqual(item.stock_quantity, 2)
+        restocks = WhatsAppCatalogChange.objects.filter(item=item, changes__Stock=[0, 2])
+        self.assertEqual(restocks.count(), 1)
         self.assertEqual(WhatsAppStockHold.objects.get(draft=first).status, WhatsAppStockHold.Status.RELEASED)
         second = self.draft(other, item, 1)
         result = confirm_draft_order(other.phone, "oui", business=self.business)

@@ -12,7 +12,7 @@ from django.utils import timezone
 from business.models import BusinessCatalogItem
 
 from .checkout import payment_status, verified_order_payment
-from .models import WhatsAppDraftOrder, WhatsAppStockHold
+from .models import WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppStockHold
 
 ORDER_REQUEST = re.compile(r"^(suivi|re[cç]u|sav|[eé]change|remboursement)\b[\s:#-]*(.*)$", re.IGNORECASE | re.DOTALL)
 ORDER_REFERENCE = re.compile(r"\bCMD-[a-f0-9]{8}\b", re.IGNORECASE)
@@ -92,8 +92,16 @@ def settle_stock(order):
     if order.statut == "livree":
         hold.status = WhatsAppStockHold.Status.CONSUMED
     else:
-        BusinessCatalogItem.objects.filter(
+        item = BusinessCatalogItem.objects.select_for_update().filter(
             pk=hold.draft.catalog_item_id, business_id=order.business_profile_id, stock_quantity__isnull=False,
-        ).update(stock_quantity=F("stock_quantity") + hold.quantity, updated_at=timezone.now())
+        ).first()
+        if item:
+            BusinessCatalogItem.objects.filter(pk=item.pk).update(
+                stock_quantity=F("stock_quantity") + hold.quantity, updated_at=timezone.now(),
+            )
+            if item.stock_quantity == 0 and hold.quantity > 0:
+                WhatsAppCatalogChange.objects.create(
+                    business_id=item.business_id, item=item, title=item.title, changes={"Stock": [0, hold.quantity]},
+                )
         hold.status = WhatsAppStockHold.Status.RELEASED
     hold.save(update_fields=["status", "updated_at"])

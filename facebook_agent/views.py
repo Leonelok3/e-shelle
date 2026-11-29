@@ -516,6 +516,18 @@ def approve_scheduled_draft(request, scheduled_post_id):
         return redirect("facebook_agent:scheduled_posts")
     if post.scheduled_at <= timezone.now():
         post.scheduled_at = timezone.now() + timedelta(minutes=5)
+    if post.source_object_type == "social_studio":
+        from django.core.exceptions import ValidationError
+        from social_studio.offers import check_facebook_offer
+
+        try:
+            check_facebook_offer(post)
+        except ValidationError as error:
+            ScheduledPost.objects.filter(pk=post.pk, status="en_attente").update(
+                status="echec", error_message=error.message, updated_at=timezone.now(),
+            )
+            messages.error(request, error.message)
+            return redirect("facebook_agent:scheduled_posts")
     post.status = "approuve"
     post.save(update_fields=["status", "scheduled_at", "updated_at"])
     messages.success(request, "Brouillon approuvé et programmé. Une date déjà passée est reportée de cinq minutes.")

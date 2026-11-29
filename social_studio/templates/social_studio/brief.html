@@ -1,0 +1,47 @@
+{% extends "social_studio/base.html" %}
+{% block studio_content %}
+<p class="social-return"><a href="{% url 'social_studio:briefs' %}">← Mes briefs</a></p>
+<header class="social-hero">
+  <div>
+    <h1>{% if brief %}{{ brief.title }}{% else %}Nouveau brief{% endif %}</h1>
+    <p>Pars d’une offre publiée, d’une campagne AdGen ou d’un brief libre.</p>
+  </div>
+  {% if brief %}<a class="social-button social-primary" href="{% url 'social_studio:week' brief.pk %}">Préparer une semaine</a>{% endif %}
+</header>
+{% if offer %}
+  <section class="social-panel social-facts">
+    <div><h2>{{ offer.title }}</h2><p>{{ offer.price }} · <a href="{{ brief.target_url }}" target="_blank" rel="noopener noreferrer">Voir l’offre publique ↗</a></p><a href="{% url 'social_studio:opportunities' %}?offre={{ offer.key }}">Voir les opportunités pour cette offre →</a></div>
+    {% if offer_photos %}<div class="social-thumbnails">
+      {% for photo in offer_photos %}<a href="{{ photo }}" target="_blank" rel="noopener noreferrer"><img src="{{ photo }}" alt="{{ offer.title }} · photo {{ forloop.counter }}" loading="lazy"></a>{% endfor %}
+    </div>{% endif %}
+  </section>
+{% elif brief.offer_id %}
+  <p class="social-alert" role="status">L’offre associée a été retirée ou est indisponible.</p>
+{% endif %}
+<div class="social-editor">
+  <form class="social-panel social-form" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="social-button social-primary" type="submit">{% if brief %}Enregistrer le brief{% else %}Créer le brief{% endif %}</button>
+  </form>
+  {% if brief %}
+  <aside class="social-panel">
+    <h2>Publications par réseau</h2>
+    <div class="social-editor-posts">
+    {% for post in posts %}
+      {% include "social_studio/card.html" %}
+    {% empty %}
+      <p class="social-empty">Aucun canal préparé.</p>
+    {% endfor %}
+    </div>
+    {% if has_available_channels %}
+      <form class="social-form social-channel-form" method="post" action="{% url 'social_studio:add_channels' brief.pk %}">
+        {% csrf_token %}
+        {{ channel_form.as_div }}
+        <button class="social-button" type="submit">Créer les brouillons</button>
+      </form>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

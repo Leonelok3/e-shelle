@@ -8,18 +8,18 @@
 {% block twitter_title %}Agents IA pour les entreprises · E-Shelle{% endblock %}
 {% block twitter_description %}Une fiche restaurant avec menu en ligne et un agent IA WhatsApp selon ta formule.{% endblock %}
 {% block meta_robots %}{% if filtered or page.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant"><link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}">{% endblock %}
 {% block kicker %}Déjà disponible pour les restaurants{% endblock %}
 {% block headline %}Des agents IA autonomes pour ton entreprise{% endblock %}
 {% block intro %}Nos agents IA répondent aux questions de tes clients, présentent tes offres et passent la main à ton équipe quand une validation est nécessaire. Pour les restaurants, E-Shelle réunit menu en ligne et contact sur WhatsApp.{% endblock %}
 {% block hero_visual %}
-<figure class="restaurant-hero-visual">
-  <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="Plat camerounais généreux présenté dans une assiette" width="360" height="480" fetchpriority="high">
-  <figcaption><span>🍽️</span><span><strong>Ton menu, toujours accessible</strong><small>Une fiche simple à partager avec tes clients</small></span></figcaption>
-</figure>
+<div class="restaurant-hero-visual">
+  {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" only %}
+</div>
 {% endblock %}
 {% block hero_actions %}
 <div class="restaurant-directory-jump">
+  <a class="es-dir-button es-dir-button-outline" href="#demo-menu-restaurant">Regarder la démo <span aria-hidden="true">↓</span></a>
   <a class="es-dir-button es-dir-button-outline" href="#annuaire">Voir les restaurants <span aria-hidden="true">↓</span></a>
 </div>
 {% endblock %}
@@ -31,34 +31,22 @@
   .restaurant-sales-page .sales-kicker{grid-column:1;grid-row:1;justify-self:start}
   .restaurant-sales-page .sales-hero h1{grid-column:1;grid-row:2;max-width:620px;margin:1rem 0 .85rem;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:clamp(2.2rem,4.7vw,4.25rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
   .restaurant-sales-page .sales-hero>p{grid-column:1;grid-row:3;max-width:580px;margin:0;font-size:clamp(1.05rem,1.7vw,1.2rem);line-height:1.7}
-  .restaurant-hero-visual{position:relative;grid-column:2;grid-row:1/5;align-self:stretch;min-height:340px;margin:0;overflow:hidden;border-radius:23px;background:#173a28;box-shadow:0 20px 44px #122d1c35}
-  .restaurant-directory-jump{grid-column:1;grid-row:4;margin-top:.8rem}
-  .restaurant-directory-jump .es-dir-button{gap:.45rem}
-  .restaurant-hero-visual:after{position:absolute;inset:35% 0 0;content:"";background:linear-gradient(180deg,transparent,#071a10c9)}
-  .restaurant-hero-visual img{display:block;width:100%;height:100%;min-height:340px;object-fit:cover;object-position:center 48%;transform:scale(1.02)}
-  .restaurant-hero-visual figcaption{position:absolute;z-index:1;right:1rem;bottom:1rem;left:1rem;display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border:1px solid #ffffff50;border-radius:15px;background:#071a10c9;color:#fff;backdrop-filter:blur(8px)}
-  .restaurant-hero-visual figcaption>span:first-child{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:13px;background:#ff8c00;color:#261600;font-size:1.35rem}
-  .restaurant-hero-visual strong,.restaurant-hero-visual small{display:block}.restaurant-hero-visual strong{font-size:.98rem}.restaurant-hero-visual small{margin-top:.2rem;color:#e0eee4;font-size:.8rem}
-  .restaurant-offer{position:relative;margin:1rem 0;padding:1.2rem 1.4rem 1.2rem 1.7rem;border:1px solid #f2a137;border-left:7px solid #ff8c00;border-radius:17px;background:linear-gradient(110deg,#fff0d8,#fff9ee);color:#211600;text-align:left;font-size:1rem;font-weight:700;line-height:1.6;box-shadow:0 12px 28px #7a47001c}
-  .restaurant-offer strong{display:block;margin-bottom:.25rem;color:#8a4200;font-size:1.05rem}
-  .restaurant-sales-page .sales-cta-wrap{margin:.8rem 0 2rem;text-align:left}
-  .restaurant-sales-page .sales-cta-wrap .sales-cta{min-height:58px;padding:1rem 1.6rem;border-radius:15px;font-size:1rem;box-shadow:0 12px 28px #0e7a4f35}
+  .restaurant-hero-visual{grid-column:2;grid-row:1/5;min-width:0;align-self:center}
+  .restaurant-directory-jump{grid-column:1;grid-row:4;display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.8rem}
   .restaurant-sales-page .sales-grid{gap:1.2rem;margin:2.5rem 0}
   .restaurant-sales-page .sales-card{position:relative;min-height:190px;padding:clamp(1.4rem,3vw,2rem);border:1px solid #d4e4d8;border-radius:22px;background:#f5faf6;box-shadow:0 14px 34px #0b251110}
   .restaurant-sales-page .sales-card:nth-child(2){background:#e8f4eb;border-color:#c4dec9}
   .restaurant-sales-page .sales-card h2{font-size:clamp(1.35rem,2.5vw,1.8rem)}
   .restaurant-sales-page .sales-card p{font-size:1rem;line-height:1.7}
-  .restaurant-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem;margin:2.5rem 0}
+  .restaurant-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;margin:2.5rem 0}
   .restaurant-feature{position:relative;min-height:235px;padding:1.6rem;border:1px solid #d6e5da;border-radius:21px;background:#f2f8f3;box-shadow:0 14px 32px #0b25110d;transition:transform .2s,box-shadow .2s}
   .restaurant-feature:hover{transform:translateY(-3px);box-shadow:0 20px 42px #0b251118}
   .restaurant-feature:before{display:grid;width:48px;height:48px;place-items:center;margin-bottom:1rem;border-radius:15px;background:#dcefe2;font-size:1.55rem}
-  .restaurant-feature:nth-child(1):before{content:"🍽️"}.restaurant-feature:nth-child(2):before{content:"💬"}.restaurant-feature:nth-child(3):before{content:"📍"}.restaurant-feature:nth-child(4):before{content:"🎬"}
+  .restaurant-feature:nth-child(1):before{content:"🍽️"}.restaurant-feature:nth-child(2):before{content:"💬"}.restaurant-feature:nth-child(3):before{content:"📍"}
   .restaurant-feature h2{margin:0 0 .65rem;color:#12221a;font-size:clamp(1.25rem,2.4vw,1.65rem);letter-spacing:-.025em}
   .restaurant-feature p{margin:.5rem 0;color:#34463b;font-size:.98rem;line-height:1.7}
   .restaurant-feature:nth-child(2){border-color:#a9d6b9;background:#e7f4eb}
   .restaurant-feature:nth-child(3){border-color:#bdd3df;background:#edf5f7}
-  .restaurant-feature:nth-child(4){border-color:#f2d19f;background:#fff5e7}
-  .restaurant-bonus{display:inline-block;margin:.2rem 0 .55rem;padding:.45rem .75rem;border-radius:999px;background:#ff8c00;color:#201300;font-size:.82rem;font-weight:900}
   .restaurant-prices{margin:2rem 0;padding:1.4rem;border:1px solid #c7ddcc;border-radius:20px;background:linear-gradient(120deg,#e3f1e6,#edf6ef);box-shadow:0 12px 28px #0b25110d}
   .restaurant-prices h2{margin:0 0 1rem;font-size:1.2rem;color:#0b5e3d}
   .restaurant-price-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
@@ -72,12 +60,11 @@
   .restaurant-bottom-ctas .sales-cta-orange{background:#ff8c00;color:#241600;box-shadow:0 9px 22px #ff8c0030}
   .restaurant-bottom-ctas .sales-cta-orange:hover{background:#e97d00;color:#1c1200}
   .restaurant-sales-page .sales-founder{margin-top:2rem}
-  @media(max-width:760px){.restaurant-sales-page .sales-hero{grid-template-columns:1fr;grid-template-rows:auto;gap:1rem;min-height:0;padding:1.4rem;border-radius:23px}.restaurant-sales-page .sales-kicker,.restaurant-sales-page .sales-hero h1,.restaurant-sales-page .sales-hero>p,.restaurant-hero-visual{grid-column:1;grid-row:auto}.restaurant-sales-page .sales-hero h1{font-size:clamp(1.95rem,7.5vw,3.2rem)}.restaurant-hero-visual,.restaurant-hero-visual img{min-height:260px;max-height:380px}.restaurant-sales-page .sales-cta-wrap{text-align:center}}
+  @media(max-width:760px){.restaurant-sales-page .sales-hero{grid-template-columns:1fr;grid-template-rows:auto;gap:1rem;min-height:0;padding:1.4rem;border-radius:23px}.restaurant-sales-page .sales-kicker,.restaurant-sales-page .sales-hero h1,.restaurant-sales-page .sales-hero>p,.restaurant-hero-visual{grid-column:1;grid-row:auto}.restaurant-sales-page .sales-hero h1{font-size:clamp(1.95rem,7.5vw,3.2rem)}}
   @media(max-width:760px){.restaurant-directory-jump{grid-row:4;margin-top:0}.restaurant-hero-visual{grid-row:5}}
-  @media(max-width:600px){.restaurant-features,.restaurant-sales-page .sales-grid{grid-template-columns:1fr;gap:.85rem}.restaurant-feature{min-height:0;padding:1.3rem}.restaurant-price-list{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-bottom-ctas{display:grid}.restaurant-bottom-ctas .sales-cta{width:100%;box-sizing:border-box}.restaurant-offer{padding:1rem 1rem 1rem 1.2rem;font-size:.95rem}}
+  @media(max-width:600px){.restaurant-features,.restaurant-sales-page .sales-grid{grid-template-columns:1fr;gap:.85rem}.restaurant-feature{min-height:0;padding:1.3rem}.restaurant-price-list{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-bottom-ctas{display:grid}.restaurant-bottom-ctas .sales-cta{width:100%;box-sizing:border-box}}
 </style>
-<div class="restaurant-offer"><strong>🔥 OFFRE DE LANCEMENT - 5 PREMIERS SEULEMENT</strong>Business à 15 000F / 30 jours : Fiche + Vendeur WhatsApp + Google Business + Maps + 1 Vidéo IA + 2 Visuels offerts.</div>
-<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20ma%20fiche%20restaurant%20E-Shelle.%20FICHE" target="_blank" rel="noopener noreferrer">Je veux ma fiche</a></div>
+{% include "partials/es_home/restaurant_launch.html" only %}
 {% endblock %}
 {% block sales_sections %}
 <section class="es-dir-page es-dir-embedded" id="annuaire" aria-labelledby="annuaire-title">
@@ -96,15 +83,14 @@
 <section aria-label="Offre complète E-Shelle pour les restaurants">
   <div class="restaurant-features">
     <article class="restaurant-feature"><h2>Fiche E-Shelle</h2><p>Ton menu en ligne, avec prix, photos, bouton WhatsApp. Visible par ville et quartier.</p></article>
-    <article class="restaurant-feature"><h2>Vendeur WhatsApp IA</h2><p>Il répond quand tu dors. Démo sur rendez-vous, sous conditions Meta. Frais Meta en plus. Aucune promesse d’achat immédiat : le client échange avec ton restaurant et vous convenez du paiement et de la livraison.</p><span class="sales-badge">Business : 15 000 F / 30 jours · sous conditions Meta</span></article>
-    <article class="restaurant-feature"><h2>Google Business + Google Maps</h2><p>On crée ta fiche Google Business pour toi. Prépare ton adresse exacte et ton numéro, puis valide le code que Google t’envoie. L’affichage sur Google Maps dépend de la validation de Google et de ses règles ; il n’est pas garanti.</p></article>
-    <article class="restaurant-feature"><h2>Bonus Lancement Offert - 1 Vidéo IA + 2 Visuels</h2><span class="restaurant-bonus">Avec Awa, notre influenceuse IA</span><p>Une vidéo de 20 secondes avec ton menu et ton restaurant. Deux visuels pour ton statut WhatsApp, avec tes plats.</p><p><strong>Valeur 25 000F offerte aux 5 premiers.</strong> Ensuite, le Pack Complet de 4 vidéos + 8 visuels sera à 20 000F, et l’accompagnement Google Business à 10 000F.</p></article>
+    <article class="restaurant-feature"><h2>Vendeur WhatsApp IA</h2><p>L’agent peut répondre à partir de ton menu et préparer une demande de commande selon tes réglages. Ton équipe peut reprendre l’échange si nécessaire.</p></article>
+    <article class="restaurant-feature"><h2>Google Business et Google Maps</h2><p>L’accompagnement pour préparer ta fiche d’établissement Google est proposé dans le bonus de lancement ou en option.</p><a href="#offre-lancement-restaurant">Voir les conditions</a></article>
   </div>
   <section class="restaurant-prices" aria-label="Tarifs E-Shelle par fiche pour 30 jours"><h2>Tarifs de base E-Shelle · par fiche</h2><div class="restaurant-price-list"><span>Gratuit<strong>0 F</strong></span><span>Pro<strong>5 000 F / 30 jours</strong></span><span>Business<strong>15 000 F / 30 jours</strong></span><span>Premium<strong>30 000 F / 30 jours</strong></span></div><p class="sales-note">Le Vendeur WhatsApp dépend de la configuration, des droits, des validations Meta et des consentements requis. Les frais Meta sont en plus.</p></section>
 </section>
-<section class="restaurant-academy"><h2>E-Shelle IA Academy — On te forme, tu n’es pas seul</h2><p>Quand tu passes en Business, tu as accès à E-Shelle IA Academy. Formation de 30 minutes pour toi et ton équipe : comment utiliser ta fiche, ton Vendeur, ton Google Business. En français simple, en visio ou sur WhatsApp.</p></section>
+<section class="restaurant-academy"><h2>E-Shelle IA Academy — On te forme, tu n’es pas seul</h2><p>Quand tu passes en Business, tu as accès à E-Shelle IA Academy. Formation de 30 minutes pour toi et ton équipe : comment utiliser ta fiche et ton Vendeur WhatsApp. En français simple, en visio ou sur WhatsApp.</p></section>
 <div class="restaurant-bottom-ctas" aria-label="Nous contacter sur WhatsApp">
   <a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20ma%20fiche%20restaurant%20E-Shelle.%20FICHE" target="_blank" rel="noopener noreferrer">Je veux ma fiche gratuite - Écris FICHE</a>
-  <a class="sales-cta sales-cta-orange" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20%C3%AAtre%20parmi%20les%205%20premiers%20Business%20E-Shelle.%20VENDEUR" target="_blank" rel="noopener noreferrer">Je veux être parmi les 5 premiers Business - Écris VENDEUR</a>
+  <a class="sales-cta sales-cta-orange" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20voir%20une%20d%C3%A9mo%20du%20menu%20restaurant%20E-Shelle." target="_blank" rel="noopener noreferrer">Voir une démo sur WhatsApp</a>
 </div>
 {% endblock %}

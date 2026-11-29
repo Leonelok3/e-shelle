@@ -1,0 +1,35 @@
+{% load es_home %}
+{% home_prices as restaurant_prices %}
+{% with contents_price=20000 google_price=10000 pack_price=30000 %}
+<section class="es-restaurant-promo" id="offre-lancement-restaurant" aria-labelledby="restaurant-launch-title">
+  <header>
+    <p>Offre restaurants</p>
+    <h2 id="restaurant-launch-title">Ce qui est compris dans ton forfait Business</h2>
+    <strong>{{ restaurant_prices.business|home_xaf }} / 30 jours par fiche</strong>
+  </header>
+  <div class="es-restaurant-promo-grid">
+    <div>
+      <h3>Forfait Croissance Business</h3>
+      <p>Fiche publique avec menu, prix, photos et contact WhatsApp. Le forfait inclut aussi le tableau de bord, jusqu’à 50 articles, 20 crédits IA, 7 jours de mise en avant sur E-Shelle et l’aide à la prise en main.</p>
+      <p>La connexion WhatsApp Business, le Vendeur IA et les relances dépendent de la configuration, des droits, des validations Meta et des consentements requis. Les frais de messagerie Meta sont en supplément.</p>
+    </div>
+    <div>
+      <h3>Bonus pour les 5 premiers restaurants</h3>
+      <p>Au lancement de décembre, les cinq premiers restaurants qui activent Business reçoivent <strong>1 vidéo IA et 2 visuels</strong>, ainsi qu’un accompagnement pour préparer leur fiche d’établissement Google. Vérifie la disponibilité du bonus auprès de l’équipe.</p>
+    </div>
+    <div>
+      <h3>Prestations en option après le lancement</h3>
+      <ul>
+        <li><strong>{{ contents_price|home_xaf }}</strong> pour 4 vidéos et 8 visuels</li>
+        <li><strong>{{ google_price|home_xaf }}</strong> pour l’accompagnement Fiche d’établissement Google</li>
+      </ul>
+      <p><strong>{{ pack_price|home_xaf }}</strong> pour les deux prestations, en plus du forfait Business.</p>
+    </div>
+  </div>
+  <p class="es-restaurant-promo-note">Google décide de la publication de la fiche d’établissement et de son affichage sur Google Maps.</p>
+  <div class="es-restaurant-promo-actions">
+    <a class="es-restaurant-promo-main" href="{% url 'business:onboarding' %}?plan=business">Choisir Business</a>
+    <a href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20une%20d%C3%A9mo%20de%20l%27offre%20restaurant%20E-Shelle%20et%20conna%C3%AEtre%20la%20disponibilit%C3%A9%20du%20bonus." target="_blank" rel="noopener noreferrer">Voir une démo sur WhatsApp <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+{% endwith %}

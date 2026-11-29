@@ -1,0 +1,103 @@
+{% extends "social_studio/base.html" %}
+{% block studio_content %}
+<p class="social-return"><a href="{% url 'social_studio:brief' post.brief_id %}">← Retour au brief</a></p>
+<header class="social-hero">
+  <div>
+    <span class="social-channel" data-channel="{{ post.channel }}">{{ post.get_channel_display }} · Version {{ post.version }}</span>
+    <h1>{{ post.brief.title }}</h1>
+    <p>{{ post.brief.objective|default:guide }}</p>
+  </div>
+  {% if post.version == 'A' %}
+  <form action="{% url 'social_studio:duplicate' post.pk %}" method="post">
+    {% csrf_token %}<button class="social-button" type="submit">Ouvrir la version B</button>
+  </form>
+  {% endif %}
+</header>
+{% if offer_warning %}
+  <p role="status" class="social-alert">{{ offer_warning }}
+    {% if post.brief.opportunity %}<a href="{% url 'social_studio:opportunities' %}?offre={{ post.brief.offer_kind }}-{{ post.brief.offer_id }}">Voir les opportunités actuelles →</a>{% endif %}
+  </p>
+{% endif %}
+<div class="social-editor">
+  {% if form %}
+  <form class="social-panel social-form" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <p class="social-note">Les horaires suivent le fuseau {{ studio_timezone }}. Une date dans le planning sert de repère éditorial.</p>
+    <button class="social-button social-primary" type="submit">Enregistrer le contenu</button>
+  </form>
+  {% else %}
+  <section class="social-panel">
+    <h2>Texte enregistré</h2>
+    <p class="social-post-body" id="studio-saved-body">{{ post.body }}</p>
+  </section>
+  {% endif %}
+  <aside class="social-panel social-details">
+    <h2>Diffusion</h2>
+    <div class="social-copy" hidden>
+      <button class="social-button" type="button" id="studio-copy-text">Copier le texte</button>
+      <span id="studio-copy-result" role="status"></span>
+    </div>
+    {% if post.brief.adgen_campaign_id %}<a href="{% url 'adgen:detail' post.brief.adgen_campaign_id %}">Ouvrir la campagne AdGen ↗</a>{% endif %}
+    {% if post.media_url %}<a href="{{ post.media_url }}" target="_blank" rel="noopener noreferrer">Ouvrir le média ↗</a>{% endif %}
+    {% if share_link %}
+      <label for="studio-share-url">Lien suivi de cette version</label>
+      <input class="social-share-url" id="studio-share-url" type="url" value="{{ share_link }}" readonly>
+      {% if not tracking_ready %}<p class="social-note">Relie l’agent WhatsApp de cette fiche pour mesurer les conversations et les conversions issues du lien.</p>{% endif %}
+      <a href="{% url 'social_studio:results' %}?publication={{ post.pk }}">Voir les résultats de cette version →</a>
+    {% elif post.brief.target_url and not post.brief.offer_id %}
+      <a href="{{ post.brief.target_url }}" target="_blank" rel="noopener noreferrer">Ouvrir le lien de destination ↗</a>
+    {% endif %}
+    {% if post.published_url %}
+      <p>Publication confirmée le {{ post.published_at|date:"d/m/Y à H:i" }}.</p>
+      <a class="social-button" href="{{ post.published_url }}" target="_blank" rel="noopener noreferrer">Ouvrir la publication ↗</a>
+    {% elif post.facebook_draft %}
+      {% if post.display_stage == 'published' %}<p>Publication Facebook confirmée.</p>{% else %}<p>{{ post.facebook_draft.get_status_display }} dans l’agent Facebook.</p>{% endif %}
+      {% if post.facebook_draft.status == 'echec' and post.display_stage != 'published' %}
+      <form method="post" action="{% url 'social_studio:reopen' post.pk %}">
+        {% csrf_token %}<button type="submit" class="social-button">Rouvrir le brouillon</button>
+      </form>
+      {% endif %}
+      {% if request.user.is_staff %}<a href="{% url 'facebook_agent:scheduled_posts' %}">Suivre dans l’agent Facebook ↗</a>{% endif %}
+    {% else %}
+      {% if post.channel == 'whatsapp' %}<a href="{% url 'whatsapp_commerce:campaigns_home' %}">Utiliser les campagnes WhatsApp ↗</a>{% endif %}
+      {% if publish_form %}
+        <form class="social-form" method="post" action="{% url 'social_studio:publish' post.pk %}">
+          <h3>Enregistrer une publication manuelle</h3>
+          {% csrf_token %}
+          {{ publish_form.as_div }}
+          <button class="social-button" type="submit">Confirmer la publication</button>
+        </form>
+      {% elif not offer_warning %}<p>Passez le contenu à l’état Prêt pour enregistrer sa publication.</p>{% endif %}
+      {% if facebook_form %}
+        <form class="social-form" method="post" action="{% url 'social_studio:facebook' post.pk %}">
+          <h3>Envoyer à l’agent Facebook</h3>
+          <p>Le texte et le lien du brief seront transmis à l’équipe pour approbation.</p>
+          {% csrf_token %}
+          {{ facebook_form.as_div }}
+          <button class="social-button" type="submit">Soumettre pour approbation</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </aside>
+</div>
+<script>
+  (() => {
+    const button = document.getElementById("studio-copy-text");
+    const status = document.getElementById("studio-copy-result");
+    if (!navigator.clipboard?.writeText) return;
+    button.parentElement.hidden = false;
+    button.addEventListener("click", async () => {
+      const editable = document.getElementById("id_body");
+      const body = editable ? editable.value : document.getElementById("studio-saved-body").textContent;
+      const link = document.getElementById("studio-share-url");
+      try {
+        await navigator.clipboard.writeText(link ? body + "\n\n" + link.value : body);
+        status.textContent = "Texte copié.";
+      } catch {
+        status.textContent = "Sélectionnez le texte pour le copier.";
+      }
+    });
+  })();
+</script>
+{% endblock %}

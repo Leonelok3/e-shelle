@@ -18,6 +18,9 @@ from immobilier_cameroun.models import Bien, StatutBien, StatutVisite
 from payments.campay import reconcile_transaction
 from salonhub.bookings.models import Appointment
 from salonhub.salons.models import OpeningHour, Salon, Service
+from social_studio.models import Channel, EditorialBrief
+from social_studio.offers import current_offer, tracked_url
+from social_studio.reporting import activity
 
 from .inbox import _save_inbound
 from .follow_ups import review_cases
@@ -55,6 +58,18 @@ class OfferTrackingTests(TestCase):
 
     def item_click(self, item):
         return reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[item.business.public_slug, item.pk])
+
+    def social_link(self, path, business, kind, offer_id):
+        brief = EditorialBrief.objects.create(
+            owner=self.owner, business=business, offer_kind=kind, offer_id=offer_id, title="Publication test",
+        )
+        post = brief.posts.create(channel=Channel.FACEBOOK, body="Voir l’offre.")
+        token = urlsplit(tracked_url(post, current_offer(brief))).query
+        return post, f"{path}?{token}"
+
+    def social_result(self, post):
+        now = timezone.now()
+        return activity(post.brief.posts.all(), now - timedelta(days=1), now + timedelta(days=1))[post.pk]
 
     def prefilled_message(self, path):
         response = self.client.get(path)
@@ -110,6 +125,21 @@ class OfferTrackingTests(TestCase):
         self.client.get(self.item_click(unrelated), {"campagne": token})
         self.assertIsNone(WhatsAppOfferClick.objects.latest("pk").adgen_render_id)
 
+    def test_social_versions_get_distinct_clicks_without_crossing_offers(self):
+        path = self.item_click(self.item)
+        version_a, tracked_a = self.social_link(path, self.business, "article", self.item.pk)
+        brief = version_a.brief
+        version_b = brief.posts.create(channel=version_a.channel, version="B", body="Une autre accroche.")
+        token_b = urlsplit(tracked_url(version_b, current_offer(brief))).query
+        self.send(self.prefilled_message(tracked_a), process=False)
+        self.prefilled_message(f"{path}?{token_b}")
+        other = BusinessCatalogItem.objects.create(business=self.business, title="Autre article disponible")
+        self.prefilled_message(f"{self.item_click(other)}?{token_b}")
+        self.assertIsNone(WhatsAppOfferClick.objects.latest("pk").social_post_id)
+        self.assertEqual(self.social_result(version_a)["conversations"], 1)
+        self.assertEqual(self.social_result(version_b)["conversations"], 0)
+        self.assertEqual(self.social_result(version_b)["clicks"], 1)
+
     def test_adgen_import_uses_the_public_price_and_copies_the_photo(self):
         self.client.force_login(self.owner)
         url = reverse("adgen:create")
@@ -145,12 +175,13 @@ class OfferTrackingTests(TestCase):
         click = self.item_click(self.item)
         self.client.get(click, headers={"Sec-Purpose": "prefetch"})
         self.assertFalse(WhatsAppOfferClick.objects.exists())
-        message = self.prefilled_message(click)
+        social, tracked = self.social_link(click, self.business, "article", self.item.pk)
+        message = self.prefilled_message(tracked)
         row = self.report_row(self.business, self.item)
         self.assertEqual((row.click_count, row.conversation_count, row.paid_count), (1, 0, 0))
         self.assertIn(path, row.share_url)
         self.assertIn(self.item.title, self.send(message))
-        self.send(self.prefilled_message(click))
+        self.send(self.prefilled_message(tracked))
         row = self.report_row(self.business, self.item)
         self.assertEqual((row.click_count, row.conversation_count, row.paid_count), (2, 1, 0))
         with override_settings(WHATSAPP_CAMPAY_BUSINESS_IDS=str(self.business.pk)):
@@ -158,6 +189,7 @@ class OfferTrackingTests(TestCase):
             self.assertIn("confirmée", self.send("OUI"))
         draft = WhatsAppDraftOrder.objects.get(catalog_item=self.item)
         self.assertEqual(draft.source_click.catalog_item, self.item)
+        self.assertEqual(draft.source_click.social_post, social)
         campaign = AdCampaign.objects.create(user=self.owner, nom_produit=self.item.title, prix="4 500 F CFA",
                                              offer_kind="article", offer_id=self.item.pk)
         version = StudioUsage.objects.create(user=self.owner, campaign=campaign, resource="video", status="consumed",
@@ -173,14 +205,17 @@ class OfferTrackingTests(TestCase):
         reconcile_transaction(payment, provider)
         self.assertEqual(self.report_row(self.business, self.item).paid_count, 0)
         self.assertEqual(variant_summary(source_for(campaign), versions)[0]["paid"], 0)
+        self.assertEqual(self.social_result(social)["paid"], 0)
         provider.mode = "production"
         reconcile_transaction(payment, provider)
         self.assertEqual(self.report_row(self.business, self.item).paid_count, 1)
         self.assertEqual(variant_summary(source_for(campaign), versions)[0]["paid"], 1)
+        self.assertEqual(self.social_result(social)["paid"], 1)
         payment.refresh_from_db()
         payment.statut = "rembourse"
         payment.save(update_fields=["statut"])
         self.assertEqual(self.report_row(self.business, self.item).paid_count, 0)
+        self.assertEqual(self.social_result(social)["paid"], 0)
 
     def test_agency_visit_is_attributed_to_the_correct_listing_and_report_keeps_one_result(self):
         agency, connection, activation = self.profile("Agence Test", BusinessProfile.Module.IMMOBILIER, 2)
@@ -190,13 +225,15 @@ class OfferTrackingTests(TestCase):
         )
         day = self.agenda(activation, "Visite")
         click = reverse("immobilier:whatsapp_bien", args=[listing.slug])
-        message = self.prefilled_message(click)
+        social, tracked = self.social_link(click, agency, "bien", listing.pk)
+        message = self.prefilled_message(tracked)
         self.assertIn(f"BIEN {listing.pk}", message)
         self.assertIn(listing.titre, self.send(message, connection=connection))
         self.assertEqual(self.report_row(agency, listing, estate=True).booking_count, 0)
         self.assertIn("Visite confirmée", self.send(f"RDV {day} 09:00", connection=connection))
         booking = BusinessWhatsAppBooking.objects.get()
         self.assertEqual(booking.source_click.property_listing, listing)
+        self.assertEqual(booking.source_click.social_post, social)
         campaign = AdCampaign.objects.create(user=self.owner, nom_produit=listing.titre, prix=listing.prix_formate,
                                              offer_kind="bien", offer_id=listing.pk)
         version = StudioUsage.objects.create(user=self.owner, campaign=campaign, resource="video", status="consumed",
@@ -204,6 +241,7 @@ class OfferTrackingTests(TestCase):
         WhatsAppOfferClick.objects.filter(pk=booking.source_click_id).update(adgen_render=version)
         versions = StudioUsage.objects.filter(pk=version.pk)
         self.assertEqual(variant_summary(source_for(campaign), versions)[0]["bookings"], 1)
+        self.assertEqual(self.social_result(social)["bookings"], 1)
         self.assertIn("Visite reportée", self.send(f"REPORTER {booking.appointment_id} {day} 11:00", connection=connection))
         row = self.report_row(agency, listing, estate=True)
         self.assertEqual((row.click_count, row.conversation_count, row.booking_count), (1, 1, 1))
@@ -211,6 +249,7 @@ class OfferTrackingTests(TestCase):
         booking.property_visit.save(update_fields=["statut"])
         self.assertEqual(self.report_row(agency, listing, estate=True).booking_count, 0)
         self.assertEqual(variant_summary(source_for(campaign), versions)[0]["bookings"], 0)
+        self.assertEqual(self.social_result(social)["bookings"], 0)
 
     def test_services_match_the_active_agenda_and_reference_is_isolated(self):
         salon, connection, activation = self.profile("Salon Test", BusinessProfile.Module.SERVICES, 3)
@@ -230,6 +269,99 @@ class OfferTrackingTests(TestCase):
         self.assertEqual(self.client.get(reverse("whatsapp_commerce:offer_report", args=[salon.pk])).status_code, 404)
         other_path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, item.pk])
         self.assertEqual(self.client.get(other_path).status_code, 404)
+
+    def opportunity_page(self, business, day=None):
+        query = {"fiche": business.pk}
+        if day:
+            query["jour"] = day.isoformat()
+        return self.client.get(reverse("social_studio:opportunities"), query)
+
+    def test_marketing_opportunity_keeps_visit_attribution_and_detects_taken_slot(self):
+        agency, connection, activation = self.profile("Agence Marketing", BusinessProfile.Module.IMMOBILIER, 3)
+        listing = Bien.objects.create(
+            agence=agency, proprietaire=self.owner, titre="Appartement disponible", ville="Douala",
+            quartier="Bonapriso", prix=250000, statut=StatutBien.PUBLIE,
+        )
+        day = self.agenda(activation, "Visite")
+        self.client.force_login(self.owner)
+        response = self.opportunity_page(agency, day)
+        self.assertContains(response, listing.titre)
+        self.assertIn("09:00 et 10:00", response.context["cards"][0]["detail"])
+        token = response.context["cards"][0]["token"]
+        prepare = reverse("social_studio:prepare_opportunity")
+        outsider = get_user_model().objects.create_user(username="marketing-outsider")
+        self.client.force_login(outsider)
+        self.client.post(prepare, {"opportunity": token})
+        self.assertFalse(EditorialBrief.objects.exists())
+        self.client.force_login(self.owner)
+        self.client.post(prepare, {"opportunity": token})
+        self.client.post(prepare, {"opportunity": token})
+        brief = EditorialBrief.objects.get()
+        self.assertEqual(brief.posts.count(), 3)
+        post = brief.posts.get(channel=Channel.FACEBOOK)
+        offer = current_offer(brief)
+        post.reviewed_price = offer.price
+        post.stage = "ready"
+        post.save(update_fields=["reviewed_price", "stage"])
+        edit = reverse("social_studio:post", args=[post.pk])
+        self.assertContains(self.client.get(edit), "Lien suivi de cette version")
+        path = reverse("immobilier:whatsapp_bien", args=[listing.slug])
+        query = urlsplit(tracked_url(post, offer)).query
+        self.send(self.prefilled_message(f"{path}?{query}"), connection=connection)
+        self.assertIn("Visite confirmée", self.send(f"RDV {day} 09:00", connection=connection))
+        self.assertContains(self.client.get(edit), "Un créneau annoncé a été pris ou est passé")
+        self.client.post(reverse("social_studio:publish", args=[post.pk]), {"published_url": "https://example.com/visite"})
+        post.refresh_from_db()
+        self.assertEqual(post.stage, "ready")
+        dashboard = self.opportunity_page(agency, day)
+        self.assertContains(dashboard, "1 rendez-vous confirmé")
+        self.assertContains(dashboard, "À revoir")
+        self.assertIn("10:00 et 11:00", dashboard.context["cards"][0]["detail"])
+
+    def test_salon_opportunity_does_not_count_overlapping_slots(self):
+        business, _, activation = self.profile("Salon Marketing", BusinessProfile.Module.SERVICES, 4)
+        item = BusinessCatalogItem.objects.create(business=business, title="Tresses", item_type="service", price_label="6 000 F CFA")
+        day = self.agenda(activation, "Tresses")
+        activation.booking_service.duration_minutes = 60
+        activation.booking_service.save(update_fields=["duration_minutes"])
+        self.client.force_login(self.owner)
+        page = self.opportunity_page(business, day)
+        self.assertContains(page, "09:00 et 10:00")
+        token = page.context["cards"][0]["token"]
+        self.client.post(reverse("social_studio:prepare_opportunity"), {"opportunity": token})
+        brief = EditorialBrief.objects.get()
+        self.assertEqual(brief.offer_id, item.pk)
+        post = brief.posts.get(channel=Channel.FACEBOOK)
+        edit = reverse("social_studio:post", args=[post.pk])
+        result = self.client.post(edit, {
+            "body": post.body, "stage": "planned", "revision": post.revision, "confirm_price": "on",
+            "expected_offer_price": current_offer(brief).price, "scheduled_at": f"{day}T09:15",
+        })
+        self.assertContains(result, "Planifie la diffusion avant le premier créneau annoncé.", status_code=400)
+
+    def test_restock_requires_a_real_stock_transition_and_invalidates_old_campaign(self):
+        self.client.force_login(self.owner)
+        page = self.opportunity_page(self.business)
+        self.assertNotContains(page, "Retour en stock")
+        self.item.stock_quantity = 0
+        self.item.save(update_fields=["stock_quantity"])
+        self.item.stock_quantity = 3
+        self.item.save(update_fields=["stock_quantity"])
+        page = self.opportunity_page(self.business)
+        self.assertContains(page, "Retour en stock")
+        token = page.context["cards"][0]["token"]
+        self.client.post(reverse("social_studio:prepare_opportunity"), {"opportunity": token})
+        brief = EditorialBrief.objects.get()
+        self.assertEqual(brief.opportunity["kind"], "stock")
+        self.item.stock_quantity = 0
+        self.item.save(update_fields=["stock_quantity"])
+        self.assertContains(self.opportunity_page(self.business), "À revoir")
+        self.item.stock_quantity = 2
+        self.item.save(update_fields=["stock_quantity"])
+        page = self.opportunity_page(self.business)
+        self.assertEqual(len(page.context["cards"]), 1)
+        self.assertIsNone(page.context["cards"][0]["brief"])
+
 
     def test_no_payment_from_a_stale_price_or_an_unsupported_currency(self):
         self.send(self.prefilled_message(self.item_click(self.item)))

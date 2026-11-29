@@ -1,0 +1,62 @@
+{% extends "social_studio/base.html" %}
+{% block studio_content %}
+<header class="social-hero">
+  <div>
+    <h1>Opportunités marketing</h1>
+    <p>Repère les créneaux libres et les retours en stock, puis prépare une campagne à partir de l’offre publiée.</p>
+  </div>
+  <div class="social-tools"><a href="{% url 'social_studio:results' %}">Voir les résultats <span aria-hidden="true">↗</span></a></div>
+</header>
+
+<form class="social-panel social-discovery-filter" method="get">
+  {% if offer_key %}<input type="hidden" name="offre" value="{{ offer_key }}">{% endif %}
+  {{ form.as_div }}
+  <button type="submit" class="social-button">Actualiser</button>
+  {% if offer_key %}<a href="{% url 'social_studio:opportunities' %}">Voir toutes les offres</a>{% endif %}
+</form>
+<p class="social-note">Les horaires sont en {{ studio_timezone }}. Les créneaux sont vérifiés de nouveau avant la diffusion.</p>
+
+<section aria-labelledby="social-detections">
+  <h2 id="social-detections">Occasions détectées</h2>
+  {% if cards %}
+  <div class="social-opportunities">
+    {% for card in cards %}
+    <article class="social-panel social-opportunity">
+      {% if card.photo %}<img src="{{ card.photo }}" alt="" loading="lazy">{% endif %}
+      <span class="social-channel">{{ card.label }}</span>
+      <h3>{{ card.offer.title }}</h3>
+      <p>{{ card.offer.business.display_name }} · {{ card.offer.price }}</p>
+      <p><strong>{{ card.detail }}</strong></p>
+      {% if card.brief %}
+        <a class="social-button" href="{% url 'social_studio:brief' card.brief.pk %}">Ouvrir la campagne</a>
+      {% else %}
+        <form method="post" action="{% url 'social_studio:prepare_opportunity' %}">
+          {% csrf_token %}
+          <input type="hidden" name="opportunity" value="{{ card.token }}">
+          <button class="social-button social-primary" type="submit">Préparer la campagne</button>
+        </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <p class="social-note">La préparation crée trois brouillons, pour Facebook, Instagram et WhatsApp. Tu peux ajouter d’autres réseaux depuis le brief.</p>
+  {% else %}
+  <div class="social-panel"><p>Aucune opportunité disponible pour cette sélection.</p><p class="social-note">Les créneaux viennent de l’agenda connecté à l’agent WhatsApp. Les retours en stock viennent de l’historique du catalogue.</p></div>
+  {% endif %}
+</section>
+
+<section class="social-recent" aria-labelledby="opportunity-campaigns-title">
+  <header><h2 id="opportunity-campaigns-title">Campagnes issues des opportunités</h2></header>
+  <div class="social-list">
+    {% for campaign in campaigns %}
+    <a href="{% url 'social_studio:brief' campaign.brief.pk %}">
+      <strong>{{ campaign.brief.title }}</strong>
+      <small>{% if campaign.brief.has_publication %}Publication confirmée{% elif campaign.warning %}À revoir{% else %}Campagne préparée{% endif %} · {{ campaign.bookings }} rendez-vous confirmé{{ campaign.bookings|pluralize }} · {{ campaign.paid }} commande{{ campaign.paid|pluralize }} payée{{ campaign.paid|pluralize }}</small>
+      {% if campaign.warning %}<small>{{ campaign.warning }}</small>{% endif %}
+    </a>
+    {% empty %}
+    <p class="social-empty">Les campagnes préparées à partir de cette page apparaîtront ici.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -15,6 +15,8 @@
       <span>{{ request.user.get_full_name|default:request.user.username }}</span>
     </div>
     <div class="es-workspace-account">
+      <a href="{% url 'social_studio:index' %}">Studio Social</a>
+      {% if workspace_active == 'prestataire' %}<a href="{% url 'social_studio:opportunities' %}{% if current %}?fiche={{ current.pk }}{% endif %}">Opportunités marketing</a>{% endif %}
       <a href="{% url 'dashboard:notifications' %}">{% translate "Notifications" %}</a>
       <a href="{% url 'accounts:profil' %}">{% translate "Mon profil" %}</a>
     </div>

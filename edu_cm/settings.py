@@ -173,6 +173,7 @@ INSTALLED_APPS = [
 
     # ── Facebook Agent IA — Auto-publication sur la page Facebook ──
     "facebook_agent.apps.FacebookAgentConfig",
+    "social_studio.apps.SocialStudioConfig",
 
     # ── WhatsApp Agent IA — Campagnes Meta WhatsApp Business ───────
     "whatsapp_agent.apps.WhatsappAgentConfig",
