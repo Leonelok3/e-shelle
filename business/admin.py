@@ -189,10 +189,13 @@ class HomeAdSlideForm(forms.ModelForm):
             return values
         image, video, video_url = values.get("image"), values.get("video"), values.get("video_url")
         in_header = values.get("show_in_home_header")
+        in_restaurant_demos = values.get("show_in_restaurant_demos")
         media_type = values.get("media_type")
-        if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not in_header):
-            self.add_error("image", "Ajoute une image. Dans l’en-tête, une vidéo peut aussi être publiée sans affiche.")
-        if not in_header:
+        if in_restaurant_demos and media_type != HomeAdSlide.MediaType.VIDEO:
+            self.add_error("media_type", "Sélectionne Vidéo pour publier une démonstration restaurant.")
+        if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not (in_header or in_restaurant_demos)):
+            self.add_error("image", "Ajoute une image. Pour une vidéo d’en-tête ou de démonstration, l’affiche est facultative.")
+        if not (in_header or in_restaurant_demos):
             return values
         if image and "image" in self.files:
             if not image.name.lower().endswith((".webp", ".jpg", ".jpeg", ".png")):
@@ -228,6 +231,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "order",
         "is_active",
         "show_in_home_header",
+        "show_in_restaurant_demos",
         "impressions_count",
         "clicks_count",
         "ctr_display",
@@ -235,7 +239,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "ends_at",
         "updated_at",
     )
-    list_filter = ("is_active", "show_in_home_header", "media_type", "badge", "business__module", "business__plan")
+    list_filter = ("is_active", "show_in_home_header", "show_in_restaurant_demos", "media_type", "badge", "business__module", "business__plan")
     search_fields = ("title", "subtitle", "business__name", "city")
     list_editable = ("order", "is_active")
     autocomplete_fields = ("business",)
@@ -243,14 +247,14 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Contenu du slide", {
             "fields": ("business", "title", "title_en", "subtitle", "subtitle_en", "media_type", "image", "video", "video_url", "badge", "badge_en", "city"),
-            "description": "En-tête. Image WebP/JPEG/PNG, idéalement 1 200 × 1 500 px (4:5), 5 Mo maximum. Vidéo MP4 H.264 + AAC ou WebM, 40 Mo maximum. Formats acceptés sans recadrage : 1 920 × 1 080 (16:9), 1 080 × 1 920 (9:16), 1 080 × 1 350 (4:5) et 1 080 × 1 080 (1:1). Le champ Image sert d’affiche facultative pour une vidéo d’en-tête.",
+            "description": "Pour l’en-tête, privilégie une image WebP, JPEG ou PNG de 1 200 × 1 500 px (4:5), dans la limite de 5 Mo. Pour les vidéos, utilise un MP4 (H.264 + AAC) ou un WebM de 40 Mo maximum. Le format 1 920 × 1 080 px (16:9) est recommandé pour les démonstrations restaurant. Les formats verticaux et carrés restent visibles en entier. Le champ Image sert d’affiche facultative.",
         }),
         ("Action client", {
             "fields": ("cta_label", "cta_label_en", "cta_url"),
             "description": "Dans l’en-tête, renseigne un lien pour afficher un bouton. Les autres emplacements peuvent utiliser le WhatsApp du business ou E-Shelle IA par défaut.",
         }),
         ("Publication", {
-            "fields": ("is_active", "show_in_home_header", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
+            "fields": ("is_active", "show_in_home_header", "show_in_restaurant_demos", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
         }),
     )
 

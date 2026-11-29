@@ -1,0 +1,22 @@
+{% load i18n %}
+{% if restaurant_demo_videos %}
+<section class="es-home-section es-home-restaurant-demos" id="demos-restaurant" aria-labelledby="restaurant-demos-title">
+  <div class="es-home-wrap">
+    <h2 id="restaurant-demos-title">{% translate "Démonstrations pour restaurants" %}</h2>
+    <div class="es-home-restaurant-demos-grid">
+      {% for demo in restaurant_demo_videos %}
+        <article class="es-home-restaurant-demo">
+          <video controls playsinline preload="none" aria-labelledby="restaurant-demo-{{ demo.pk }}"{% if demo.image %} poster="{{ demo.image.url }}"{% endif %}>
+            <source src="{{ demo.header_video_url }}" type="{{ demo.header_video_mime }}">
+            <a href="{{ demo.header_video_url }}">{% translate "Ouvrir la vidéo" %}</a>
+          </video>
+          <div class="es-home-restaurant-demo-copy">
+            <h3 id="restaurant-demo-{{ demo.pk }}">{{ demo.display_title }}</h3>
+            {% if demo.display_subtitle %}<p>{{ demo.display_subtitle }}</p>{% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

@@ -195,14 +195,14 @@ def home_view(request):
             )
         premium_showcase_items = []
         home_ad_slides = list(
-            HomeAdSlide.objects.filter(is_active=True)
+            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False)
             .filter(starts_at__isnull=True)
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
         )
         timed_slides = list(
-            HomeAdSlide.objects.filter(is_active=True, starts_at__lte=now)
+            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, starts_at__lte=now)
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
@@ -329,17 +329,22 @@ def home_view(request):
 
         now = timezone.now()
         profiles = BusinessProfile.publicly_visible().filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM])
-        ctx["home_header_slides"] = list(
-            HomeAdSlide.objects.filter(is_active=True, show_in_home_header=True)
+        live_slides = (
+            HomeAdSlide.objects.filter(is_active=True)
             .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
             .filter(Q(ends_at__isnull=True) | Q(ends_at__gte=now))
             .filter(Q(business__isnull=True) | Q(business__in=profiles))
             .exclude(Q(media_type=HomeAdSlide.MediaType.IMAGE, image=""))
             .exclude(Q(media_type=HomeAdSlide.MediaType.VIDEO, video_url="") & (Q(video__isnull=True) | Q(video="")))
-            .order_by("order", "pk")[:8]
+            .order_by("order", "pk")
+        )
+        ctx["home_header_slides"] = list(live_slides.filter(show_in_home_header=True)[:8])
+        ctx["restaurant_demo_videos"] = list(
+            live_slides.filter(show_in_restaurant_demos=True, media_type=HomeAdSlide.MediaType.VIDEO)
         )
     except DatabaseError:
         ctx["home_header_slides"] = []
+        ctx["restaurant_demo_videos"] = []
     return render(request, "home.html", ctx)
 
 

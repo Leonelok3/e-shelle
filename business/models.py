@@ -710,6 +710,12 @@ class HomeAdSlide(models.Model):
     city = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
     show_in_home_header = models.BooleanField("Afficher dans l’en-tête de l’accueil", default=False)
+    show_in_restaurant_demos = models.BooleanField(
+        "Afficher dans les démonstrations restaurant",
+        default=False,
+        db_default=False,
+        help_text="Ajoute cette vidéo au bloc situé avant les offres pour restaurants sur l’accueil.",
+    )
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)

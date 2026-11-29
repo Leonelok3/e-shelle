@@ -43,3 +43,45 @@ class HomeHeaderSlideTests(TestCase):
         self.assertIn("video", HomeAdSlideForm(fields).errors)
         self.assertIn("video_url", HomeAdSlideForm({**fields, "video_url": "https://example.com/watch?demo=1"}).errors)
         self.assertIn("image", HomeAdSlideForm({**fields, "media_type": "image"}).errors)
+
+    def test_restaurant_videos_appear_before_offers_only_when_published(self):
+        home = reverse("home")
+        response = self.client.get(home)
+        self.assertNotContains(response, 'id="demos-restaurant"')
+        self.assertContains(response, 'href="#demo"')
+
+        video = HomeAdSlide.objects.create(
+            title="Démo menu", media_type="video", show_in_restaurant_demos=True,
+            video_url="https://cdn.example.com/menu.mp4", image="menu.webp",
+        )
+        HomeAdSlide.objects.create(
+            title="Démo en brouillon", media_type="video", show_in_restaurant_demos=True,
+            video="draft.mp4", is_active=False,
+        )
+        HomeAdSlide.objects.create(
+            title="Démo programmée", media_type="video", show_in_restaurant_demos=True,
+            video="future.mp4", starts_at=timezone.now() + timedelta(days=1),
+        )
+        HomeAdSlide.objects.create(
+            title="Image seule", show_in_restaurant_demos=True, image="menu.webp",
+        )
+        response = self.client.get(home)
+        self.assertEqual(response.context["restaurant_demo_videos"], [video])
+        self.assertEqual(response.context["home_header_slides"], [])
+        self.assertContains(response, 'href="#demos-restaurant"')
+        self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)
+        html = response.content.decode()
+        self.assertLess(html.index('id="demos-restaurant"'), html.index('id="restaurant-offers-title"'))
+
+    def test_restaurant_demo_form_requires_video_but_allows_no_poster(self):
+        fields = {
+            "title": "Démo",
+            "media_type": "video",
+            "show_in_restaurant_demos": True,
+            "order": 0,
+            "impressions_count": 0,
+            "clicks_count": 0,
+        }
+        self.assertTrue(HomeAdSlideForm({**fields, "video_url": "https://cdn.example.com/demo.mp4"}).is_valid())
+        self.assertIn("video", HomeAdSlideForm(fields).errors)
+        self.assertIn("media_type", HomeAdSlideForm({**fields, "media_type": "image"}).errors)
