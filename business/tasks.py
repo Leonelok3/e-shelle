@@ -80,6 +80,37 @@ def notify_first_business_results():
 
 
 @shared_task
+def notify_weekly_business_summary():
+    from dashboard.models import Notification
+
+    from .growth import weekly_business_summary, weekly_summary_text
+    from .models import BusinessProfile
+
+    now = timezone.now()
+    businesses = BusinessProfile.objects.filter(
+        owner__is_active=True, is_active=True, is_trial=False, subscription_expires_at__gt=now,
+        plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM],
+        activation_status=BusinessProfile.ActivationStatus.ACTIVE,
+    )
+    count = 0
+    for business_id in businesses.order_by("pk").values_list("pk", flat=True).iterator():
+        with transaction.atomic():
+            business = businesses.select_for_update(of=("self",)).filter(pk=business_id).first()
+            if business is None:
+                continue
+            summary = weekly_business_summary(business, now)
+            path = reverse("business:business_progress", args=[business.pk]) + "#bilan-hebdomadaire"
+            title = f"Bilan hebdomadaire E-Shelle · {summary['period']}"
+            _, created = Notification.objects.get_or_create(
+                destinataire_id=business.owner_id, type_notif="systeme", titre=title, url_action=path,
+                defaults={"message": f"{business.display_name}\n\n{weekly_summary_text(summary)}"},
+            )
+            count += int(created)
+    log.info("notify_weekly_business_summary: %s bilan(s) envoyé(s).", count)
+    return count
+
+
+@shared_task
 def downgrade_expired_businesses():
     """
     Repasse en Gratuit les fiches dont l'essai ou l'abonnement paye est

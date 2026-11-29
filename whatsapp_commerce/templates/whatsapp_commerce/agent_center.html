@@ -33,7 +33,8 @@
         </dl>
         <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">Voir les résultats par offre</a>
         {% if results.conversations %}<p>{{ results.converted }} contact{{ results.converted|pluralize }} sur {{ results.conversations }} arrivé{{ results.conversations|pluralize }} depuis une offre ont une commande payée ou un rendez-vous confirmé.</p>{% endif %}
-        <form method="post" action="{% url 'whatsapp_commerce:agent_digest' business.pk %}">{% csrf_token %}<button class="es-wa-setup__button es-wa-setup__button--secondary">M’envoyer le récapitulatif</button></form>
+        <a href="{% url 'business:business_progress' business.pk %}#bilan-hebdomadaire">Voir le bilan hebdomadaire</a>
+        <form method="post" action="{% url 'whatsapp_commerce:agent_digest' business.pk %}">{% csrf_token %}<button class="es-wa-setup__button es-wa-setup__button--secondary">Recevoir le bilan par e-mail</button></form>
       </article>
     </div>
   </section>

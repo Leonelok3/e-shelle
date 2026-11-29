@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from business.growth import weekly_business_summary, weekly_summary_text
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from salonhub.bookings.models import Appointment
 
@@ -99,13 +100,15 @@ def send_pilot_digest(request, business_id):
     if not email:
         messages.error(request, "Renseigne ton adresse e-mail dans ton compte pour recevoir le récapitulatif.")
     else:
-        totals = _results(business, timezone.now() - timedelta(days=7))
-        link = settings.SITE_URL.rstrip("/") + reverse("whatsapp_commerce:agent_center", args=[business.pk])
-        body = (f"{business.display_name} · 7 derniers jours\n\n"
-                f"Clics sur les offres · {totals['clicks']}\nContacts issus des offres · {totals['conversations']}\n"
-                f"Commandes confirmées et payées · {totals['paid']}\nRendez-vous confirmés · {totals['bookings']}\n"
-                f"Messages transmis à l’équipe · {totals['handoffs']}\nÉchecs d’automatisation · {totals['failed']}\n\n{link}")
-        sent = send_mail("Ton récapitulatif E‑Shelle", body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=True)
+        summary = weekly_business_summary(business, timezone.now())
+        base_url = settings.SITE_URL.rstrip("/")
+        progress = reverse("business:business_progress", args=[business.pk])
+        action_url = summary["action"][1]
+        if action_url.startswith("#"):
+            action_url = progress + action_url
+        body = (f"{business.display_name}\n\n{weekly_summary_text(summary)}\n"
+                f"{base_url}{action_url}\n\nVoir le bilan · {base_url}{progress}#bilan-hebdomadaire")
+        sent = send_mail("Ton bilan hebdomadaire E‑Shelle", body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=True)
         if sent:
             messages.success(request, "Récapitulatif envoyé à l’adresse de ton compte.")
         else:

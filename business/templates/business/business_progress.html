@@ -10,6 +10,20 @@
     <header class="es-wa-setup__header"><div><h1 id="growth-title">Bilan et renouvellement</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
+      <article class="es-wa-setup__card" id="bilan-hebdomadaire">
+        <h2>Bilan hebdomadaire</h2>
+        <p>{{ weekly.period }}</p>
+        <dl class="es-wa-setup__result" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+          <div><dt>Commandes de la semaine avec paiement vérifié</dt><dd>{{ weekly.sales }}</dd></div>
+          <div><dt>Commandes à reprendre aujourd’hui</dt><dd>{{ weekly.open_orders }}</dd></div>
+          <div><dt>Rendez-vous confirmés</dt><dd>{{ weekly.bookings }}</dd></div>
+        </dl>
+        {% if weekly.amounts %}<p>Montants vérifiés · <strong>{{ weekly.amounts }}</strong></p>{% endif %}
+        <h3>Action de la semaine</h3>
+        <p>{{ weekly.action.2 }}</p>
+        <a class="es-wa-setup__button" href="{{ weekly.action.1 }}">{{ weekly.action.0 }}</a>
+        {% if weekly.open_orders and weekly.order_url and weekly.action.1 != weekly.order_url %}<a href="{{ weekly.order_url }}">Voir les commandes</a>{% endif %}
+      </article>
       <article class="es-wa-setup__card">
         <h2>Les 30 derniers jours</h2>
         <dl class="es-wa-setup__result" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
@@ -31,7 +45,7 @@
         {% if connection.meta_quality_rating %}<p>Qualité du numéro remontée par Meta · {{ connection.meta_quality_rating }}</p>{% endif %}
         {% if connection_blockers %}<ul>{% for blocker in connection_blockers %}<li>{{ blocker }}</li>{% endfor %}</ul>{% endif %}
       </article>{% endif %}
-      <article class="es-wa-setup__card">
+      <article class="es-wa-setup__card" id="bilan-abonnement">
         <h2>Abonnement</h2>
         {% if business.subscription_expires_at %}<p>{% if business.subscription_active %}Actif jusqu’au{% else %}Échu le{% endif %} {{ business.subscription_expires_at|date:'d/m/Y' }}.</p>{% else %}<p>Formule {{ business.get_plan_display }}.</p>{% endif %}
         {% if renewal_plan %}

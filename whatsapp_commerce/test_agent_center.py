@@ -1,4 +1,4 @@
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,13 +8,16 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from business.growth import weekly_business_summary
 from business.models import BusinessCatalogItem, BusinessProfile
+from business.tasks import notify_weekly_business_summary
+from dashboard.models import Notification
 from immobilier_cameroun.models import Bien, StatutBien
 from salonhub.salons.models import OpeningHour, Salon, Service
 from whatsapp_agent.models import Campagne
 
 from .automations import send_scheduled_template_message
-from .models import BusinessWhatsAppActivation, BusinessWhatsAppConnection, BusinessWhatsAppContact, BusinessWhatsAppReplyJob, BusinessWhatsAppWorkflow, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick, WhatsAppQuote, WhatsAppStockHold, WhatsAppWatch
+from .models import BusinessWhatsAppActivation, BusinessWhatsAppConnection, BusinessWhatsAppContact, BusinessWhatsAppMessage, BusinessWhatsAppReplyJob, BusinessWhatsAppWorkflow, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick, WhatsAppQuote, WhatsAppStockHold, WhatsAppWatch
 from .orchestrator import confirm_draft_order
 from .order_operations import customer_order_reply, receipt_token
 from .quote_views import accept_quote
@@ -57,8 +60,70 @@ class AgentCenterTests(TestCase):
         self.assertContains(self.client.get(url), "Gérer les devis")
         self.client.post(reverse("whatsapp_commerce:agent_digest", args=[self.business.pk]))
         self.assertEqual(mail.outbox[0].to, [self.owner.email])
+        self.assertIn("Commandes à reprendre aujourd’hui", mail.outbox[0].body)
+        self.assertIn("#bilan-hebdomadaire", mail.outbox[0].body)
         self.client.force_login(get_user_model().objects.create_user(username="outside-center"))
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_weekly_summary_counts_verified_orders_and_highlights_backlog(self):
+        today = timezone.localdate()
+        monday = timezone.make_aware(datetime.combine(today - timedelta(days=today.weekday()), time.min))
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Lampe")
+        orders = []
+        for index in range(4):
+            contact = self.customer(f"+23769944400{index}")
+            draft = self.draft(contact, item, 1)
+            result = confirm_draft_order(contact.phone, "oui", business=self.business)
+            payment = result["transaction"]
+            WhatsAppDraftOrder.objects.filter(pk=draft.pk).update(confirmed_at=monday - timedelta(days=2) if index < 3 else monday)
+            orders.append((result["order"], payment))
+
+        verified_order, verified = orders[0]
+        verified_order.statut = "livree"
+        verified_order.save(update_fields=["statut"])
+        verified.statut = "succes"
+        verified.save(update_fields=["statut"])
+        _, sandbox = orders[1]
+        sandbox.methode = "campay"
+        sandbox.statut = "pending_awaiting_manual_validation"
+        sandbox.metadata = {"campay": {"provider_status": "SUCCESSFUL", "mode": "sandbox", "verified_at": monday.isoformat()}}
+        sandbox.save(update_fields=["methode", "statut", "metadata"])
+        cancelled, _ = orders[2]
+        cancelled.statut = "annulee"
+        cancelled.save(update_fields=["statut"])
+        _, current = orders[3]
+        current.statut = "succes"
+        current.save(update_fields=["statut"])
+
+        summary = weekly_business_summary(self.business, timezone.now())
+        self.assertEqual(summary["sales"], 1)
+        self.assertIn("XAF", summary["amounts"])
+        self.assertEqual(summary["open_orders"], 2)
+        self.assertEqual(summary["action"][0], "Vérifier les paiements en attente")
+
+    def test_weekly_notification_is_private_and_counts_distinct_delivery_questions(self):
+        today = timezone.localdate()
+        previous_week = timezone.make_aware(datetime.combine(today - timedelta(days=today.weekday() + 2), time(12)))
+        for index in range(5):
+            contact = self.contact if index < 2 else self.customer(f"+23769944401{index}")
+            message = BusinessWhatsAppMessage.objects.create(
+                contact=contact, wa_message_id=f"weekly-delivery-{index}",
+                direction=BusinessWhatsAppMessage.Direction.INBOUND if index < 4 else BusinessWhatsAppMessage.Direction.OUTBOUND,
+                body="Combien coûte la livraison ?",
+            )
+            BusinessWhatsAppMessage.objects.filter(pk=message.pk).update(created_at=previous_week)
+        expired = self.profile("Fiche expirée", BusinessProfile.Module.BOUTIQUE)
+        BusinessProfile.objects.filter(pk=expired.pk).update(subscription_expires_at=previous_week)
+
+        self.assertEqual(notify_weekly_business_summary(), 1)
+        self.assertEqual(notify_weekly_business_summary(), 0)
+        notice = Notification.objects.get(titre__startswith="Bilan hebdomadaire", destinataire=self.owner)
+        self.assertIn("3 clients ont posé des questions sur le prix de la livraison", notice.message)
+        progress = reverse("business:business_progress", args=[self.business.pk])
+        self.assertEqual(notice.url_action, progress + "#bilan-hebdomadaire")
+        self.assertContains(self.client.get(progress), "Modifier ma fiche")
+        self.client.force_login(get_user_model().objects.create_user(username="weekly-other-owner"))
+        self.assertEqual(self.client.get(progress).status_code, 404)
 
     def test_shared_entry_opens_owned_agents_or_displays_only_owned_businesses(self):
         entry = reverse("business:agents_home")

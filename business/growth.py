@@ -1,16 +1,16 @@
 """A business's measurable progress and consented partner follow-up."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Exists, F, OuterRef, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import formats, timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -21,7 +21,9 @@ from immobilier_cameroun.models import StatutVisite
 from salonhub.bookings.models import Appointment
 from whatsapp_commerce.activation import connection_blockers
 from whatsapp_commerce.checkout import verified_order_payment
-from whatsapp_commerce.models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, WhatsAppDraftOrder, WhatsAppOfferClick
+from whatsapp_commerce.follow_ups import booking_cases, payment_cases, review_cases
+from whatsapp_commerce.models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppMessage, WhatsAppDraftOrder, WhatsAppOfferClick
+from whatsapp_commerce.order_operations import orders_for_business, paid_orders
 
 from .models import BusinessProfile, ProviderPlan
 from .services import provider_subscription_payments
@@ -69,6 +71,84 @@ def _next_action(business, connection, clicks, conversations, paid, bookings):
     return "Voir les offres qui génèrent des résultats", reverse("whatsapp_commerce:offer_report", args=[business.pk]), "Compare les résultats par offre pour décider laquelle partager ensuite."
 
 
+def weekly_business_summary(business, now):
+    local_date = timezone.localtime(now, timezone.get_default_timezone()).date()
+    monday = local_date - timedelta(days=local_date.weekday())
+    start_date = monday - timedelta(days=7)
+    zone = timezone.get_default_timezone()
+    start = timezone.make_aware(datetime.combine(start_date, time.min), zone)
+    end = timezone.make_aware(datetime.combine(monday, time.min), zone)
+    period = f"Du {start_date:%d/%m/%Y} au {monday - timedelta(days=1):%d/%m/%Y}"
+
+    orders = orders_for_business(business).exclude(boutique_order__statut__in=["annulee", "remboursee"]).order_by()
+    paid = paid_orders(orders).filter(payment_transaction__montant=F("boutique_order__montant_total"), payment_transaction__montant__gt=0)
+    turnover = list(paid.filter(confirmed_at__gte=start, confirmed_at__lt=end).order_by().values("payment_transaction__devise").annotate(
+        total=Sum("payment_transaction__montant"), count=Count("pk"),
+    ).order_by("payment_transaction__devise"))
+    amounts = " · ".join(
+        f"{formats.number_format(row['total'].normalize(), force_grouping=True)} {row['payment_transaction__devise']}"
+        for row in turnover
+    )
+    sales = sum(row["count"] for row in turnover)
+    bookings = _appointments(business.pk).filter(appointment__created_at__gte=start, appointment__created_at__lt=end).count()
+    reviews = review_cases(business)
+    pending = orders.exclude(boutique_order__statut="livree").filter(pk__in=payment_cases(business).order_by().values("pk"))
+    to_prepare = paid.exclude(boutique_order__statut="livree").exclude(fulfillment_stage="shipped")
+    sav = orders.filter(pk__in=reviews.order_by().values("follow_up_order_id"))
+    open_orders = orders.filter(Q(pk__in=pending.values("pk")) | Q(pk__in=to_prepare.values("pk")) | Q(pk__in=sav.values("pk"))).count()
+    follow_up = reverse("whatsapp_commerce:follow_up_list", args=[business.pk])
+    order_url = reverse("whatsapp_commerce:order_operations", args=[business.pk])
+    can_follow_up = (
+        business.is_active and business.subscription_active and not business.is_trial
+        and business.plan in {BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM}
+    )
+    if not can_follow_up:
+        order_url = ""
+        action = ("Voir mon abonnement", "#bilan-abonnement", "Consulte ta formule pour accéder au suivi des commandes et des conversations.")
+    elif sav.exists():
+        action = ("Ouvrir les dossiers à reprendre", follow_up + "?type=conversations", "Réponds aux demandes clients en attente sur tes commandes.")
+    elif pending.exists():
+        action = ("Vérifier les paiements en attente", follow_up + "?type=paiements", "Vérifie les règlements des commandes confirmées et reprends les dossiers encore ouverts.")
+    elif to_prepare.exists():
+        action = ("Ouvrir les commandes", order_url, "Mets à jour le statut des commandes payées qui restent à préparer ou à expédier.")
+    elif booking_cases(business).exists() or reviews.exists():
+        action = ("Ouvrir les dossiers à reprendre", follow_up, "Reprends les demandes que l’agent a transmises à ton équipe.")
+    else:
+        delivery_questions = BusinessWhatsAppMessage.objects.filter(
+            contact__business=business, direction=BusinessWhatsAppMessage.Direction.INBOUND,
+            is_activation_test=False, created_at__gte=start, created_at__lt=end,
+            body__iregex=r"(^|\W)(livraison|livrer|expédition|frais de port|shipping|delivery)($|\W)",
+        ).filter(
+            body__iregex=r"(^|\W)(combien|tarifs?|prix|frais|co[ûu]t(e|ent)?|how much|costs?|fees?)($|\W)",
+        ).filter(
+            body__iregex=r"\?|(^|\W)(combien|quel(le)?s?|how much)($|\W)|^\s*(tarifs?|prix|frais|costs?|fees?)($|\W)",
+        ).order_by().values("contact_id").distinct().count()
+        if delivery_questions >= 3:
+            action = (
+                "Modifier ma fiche", reverse("business:business_edit", args=[business.pk]),
+                f"{delivery_questions} clients ont posé des questions sur le prix de la livraison. Vérifie que tes tarifs et zones de livraison figurent sur ta fiche.",
+            )
+        else:
+            connection = BusinessWhatsAppConnection.objects.filter(business=business).first()
+            clicks = WhatsAppOfferClick.objects.filter(connection__business=business, created_at__gte=start, created_at__lt=end)
+            action = _next_action(business, connection, clicks.exists(), clicks.filter(entry_message__contact__business=business).exists(), sales, bookings)
+    return {
+        "period": period, "sales": sales, "amounts": amounts, "bookings": bookings,
+        "open_orders": open_orders, "action": action, "order_url": order_url,
+    }
+
+
+def weekly_summary_text(summary):
+    amounts = f" · {summary['amounts']}" if summary["amounts"] else ""
+    return (
+        f"{summary['period']}\n"
+        f"Commandes de la semaine avec paiement vérifié · {summary['sales']}{amounts}\n"
+        f"Commandes à reprendre aujourd’hui · {summary['open_orders']}\n"
+        f"Rendez-vous confirmés · {summary['bookings']}\n\n"
+        f"Action de la semaine · {summary['action'][2]}"
+    )
+
+
 @login_required
 @require_GET
 @never_cache
@@ -89,6 +169,7 @@ def business_progress(request, business_id):
     return render(request, "business/business_progress.html", {
         "business": business, "since": since, "today": now, "clicks": click_count, "conversations": conversations,
         "paid": sales_count, "bookings": bookings_count, "turnover": turnover, "connection": connection,
+        "weekly": weekly_business_summary(business, now),
         "next_action": _next_action(business, connection, click_count, conversations, sales_count, bookings_count),
         "connection_blockers": connection_blockers(connection), "affiliate": affiliate, "renewal_plan": plan,
         "renewal_url": f"{reverse('provider_special_offer')}?{urlencode({'business': business.pk, 'plan': plan.code})}" if plan else "",
