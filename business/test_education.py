@@ -21,7 +21,7 @@ class EducationPilotTests(TestCase):
         self.assertContains(english, "paid orders or confirmed appointments")
         self.assertContains(english, "How much does an E-Shelle listing cost?")
         self.assertContains(client.get(reverse("education_landing")), "Mathematics and physics")
-        self.assertContains(client.get(reverse("video_ads_landing")), "A video ad that showcases your offer")
+        self.assertContains(client.get(reverse("video_ads_landing")), "Video ads that make people want to explore your offer")
         self.assertContains(client.get(reverse("restaurant_landing")), "Autonomous AI agents for your business")
         self.assertContains(client.get(reverse("presentation")), "Digital tools for")
         self.assertContains(client.get(reverse("services:contact")), "How can we help?")

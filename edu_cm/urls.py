@@ -9,6 +9,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from business import views as business_views
 from business.agent_catalogue import public_agent_catalogue
+from business.video_ads import video_ads_landing
 from billing import views_affiliate
 from seo_agent import views as seo_views
 from whatsapp_agent import views as whatsapp_agent_views
@@ -195,14 +196,14 @@ def home_view(request):
             )
         premium_showcase_items = []
         home_ad_slides = list(
-            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False)
+            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, show_in_video_ads=False)
             .filter(starts_at__isnull=True)
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
         )
         timed_slides = list(
-            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, starts_at__lte=now)
+            HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, show_in_video_ads=False, starts_at__lte=now)
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
@@ -323,21 +324,9 @@ def home_view(request):
     except DatabaseError:
         ctx["directory_cards"] = []
     try:
-        from django.db.models import Q
-        from django.utils import timezone
-        from business.models import BusinessProfile, HomeAdSlide
+        from business.models import HomeAdSlide
 
-        now = timezone.now()
-        profiles = BusinessProfile.publicly_visible().filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM])
-        live_slides = (
-            HomeAdSlide.objects.filter(is_active=True)
-            .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
-            .filter(Q(ends_at__isnull=True) | Q(ends_at__gte=now))
-            .filter(Q(business__isnull=True) | Q(business__in=profiles))
-            .exclude(Q(media_type=HomeAdSlide.MediaType.IMAGE, image=""))
-            .exclude(Q(media_type=HomeAdSlide.MediaType.VIDEO, video_url="") & (Q(video__isnull=True) | Q(video="")))
-            .order_by("order", "pk")
-        )
+        live_slides = HomeAdSlide.public_media(timezone.now())
         ctx["home_header_slides"] = list(live_slides.filter(show_in_home_header=True)[:8])
         ctx["restaurant_demo_videos"] = list(
             live_slides.filter(show_in_restaurant_demos=True, media_type=HomeAdSlide.MediaType.VIDEO)
@@ -1005,7 +994,7 @@ urlpatterns = [
     path("on-fait-ta-fiche/", business_views.done_for_you_landing, name="done_for_you_landing"),
     path("boutique-en-ligne/", TemplateView.as_view(template_name="business/shop_landing.html"), name="shop_landing"),
     path("centres-de-soutien/", business_views.education_landing, name="education_landing"),
-    path("video-publicitaire/", TemplateView.as_view(template_name="business/video_ads_landing.html"), name="video_ads_landing"),
+    path("video-publicitaire/", video_ads_landing, name="video_ads_landing"),
     path("campagnes-whatsapp-sms/", TemplateView.as_view(template_name="business/message_campaigns_landing.html"), name="message_campaigns_landing"),
     path("creation-saas/", TemplateView.as_view(template_name="business/saas_landing.html"), name="saas_landing"),
     path("produits-services/", products_services_view, name="products_services"),

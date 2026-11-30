@@ -34,6 +34,7 @@ PUBLIC_URLS = [
     ("/transport/", "Transport", "Trajets interurbains et covoiturage"),
     ("/jobs/", "Jobs", "Emplois et missions"),
     ("/presentation/", "Présentation", "Mission et écosystème E-Shelle"),
+    ("/video-publicitaire/", "Vidéos publicitaires E-Shelle", "Production vidéo pour les entreprises"),
     ("/tarifs/", "Tarifs", "Abonnements et plans marchands"),
     ("/cgu/", "Mentions légales", "Conditions générales et mentions légales"),
     ("/seo/articles/marche-numerique-afrique-2025/", "Article marché numérique", "Contenu pilier SEO"),

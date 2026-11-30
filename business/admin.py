@@ -190,12 +190,16 @@ class HomeAdSlideForm(forms.ModelForm):
         image, video, video_url = values.get("image"), values.get("video"), values.get("video_url")
         in_header = values.get("show_in_home_header")
         in_restaurant_demos = values.get("show_in_restaurant_demos")
+        in_video_ads = values.get("show_in_video_ads")
+        media_placement = in_header or in_restaurant_demos or in_video_ads
         media_type = values.get("media_type")
         if in_restaurant_demos and media_type != HomeAdSlide.MediaType.VIDEO:
             self.add_error("media_type", "Sélectionne Vidéo pour publier une démonstration restaurant.")
-        if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not (in_header or in_restaurant_demos)):
-            self.add_error("image", "Ajoute une image. Pour une vidéo d’en-tête ou de démonstration, l’affiche est facultative.")
-        if not (in_header or in_restaurant_demos):
+        if in_video_ads and media_type != HomeAdSlide.MediaType.VIDEO:
+            self.add_error("media_type", "Sélectionne Vidéo pour publier dans le portfolio.")
+        if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not media_placement):
+            self.add_error("image", "Ajoute une image. Pour une vidéo d’en-tête, de démonstration ou de portfolio, l’affiche est facultative.")
+        if not media_placement:
             return values
         if image and "image" in self.files:
             if not image.name.lower().endswith((".webp", ".jpg", ".jpeg", ".png")):
@@ -232,6 +236,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "is_active",
         "show_in_home_header",
         "show_in_restaurant_demos",
+        "show_in_video_ads",
         "impressions_count",
         "clicks_count",
         "ctr_display",
@@ -239,7 +244,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "ends_at",
         "updated_at",
     )
-    list_filter = ("is_active", "show_in_home_header", "show_in_restaurant_demos", "media_type", "badge", "business__module", "business__plan")
+    list_filter = ("is_active", "show_in_home_header", "show_in_restaurant_demos", "show_in_video_ads", "media_type", "badge", "business__module", "business__plan")
     search_fields = ("title", "subtitle", "business__name", "city")
     list_editable = ("order", "is_active")
     autocomplete_fields = ("business",)
@@ -254,7 +259,8 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
             "description": "Dans l’en-tête, renseigne un lien pour afficher un bouton. Les autres emplacements peuvent utiliser le WhatsApp du business ou E-Shelle IA par défaut.",
         }),
         ("Publication", {
-            "fields": ("is_active", "show_in_home_header", "show_in_restaurant_demos", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
+            "fields": ("is_active", "show_in_home_header", "show_in_restaurant_demos", "show_in_video_ads", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
+            "description": "Pour le portfolio Vidéo publicitaire, privilégie les exports Higgsfield MP4 en 1 080 × 1 920 px. L’ordre le plus bas s’affiche en tête de page.",
         }),
     )
 

@@ -716,6 +716,12 @@ class HomeAdSlide(models.Model):
         db_default=False,
         help_text="Ajoute cette vidéo au bloc situé avant les offres pour restaurants sur l’accueil.",
     )
+    show_in_video_ads = models.BooleanField(
+        "Afficher dans le portfolio Vidéo publicitaire",
+        default=False,
+        db_default=False,
+        help_text="Publie cette vidéo sur la page Vidéo publicitaire.",
+    )
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)
@@ -758,6 +764,21 @@ class HomeAdSlide(models.Model):
     def header_video_mime(self):
         path = urllib.parse.urlsplit(self.header_video_url).path.lower()
         return "video/webm" if path.endswith(".webm") else "video/mp4"
+
+    @classmethod
+    def public_media(cls, now):
+        profiles = BusinessProfile.publicly_visible().filter(
+            plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM],
+        )
+        return (
+            cls.objects.filter(is_active=True)
+            .filter(models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=now))
+            .filter(models.Q(ends_at__isnull=True) | models.Q(ends_at__gte=now))
+            .filter(models.Q(business__isnull=True) | models.Q(business__in=profiles))
+            .exclude(models.Q(media_type=cls.MediaType.IMAGE, image=""))
+            .exclude(models.Q(media_type=cls.MediaType.VIDEO, video_url="") & (models.Q(video__isnull=True) | models.Q(video="")))
+            .order_by("order", "pk")
+        )
 
     @property
     def is_live(self):
