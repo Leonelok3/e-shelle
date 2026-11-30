@@ -57,6 +57,8 @@ class HomeHeaderSlideTests(TestCase):
         response = self.client.get(home)
         self.assertContains(response, 'href="#demos-restaurant"')
         self.assertContains(response, 'video/restaurant-parcours-demo.mp4')
+        self.assertContains(response, 'class="es-restaurant-demo-player es-restaurant-demo-player-featured" id="demo-menu-accueil"')
+        self.assertNotContains(response, 'class="es-home-restaurant-demos-grid"')
         html = response.content.decode()
         self.assertLess(html.index('id="solutions-title"'), html.index('id="demos-restaurant"'))
         self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
@@ -83,6 +85,7 @@ class HomeHeaderSlideTests(TestCase):
         self.assertContains(response, 'video/restaurant-parcours-demo.mp4')
         self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)
         html = response.content.decode()
+        self.assertLess(html.index('id="demo-menu-accueil"'), html.index('class="es-home-restaurant-demos-grid"'))
         self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
 
     def test_restaurant_offer_is_shared_and_demo_appears_in_landing_header(self):
