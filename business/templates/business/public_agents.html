@@ -32,8 +32,18 @@
   </section>
 
   {% page_demo "public_agents" as featured_demo %}
+  {% if LANGUAGE_CODE == 'en' %}
+    {% static 'img/agents-ia-whatsapp-cover-en.webp' as agents_cover %}
+  {% else %}
+    {% static 'img/agents-ia-whatsapp-cover-fr.webp' as agents_cover %}
+  {% endif %}
   {% if featured_demo %}
-    <div class="es-home-wrap">{% include "business/partials/page_demo.html" with video=featured_demo %}</div>
+    <div class="es-home-wrap">{% include "business/partials/page_demo.html" with video=featured_demo demo_poster=agents_cover %}</div>
+  {% elif not query %}
+    <div class="es-home-wrap">
+      <img class="es-page-demo-cover" src="{{ agents_cover }}" width="1672" height="941" loading="lazy" decoding="async"
+           alt="{% if LANGUAGE_CODE == 'en' %}E-Shelle AI agents on WhatsApp for paid orders and confirmed appointments{% else %}Agents IA E-Shelle sur WhatsApp pour les commandes payées et les rendez-vous confirmés{% endif %}">
+    </div>
   {% endif %}
   <section id="catalogue" class="es-agents-directory es-home-wrap" aria-labelledby="catalogue-title">
     <h2 id="catalogue-title">{% translate "Catalogue E-Shelle" %}</h2>

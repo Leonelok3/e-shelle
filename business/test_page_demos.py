@@ -9,6 +9,24 @@ from .models import HomeAdSlide
 
 
 class PageDemoTests(TestCase):
+    def test_agents_cover_follows_the_page_language_and_admin_poster_takes_priority(self):
+        path = reverse("public_agents")
+        french = self.client.get(path, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(french, "agents-ia-whatsapp-cover-fr.webp")
+        english = self.client.get(path, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(english, "agents-ia-whatsapp-cover-en.webp")
+        self.assertNotContains(english, "agents-ia-whatsapp-cover-fr.webp")
+
+        slide = HomeAdSlide.objects.create(
+            title="Agents", featured_page="public_agents", media_type="video",
+            video_url="https://cdn.example.com/agents.mp4",
+        )
+        self.assertContains(self.client.get(path), 'poster="/static/img/agents-ia-whatsapp-cover-fr.webp"')
+        slide.image = "custom-poster.webp"
+        slide.save(update_fields=["image"])
+        self.assertContains(self.client.get(path), 'poster="/media/custom-poster.webp"')
+        self.assertNotContains(self.client.get(path), "agents-ia-whatsapp-cover-fr.webp")
+
     def test_main_pages_display_their_own_video_in_the_selected_language(self):
         pages = HomeAdSlide.FeaturedPage
         routes = {pages.ESTATE: "immobilier:offres_agences", pages.CONTACT: "services:contact"}

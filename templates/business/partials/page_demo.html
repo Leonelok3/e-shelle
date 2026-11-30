@@ -4,7 +4,7 @@
 <section class="es-page-demo" id="{{ demo_id|default:'demonstration-video' }}" aria-labelledby="demonstration-video-title" data-demo-play="{% url 'business:page_demo_play' page=page pk=video.pk %}">
   <h2 id="demonstration-video-title">{{ video.display_title }}</h2>
   <figure class="es-page-demo-player">
-    <video controls playsinline preload="{% if video.image %}none{% else %}metadata{% endif %}" aria-labelledby="demonstration-video-title"{% if video.image %} poster="{{ video.image.url }}"{% endif %}>
+    <video controls playsinline preload="{% if video.image or demo_poster %}none{% else %}metadata{% endif %}" aria-labelledby="demonstration-video-title"{% if video.image %} poster="{{ video.image.url }}"{% elif demo_poster %} poster="{{ demo_poster }}"{% endif %}>
       <source src="{{ video.header_video_url }}" type="{{ video.header_video_mime }}">
       <a href="{{ video.header_video_url }}">{% translate "Ouvrir la vidéo" %}</a>
     </video>

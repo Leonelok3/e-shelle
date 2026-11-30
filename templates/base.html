@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="{% static 'css/lesson_engine.css' %}?v={% now 'U' %}">
 
   {# CSS spécifique à l'app — écrase le design system #}
-  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=demo-actions">
+  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=demo-covers">
   {% block extra_css %}{% endblock %}
   {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=20261023-bilingual"><link rel="stylesheet" href="{% static 'css/immigration97.css' %}?v=20260921-logo-navy">{% endif %}
 
@@ -588,6 +588,8 @@
       border-bottom: 1px solid #8da9a02b !important;
     }
     .es-main-navbar .navbar-inner { min-height: 72px; }
+    .es-main-navbar .navbar-nav { flex-wrap: wrap; row-gap: .15rem !important; }
+    .es-main-navbar .navbar-nav .nav-link { line-height: 1.2; padding-block: .4rem !important; }
     .es-main-navbar .navbar-logo { display: inline-flex; font-family: 'Plus Jakarta Sans', sans-serif; }
     .es-main-navbar .navbar-logo img { width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
     .es-main-navbar .navbar-logo span { color: #f0f7f5; font-weight: 800; letter-spacing: -.035em; }
@@ -606,7 +608,26 @@
     .esh-lang-toggle button[aria-pressed="true"] { background: #d4f7ad; color: #183023; }
     .esh-lang-toggle button:focus-visible { outline: 2px solid #d4f7ad; outline-offset: 2px; }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1650px) {
+      .es-main-navbar .navbar-inner { gap: .55rem !important; }
+      .es-main-navbar .navbar-nav .nav-link {
+        font-size: .78rem !important;
+        padding-inline: .33rem !important;
+      }
+      .es-main-navbar .navbar-actions .btn-sm {
+        font-size: .74rem !important;
+        padding-inline: .65rem !important;
+      }
+      .es-main-navbar .navbar-actions .btn-icon,
+      .es-main-navbar .navbar-actions .notif-bell {
+        width: 34px !important;
+        height: 34px !important;
+      }
+    }
+    @media (max-width: 1320px) {
+      .es-main-navbar .navbar-nav { display: none !important; }
+      .es-main-navbar .navbar-actions > #burger-btn { display: flex !important; }
+      .es-main-navbar .navbar-actions > :not(#burger-btn, .es-agents-shortcut) { display: none !important; }
       .es-main-navbar .navbar-actions > .es-agents-shortcut:not(#burger-btn) {
         display: inline-flex !important;
         align-items: center;
@@ -942,6 +963,7 @@
         <li><a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a></li>
         <li><a href="{% url 'education_landing' %}" class="nav-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a></li>
         <li><a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a></li>
+        <li><a href="{% url 'social_studio:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'social_studio' and current == 'index' %} aria-current="page"{% endif %}>Studio Social</a></li>
 
         <li><a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a></li>
         <li><a href="{% url 'formations:catalogue' %}" class="nav-link"{% if request.resolver_match.namespace == 'formations' and current == 'catalogue' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Courses{% else %}Formations{% endif %}</a></li>
@@ -1021,6 +1043,7 @@
         <a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a>
         <a href="{% url 'education_landing' %}" class="nav-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a>
         <a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a>
+        <a href="{% url 'social_studio:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'social_studio' and current == 'index' %} aria-current="page"{% endif %}>Studio Social</a>
         <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
         <a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a>
         <a href="{% url 'formations:catalogue' %}" class="nav-link"{% if request.resolver_match.namespace == 'formations' and current == 'catalogue' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Courses{% else %}Formations{% endif %}</a>

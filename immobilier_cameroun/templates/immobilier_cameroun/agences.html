@@ -26,7 +26,12 @@
 {% endblock %}
 {% block top_cta %}
   {% page_demo "offres_agences" as featured_demo %}
-  {% include "business/partials/page_demo.html" with video=featured_demo %}
+  {% if LANGUAGE_CODE == 'en' %}
+    {% static 'img/immobilier-agences.webp' as estate_cover %}
+  {% else %}
+    {% static 'img/immobilier-parcours-demo.webp' as estate_cover %}
+  {% endif %}
+  {% include "business/partials/page_demo.html" with video=featured_demo demo_poster=estate_cover %}
 {% endblock %}
 {% block sales_sections %}
   <section class="estate-flow" aria-labelledby="estate-flow-title">

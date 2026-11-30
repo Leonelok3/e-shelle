@@ -40,6 +40,7 @@ class EducationPilotTests(TestCase):
         destinations = {
             reverse("education_landing"): "Éducation",
             reverse("video_ads_landing"): "Vidéo publicitaire",
+            reverse("social_studio:index"): "Studio Social",
             reverse("boutique:index"): "Boutique digitale",
             reverse("formations:catalogue"): "Formations",
         }
@@ -60,9 +61,14 @@ class EducationPilotTests(TestCase):
 
         english = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="en")
         navigation = english.content.decode().split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
-        for name, label in (("boutique:index", "Digital Store"), ("formations:catalogue", "Courses")):
+        for name, label in (("social_studio:index", "Studio Social"), ("boutique:index", "Digital Store"), ("formations:catalogue", "Courses")):
             self.assertEqual(navigation.count(f'href="{reverse(name)}" class="nav-link">{label}</a>'), 2)
         self.assertEqual(self.client.get(reverse("formations:catalogue")).status_code, 200)
+
+        studio = reverse("social_studio:index")
+        self.assertEqual(self.client.get(studio).status_code, 302)
+        self.client.force_login(get_user_model().objects.create_user(username="studio-navigation"))
+        self.assertContains(self.client.get(studio), f'href="{studio}" class="nav-link" aria-current="page">Studio Social</a>', count=2)
 
     def test_centre_owner_can_prepare_and_publish_program_without_duplicates(self):
         users = get_user_model().objects

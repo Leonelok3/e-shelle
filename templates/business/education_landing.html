@@ -1,5 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% load es_home page_demos %}
 {% block page_class %}education-sales-page{% endblock %}
 {% block title %}{% translate "Centres de soutien scolaire et cours particuliers" %} | E-Shelle{% endblock %}
@@ -13,7 +13,15 @@
   <a class="education-program-link" href="#mapex-programmes">{% translate "Voir les programmes Mapex" %} <span aria-hidden="true">↓</span></a>
 </div>
 {% page_demo "education_landing" as featured_demo %}
-{% include "business/partials/page_demo.html" with video=featured_demo %}
+{% if LANGUAGE_CODE != 'en' %}
+  {% static 'img/mapex-parcours-demo.webp' as mapex_cover %}
+{% endif %}
+{% if featured_demo %}
+  {% include "business/partials/page_demo.html" with video=featured_demo demo_poster=mapex_cover %}
+{% elif mapex_cover %}
+  <img class="es-page-demo-cover" src="{{ mapex_cover }}" width="1280" height="720" loading="lazy" decoding="async"
+       alt="Groupe Mapex, aperçu des programmes et de leurs tarifs mensuels">
+{% endif %}
 {% endblock %}
 {% block sales_sections %}
 {% home_prices as prices %}
