@@ -924,7 +924,7 @@
     </nav>
   {% else %}
   {% with current=request.resolver_match.url_name %}
-  <nav class="navbar es-main-navbar" id="main-navbar" aria-label="Navigation principale">
+  <nav class="navbar es-main-navbar" id="main-navbar" aria-label="{% translate "Navigation principale" %}">
     <div class="container navbar-inner">
 
       {# Logo E-Shelle #}
@@ -955,7 +955,7 @@
         {% include "partials/language_switcher.html" %}
 
         {# Recherche #}
-        <button class="btn-icon btn-ghost" id="search-btn" aria-label="Rechercher (Ctrl+K)" title="Rechercher">
+        <button class="btn-icon btn-ghost" id="search-btn" aria-label="{% translate "Rechercher (Ctrl+K)" %}" title="{% translate "Rechercher" %}">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
             stroke-linecap="round">
             <circle cx="11" cy="11" r="8" />
@@ -975,7 +975,7 @@
         </button>
 
         {# Panier #}
-        <button class="btn-icon btn-ghost" data-open-cart aria-label="Panier">
+        <button class="btn-icon btn-ghost" data-open-cart aria-label="{% translate "Panier" %}">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round">
             <circle cx="9" cy="21" r="1" />
@@ -1000,8 +1000,8 @@
         {% endif %}
 
         {# Burger mobile #}
-        <a href="{% url 'public_agents' %}" class="nav-link es-agents-nav es-agents-shortcut"{% if current == 'public_agents' %} aria-current="page"{% endif %}>Agents IA</a>
-        <button type="button" class="burger" id="burger-btn" aria-label="Menu principal" aria-controls="navbar-mobile" aria-expanded="false">
+        <a href="{% url 'public_agents' %}" class="nav-link es-agents-nav es-agents-shortcut"{% if current == 'public_agents' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}AI Agents{% else %}Agents IA{% endif %}</a>
+        <button type="button" class="burger" id="burger-btn" aria-label="{% translate "Menu principal" %}" aria-controls="navbar-mobile" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -1023,7 +1023,7 @@
         <a href="/presentation/" class="nav-link">{% if LANGUAGE_CODE == 'en' %}About{% else %}À propos{% endif %}</a>
         <a href="/services/contact/" class="nav-link">Contact</a>
         {% if not user_has_business %}
-        <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:#c9f392;font-weight:800">Créer ma fiche</a>
+        <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:#c9f392;font-weight:800">{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}</a>
         {% endif %}
 
         <div style="display:flex;gap:.75rem;padding:.75rem 1rem 1rem">
@@ -1490,7 +1490,7 @@
 
         <div class="footer-premium-bottom">
           <p>© {% now "Y" %} E-Shelle. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
-          <div class="footer-premium-social" aria-label="Réseaux sociaux E-Shelle">
+          <div class="footer-premium-social" aria-label="{% translate "Réseaux sociaux E-Shelle" %}">
             <a href="https://www.facebook.com/profile.php?id=61592929354034" target="_blank" rel="noopener" aria-label="Facebook E-Shelle">Fb</a>
             <a href="https://www.instagram.com/e.shelleltd/" target="_blank" rel="noopener" aria-label="Instagram E-Shelle">Ig</a>
             <a href="https://www.youtube.com/@e-shellecom" target="_blank" rel="noopener" aria-label="YouTube E-Shelle">Yt</a>
@@ -1502,19 +1502,19 @@
       </div>
     </footer>
   {% endif %}
-  <footer class="eshelle-meta-legal" role="contentinfo" aria-label="Informations légales E-Shelle"
+  <footer class="eshelle-meta-legal" role="contentinfo" aria-label="{% translate "Informations légales E-Shelle" %}"
     style="padding:1.5rem 1rem;background:#061109;color:#cbd5e1;border-top:1px solid rgba(74,222,128,.18);font-size:.85rem;line-height:1.8">
     <div class="container" style="max-width:1200px;margin:auto">
       <p style="margin:.2rem 0">© 2026 E-Shelle.com - SaaS E-commerce Platform for SMEs in Cameroon</p>
       <p style="margin:.2rem 0">E-Shelle - Business ID: 1837509733943082</p>
-      <p style="margin:.2rem 0">Siège Social: Bepanda, Douala, BP 4241, Littoral, Cameroun</p>
-      <p style="margin:.2rem 0">Bureau Technique: Bafoussam, Ouest, Cameroun</p>
+      <p style="margin:.2rem 0">{% translate "Siège Social: Bepanda, Douala, BP 4241, Littoral, Cameroun" %}</p>
+      <p style="margin:.2rem 0">{% translate "Bureau Technique: Bafoussam, Ouest, Cameroun" %}</p>
       <p style="margin:.2rem 0">Tel: <a href="tel:+237680625082" style="color:inherit">+237 680 62 50 82</a> | Email: <a href="mailto:e.shelleltd@gmail.com" style="color:inherit">e.shelleltd@gmail.com</a> | Site: <a href="https://e-shelle.com" style="color:inherit">https://e-shelle.com</a></p>
       <p style="margin:.2rem 0">{{META_TECH_PROVIDER_LABEL}}</p>
-      <nav aria-label="Informations juridiques" style="margin-top:.5rem">
-        <a href="/privacy-policy" style="color:#9df58f">Privacy Policy</a> |
-        <a href="/terms" style="color:#9df58f">Terms of Service</a> |
-        <a href="/about" style="color:#9df58f">About Us</a>
+      <nav aria-label="{% translate "Informations juridiques" %}" style="margin-top:.5rem">
+        <a href="/privacy-policy" style="color:#9df58f">{% translate "Politique de confidentialité" %}</a> |
+        <a href="/terms" style="color:#9df58f">{% translate "Conditions d’utilisation" %}</a> |
+        <a href="/about" style="color:#9df58f">{% translate "À propos" %}</a>
       </nav>
     </div>
   </footer>

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Catalogue des agents IA et logiciels | E-Shelle{% endblock %}
-{% block meta_description %}Retrouvez les agents IA, les logiciels et les applications E-Shelle pour la vente WhatsApp, le marketing, les services locaux et la formation.{% endblock %}
-{% block og_title %}Catalogue des agents IA et logiciels E-Shelle{% endblock %}
-{% block og_description %}Des agents et des outils pour répondre aux clients, suivre les ventes et développer la visibilité de votre entreprise.{% endblock %}
+{% block title %}{% translate "Catalogue des agents IA et logiciels | E-Shelle" %}{% endblock %}
+{% block meta_description %}{% translate "Retrouvez les agents IA, les logiciels et les applications E-Shelle pour la vente WhatsApp, le marketing, les services locaux et la formation." %}{% endblock %}
+{% block og_title %}{% translate "Catalogue des agents IA et logiciels E-Shelle" %}{% endblock %}
+{% block og_description %}{% translate "Des agents et des outils pour répondre aux clients, suivre les ventes et développer la visibilité de votre entreprise." %}{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
 {% block extra_css %}
   {{ block.super }}
@@ -12,38 +12,38 @@
 {% endblock %}
 
 {% block content %}
-<div class="es-home-page-content es-agents" lang="fr">
+<div class="es-home-page-content es-agents">
   <section class="es-agents-hero" aria-labelledby="agents-title">
     <div class="es-home-wrap es-agents-hero-grid">
       <div>
-        <h1 id="agents-title">Les agents IA et logiciels <span>d’E-Shelle</span></h1>
-        <p class="es-agents-lead">Explorez les agents, les logiciels métier et les applications E-Shelle, de la vente sur WhatsApp à la formation.</p>
+        <h1 id="agents-title">{% blocktranslate %}Les agents IA et logiciels <span>d’E-Shelle</span>{% endblocktranslate %}</h1>
+        <p class="es-agents-lead">{% translate "Explorez les agents, les logiciels métier et les applications E-Shelle, de la vente sur WhatsApp à la formation." %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">Ouvrir Mes agents <span aria-hidden="true">→</span></a>
-          <a class="es-home-btn es-home-btn-outline" href="{% url 'chat:home' %}">Essayer l’assistant E-Shelle</a>
+          <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">{% translate "Ouvrir Mes agents" %} <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'chat:home' %}">{% translate "Essayer l’assistant E-Shelle" %}</a>
         </div>
       </div>
-      <div class="es-agents-hero-panel" aria-label="Explorer le catalogue">
-        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#ventes"><span><strong>Ventes et rendez-vous</strong><small>WhatsApp, commandes et visites</small></span><span aria-hidden="true">↘</span></a>
-        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#visibilite"><span><strong>Marketing et visibilité</strong><small>Campagnes, vidéo et SEO</small></span><span aria-hidden="true">↘</span></a>
-        <a href="#catalogue"><span><strong>Rechercher un agent ou un logiciel</strong><small>Accéder au catalogue complet</small></span><span aria-hidden="true">↘</span></a>
+      <div class="es-agents-hero-panel" aria-label="{% translate "Explorer le catalogue" %}">
+        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#ventes"><span><strong>{% translate "Ventes et rendez-vous" %}</strong><small>{% translate "WhatsApp, commandes et visites" %}</small></span><span aria-hidden="true">↘</span></a>
+        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#visibilite"><span><strong>{% translate "Marketing et visibilité" %}</strong><small>{% translate "Campagnes, vidéo et SEO" %}</small></span><span aria-hidden="true">↘</span></a>
+        <a href="#catalogue"><span><strong>{% translate "Rechercher un agent ou un logiciel" %}</strong><small>{% translate "Accéder au catalogue complet" %}</small></span><span aria-hidden="true">↘</span></a>
       </div>
     </div>
   </section>
 
   <section id="catalogue" class="es-agents-directory es-home-wrap" aria-labelledby="catalogue-title">
-    <h2 id="catalogue-title">Catalogue E-Shelle</h2>
-    <form class="es-agents-search" action="{% url 'public_agents' %}#catalogue" method="get" role="search" aria-label="Catalogue E-Shelle">
-      <label for="agent-query">Rechercher dans le catalogue</label>
+    <h2 id="catalogue-title">{% translate "Catalogue E-Shelle" %}</h2>
+    <form class="es-agents-search" action="{% url 'public_agents' %}#catalogue" method="get" role="search" aria-label="{% translate "Catalogue E-Shelle" %}">
+      <label for="agent-query">{% translate "Rechercher dans le catalogue" %}</label>
       <div>
-        <input id="agent-query" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="WhatsApp, AdGen, immobilier…">
-        <button type="submit" class="es-home-btn es-home-btn-accent">Rechercher</button>
-        {% if query %}<a class="es-home-text-link" href="{% url 'public_agents' %}#catalogue">Réinitialiser</a>{% endif %}
+        <input id="agent-query" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="{% translate "WhatsApp, AdGen, immobilier…" %}">
+        <button type="submit" class="es-home-btn es-home-btn-accent">{% translate "Rechercher" %}</button>
+        {% if query %}<a class="es-home-text-link" href="{% url 'public_agents' %}#catalogue">{% translate "Réinitialiser" %}</a>{% endif %}
       </div>
     </form>
-    <p class="es-agents-result-count">{% if query %}{{ result_count }} résultat{{ result_count|pluralize }} pour « {{ query }} »{% else %}{{ result_count }} agents, logiciels et outils{% endif %}</p>
+    <p class="es-agents-result-count">{% if query %}{% blocktranslate count count=result_count %}{{ count }} résultat pour « {{ query }} »{% plural %}{{ count }} résultats pour « {{ query }} »{% endblocktranslate %}{% else %}{% blocktranslate %}{{ result_count }} agents, logiciels et outils{% endblocktranslate %}{% endif %}</p>
     {% if catalogue_groups %}
-      <ul class="es-agents-jumps" aria-label="Sections du catalogue">
+      <ul class="es-agents-jumps" aria-label="{% translate "Sections du catalogue" %}">
         {% for group in catalogue_groups %}<li><a href="#{{ group.slug }}">{{ group.title }}</a></li>{% endfor %}
       </ul>
     {% endif %}
@@ -63,7 +63,7 @@
           <p>{{ entry.description }}</p>
           {% if entry.access %}<p class="es-agents-access">{{ entry.access }}</p>{% endif %}
           {% if entry.url %}
-            <a class="es-agents-card-action" href="{{ entry.url }}" aria-label="Ouvrir {{ entry.name }}">Ouvrir <span aria-hidden="true">→</span></a>
+            <a class="es-agents-card-action" href="{{ entry.url }}" aria-label="{% blocktranslate with name=entry.name %}Ouvrir {{ name }}{% endblocktranslate %}">{% translate "Ouvrir" %} <span aria-hidden="true">→</span></a>
           {% endif %}
         </article>
         {% endfor %}
@@ -71,7 +71,7 @@
     </div>
   </section>
   {% empty %}
-    <div class="es-agents-section es-home-wrap"><p>Essaie un nom d’application ou un mot-clé comme « vidéo ».</p></div>
+    <div class="es-agents-section es-home-wrap"><p>{% translate "Essaie un nom d’application ou un mot-clé comme « vidéo »." %}</p></div>
   {% endfor %}
 </div>
 {% endblock %}

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -30,6 +31,46 @@ class PublicAgentCatalogueTests(TestCase):
         response = self.client.get(path, {"q": "fidelisation"})
         self.assertContains(response, f'href="{private}"')
         self.assertIn("Cookie", response["Vary"])
+
+    def test_english_catalogue_follows_the_language_cookie(self):
+        path = reverse("public_agents")
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        response = self.client.get(path, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertEqual(response["Content-Language"], "en")
+        self.assertContains(response, "AI agents and software <span>from E-Shelle</span>")
+        self.assertContains(response, "Search the catalogue")
+        self.assertContains(response, "WhatsApp Sales and Voice Agent")
+        self.assertContains(response, "Business workspace")
+        self.assertContains(response, "AI Avatar")
+        self.assertContains(response, 'aria-label="Main navigation"')
+        self.assertContains(response, "E-Shelle AI shortcuts")
+        self.assertEqual(response.context["result_count"], sum(len(group.entries) for group in GROUPS))
+        self.assertNotContains(response, "Vendeur WhatsApp et vocal")
+
+        for query in ("real estate advisor", "conseiller immobilier"):
+            with self.subTest(query=query):
+                search = self.client.get(path, {"q": query})
+                self.assertContains(search, "Real Estate Advisor")
+                self.assertContains(search, f"1 result for “{query}”")
+                self.assertContains(search, f'href="{reverse("immobilier:offres_agences")}"')
+                self.assertNotContains(search, "Appointment Agent")
+
+        empty = self.client.get(path, {"q": "zz-for-empty"})
+        self.assertContains(empty, "0 results")
+        self.assertContains(empty, "Try an app name")
+
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr"
+        french = self.client.get(path, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertEqual(french["Content-Language"], "fr")
+        self.assertContains(french, "Vendeur WhatsApp et vocal")
+
+    def test_english_agency_landing(self):
+        response = self.client.get(reverse("immobilier:offres_agences"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertEqual(response["Content-Language"], "en")
+        self.assertContains(response, "From the first enquiry to a confirmed viewing")
+        self.assertContains(response, "Create my agency profile")
+        self.assertContains(response, "Example conversation")
+        self.assertNotContains(response, "Exemple de conversation")
 
     @override_settings(SIMPLO_PUBLIC_URL="https://simplo.e-shelle.com/")
     def test_public_app_uses_its_configured_link(self):
