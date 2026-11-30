@@ -12,16 +12,19 @@ class EducationPilotTests(TestCase):
         self.assertContains(self.client.get(landing), "?module=edu&amp;plan=free")
         self.assertContains(self.client.get(reverse("edu:landing")), landing)
 
-    def test_main_navigation_points_to_education_on_desktop_and_mobile(self):
-        landing = reverse("education_landing")
-        for route in (reverse("home"), landing):
+    def test_main_navigation_points_to_education_and_video_on_desktop_and_mobile(self):
+        destinations = {reverse("education_landing"): "Éducation", reverse("video_ads_landing"): "Vidéo publicitaire"}
+        for route in (reverse("home"), *destinations):
             with self.subTest(route=route):
-                content = self.client.get(route).content.decode()
+                response = self.client.get(route)
+                self.assertEqual(response.status_code, 200)
+                content = response.content.decode()
                 navigation = content.split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
-                link = f'href="{landing}" class="nav-link"'
-                if route == landing:
-                    link += ' aria-current="page"'
-                self.assertEqual(navigation.count(f'{link}>Éducation</a>'), 2)
+                for landing, label in destinations.items():
+                    link = f'href="{landing}" class="nav-link"'
+                    if route == landing:
+                        link += ' aria-current="page"'
+                    self.assertEqual(navigation.count(f'{link}>{label}</a>'), 2)
                 self.assertNotIn(reverse("whatsapp_seller_landing"), navigation)
                 self.assertNotIn(reverse("done_for_you_landing"), navigation)
 
