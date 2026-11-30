@@ -2,6 +2,8 @@ import urllib.parse
 
 from django import forms
 from django.contrib import admin
+from django.core.validators import URLValidator
+from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
@@ -23,6 +25,7 @@ from .models import (
     BusinessReview,
     ClientAIKit,
     HomeAdSlide,
+    PageDemoInteraction,
     PartnerCRMLead,
     PartnerLevel,
     PaymentRequest,
@@ -183,6 +186,12 @@ class HomeAdSlideForm(forms.ModelForm):
         model = HomeAdSlide
         fields = "__all__"
 
+    def clean_demo_button_url(self):
+        url = self.cleaned_data["demo_button_url"]
+        if url:
+            URLValidator(schemes=["https"])(url)
+        return url
+
     def clean(self):
         values = super().clean()
         if "media_type" not in self.fields:
@@ -241,6 +250,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "show_in_restaurant_demos",
         "show_in_video_ads",
         "featured_page",
+        "demo_results",
         "impressions_count",
         "clicks_count",
         "ctr_display",
@@ -252,7 +262,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
     search_fields = ("title", "subtitle", "business__name", "city")
     list_editable = ("order", "is_active")
     autocomplete_fields = ("business",)
-    readonly_fields = ("preview", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at")
+    readonly_fields = ("preview", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at", "demo_results")
     fieldsets = (
         ("Contenu du slide", {
             "fields": ("business", "title", "title_en", "subtitle", "subtitle_en", "media_type", "image", "video", "video_url", "badge", "badge_en", "city"),
@@ -267,10 +277,32 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
             "description": "Pour le portfolio Vidéo publicitaire, privilégie les exports Higgsfield MP4 en 1 080 × 1 920 px. L’ordre le plus bas s’affiche en tête de page.",
         }),
         ("Vidéo principale d’une page", {
-            "fields": ("featured_page",),
+            "fields": ("featured_page", "demo_button_label", "demo_button_label_en", "demo_button_url", "demo_results"),
             "description": "Choisis la page et active la publication. Privilégie un MP4 horizontal de 1 920 × 1 080 px (16:9). Pour remplacer la vidéo d’une page, modifie la fiche déjà associée.",
         }),
     )
+
+    def get_queryset(self, request):
+        interactions = "demo_interactions"
+        kind = PageDemoInteraction.Kind
+        action = PageDemoInteraction.Action
+        completed = Q(demo_interactions__completed_at__isnull=False)
+        return super().get_queryset(request).annotate(
+            demo_plays=Count(interactions, filter=Q(demo_interactions__kind=kind.PLAY)),
+            demo_clicks=Count(interactions, filter=Q(demo_interactions__kind=kind.CLICK)),
+            demo_profiles=Count(interactions, filter=completed & Q(demo_interactions__action=action.ONBOARDING)),
+            demo_briefs=Count(interactions, filter=completed & Q(demo_interactions__action=action.VIDEO_BRIEF)),
+            demo_messages=Count(interactions, filter=Q(demo_interactions__received_at__isnull=False)),
+        )
+
+    @admin.display(description="Résultats de la démo", ordering="demo_clicks")
+    def demo_results(self, obj):
+        if obj is None or not obj.pk:
+            return "—"
+        return format_html(
+            "<strong>{} lectures · {} clics</strong><br>{} fiches créées · {} briefs préparés · {} messages reçus",
+            obj.demo_plays, obj.demo_clicks, obj.demo_profiles, obj.demo_briefs, obj.demo_messages,
+        )
 
     @admin.display(description="Aperçu")
     def preview(self, obj):

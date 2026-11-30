@@ -2,12 +2,12 @@ from decimal import Decimal
 
 from django import forms
 from django.shortcuts import redirect, render
-from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_http_methods
 
-from core.whatsapp import whatsapp_url
+from core.whatsapp import support_whatsapp_number, whatsapp_url
 
+from .demo_tracking import Action, record_demo_completion, video_ads_portfolio, with_demo_reference
 from .models import HomeAdSlide
 
 
@@ -37,6 +37,7 @@ class VideoBriefForm(forms.Form):
 @require_http_methods(["GET", "HEAD", "POST"])
 def video_ads_landing(request):
     brief = VideoBriefForm(request.POST if request.method == "POST" else None)
+    demo_ref = (request.POST.get("demo_ref") or request.GET.get("demo_ref", ""))[:256]
     if request.method == "POST" and brief.is_valid():
         data = brief.cleaned_data
         plan = dict(brief.fields["plan"].choices)[data["plan"]]
@@ -48,7 +49,9 @@ def video_ads_landing(request):
         ]
         if data["reference"]:
             message.append(_("Lien : %(reference)s") % data)
-        return redirect(whatsapp_url("\n".join(message)))
+        number = support_whatsapp_number()
+        reference = record_demo_completion(demo_ref, Action.VIDEO_BRIEF, whatsapp_number=number)
+        return redirect(whatsapp_url(with_demo_reference("\n".join(message), reference), number))
 
     packs = [
         {
@@ -67,9 +70,7 @@ def video_ads_landing(request):
         }
         for key, label, total, amount, description in PACKS
     ]
-    portfolio = HomeAdSlide.public_media(timezone.now()).filter(
-        show_in_video_ads=True, media_type=HomeAdSlide.MediaType.VIDEO,
-    )
+    portfolio = video_ads_portfolio()
     featured = HomeAdSlide.featured_demo(HomeAdSlide.FeaturedPage.VIDEO_ADS) or portfolio.first()
     videos = list(portfolio.exclude(pk=featured.pk)[:5]) if featured else []
     return render(request, "business/video_ads_landing.html", {
@@ -77,5 +78,6 @@ def video_ads_landing(request):
         "packs": packs,
         "videos": videos,
         "featured_demo": featured,
+        "demo_ref": demo_ref,
         "share_image": request.build_absolute_uri(featured.image.url) if featured and featured.image else "",
     })

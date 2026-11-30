@@ -34,7 +34,7 @@
   </header>
 
   {% if featured_demo %}
-    <div class="ev-wrap">{% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" only %}</div>
+    <div class="ev-wrap">{% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" demo_page="video_ads_landing" %}</div>
   {% endif %}
   {% if videos %}
   <section class="ev-section ev-wrap" aria-labelledby="portfolio-title">
@@ -104,6 +104,7 @@
     </div>
     <form action="{% url 'video_ads_landing' %}#brief-video" method="post" class="ev-form">
       {% csrf_token %}
+      {% if demo_ref %}<input type="hidden" name="demo_ref" value="{{ demo_ref }}">{% endif %}
       {{ brief }}
       <button type="submit" class="ev-btn">{% translate "Continuer sur WhatsApp" %} <span aria-hidden="true">↗</span></button>
     </form>

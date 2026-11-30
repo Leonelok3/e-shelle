@@ -3,10 +3,13 @@ from django.urls import path
 from . import views
 from . import growth
 from . import seo_geo
+from . import demo_tracking
 
 app_name = "business"
 
 urlpatterns = [
+    path("demo/<slug:page>/<int:pk>/lecture/", demo_tracking.play, name="page_demo_play"),
+    path("demo/<slug:page>/<int:pk>/action/", demo_tracking.click, name="page_demo_click"),
     path("restaurants/", views.restaurant_sales, name="restaurant_sales"),
     path("grossistes/", views.wholesale_sales, name="wholesale_sales"),
     path("solutions/", views.solutions, name="solutions"),

@@ -2362,6 +2362,9 @@ def education_landing(request):
 @login_required
 def onboarding(request):
     """Creation rapide d'une fiche business adaptee au terrain."""
+    from .demo_tracking import Action, record_demo_completion
+
+    demo_ref = (request.POST.get("demo_ref") or request.GET.get("demo_ref", ""))[:256]
     selected_plan = (
         request.GET.get("plan")
         or request.POST.get("plan")
@@ -2428,6 +2431,7 @@ def onboarding(request):
             )
             request.session["current_business_id"] = business.id
             request.session.modified = True
+            record_demo_completion(demo_ref, Action.ONBOARDING, module=business.module)
             messages.success(
                 request,
                 "Votre fiche est créée. Un paiement confirmé est nécessaire pour débloquer "
@@ -2447,6 +2451,7 @@ def onboarding(request):
             "modules": BusinessProfile.Module.choices,
             "languages": BusinessProfile.Language.choices,
             "selected_module": request.POST.get("module") or request.GET.get("module", ""),
+            "demo_ref": demo_ref,
         },
     )
 

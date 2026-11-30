@@ -742,6 +742,12 @@ class HomeAdSlide(models.Model):
         db_default="",
         help_text="Affiche la vidéo en grand sous l’introduction de la page choisie.",
     )
+    demo_button_label = models.CharField("Libellé du bouton FR", max_length=80, blank=True, default="", db_default="")
+    demo_button_label_en = models.CharField("Libellé du bouton EN", max_length=80, blank=True, default="", db_default="")
+    demo_button_url = models.URLField(
+        "Destination HTTPS du bouton", max_length=500, blank=True, default="", db_default="",
+        help_text="Laisse vide pour utiliser le parcours E-Shelle proposé pour la page. Un lien direct wa.me permet de suivre un message effectivement reçu si le numéro est connecté.",
+    )
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)
@@ -841,6 +847,30 @@ class HomeAdSlide(models.Model):
             query = urllib.parse.quote(f"Je veux commander chez {self.business.name}")
             return f"/chat/?q={query}"
         return "/chat/"
+
+
+class PageDemoInteraction(models.Model):
+    class Kind(models.TextChoices):
+        PLAY = "play", "Lecture"
+        CLICK = "click", "Clic"
+
+    class Action(models.TextChoices):
+        ONBOARDING = "onboarding", "Création de fiche"
+        VIDEO_BRIEF = "video_brief", "Brief vidéo"
+        CUSTOM = "custom", "Lien personnalisé"
+
+    slide = models.ForeignKey(HomeAdSlide, on_delete=models.CASCADE, related_name="demo_interactions")
+    reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    action = models.CharField(max_length=16, choices=Action.choices, blank=True)
+    module = models.CharField(max_length=24, blank=True)
+    whatsapp_number = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    received_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["slide", "kind"], name="demo_slide_kind_idx")]
 
 
 class BoostCampaign(models.Model):

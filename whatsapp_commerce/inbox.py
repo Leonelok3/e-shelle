@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone as datetime_timezone
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from business.demo_tracking import DEMO_SUFFIX, record_demo_whatsapp_message
 from business.models import BusinessProfile
 
 from .activation import TEST_SUFFIX
@@ -78,7 +79,11 @@ def _save_inbound(connection, message, display_name, received_at):
 		if activation is None:
 			return None, None, False
 		body = body[:test_marker.start()].strip()
-	offer_marker = OFFER_SUFFIX.search(body) if not activation and message.get("type", "text") == "text" else None
+	trackable_message = not activation and message.get("type", "text") == "text"
+	demo_marker = DEMO_SUFFIX.search(body) if trackable_message else None
+	if demo_marker:
+		body = body[:demo_marker.start()].strip()
+	offer_marker = OFFER_SUFFIX.search(body) if trackable_message else None
 	if offer_marker:
 		body = body[:offer_marker.start()].strip()
 
@@ -120,6 +125,8 @@ def _save_inbound(connection, message, display_name, received_at):
 
 	did_opt_out = body.casefold() in {"stop", "arret", "arrêt", "desinscrire", "désinscrire", "unsubscribe"}
 	consent_marketing = body.casefold() in {"oui pub", "oui promotions", "oui marketing"}
+	if demo_marker and body and not did_opt_out and not consent_marketing:
+		record_demo_whatsapp_message(demo_marker[1], connection.display_phone_number or "")
 	contact.consent_service = True
 	if consent_marketing:
 		contact.consent_marketing = True

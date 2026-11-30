@@ -36,9 +36,14 @@ class EducationPilotTests(TestCase):
         self.assertContains(self.client.get(landing), "?module=edu&amp;plan=free")
         self.assertContains(self.client.get(reverse("edu:landing")), landing)
 
-    def test_main_navigation_points_to_education_and_video_on_desktop_and_mobile(self):
-        destinations = {reverse("education_landing"): "Éducation", reverse("video_ads_landing"): "Vidéo publicitaire"}
-        for route in (reverse("home"), *destinations):
+    def test_main_navigation_points_to_public_offers_on_desktop_and_mobile(self):
+        destinations = {
+            reverse("education_landing"): "Éducation",
+            reverse("video_ads_landing"): "Vidéo publicitaire",
+            reverse("boutique:index"): "Boutique digitale",
+            reverse("formations:catalogue"): "Formations",
+        }
+        for route in (reverse("home"), reverse("education_landing"), reverse("video_ads_landing"), reverse("boutique:index")):
             with self.subTest(route=route):
                 response = self.client.get(route)
                 self.assertEqual(response.status_code, 200)
@@ -51,6 +56,13 @@ class EducationPilotTests(TestCase):
                     self.assertEqual(navigation.count(f'{link}>{label}</a>'), 2)
                 self.assertNotIn(reverse("whatsapp_seller_landing"), navigation)
                 self.assertNotIn(reverse("done_for_you_landing"), navigation)
+                self.assertNotIn(f'href="{reverse("presentation")}"', navigation)
+
+        english = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="en")
+        navigation = english.content.decode().split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
+        for name, label in (("boutique:index", "Digital Store"), ("formations:catalogue", "Courses")):
+            self.assertEqual(navigation.count(f'href="{reverse(name)}" class="nav-link">{label}</a>'), 2)
+        self.assertEqual(self.client.get(reverse("formations:catalogue")).status_code, 200)
 
     def test_centre_owner_can_prepare_and_publish_program_without_duplicates(self):
         users = get_user_model().objects

@@ -19,6 +19,7 @@
 
     <form class="onboarding-form" method="post" enctype="multipart/form-data">
       {% csrf_token %}
+      {% if demo_ref %}<input type="hidden" name="demo_ref" value="{{ demo_ref }}">{% endif %}
       <input type="hidden" name="plan" value="{{ plan.code|default:'free' }}">
 
       <div class="onboarding-form-heading">
