@@ -262,6 +262,9 @@ def _run_sales_agent(connection, contact, inbound_message, *, reply_job_id=None,
 				)
 				if payment.methode == "campay":
 					reply = f"Commande #{order.reference} confirmée. Pour régler par Mobile Money : {checkout_url(payment)}"
+				if draft.audit.get("monthly_course"):
+					reply = (f"Demande d’inscription {order.reference} transmise pour le premier mois. "
+					         "Le centre te confirme la place et t’indique comment régler. Aucun prélèvement automatique.")
 				send_attempted = True
 				message_id = send_business_reply(
 					contact, reply, expected_phone_number_id=connection.phone_number_id, reply_job_id=reply_job_id,

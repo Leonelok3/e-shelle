@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Commandes et stock · {{ business.display_name }}{% endblock %}
+{% block title %}{% if business.module == 'edu' %}Inscriptions et paiements{% else %}Commandes et stock{% endif %} · {{ business.display_name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
   <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
   <section class="es-wa-setup" aria-labelledby="orders-title">
-    <header class="es-wa-setup__header"><div><h1 id="orders-title">Commandes et stock</h1><p>{{ business.display_name }}</p></div></header>
+    <header class="es-wa-setup__header"><div><h1 id="orders-title">{% if business.module == 'edu' %}Inscriptions et paiements{% else %}Commandes et stock{% endif %}</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     {% if stock_items %}<section class="es-wa-setup__card"><h2>Stock bas ou épuisé</h2><ul>{% for item in stock_items %}<li><a href="{% url 'business:catalog_item_edit' business.pk item.pk %}">{{ item.display_title }}</a> · {{ item.stock_quantity }} disponible{{ item.stock_quantity|pluralize }}</li>{% endfor %}</ul></section>{% endif %}
     <form method="get"><label for="orders-query">Rechercher une commande ou un article</label> <input type="search" id="orders-query" name="q" value="{{ query }}" maxlength="60"> <button class="es-wa-setup__button">Rechercher</button></form>
@@ -15,9 +15,18 @@
       {% for draft in page %}
         <article class="es-wa-setup__card">
           <h3>{{ draft.boutique_order.reference }} · {{ draft.catalog_item.display_title }}</h3>
-          <p>{{ draft.quantity }} × {{ draft.unit_price }} F CFA · {{ draft.contact }}</p>
+          {% if draft.is_monthly_course %}<p>Premier mois · {{ draft.unit_price|floatformat:'-2g' }} F CFA · {{ draft.contact }}</p>
+          {% else %}<p>{{ draft.quantity }} × {{ draft.unit_price }} F CFA · {{ draft.contact }}</p>{% endif %}
           <p><strong>{{ draft.payment_display }}</strong> · {% if draft.shipping_open %}{{ draft.get_fulfillment_stage_display|default:'À préparer' }}{% else %}{{ draft.boutique_order.get_statut_display }}{% endif %}</p>
           {% if draft.delivery_note %}<p>{{ draft.delivery_note }}</p>{% endif %}
+          {% if draft.is_monthly_course and draft.can_validate_course_payment %}
+            <p>Confirme la place et les horaires avec la famille avant de valider le règlement.</p>
+            <form method="post" action="{% url 'whatsapp_commerce:order_operations_update' business.pk draft.pk %}">
+              {% csrf_token %}
+              <label><input type="checkbox" name="payment_received" value="yes" required> La place est confirmée et le centre a reçu le montant du premier mois.</label>
+              <button class="es-wa-setup__button" name="action" value="confirm_course_payment">Enregistrer le règlement</button>
+            </form>
+          {% endif %}
           <p><a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ draft.contact_id }}#conversation">Conversation</a>{% if draft.receipt_token %} · <a href="{% url 'whatsapp_commerce:order_receipt' draft.receipt_token %}">Reçu de paiement</a>{% endif %}</p>
           <form method="post" action="{% url 'whatsapp_commerce:order_operations_update' business.pk draft.pk %}">
             {% csrf_token %}
@@ -30,7 +39,7 @@
                 <button class="es-wa-setup__button" name="action" value="delivered">Marquer comme livrée</button>
               </div>
             {% endif %}
-            {% if not draft.is_paid and draft.boutique_order.statut == 'en_attente' %}<button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="cancel">Annuler la commande</button>{% endif %}
+            {% if not draft.is_paid and draft.boutique_order.statut == 'en_attente' %}<button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="cancel">{% if draft.is_monthly_course %}Annuler la demande{% else %}Annuler la commande{% endif %}</button>{% endif %}
             <button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="notify">Envoyer le suivi sur WhatsApp</button>
           </form>
         </article>

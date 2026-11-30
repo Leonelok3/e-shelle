@@ -2,10 +2,12 @@
 Vues d'authentification EduCam Pro.
 """
 import logging
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.views import View
 from django.utils.decorators import method_decorator
 
@@ -27,6 +29,7 @@ class EduLandingView(View):
             'plans': SubscriptionPlan.objects.filter(is_active=True),
             'subjects_count': Subject.objects.filter(is_published=True).count(),
             'levels': ['BEPC', 'Probatoire', 'Baccalauréat'],
+            'education_centres_url': settings.SITE_URL.rstrip('/') + reverse('education_landing'),
         }
         return render(request, self.template_name, context)
 

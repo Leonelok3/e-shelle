@@ -9,7 +9,8 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from business.models import BusinessCatalogItem
+from business.education import monthly_course_label
+from business.models import BusinessCatalogItem, BusinessProfile
 
 from .catalog_messages import PRICE, parse_offer
 from .models import (
@@ -59,7 +60,7 @@ def _catalog_price(item):
 
 
 def offer_price_xaf(item):
-	label = unicodedata.normalize("NFKC", item.price_label).strip()
+	label = unicodedata.normalize("NFKC", monthly_course_label(item) or item.price_label).strip()
 	if re.fullmatch(r"(?:\d{1,3}(?: \d{3})+|\d{1,10})", label):
 		label += " XAF"
 	if PRICE.fullmatch(label):
@@ -152,11 +153,15 @@ def create_order_safe(connection, contact, message, *, intent="commande", now=No
 	if not allowed:
 		return _pending_action_audit(connection, contact, intent, reason, item)
 	source_click = offer_click if offer_click and offer_click.catalog_item_id == item.pk else None
-	unit_price = offer_price_xaf(item) if source_click else _catalog_price(item)
-	if unit_price is None:
+	education = connection.business.module == BusinessProfile.Module.EDU
+	monthly_course = bool(monthly_course_label(item)) if education else False
+	unit_price = offer_price_xaf(item) if source_click or education else _catalog_price(item)
+	if unit_price is None or (monthly_course and unit_price <= 0):
 		return _pending_action_audit(connection, contact, intent, "catalog_price_requires_business_confirmation", item)
 
 	quantity = _extract_quantity(message)
+	if monthly_course and quantity != 1:
+		return _pending_action_audit(connection, contact, intent, "course_group_enrolment", item)
 	if item.stock_quantity is not None and quantity > item.stock_quantity:
 		return _pending_action_audit(connection, contact, intent, "catalog_quantity_unavailable", item)
 	draft = WhatsAppDraftOrder.objects.filter(
@@ -164,7 +169,8 @@ def create_order_safe(connection, contact, message, *, intent="commande", now=No
 		status=WhatsAppDraftOrder.Status.AWAITING_CONFIRMATION,
 	).first()
 	if draft:
-		if draft.catalog_item_id == item.pk and draft.quantity == quantity:
+		if (draft.catalog_item_id == item.pk and draft.quantity == quantity
+		    and (not education or (draft.unit_price == unit_price and bool(draft.audit.get("monthly_course")) == monthly_course))):
 			if source_click and draft.source_click_id is None:
 				draft.source_click = source_click
 				draft.save(update_fields=["source_click"])
@@ -190,6 +196,8 @@ def create_order_safe(connection, contact, message, *, intent="commande", now=No
 		audit={"source": "whatsapp", "intent": intent, "idempotency_key": f"{contact.pk}:{item.pk}:{quantity}"},
 	)
 	draft.status = WhatsAppDraftOrder.Status.AWAITING_CONFIRMATION
+	if monthly_course:
+		draft.audit["monthly_course"] = True
 	draft.audit = {**draft.audit, "status_history": ["draft", "awaiting_confirmation"]}
 	draft.save(update_fields=["status", "audit"])
 	BusinessWhatsAppAudit.objects.create(
@@ -210,6 +218,11 @@ def create_order_safe(connection, contact, message, *, intent="commande", now=No
 def _draft_confirmation_text(draft):
 	first_name = (draft.contact.display_name or "").strip().split(" ")[0]
 	greeting = f" {first_name}" if first_name else ""
+	if draft.audit.get("monthly_course"):
+		return (
+			f"Pour {draft.catalog_item.title}, le premier mois coûte {_format_fcfa(draft.unit_price)} F CFA. "
+			"Réponds OUI pour transmettre la demande au centre. L’équipe confirmera la place, les horaires et le règlement."
+		)
 	city = (
 		draft.contact.custom_fields.get("qualification", {}).get("city")
 		or draft.business.city
@@ -303,7 +316,11 @@ def confirm_draft_order(contact_phone, token_ou_oui, *, business=None, offer_cli
 	item = BusinessCatalogItem.objects.select_for_update().filter(
 		pk=draft.catalog_item_id, business_id=draft.business_id, is_active=True,
 	).first()
-	if (not item or (draft.source_click_id and offer_price_xaf(item) != draft.unit_price)
+	monthly_course = bool(draft.audit.get("monthly_course"))
+	education = draft.business.module == BusinessProfile.Module.EDU
+	if (not item or ((draft.source_click_id or education or monthly_course) and offer_price_xaf(item) != draft.unit_price)
+	    or (education and bool(monthly_course_label(item)) != monthly_course)
+	    or (monthly_course and (not education or draft.quantity != 1))
 	    or (item.stock_quantity is not None and draft.quantity > item.stock_quantity)):
 		draft.status = WhatsAppDraftOrder.Status.CANCELLED
 		draft.audit = {**draft.audit, "cancel_reason": "catalog_offer_changed"}
@@ -319,7 +336,8 @@ def confirm_draft_order(contact_phone, token_ou_oui, *, business=None, offer_cli
 		statut="en_attente",
 		montant_total=draft.total_price,
 		telephone=contact.phone,
-		notes=f"Commande WhatsApp confirmée; article catalogue Business #{draft.catalog_item_id}.",
+		notes=("Demande d’inscription pour le premier mois. Place et horaires à valider par le centre."
+		       if monthly_course else f"Commande WhatsApp confirmée; article catalogue Business #{draft.catalog_item_id}."),
 	)
 	LigneCommande.objects.create(
 		commande=order,
@@ -328,7 +346,7 @@ def confirm_draft_order(contact_phone, token_ou_oui, *, business=None, offer_cli
 		quantite=draft.quantity,
 		prix_unit=draft.unit_price,
 	)
-	campay = checkout_enabled(draft.business_id) and draft.total_price > 0 and draft.total_price == draft.total_price.to_integral_value()
+	campay = not monthly_course and checkout_enabled(draft.business_id) and draft.total_price > 0 and draft.total_price == draft.total_price.to_integral_value()
 	payment = Transaction.objects.create(
 		utilisateur=None,
 		type_tx="service",
@@ -339,7 +357,7 @@ def confirm_draft_order(contact_phone, token_ou_oui, *, business=None, offer_cli
 		statut="initie" if campay else "pending_awaiting_manual_validation",
 		commande=order,
 		whatsapp_draft_order=draft,
-		payment_link="" if campay else draft.business.whatsapp_url(
+		payment_link="" if campay or monthly_course else draft.business.whatsapp_url(
 			text=(
 				f"Bonjour {draft.business.name}, je souhaite régler la commande "
 				f"{order.reference} de {_format_fcfa(draft.total_price)} FCFA. "

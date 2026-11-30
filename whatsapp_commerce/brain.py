@@ -120,6 +120,8 @@ def _attach_order_action(connection, contact, message, decision, *, offer_click=
 			reply = "Le prix de cet article doit d’abord être confirmé par le prestataire. Je lui transmets ta demande."
 		elif reason == "catalog_quantity_unavailable":
 			reply = "La quantité demandée dépasse le stock affiché. Écris COMMANDER avec une quantité plus petite ou contacte le prestataire."
+		elif reason == "course_group_enrolment":
+			reply = "Je transmets au centre ta demande d’inscription pour plusieurs personnes. L’équipe vérifiera les places et le tarif."
 		else:
 			reply = "Je transmets ta demande au prestataire pour vérification avant de confirmer une commande ou un paiement."
 		return {

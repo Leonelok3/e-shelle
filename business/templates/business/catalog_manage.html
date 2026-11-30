@@ -19,6 +19,15 @@
       </div>
     </div>
 
+    {% if business.module == 'edu' %}
+      <form class="catalog-import" method="post" action="{% url 'business:catalog_import_mapex' business.id %}">
+        {% csrf_token %}
+        <h2>Programmes de soutien scolaire</h2>
+        <p>Prépare les quatre offres du Groupe Mapex en brouillon. Avant de les rendre visibles, renseigne les classes, le nombre de séances, les horaires et la zone des cours à domicile.</p>
+        <p>Pour un autre programme mensuel, choisis le type Service et saisis un prix comme « 10 000 XAF / mois ».</p>
+        <button type="submit">Préparer les programmes Mapex</button>
+      </form>
+    {% endif %}
     <form class="catalog-import" method="post" enctype="multipart/form-data" action="{% url 'business:catalog_import_csv' business.id %}">
       {% csrf_token %}
       <label for="catalog-csv">{% if LANGUAGE_CODE == 'en' %}Import wholesaler CSV{% else %}Importer le catalogue grossiste (CSV){% endif %}</label>

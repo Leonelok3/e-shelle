@@ -2351,6 +2351,14 @@ def render_partner_workspace(request, workspace):
     return render(request, "business/partner_dashboard.html", context)
 
 
+def education_landing(request):
+    from .education import MAPEX_PROGRAMS
+
+    return render(request, "business/education_landing.html", {
+        "programs": MAPEX_PROGRAMS, "mapex_url": settings.MAPEX_PUBLIC_URL,
+    })
+
+
 @login_required
 def onboarding(request):
     """Creation rapide d'une fiche business adaptee au terrain."""
@@ -2858,6 +2866,36 @@ def catalog_manage(request, business_id):
             "cloudinary_upload_preset": settings.CLOUDINARY_UPLOAD_PRESET,
         },
     )
+
+
+@login_required
+@require_POST
+def catalog_import_mapex(request, business_id):
+    from .education import MAPEX_PROGRAMS
+
+    with db_transaction.atomic():
+        business = get_object_or_404(
+            BusinessProfile.objects.select_for_update(), pk=business_id, owner=request.user,
+            module=BusinessProfile.Module.EDU,
+        )
+        business.check_expiry()
+        items = business.catalog_items
+        entries = list(items.values_list("sku", "title"))
+        codes = {sku.casefold() for sku, _ in entries if sku}
+        titles = {title.strip().casefold() for _, title in entries}
+        missing = [(position, program) for position, program in enumerate(MAPEX_PROGRAMS, start=1)
+                   if program[0].casefold() not in codes and program[1].casefold() not in titles]
+        limit = business.catalog_item_limit
+        if limit is not None and len(entries) + len(missing) > limit:
+            messages.error(request, "Le catalogue n’a pas assez de places pour ajouter tous les programmes manquants.")
+        elif missing:
+            for position, (code, title, price, description) in missing:
+                items.create(item_type=BusinessCatalogItem.ItemType.SERVICE, sku=code, title=title,
+                             price_label=price, description=description, order=position, is_active=False)
+            messages.success(request, "Les programmes Mapex ont été préparés. Vérifie-les puis rends visibles les cours proposés par ton centre.")
+        else:
+            messages.info(request, "Les quatre programmes Mapex figurent déjà dans ton catalogue.")
+    return redirect("business:catalog_manage", business_id=business_id)
 
 
 @login_required

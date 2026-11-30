@@ -279,7 +279,12 @@ def _respond_with_scope(job, activation, connection, contact):
                 if item.item_type == BusinessCatalogItem.ItemType.SERVICE and catalogue_booking_service(activation, contact, item):
                     reply += "\nÉcris RDV pour voir les prochains créneaux."
                 elif activation.assist_sales and can_offer_order(connection, item):
-                    reply += "\nÉcris COMMANDER ou COMMANDER 2 x pour choisir la quantité."
+                    from business.education import monthly_course_label
+
+                    if monthly_course_label(item):
+                        reply += "\nÉcris COMMANDER pour préparer une demande d’inscription pour le premier mois."
+                    else:
+                        reply += "\nÉcris COMMANDER ou COMMANDER 2 x pour choisir la quantité."
         elif typed and activation.assist_sales and (
             intent == "commande" or is_explicit_draft_confirmation(contact, body)
         ):

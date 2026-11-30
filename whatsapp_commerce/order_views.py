@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -35,8 +36,11 @@ def order_operations(request, business_id):
     paid_ids = set(paid_orders(rows.filter(pk__in=[draft.pk for draft in orders])).values_list("pk", flat=True))
     for draft in orders:
         draft.is_paid = draft.pk in paid_ids
-        draft.payment_display = payment_status(getattr(draft, "payment_transaction", None))
-        draft.shipping_open = draft.is_paid and draft.boutique_order.statut in {"payee", "en_attente"}
+        payment = getattr(draft, "payment_transaction", None)
+        draft.payment_display = payment_status(payment)
+        draft.is_monthly_course = bool(draft.audit.get("monthly_course"))
+        draft.can_validate_course_payment = draft.is_monthly_course and _course_payment_pending(draft.boutique_order, payment)
+        draft.shipping_open = not draft.is_monthly_course and draft.is_paid and draft.boutique_order.statut in {"payee", "en_attente"}
         if draft.is_paid and draft.boutique_order.statut not in {"annulee", "remboursee"}:
             draft.receipt_token = receipt_token(draft)
     return render(request, "whatsapp_commerce/order_operations.html", {
@@ -65,11 +69,23 @@ def update_order_operations(request, business_id, draft_id):
         with transaction.atomic():
             order = Commande.objects.select_for_update().get(pk=draft.boutique_order.pk)
             payment = Transaction.objects.select_for_update().filter(whatsapp_draft_order=draft, commande=order).first()
-            if action == "cancel" and _can_cancel(order, payment):
+            is_monthly_course = bool(draft.audit.get("monthly_course"))
+            if (action == "confirm_course_payment" and is_monthly_course and _course_payment_pending(order, payment)
+                and request.POST.get("payment_received") == "yes"):
+                payment.statut = "succes"
+                payment.methode = "manual"
+                payment.metadata = {**(payment.metadata or {}), "course_payment": {
+                    "verified_by": request.user.pk, "verified_at": timezone.now().isoformat(),
+                }}
+                payment.save(update_fields=["statut", "methode", "metadata", "updated_at"])
+                order.statut = "payee"
+                order.save(update_fields=["statut", "updated_at"])
+                messages.success(request, "Le règlement du premier mois a été enregistré.")
+            elif action == "cancel" and _can_cancel(order, payment):
                 order.statut = "annulee"
                 order.save(update_fields=["statut", "updated_at"])
                 messages.success(request, "Commande annulée et stock réservé libéré.")
-            elif (action in {"preparing", "shipped", "delivered"} and order.statut in {"payee", "en_attente"}
+            elif (not is_monthly_course and action in {"preparing", "shipped", "delivered"} and order.statut in {"payee", "en_attente"}
                   and paid_orders(rows.filter(pk=draft.pk)).exists()):
                 if action == "delivered":
                     order.statut = "livree"
@@ -83,6 +99,12 @@ def update_order_operations(request, business_id, draft_id):
             else:
                 messages.error(request, "Cette action exige un état de commande ou de paiement différent.")
     return redirect("whatsapp_commerce:order_operations", business_id=business.pk)
+
+
+def _course_payment_pending(order, payment):
+    return bool(payment and payment.commande_id == order.pk and order.statut == "en_attente"
+                and payment.statut == "pending_awaiting_manual_validation" and payment.methode == "mtn_momo"
+                and not payment.ref_operateur and payment.montant == order.montant_total > 0)
 
 
 def _can_cancel(order, payment):

@@ -36,6 +36,9 @@ def receipt_token(draft):
 
 def status_text(draft):
     order = draft.boutique_order
+    if draft.audit.get("monthly_course"):
+        status = {"en_attente": "Place et règlement à confirmer avec le centre", "payee": "Premier mois réglé"}
+        return f"Demande d’inscription {order.reference} · {status.get(order.statut, order.get_statut_display())}"
     stage = draft.get_fulfillment_stage_display() if draft.fulfillment_stage and order.statut in {"en_attente", "payee"} else order.get_statut_display()
     if order.statut == "en_attente" and not draft.fulfillment_stage and paid_orders(WhatsAppDraftOrder.objects.filter(pk=draft.pk)).exists():
         stage = "À préparer"

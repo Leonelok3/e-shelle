@@ -1004,6 +1004,7 @@ urlpatterns = [
     path("vendeur-whatsapp/", business_views.whatsapp_seller_landing, name="whatsapp_seller_landing"),
     path("on-fait-ta-fiche/", business_views.done_for_you_landing, name="done_for_you_landing"),
     path("boutique-en-ligne/", TemplateView.as_view(template_name="business/shop_landing.html"), name="shop_landing"),
+    path("centres-de-soutien/", business_views.education_landing, name="education_landing"),
     path("video-publicitaire/", TemplateView.as_view(template_name="business/video_ads_landing.html"), name="video_ads_landing"),
     path("campagnes-whatsapp-sms/", TemplateView.as_view(template_name="business/message_campaigns_landing.html"), name="message_campaigns_landing"),
     path("creation-saas/", TemplateView.as_view(template_name="business/saas_landing.html"), name="saas_landing"),

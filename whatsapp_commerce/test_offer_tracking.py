@@ -59,6 +59,52 @@ class OfferTrackingTests(TestCase):
     def item_click(self, item):
         return reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[item.business.public_slug, item.pk])
 
+    def test_monthly_course_routes_first_month_to_centre_and_owner_verifies_payment(self):
+        business, connection, _ = self.profile("Groupe Mapex", BusinessProfile.Module.EDU, 4)
+        item = business.catalog_items.create(title="Mathématiques et physique", item_type=BusinessCatalogItem.ItemType.SERVICE,
+                                             price_label="10 000 XAF / mois")
+        with override_settings(WHATSAPP_CAMPAY_BUSINESS_IDS=str(business.pk)):
+            self.assertIn("préparer une demande d’inscription", self.send(self.prefilled_message(self.item_click(item)), connection=connection))
+            self.assertIn("le premier mois coûte 10 000 F CFA", self.send("COMMANDER", connection=connection))
+            reply = self.send("OUI", connection=connection)
+            self.assertIn("Le centre te confirme la place", reply)
+            self.assertNotIn("https://", reply)
+        draft = business.whatsapp_draft_orders.get()
+        payment = draft.payment_transaction
+        self.assertEqual((payment.montant, payment.methode, payment.statut), (10000, "mtn_momo", "pending_awaiting_manual_validation"))
+        self.assertFalse(payment.payment_link)
+
+        update = reverse("whatsapp_commerce:order_operations_update", args=[business.pk, draft.pk])
+        self.client.force_login(get_user_model().objects.create_user(username="not-the-centre-owner"))
+        self.assertEqual(self.client.post(update, {"action": "confirm_course_payment", "payment_received": "yes"}).status_code, 404)
+        self.client.force_login(self.owner)
+        orders = reverse("whatsapp_commerce:order_operations", args=[business.pk])
+        self.assertContains(self.client.get(orders), "Enregistrer le règlement")
+        self.client.post(update, {"action": "confirm_course_payment"})
+        payment.refresh_from_db()
+        self.assertEqual(payment.statut, "pending_awaiting_manual_validation")
+        self.client.post(update, {"action": "confirm_course_payment", "payment_received": "yes"})
+        payment.refresh_from_db()
+        recorded = payment.metadata["course_payment"]
+        self.client.post(update, {"action": "confirm_course_payment", "payment_received": "yes"})
+        payment.refresh_from_db()
+        draft.boutique_order.refresh_from_db()
+        self.assertEqual((payment.statut, payment.methode, draft.boutique_order.statut), ("succes", "manual", "payee"))
+        self.assertEqual(payment.metadata["course_payment"], recorded)
+        self.assertNotContains(self.client.get(orders), "Expédiée")
+
+    def test_monthly_course_requires_new_confirmation_if_price_changes(self):
+        business, connection, _ = self.profile("Groupe Mapex", BusinessProfile.Module.EDU, 4)
+        item = business.catalog_items.create(title="Anglais", item_type=BusinessCatalogItem.ItemType.SERVICE,
+                                             price_label="25 000 XAF / mois")
+        self.send(self.prefilled_message(self.item_click(item)), connection=connection)
+        self.assertIn("25 000 F CFA", self.send("COMMANDER", connection=connection))
+        item.price_label = "30 000 XAF / mois"
+        item.save(update_fields=["price_label"])
+        self.assertIn("ont changé", self.send("OUI", connection=connection))
+        self.assertFalse(business.boutique_orders.exists())
+        self.assertIn("30 000 F CFA", self.send("COMMANDER", connection=connection))
+
     def social_link(self, path, business, kind, offer_id):
         brief = EditorialBrief.objects.create(
             owner=self.owner, business=business, offer_kind=kind, offer_id=offer_id, title="Publication test",

@@ -93,7 +93,9 @@ def weekly_business_summary(business, now):
     bookings = _appointments(business.pk).filter(appointment__created_at__gte=start, appointment__created_at__lt=end).count()
     reviews = review_cases(business)
     pending = orders.exclude(boutique_order__statut="livree").filter(pk__in=payment_cases(business).order_by().values("pk"))
-    to_prepare = paid.exclude(boutique_order__statut="livree").exclude(fulfillment_stage="shipped")
+    to_prepare = paid.exclude(boutique_order__statut="livree").exclude(fulfillment_stage="shipped").exclude(
+        Q(audit__has_key="monthly_course") & Q(audit__monthly_course=True),
+    )
     sav = orders.filter(pk__in=reviews.order_by().values("follow_up_order_id"))
     open_orders = orders.filter(Q(pk__in=pending.values("pk")) | Q(pk__in=to_prepare.values("pk")) | Q(pk__in=sav.values("pk"))).count()
     follow_up = reverse("whatsapp_commerce:follow_up_list", args=[business.pk])

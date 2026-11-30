@@ -54,6 +54,7 @@ urlpatterns = [
     path("fiche/<int:business_id>/bilan/", growth.business_progress, name="business_progress"),
     path("fiche/<int:business_id>/bilan/partenaire/", growth.update_partner_support, name="business_partner_support"),
     path("catalogue/<int:business_id>/", views.catalog_manage, name="catalog_manage"),
+    path("catalogue/<int:business_id>/programmes-mapex/", views.catalog_import_mapex, name="catalog_import_mapex"),
     path("catalogue/<int:business_id>/importer-csv/", views.catalog_import_csv, name="catalog_import_csv"),
     path("catalog/photo-upload/", views.catalog_photo_upload, name="catalog_photo_upload"),
     path("catalogue/<int:business_id>/item/<int:item_id>/", views.catalog_item_action, name="catalog_item_action"),

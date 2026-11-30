@@ -1,0 +1,44 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import BusinessCatalogItem, BusinessProfile
+
+
+class EducationPilotTests(TestCase):
+    def test_education_landing_and_mapex_link(self):
+        landing = reverse("education_landing")
+        self.assertContains(self.client.get(landing), "15 000 XAF / mois")
+        self.assertContains(self.client.get(landing), "?module=edu&amp;plan=free")
+        self.assertContains(self.client.get(reverse("edu:landing")), landing)
+
+    def test_centre_owner_can_prepare_and_publish_program_without_duplicates(self):
+        users = get_user_model().objects
+        owner = users.create_user(username="mapex-manager")
+        self.client.force_login(owner)
+        onboarding = reverse("business:onboarding") + "?module=edu&plan=free"
+        self.assertContains(self.client.get(onboarding), 'value="edu" selected')
+        response = self.client.post(onboarding, {"module": "edu", "name": "Groupe Mapex", "phone": "+237699000040"})
+        self.assertRedirects(response, reverse("business:dashboard"), fetch_redirect_response=False)
+        centre = BusinessProfile.objects.get(owner=owner)
+        import_url = reverse("business:catalog_import_mapex", args=[centre.pk])
+        catalogue = reverse("business:catalog_manage", args=[centre.pk])
+        self.assertContains(self.client.get(catalogue), "Préparer les programmes Mapex")
+        self.assertRedirects(self.client.post(import_url), catalogue, fetch_redirect_response=False)
+        self.assertEqual(centre.catalog_items.count(), 4)
+        self.assertFalse(centre.catalog_items.filter(is_active=True).exists())
+
+        course = centre.catalog_items.get(sku="MAPEX-MATH-PHYSIQUE")
+        course.title = "Maths et physique au centre"
+        course.save(update_fields=["title"])
+        self.client.post(import_url)
+        self.assertEqual(centre.catalog_items.count(), 4)
+        offer = reverse("whatsapp_commerce:catalogue_offer", args=[centre.public_slug, course.pk])
+        self.assertEqual(self.client.get(offer).status_code, 404)
+        toggle = reverse("business:catalog_item_action", args=[centre.pk, course.pk])
+        self.client.post(toggle, {"action": "toggle"})
+        self.assertContains(self.client.get(offer), "10 000 XAF / mois")
+
+        self.client.force_login(users.create_user(username="external-teacher"))
+        self.assertEqual(self.client.post(import_url).status_code, 404)
+        self.assertEqual(centre.catalog_items.filter(item_type=BusinessCatalogItem.ItemType.SERVICE).count(), 4)

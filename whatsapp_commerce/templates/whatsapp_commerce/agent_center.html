@@ -45,7 +45,15 @@
       <article class="es-wa-setup__card"><h3>Vendeur WhatsApp et vocal</h3><p>Réponses, conversations, test et réglage des notes vocales.</p><p>Notes vocales {% if voice_ready %}activées{% else %}à configurer{% endif %}.</p><a href="{{ dashboard }}#activation-agent">Ouvrir les réglages WhatsApp</a></article>
       <article class="es-wa-setup__card"><h3>Rendez-vous</h3><p>{% if agenda %}Agenda relié{% else %}Agenda à relier{% endif %}.</p><a href="{{ dashboard }}#agent-booking-service">Choisir l’agenda</a>{% if eligible %}<a href="{% url 'whatsapp_commerce:business_workflows' business.pk %}">Rappels et suivis</a>{% endif %}</article>
       {% if eligible %}
-        <article class="es-wa-setup__card"><h3>Commandes, stock et paiements</h3><p>{% if payment %}Checkout CamPay disponible.{% else %}Suivi des paiements par l’équipe.{% endif %}</p><a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">Suivre les commandes</a></article>
+        <article class="es-wa-setup__card">
+          {% if business.module == 'edu' %}
+            <h3>Inscriptions et paiements</h3><p>Retrouve les demandes de cours et enregistre les règlements reçus par le centre.</p>
+            <a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">Suivre les inscriptions</a>
+          {% else %}
+            <h3>Commandes, stock et paiements</h3><p>{% if payment %}Checkout CamPay disponible.{% else %}Suivi des paiements par l’équipe.{% endif %}</p>
+            <a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">Suivre les commandes</a>
+          {% endif %}
+        </article>
         <article class="es-wa-setup__card"><h3>SAV et suivi client</h3><p>{{ open_cases }} dossier{{ open_cases|pluralize }} à reprendre.</p><a href="{% url 'whatsapp_commerce:follow_up_list' business.pk %}">Ouvrir les dossiers</a><a href="{{ dashboard }}#conversation">Ouvrir les conversations</a></article>
         <article class="es-wa-setup__card"><h3>CRM commercial</h3><p>Devis à valider, accords clients et prospects à rappeler.</p><a href="{% url 'whatsapp_commerce:quotes' business.pk %}">Gérer les devis</a></article>
         <article class="es-wa-setup__card"><h3>Marketing</h3><p>Contacts, campagnes WhatsApp et résultats.</p><a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}">Gérer les campagnes</a></article>
