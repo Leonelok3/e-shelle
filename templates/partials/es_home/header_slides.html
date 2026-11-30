@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 {% with slide_count=home_header_slides|length|default:2 %}
 <section class="es-home-hero-media" aria-label="Démonstrations et visuels E-Shelle" data-hero-slides>
@@ -9,7 +10,7 @@
           {% if video_url %}
             <video controls playsinline preload="none" aria-label="{{ slide.display_title }}" {% if slide.image %}poster="{{ slide.image.url }}"{% endif %}>
               <source src="{{ video_url }}" type="{{ slide.header_video_mime }}">
-              <a href="{{ video_url }}">Ouvrir la vidéo</a>
+              <a href="{{ video_url }}">{% translate "Ouvrir la vidéo" %}</a>
             </video>
           {% else %}
             <img src="{{ slide.image.url }}" alt="{{ slide.display_title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
@@ -28,9 +29,9 @@
           <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="Plat camerounais présenté dans une assiette" fetchpriority="high" decoding="async">
         </div>
         <figcaption>
-          <strong>Démo restaurant</strong>
-          <p>Présente ton menu et reçois les demandes sur WhatsApp.</p>
-          <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">Voir l’offre restaurant <span aria-hidden="true">→</span></a>
+          <strong>{% translate "Démo restaurant" %}</strong>
+          <p>{% translate "Présente ton menu et reçois les demandes sur WhatsApp." %}</p>
+          <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">{% translate "Voir l’offre restaurant" %} <span aria-hidden="true">→</span></a>
         </figcaption>
       </figure>
       <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive 2 sur 2">
@@ -38,18 +39,18 @@
           <img src="{% static 'img/immobilier-agences.webp' %}" alt="Illustration d’une résidence entourée de palmiers" loading="lazy" decoding="async">
         </div>
         <figcaption>
-          <strong>Démo agence immobilière</strong>
-          <p>Présente tes biens et propose des créneaux de visite.</p>
-          <a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">Voir l’offre agence <span aria-hidden="true">→</span></a>
+          <strong>{% translate "Démo agence immobilière" %}</strong>
+          <p>{% translate "Présente tes biens et propose des créneaux de visite." %}</p>
+          <a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">{% translate "Voir l’offre agence" %} <span aria-hidden="true">→</span></a>
         </figcaption>
       </figure>
     {% endfor %}
   </div>
   {% if slide_count > 1 %}
     <div class="es-home-hero-media-controls" data-hero-controls hidden>
-      <button type="button" class="es-home-demo-arrow" data-hero-prev aria-controls="es-home-hero-media-slides" aria-label="Diapositive précédente">‹</button>
+      <button type="button" class="es-home-demo-arrow" data-hero-prev aria-controls="es-home-hero-media-slides" aria-label="{% translate "Diapositive précédente" %}">‹</button>
       <span aria-live="polite" data-hero-count>1 / {{ slide_count }}</span>
-      <button type="button" class="es-home-demo-arrow" data-hero-next aria-controls="es-home-hero-media-slides" aria-label="Diapositive suivante">›</button>
+      <button type="button" class="es-home-demo-arrow" data-hero-next aria-controls="es-home-hero-media-slides" aria-label="{% translate "Diapositive suivante" %}">›</button>
     </div>
   {% endif %}
 </section>

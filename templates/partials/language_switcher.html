@@ -1,0 +1,6 @@
+<form action="{% url 'set_language' %}" method="post" class="esh-lang-toggle" aria-label="{% if LANGUAGE_CODE == 'en' %}Choose the site language{% else %}Choisir la langue du site{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" name="language" value="fr" lang="fr" aria-label="Français" aria-pressed="{% if LANGUAGE_CODE == 'fr' %}true{% else %}false{% endif %}">FR</button>
+  <button type="submit" name="language" value="en" lang="en" aria-label="English" aria-pressed="{% if LANGUAGE_CODE == 'en' %}true{% else %}false{% endif %}">EN</button>
+</form>

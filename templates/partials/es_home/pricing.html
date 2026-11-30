@@ -1,47 +1,48 @@
+{% load i18n %}
 {% load es_home %}
-<section class="es-home-section es-home-wrap" aria-label="Offre restaurants">
+<section class="es-home-section es-home-wrap" aria-label="{% translate "Offre restaurants" %}">
   {% include "partials/es_home/restaurant_launch.html" only %}
 </section>
 
 <section class="es-home-section es-home-soft" id="tarifs" aria-labelledby="prices-title">
   <div class="es-home-wrap">
-    <h2 id="prices-title">Les forfaits pour ta fiche professionnelle</h2>
-    <p>Commence gratuitement. Choisis une formule payante si tu as besoin de plus d’articles ou d’outils.</p>
+    <h2 id="prices-title">{% translate "Les forfaits pour ta fiche professionnelle" %}</h2>
+    <p>{% translate "Commence gratuitement. Choisis une formule payante si tu as besoin de plus d’articles ou d’outils." %}</p>
     <div class="es-home-grid es-home-grid-four">
       <article class="es-home-plan">
-        <h3>Gratuit</h3>
+        <h3>{% translate "Gratuit" %}</h3>
         {% include "partials/es_home/price.html" with xaf=prices.free only %}
-        <ul><li>Une fiche publique</li><li>Jusqu’à 5 articles</li><li>Visibilité pendant 14 jours</li><li>Contact direct sur WhatsApp</li></ul>
-        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite</a>
+        <ul><li>{% translate "Une fiche publique" %}</li><li>{% translate "Jusqu’à 5 articles" %}</li><li>{% translate "Visibilité pendant 14 jours" %}</li><li>{% translate "Contact direct sur WhatsApp" %}</li></ul>
+        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %}</a>
       </article>
       <article class="es-home-plan">
-        <h3>Présence Pro</h3>
+        <h3>{% translate "Présence Pro" %}</h3>
         {% include "partials/es_home/price.html" with xaf=prices.pro only %}
-        <ul><li>Jusqu’à 20 articles</li><li>Photos pour tes articles</li><li>5 crédits IA</li><li>Tableau de bord</li></ul>
-        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=pro">Choisir Pro</a>
+        <ul><li>{% translate "Jusqu’à 20 articles" %}</li><li>{% translate "Photos pour tes articles" %}</li><li>{% translate "5 crédits IA" %}</li><li>{% translate "Tableau de bord" %}</li></ul>
+        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=pro">{% translate "Choisir Pro" %}</a>
       </article>
       <article class="es-home-plan es-home-plan-featured">
-        <p class="es-home-badge">Recommandé</p>
-        <h3>Croissance Business</h3>
+        <p class="es-home-badge">{% translate "Recommandé" %}</p>
+        <h3>{% translate "Croissance Business" %}</h3>
         {% include "partials/es_home/price.html" with xaf=prices.business only %}
-        <ul><li>Tout ce qui est inclus dans Pro</li><li>Connexion WhatsApp Business</li><li>Vendeur WhatsApp et relances sous conditions</li><li>Accompagnement pour connecter ton numéro</li></ul>
-        <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=business">Choisir Business</a>
-        <a class="es-home-text-link" href="#connect-whatsapp">Connecter mon WhatsApp</a>
+        <ul><li>{% translate "Tout ce qui est inclus dans Pro" %}</li><li>{% translate "Connexion WhatsApp Business" %}</li><li>{% translate "Vendeur WhatsApp et relances sous conditions" %}</li><li>{% translate "Accompagnement pour connecter ton numéro" %}</li></ul>
+        <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=business">{% translate "Choisir Business" %}</a>
+        <a class="es-home-text-link" href="#connect-whatsapp">{% translate "Connecter mon WhatsApp" %}</a>
       </article>
       <article class="es-home-plan">
         <h3>Premium</h3>
         {% include "partials/es_home/price.html" with xaf=prices.premium only %}
-        <ul><li>Catalogue étendu</li><li>50 crédits IA selon la formule</li><li>15 jours de boost selon la formule</li><li>Fonctions WhatsApp selon prérequis et droits</li></ul>
-        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=premium">Choisir Premium</a>
+        <ul><li>{% translate "Catalogue étendu" %}</li><li>{% translate "50 crédits IA selon la formule" %}</li><li>{% translate "15 jours de boost selon la formule" %}</li><li>{% translate "Fonctions WhatsApp selon prérequis et droits" %}</li></ul>
+        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=premium">{% translate "Choisir Premium" %}</a>
       </article>
     </div>
-    <p class="es-home-pricing-note">Prix par fiche. Montant facturé en F CFA, équivalent en euros indicatif. Les frais de messagerie WhatsApp facturés par Meta sont en plus.</p>
-    <a class="es-home-text-link" href="{% url 'business:provider_plans' %}">Voir les conditions détaillées <span aria-hidden="true">→</span></a>
+    <p class="es-home-pricing-note">{% translate "Prix par fiche. Montant facturé en F CFA, équivalent en euros indicatif. Les frais de messagerie WhatsApp facturés par Meta sont en plus." %}</p>
+    <a class="es-home-text-link" href="{% url 'business:provider_plans' %}">{% translate "Voir les conditions détaillées" %} <span aria-hidden="true">→</span></a>
     <details class="es-home-disclosure es-home-connect" id="connect-whatsapp">
-      <summary>Connecter mon WhatsApp Business</summary>
+      <summary>{% translate "Connecter mon WhatsApp Business" %}</summary>
       <div>
-        <p>La connexion, le vendeur WhatsApp, les relances et les campagnes dépendent du forfait, de la configuration, des droits et des validations Meta. Les campagnes exigent les modèles approuvés et le consentement des destinataires quand ils sont requis. Meta contrôle la livraison et peut appliquer des restrictions.</p>
-        <a class="es-home-btn es-home-btn-outline" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20connecter%20mon%20WhatsApp%20Business%20sur%20E-Shelle." target="_blank" rel="noopener noreferrer">Nous écrire pour connecter WhatsApp</a>
+        <p>{% translate "La connexion, le vendeur WhatsApp, les relances et les campagnes dépendent du forfait, de la configuration, des droits et des validations Meta. Les campagnes exigent les modèles approuvés et le consentement des destinataires quand ils sont requis. Meta contrôle la livraison et peut appliquer des restrictions." %}</p>
+        <a class="es-home-btn es-home-btn-outline" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20connecter%20mon%20WhatsApp%20Business%20sur%20E-Shelle." target="_blank" rel="noopener noreferrer">{% translate "Nous écrire pour connecter WhatsApp" %}</a>
       </div>
     </details>
   </div>

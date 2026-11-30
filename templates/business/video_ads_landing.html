@@ -1,24 +1,25 @@
 {% extends "business/sales_landing_base.html" %}
+{% load i18n %}
 {% block page_class %}video-sales-page{% endblock %}
-{% block title %}Vidéo publicitaire pour ton activité | E-Shelle{% endblock %}
-{% block meta_description %}Prépare un concept de publicité vidéo pour présenter ton produit ou service. Demande une démo ou un accompagnement E-Shelle.{% endblock %}
-{% block kicker %}Création publicitaire{% endblock %}
-{% block headline %}Une vidéo publicitaire qui présente ton offre{% endblock %}
-{% block intro %}Donne-nous ton produit, ton public et ton objectif. Nous préparons un angle, un message et un format vidéo adaptés à ta campagne.{% endblock %}
+{% block title %}{% translate "Vidéo publicitaire pour ton activité" %} | E-Shelle{% endblock %}
+{% block meta_description %}{% translate "Prépare un concept de publicité vidéo pour présenter ton produit ou service. Demande une démo ou un accompagnement E-Shelle." %}{% endblock %}
+{% block kicker %}{% translate "Création publicitaire" %}{% endblock %}
+{% block headline %}{% translate "Une vidéo publicitaire qui présente ton offre" %}{% endblock %}
+{% block intro %}{% translate "Donne-nous ton produit, ton public et ton objectif. Nous préparons un angle, un message et un format vidéo adaptés à ta campagne." %}{% endblock %}
 {% block hero_visual %}
-<div class="video-hero-visual" aria-label="Aperçu illustratif d’un concept de vidéo publicitaire">
+<div class="video-hero-visual" aria-label="{% translate "Aperçu illustratif d’un concept de vidéo publicitaire" %}">
   <div class="video-phone">
-    <div class="video-phone-top"><span>APERÇU CRÉATIF</span><span>FORMAT VERTICAL</span></div>
+    <div class="video-phone-top"><span>{% translate "APERÇU CRÉATIF" %}</span><span>{% translate "FORMAT VERTICAL" %}</span></div>
     <div class="video-phone-scene">
       <span class="video-scene-orb" aria-hidden="true"></span>
       <span class="video-play-button" aria-hidden="true">▶</span>
-      <div class="video-phone-copy"><small>TON ACTIVITÉ</small><strong>Une offre.<br>Une histoire.<br>Un contact.</strong></div>
-      <span class="video-phone-tag">CONCEPT DE DÉMO</span>
+      <div class="video-phone-copy"><small>{% translate "TON ACTIVITÉ" %}</small><strong>{% translate "Une offre." %}<br>{% translate "Une histoire." %}<br>{% translate "Un contact." %}</strong></div>
+      <span class="video-phone-tag">{% translate "CONCEPT DE DÉMO" %}</span>
     </div>
     <div class="video-timeline"><i></i><i></i><i></i></div>
-    <p class="video-phone-caption">Storyboard illustratif · pas une vidéo produite</p>
+    <p class="video-phone-caption">{% translate "Storyboard illustratif · pas une vidéo produite" %}</p>
   </div>
-  <div class="video-hero-note"><span>✦</span><strong>Du brief au concept</strong><small>Angle · message · scènes</small></div>
+  <div class="video-hero-note"><span>✦</span><strong>{% translate "Du brief au concept" %}</strong><small>{% translate "Angle · message · scènes" %}</small></div>
 </div>
 {% endblock %}
 {% block top_cta %}
@@ -64,14 +65,14 @@
   @media(max-width:760px){.video-sales-page .sales-hero{grid-template-columns:1fr;grid-template-rows:auto;gap:1rem;min-height:0;padding:1.4rem;border-radius:23px}.video-sales-page .sales-kicker,.video-sales-page .sales-hero h1,.video-sales-page .sales-hero>p,.video-hero-visual{grid-column:1;grid-row:auto}.video-sales-page .sales-hero h1{font-size:clamp(2.5rem,11vw,3.8rem)}.video-hero-visual{min-height:0;padding:1rem}.video-hero-note{right:.1rem;bottom:10%}.video-sales-page .sales-cta-wrap{text-align:center}}
   @media(max-width:600px){.video-sales-page .sales-grid,.video-scenes{grid-template-columns:1fr;gap:.85rem}.video-sales-page .sales-card{min-height:0;padding:1.3rem}.video-scene{min-height:0;padding:1rem}}
 </style>
-<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20une%20vid%C3%A9o%20publicitaire%20pour%20mon%20activit%C3%A9%20E-Shelle." target="_blank" rel="noopener noreferrer">Parler de mon projet vidéo →</a></div>
+<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20une%20vid%C3%A9o%20publicitaire%20pour%20mon%20activit%C3%A9%20E-Shelle." target="_blank" rel="noopener noreferrer">{% translate "Parler de mon projet vidéo →" %}</a></div>
 {% endblock %}
 {% block sales_sections %}
 <div class="sales-grid">
-  <section class="sales-card"><h2>Du brief au concept</h2><p>On construit un message court autour de ce que tu vends, des personnes que tu veux toucher et de l’action que tu souhaites leur proposer.</p><ul><li>Angle et accroche publicitaire.</li><li>Script et scènes de la vidéo.</li><li>Déclinaisons possibles pour statut WhatsApp et réseaux sociaux.</li></ul></section>
-  <section class="sales-card"><h2>Une création adaptée à ton activité</h2><p>AdGen prépare des contenus de campagne et propose des outils de création vidéo. La génération et le rendu vidéo dépendent des outils, crédits et services disponibles pour ton compte.</p><p class="sales-note">Nous confirmons le format, le délai et le tarif avant la production. Aucune audience, vente ou performance publicitaire n’est garantie.</p><a class="sales-cta" href="{% url 'adgen:dashboard' %}">Découvrir AdGen</a></section>
+  <section class="sales-card"><h2>{% translate "Du brief au concept" %}</h2><p>{% translate "On construit un message court autour de ce que tu vends, des personnes que tu veux toucher et de l’action que tu souhaites leur proposer." %}</p><ul><li>{% translate "Angle et accroche publicitaire." %}</li><li>{% translate "Script et scènes de la vidéo." %}</li><li>{% translate "Déclinaisons possibles pour statut WhatsApp et réseaux sociaux." %}</li></ul></section>
+  <section class="sales-card"><h2>{% translate "Une création adaptée à ton activité" %}</h2><p>{% translate "AdGen prépare des contenus de campagne et propose des outils de création vidéo. La génération et le rendu vidéo dépendent des outils, crédits et services disponibles pour ton compte." %}</p><p class="sales-note">{% translate "Nous confirmons le format, le délai et le tarif avant la production. Aucune audience, vente ou performance publicitaire n’est garantie." %}</p><a class="sales-cta" href="{% url 'adgen:dashboard' %}">{% translate "Découvrir AdGen" %}</a></section>
 </div>
-<section class="video-demo" aria-label="Exemple illustratif de storyboard vidéo"><h2>Du message aux scènes</h2><p class="video-demo-intro">Exemple de concept publicitaire pour une activité de restauration. Le script final dépend de ton offre et du format convenu.</p><div class="video-scenes"><div class="video-scene" data-scene="01"><strong>Accroche</strong><span>Tu cherches une bonne idée pour ton déjeuner ?</span></div><div class="video-scene" data-scene="02"><strong>Ton offre</strong><span>Présente ton plat, ses ingrédients ou son prix.</span></div><div class="video-scene" data-scene="03"><strong>Appel à l’action</strong><span>Consulte le menu et contacte le restaurant.</span></div></div><small>Ceci est un exemple de script, pas une vidéo produite ni une promesse de résultat.</small></section>
-<p class="video-final-note">AdGen prépare des contenus et propose des outils de création vidéo. Le rendu final dépend des outils, crédits et services disponibles pour ton compte. Le format, le délai et le tarif sont confirmés avant toute production.</p>
-<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20une%20vid%C3%A9o%20publicitaire%20pour%20mon%20activit%C3%A9%20E-Shelle." target="_blank" rel="noopener noreferrer">Discuter de ma vidéo sur WhatsApp →</a></div>
+<section class="video-demo" aria-label="{% translate "Exemple illustratif de storyboard vidéo" %}"><h2>{% translate "Du message aux scènes" %}</h2><p class="video-demo-intro">{% translate "Exemple de concept publicitaire pour une activité de restauration. Le script final dépend de ton offre et du format convenu." %}</p><div class="video-scenes"><div class="video-scene" data-scene="01"><strong>{% translate "Accroche" %}</strong><span>{% translate "Tu cherches une bonne idée pour ton déjeuner ?" %}</span></div><div class="video-scene" data-scene="02"><strong>{% translate "Ton offre" %}</strong><span>{% translate "Présente ton plat, ses ingrédients ou son prix." %}</span></div><div class="video-scene" data-scene="03"><strong>{% translate "Appel à l’action" %}</strong><span>{% translate "Consulte le menu et contacte le restaurant." %}</span></div></div><small>{% translate "Ceci est un exemple de script, pas une vidéo produite ni une promesse de résultat." %}</small></section>
+<p class="video-final-note">{% translate "AdGen prépare des contenus et propose des outils de création vidéo. Le rendu final dépend des outils, crédits et services disponibles pour ton compte. Le format, le délai et le tarif sont confirmés avant toute production." %}</p>
+<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20une%20vid%C3%A9o%20publicitaire%20pour%20mon%20activit%C3%A9%20E-Shelle." target="_blank" rel="noopener noreferrer">{% translate "Discuter de ma vidéo sur WhatsApp →" %}</a></div>
 {% endblock %}

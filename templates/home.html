@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load static es_home i18n %}
 
-{% block title %}Agents IA WhatsApp, boutiques et services numériques | E-Shelle{% endblock %}
-{% block meta_description %}Découvrez les services E-Shelle pour les entreprises : agents IA WhatsApp, commandes et rendez-vous, boutiques en ligne, campagnes, studio vidéo et création sur mesure.{% endblock %}
-{% block og_title %}Les services numériques pour votre entreprise | E-Shelle{% endblock %}
-{% block og_description %}Publiez vos offres, automatisez vos échanges sur WhatsApp et faites connaître votre activité avec E-Shelle.{% endblock %}
+{% block title %}{% translate "Agents IA WhatsApp, boutiques et services numériques" %} | E-Shelle{% endblock %}
+{% block meta_description %}{% translate "Découvrez les services E-Shelle pour les entreprises : agents IA WhatsApp, commandes et rendez-vous, boutiques en ligne, campagnes, studio vidéo et création sur mesure." %}{% endblock %}
+{% block og_title %}{% translate "Les services numériques pour votre entreprise" %} | E-Shelle{% endblock %}
+{% block og_description %}{% translate "Publiez vos offres, automatisez vos échanges sur WhatsApp et faites connaître votre activité avec E-Shelle." %}{% endblock %}
 {% block canonical_url %}https://e-shelle.com/{% endblock %}
 {% block og_url %}https://e-shelle.com/{% endblock %}
-{% block twitter_title %}{% translate "Agent IA WhatsApp pour entreprises | E-Shelle" %}{% endblock %}
-{% block twitter_description %}Commandes, paiements et rendez-vous depuis les conversations WhatsApp de votre entreprise.{% endblock %}
+{% block twitter_title %}{% translate "Agent IA WhatsApp pour entreprises" %} | E-Shelle{% endblock %}
+{% block twitter_description %}{% translate "Commandes, paiements et rendez-vous depuis les conversations WhatsApp de votre entreprise." %}{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
 {% block vendors_css %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -30,7 +30,7 @@
 {% block content %}
 {% url 'business:onboarding' as onboarding_url %}
 {% with whatsapp_url="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20une%20d%C3%A9mo%20des%20services%20E-Shelle." %}
-<div class="es-home-page-content" id="accueil" lang="fr">
+<div class="es-home-page-content" id="accueil">
   <section class="es-home-hero" aria-labelledby="hero-title">
     <div class="es-home-wrap es-home-hero-grid">
       <div>
@@ -41,9 +41,9 @@
         <p class="es-home-lead">{% translate "Publiez vos offres sur une fiche ou une boutique, puis connectez votre numéro WhatsApp Business. Votre agent peut répondre aux clients, préparer une commande ou proposer un créneau. Pour faire connaître votre activité, retrouvez aussi les campagnes et le studio vidéo." %}</p>
         <p class="es-home-hero-cities">{% translate "De Douala à Paris, Bruxelles, Dakar, Abidjan, Montréal et au-delà." %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite <span aria-hidden="true">→</span></a>
-          <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Demander une démo sur WhatsApp</a>
-          <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}">Découvrir les agents IA <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% translate "Demander une démo sur WhatsApp" %}</a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}">{% translate "Découvrir les agents IA" %} <span aria-hidden="true">→</span></a>
         </div>
         <div class="es-home-hero-links">
           <a class="es-home-text-link" href="#services">{% translate "Voir tous les services" %} <span aria-hidden="true">↓</span></a>
@@ -59,23 +59,23 @@
 
   <section class="es-home-section es-home-soft" aria-labelledby="metiers-title">
     <div class="es-home-wrap">
-      <h2 id="metiers-title">Trouve le parcours qui correspond à ton métier</h2>
+      <h2 id="metiers-title">{% translate "Trouve le parcours qui correspond à ton métier" %}</h2>
       <div class="es-home-grid es-home-grid-four es-home-paths">
         <article class="es-home-card">
-          <h3>Restaurants</h3><p>Publie ton menu et reçois les demandes de commande sur WhatsApp.</p>
-          <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">Offre restaurant <span aria-hidden="true">→</span></a>
+          <h3>{% translate "Restaurants" %}</h3><p>{% translate "Publie ton menu et reçois les demandes de commande sur WhatsApp." %}</p>
+          <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">{% translate "Offre restaurant" %} <span aria-hidden="true">→</span></a>
         </article>
         <article class="es-home-card">
-          <h3>Boutiques</h3><p>Partage ton catalogue, puis suis la commande, le paiement et la livraison selon ta configuration.</p>
-          <a class="es-home-text-link" href="{% url 'shop_landing' %}">Offre boutique <span aria-hidden="true">→</span></a>
+          <h3>{% translate "Boutiques" %}</h3><p>{% translate "Partage ton catalogue, puis suis la commande, le paiement et la livraison selon ta configuration." %}</p>
+          <a class="es-home-text-link" href="{% url 'shop_landing' %}">{% translate "Offre boutique" %} <span aria-hidden="true">→</span></a>
         </article>
         <article class="es-home-card">
-          <h3>Agences immobilières</h3><p>Présente les biens disponibles et propose des créneaux pour les visites.</p>
-          <a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">Offre immobilier <span aria-hidden="true">→</span></a>
+          <h3>{% translate "Agences immobilières" %}</h3><p>{% translate "Présente les biens disponibles et propose des créneaux pour les visites." %}</p>
+          <a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">{% translate "Offre immobilier" %} <span aria-hidden="true">→</span></a>
         </article>
         <article class="es-home-card">
-          <h3>Prestataires et salons</h3><p>Présente tes prestations et propose les disponibilités de ton agenda connecté.</p>
-          <a class="es-home-text-link" href="{% url 'public_agents' %}#ventes">Découvrir les agents de réservation <span aria-hidden="true">→</span></a>
+          <h3>{% translate "Prestataires et salons" %}</h3><p>{% translate "Présente tes prestations et propose les disponibilités de ton agenda connecté." %}</p>
+          <a class="es-home-text-link" href="{% url 'public_agents' %}#ventes">{% translate "Découvrir les agents de réservation" %} <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </div>
@@ -83,27 +83,27 @@
 
   <section class="es-home-section es-home-dark" aria-labelledby="steps-title">
     <div class="es-home-wrap">
-      <h2 id="steps-title">De ton offre à ton premier client</h2>
+      <h2 id="steps-title">{% translate "De ton offre à ton premier client" %}</h2>
       <ol class="es-home-grid es-home-steps" role="list">
-        <li><h3>Publie tes offres</h3><p>Ajoute tes produits, prestations ou biens, avec les photos et les tarifs que tu veux afficher.</p></li>
-        <li><h3>Partage ton lien</h3><p>Ajoute-le à ton profil, à une campagne ou à tes statuts WhatsApp pour que les clients trouvent tes offres.</p></li>
-        <li><h3>Traite les demandes</h3><p>Réponds directement ou connecte un agent pour préparer les commandes et les rendez-vous selon tes réglages.</p></li>
+        <li><h3>{% translate "Publie tes offres" %}</h3><p>{% translate "Ajoute tes produits, prestations ou biens, avec les photos et les tarifs que tu veux afficher." %}</p></li>
+        <li><h3>{% translate "Partage ton lien" %}</h3><p>{% translate "Ajoute-le à ton profil, à une campagne ou à tes statuts WhatsApp pour que les clients trouvent tes offres." %}</p></li>
+        <li><h3>{% translate "Traite les demandes" %}</h3><p>{% translate "Réponds directement ou connecte un agent pour préparer les commandes et les rendez-vous selon tes réglages." %}</p></li>
       </ol>
-      <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite <span aria-hidden="true">→</span></a>
+      <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
     </div>
   </section>
 
   <section class="es-home-section es-home-wrap es-home-benefits" aria-labelledby="benefits-title">
-    <h2 id="benefits-title">Ce que tes clients trouvent. Ce que tu peux suivre.</h2>
+    <h2 id="benefits-title">{% translate "Ce que tes clients trouvent. Ce que tu peux suivre." %}</h2>
     <div class="es-home-grid es-home-grid-four">
-      <article class="es-home-card"><h3>Offres et tarifs</h3><p>Les clients voient tes photos, tes prestations et les prix renseignés.</p></article>
-      <article class="es-home-card"><h3>Contact WhatsApp</h3><p>Les clients t’écrivent directement au numéro indiqué sur ta fiche.</p></article>
-      <article class="es-home-card"><h3>Présence locale</h3><p>Indique dans quelle ville et quel quartier les clients peuvent te trouver.</p></article>
-      <article class="es-home-card"><h3>Suivi de l’activité</h3><p>Consulte les vues et clics de ta fiche et retrouve tes commandes ou rendez-vous dans ton espace Business selon les outils activés.</p></article>
+      <article class="es-home-card"><h3>{% translate "Offres et tarifs" %}</h3><p>{% translate "Les clients voient tes photos, tes prestations et les prix renseignés." %}</p></article>
+      <article class="es-home-card"><h3>{% translate "Contact WhatsApp" %}</h3><p>{% translate "Les clients t’écrivent directement au numéro indiqué sur ta fiche." %}</p></article>
+      <article class="es-home-card"><h3>{% translate "Présence locale" %}</h3><p>{% translate "Indique dans quelle ville et quel quartier les clients peuvent te trouver." %}</p></article>
+      <article class="es-home-card"><h3>{% translate "Suivi de l’activité" %}</h3><p>{% translate "Consulte les vues et clics de ta fiche et retrouve tes commandes ou rendez-vous dans ton espace Business selon les outils activés." %}</p></article>
     </div>
     <div class="es-home-info es-home-maps">
-      <h3>Google Business et Google Maps</h3>
-      <p>On peut t’aider à préparer ta fiche Google Business avec tes horaires, tes photos et ton numéro. La publication et l’affichage sur Google Maps dépendent de ton éligibilité et des validations de Google.</p>
+      <h3>{% translate "Google Business et Google Maps" %}</h3>
+      <p>{% translate "On peut t’aider à préparer ta fiche Google Business avec tes horaires, tes photos et ton numéro. La publication et l’affichage sur Google Maps dépendent de ton éligibilité et des validations de Google." %}</p>
     </div>
   </section>
 
@@ -114,10 +114,10 @@
 
   <section class="es-home-section es-home-wrap" aria-labelledby="diaspora-title">
     <div class="es-home-diaspora">
-      <p class="es-home-kicker">Pour la diaspora</p>
-      <h2 id="diaspora-title">Gère ton business en Afrique depuis Paris, Bruxelles, Londres ou Montréal</h2>
-      <p>Mets à jour tes offres, partage ta fiche et consulte les vues et les clics à distance. Tes clients continuent d’écrire au numéro WhatsApp de ton entreprise.</p>
-      <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite</a>
+      <p class="es-home-kicker">{% translate "Pour la diaspora" %}</p>
+      <h2 id="diaspora-title">{% translate "Gère ton business en Afrique depuis Paris, Bruxelles, Londres ou Montréal" %}</h2>
+      <p>{% translate "Mets à jour tes offres, partage ta fiche et consulte les vues et les clics à distance. Tes clients continuent d’écrire au numéro WhatsApp de ton entreprise." %}</p>
+      <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %}</a>
     </div>
   </section>
 
@@ -125,7 +125,7 @@
   {% include "partials/es_dir/home_section.html" %}
   <section class="es-home-section es-home-soft" id="faq" aria-labelledby="faq-title">
     <div class="es-home-wrap es-home-faq">
-      <h2 id="faq-title">Tes questions sur E-Shelle et WhatsApp</h2>
+      <h2 id="faq-title">{% translate "Tes questions sur E-Shelle et WhatsApp" %}</h2>
       {% home_faq as questions %}
       {% for question, answer in questions %}
         <details class="es-home-disclosure"><summary>{{ question }}</summary><p>{{ answer }}</p></details>
@@ -135,11 +135,11 @@
 
   <section class="es-home-section es-home-dark" aria-labelledby="final-title">
     <div class="es-home-wrap es-home-final">
-      <h2 id="final-title">Ton offre est prête ? Mets-la en ligne.</h2>
-      <p>Crée ta fiche gratuite ou écris à l’équipe de Leonel Djiala, fondateur d’E-Shelle, pour te faire accompagner.</p>
+      <h2 id="final-title">{% translate "Ton offre est prête ? Mets-la en ligne." %}</h2>
+      <p>{% translate "Crée ta fiche gratuite ou écris à l’équipe de Leonel Djiala, fondateur d’E-Shelle, pour te faire accompagner." %}</p>
       <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">Créer ma fiche gratuite <span aria-hidden="true">→</span></a>
-        <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
+        <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
+        <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% translate "Écrire sur WhatsApp" %}</a>
       </div>
     </div>
   </section>

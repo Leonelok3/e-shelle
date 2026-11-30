@@ -1,11 +1,35 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from .models import BusinessCatalogItem, BusinessProfile
 
 
 class EducationPilotTests(TestCase):
+    def test_french_english_switcher_keeps_page_and_translates_public_content(self):
+        client = Client(enforce_csrf_checks=True)
+        page = reverse("home") + "?source=demo"
+        first = client.get(page)
+        self.assertContains(first, '<html lang="fr"')
+        self.assertContains(first, 'name="language" value="en"', count=2)
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
+        english = client.post(reverse("set_language"), {"language": "en", "next": page}, HTTP_X_CSRFTOKEN=token, follow=True)
+        self.assertEqual(english.redirect_chain[-1][0], page)
+        self.assertEqual(english.headers["Content-Language"], "en")
+        self.assertContains(english, '<html lang="en"')
+        self.assertContains(english, "paid orders or confirmed appointments")
+        self.assertContains(english, "How much does an E-Shelle listing cost?")
+        self.assertContains(client.get(reverse("education_landing")), "Mathematics and physics")
+        self.assertContains(client.get(reverse("video_ads_landing")), "A video ad that showcases your offer")
+        self.assertContains(client.get(reverse("restaurant_landing")), "Autonomous AI agents for your business")
+        self.assertContains(client.get(reverse("presentation")), "Digital tools for")
+        self.assertContains(client.get(reverse("services:contact")), "How can we help?")
+
+        french = client.post(reverse("set_language"), {"language": "fr", "next": page}, HTTP_X_CSRFTOKEN=token, follow=True)
+        self.assertEqual(french.headers["Content-Language"], "fr")
+        self.assertContains(french, "commande payée ou en rendez-vous confirmé")
+
     def test_education_landing_and_mapex_link(self):
         landing = reverse("education_landing")
         self.assertContains(self.client.get(landing), "≈\u00a022,87\u00a0€ (15\u202f000\u00a0F\u00a0CFA) / mois")

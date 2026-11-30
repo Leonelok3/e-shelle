@@ -600,6 +600,10 @@
     .es-main-navbar .es-agents-shortcut { display: none; }
     .es-main-navbar .es-navbar-account { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .es-main-navbar .navbar-mobile { background: #0b1625; max-height: calc(100dvh - 72px); }
+    .esh-lang-toggle { display: inline-flex; gap: .1rem; padding: .15rem; margin: 0; border: 1px solid #4c605c; border-radius: .6rem; }
+    .esh-lang-toggle button { min-height: 32px; min-width: 29px; padding: .15rem; border: 0; border-radius: .42rem; background: transparent; color: #d8e4df; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; }
+    .esh-lang-toggle button[aria-pressed="true"] { background: #d4f7ad; color: #183023; }
+    .esh-lang-toggle button:focus-visible { outline: 2px solid #d4f7ad; outline-offset: 2px; }
 
     @media (max-width: 1180px) {
       .es-main-navbar .navbar-actions > .es-agents-shortcut:not(#burger-btn) {
@@ -868,7 +872,7 @@
 
         {# Actions Allemagne #}
         <div class="navbar-actions" style="display: flex; align-items: center; gap: 0.75rem;">
-          <span class="language-fixed" aria-label="Langue du site : français">FR</span>
+          {% include "partials/language_switcher.html" %}
           {% if user.is_authenticated %}
             <a href="{% url 'germanprep:progress_dashboard' %}" class="btn btn-primary btn-sm" style="background: #E3000F !important; color: #fff !important; border: none !important; border-radius: 30px; font-weight: 700; padding: 0.45rem 1.15rem; font-size: 0.85rem; box-shadow: 0 4px 12px rgba(227, 0, 15, 0.2);">
               Mon espace →
@@ -932,9 +936,9 @@
       {# Liens de navigation #}
       <ul class="navbar-nav" role="list">
         <li><a href="{% url 'home' %}" class="nav-link {% block nav_home %}{% endblock %}"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a></li>
-        <li><a href="{% url 'public_agents' %}" class="nav-link es-agents-nav"{% if current == 'public_agents' %} aria-current="page"{% endif %}>Agents IA</a></li>
+        <li><a href="{% url 'public_agents' %}" class="nav-link es-agents-nav"{% if current == 'public_agents' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}AI Agents{% else %}Agents IA{% endif %}</a></li>
         <li><a href="{% url 'restaurant_landing' %}" class="nav-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a></li>
-        <li><a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>Immobilier</a></li>
+        <li><a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a></li>
         <li><a href="{% url 'education_landing' %}" class="nav-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a></li>
         <li><a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a></li>
 
@@ -948,7 +952,7 @@
         <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="btn btn-accent btn-sm" style="font-weight:800;">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
 
         {# Sélecteur de langue FR / EN #}
-        <span class="language-fixed" aria-label="Langue du site : français">FR</span>
+        {% include "partials/language_switcher.html" %}
 
         {# Recherche #}
         <button class="btn-icon btn-ghost" id="search-btn" aria-label="Rechercher (Ctrl+K)" title="Rechercher">
@@ -1007,12 +1011,12 @@
     <div class="navbar-mobile" id="navbar-mobile">
       <div style="padding:0 .5rem">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.75rem;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:0.5rem">
-          <span style="font-size:0.85rem;color:#94a3b8;font-weight:600;">🌐 Langue du site</span>
-          <span class="language-fixed" aria-label="Langue du site : français">FR</span>
+          <span style="font-size:0.85rem;color:#94a3b8;font-weight:600;">{% if LANGUAGE_CODE == 'en' %}Site language{% else %}Langue du site{% endif %}</span>
+          {% include "partials/language_switcher.html" %}
         </div>
         <a href="{% url 'home' %}" class="nav-link"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a>
         <a href="{% url 'restaurant_landing' %}" class="nav-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a>
-        <a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>Immobilier</a>
+        <a href="{% url 'immobilier:offres_agences' %}" class="nav-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a>
         <a href="{% url 'education_landing' %}" class="nav-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a>
         <a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a>
         <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>

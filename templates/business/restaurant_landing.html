@@ -1,18 +1,19 @@
 {% extends "business/sales_landing_base.html" %}
+{% load i18n %}
 {% load es_home %}
 {% load static %}
 {% block page_class %}restaurant-sales-page{% endblock %}
-{% block title %}Agents IA autonomes pour entreprises | E-Shelle{% endblock %}
-{% block meta_description %}E-Shelle propose des agents IA autonomes pour les entreprises. Découvre l’offre restaurants avec menu en ligne et agent WhatsApp.{% endblock %}
-{% block og_title %}E-Shelle · Des agents IA autonomes pour les entreprises{% endblock %}
-{% block og_description %}Découvre l’offre restaurants d’E-Shelle avec menu en ligne et agent IA WhatsApp selon la formule choisie.{% endblock %}
-{% block twitter_title %}Agents IA pour les entreprises · E-Shelle{% endblock %}
-{% block twitter_description %}Une fiche restaurant avec menu en ligne et un agent IA WhatsApp selon ta formule.{% endblock %}
+{% block title %}{% translate "Agents IA autonomes pour entreprises" %} | E-Shelle{% endblock %}
+{% block meta_description %}{% translate "E-Shelle propose des agents IA autonomes pour les entreprises. Découvre l’offre restaurants avec menu en ligne et agent WhatsApp." %}{% endblock %}
+{% block og_title %}{% translate "E-Shelle · Des agents IA autonomes pour les entreprises" %}{% endblock %}
+{% block og_description %}{% translate "Découvre l’offre restaurants d’E-Shelle avec menu en ligne et agent IA WhatsApp selon la formule choisie." %}{% endblock %}
+{% block twitter_title %}{% translate "Agents IA pour les entreprises · E-Shelle" %}{% endblock %}
+{% block twitter_description %}{% translate "Une fiche restaurant avec menu en ligne et un agent IA WhatsApp selon ta formule." %}{% endblock %}
 {% block meta_robots %}{% if filtered or page.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant"><link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}">{% endblock %}
-{% block kicker %}Déjà disponible pour les restaurants{% endblock %}
-{% block headline %}Des agents IA autonomes pour ton entreprise{% endblock %}
-{% block intro %}Nos agents IA répondent aux questions de tes clients, présentent tes offres et passent la main à ton équipe quand une validation est nécessaire. Pour les restaurants, E-Shelle réunit menu en ligne et contact sur WhatsApp.{% endblock %}
+{% block kicker %}{% translate "Déjà disponible pour les restaurants" %}{% endblock %}
+{% block headline %}{% translate "Des agents IA autonomes pour ton entreprise" %}{% endblock %}
+{% block intro %}{% translate "Nos agents IA répondent aux questions de tes clients, présentent tes offres et passent la main à ton équipe quand une validation est nécessaire. Pour les restaurants, E-Shelle réunit menu en ligne et contact sur WhatsApp." %}{% endblock %}
 {% block hero_visual %}
 <div class="restaurant-hero-visual">
   {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" only %}
@@ -20,8 +21,8 @@
 {% endblock %}
 {% block hero_actions %}
 <div class="restaurant-directory-jump">
-  <a class="es-dir-button es-dir-button-outline" href="#demo-menu-restaurant">Regarder la démo <span aria-hidden="true">↓</span></a>
-  <a class="es-dir-button es-dir-button-outline" href="#annuaire">Voir les restaurants <span aria-hidden="true">↓</span></a>
+  <a class="es-dir-button es-dir-button-outline" href="#demo-menu-restaurant">{% translate "Regarder la démo" %} <span aria-hidden="true">↓</span></a>
+  <a class="es-dir-button es-dir-button-outline" href="#annuaire">{% translate "Voir les restaurants" %} <span aria-hidden="true">↓</span></a>
 </div>
 {% endblock %}
 {% block top_cta %}
@@ -72,26 +73,26 @@
   <header class="es-dir-embedded-head">
     <div class="es-dir-wrap">
       <h2 id="annuaire-title">{{ label }}</h2>
-      <p>Trouve un restaurant par ville, quartier ou nom de plat, puis consulte sa fiche et contacte-le directement.</p>
+      <p>{% translate "Trouve un restaurant par ville, quartier ou nom de plat, puis consulte sa fiche et contacte-le directement." %}</p>
     </div>
   </header>
   {% include "partials/es_dir/results.html" %}
 </section>
 <div class="sales-grid">
-  <section class="sales-card"><h2>Le problème</h2><p>Les clients te demandent souvent le menu en privé. Tu dois répéter les prix et envoyer les mêmes photos, pendant qu’ils cherchent où commander.</p></section>
-  <section class="sales-card"><h2>La solution</h2><p>Réunis ta présentation, tes plats, tes prix et ton quartier sur une fiche. Partage son lien, puis échange directement avec le client sur WhatsApp.</p><p class="sales-note">Le client te contacte directement. Vous convenez ensemble du paiement et de la livraison.</p></section>
+  <section class="sales-card"><h2>{% translate "Le problème" %}</h2><p>{% translate "Les clients te demandent souvent le menu en privé. Tu dois répéter les prix et envoyer les mêmes photos, pendant qu’ils cherchent où commander." %}</p></section>
+  <section class="sales-card"><h2>{% translate "La solution" %}</h2><p>{% translate "Réunis ta présentation, tes plats, tes prix et ton quartier sur une fiche. Partage son lien, puis échange directement avec le client sur WhatsApp." %}</p><p class="sales-note">{% translate "Le client te contacte directement. Vous convenez ensemble du paiement et de la livraison." %}</p></section>
 </div>
-<section aria-label="Offre complète E-Shelle pour les restaurants">
+<section aria-label="{% translate "Offre complète E-Shelle pour les restaurants" %}">
   <div class="restaurant-features">
-    <article class="restaurant-feature"><h2>Fiche E-Shelle</h2><p>Ton menu en ligne, avec prix, photos, bouton WhatsApp. Visible par ville et quartier.</p></article>
-    <article class="restaurant-feature"><h2>Vendeur WhatsApp IA</h2><p>L’agent peut répondre à partir de ton menu et préparer une demande de commande selon tes réglages. Ton équipe peut reprendre l’échange si nécessaire.</p></article>
-    <article class="restaurant-feature"><h2>Google Business et Google Maps</h2><p>L’accompagnement pour préparer ta fiche d’établissement Google est proposé dans le bonus de lancement ou en option.</p><a href="#offre-lancement-restaurant">Voir les conditions</a></article>
+    <article class="restaurant-feature"><h2>{% translate "Fiche E-Shelle" %}</h2><p>{% translate "Ton menu en ligne, avec prix, photos, bouton WhatsApp. Visible par ville et quartier." %}</p></article>
+    <article class="restaurant-feature"><h2>{% translate "Vendeur WhatsApp IA" %}</h2><p>{% translate "L’agent peut répondre à partir de ton menu et préparer une demande de commande selon tes réglages. Ton équipe peut reprendre l’échange si nécessaire." %}</p></article>
+    <article class="restaurant-feature"><h2>{% translate "Google Business et Google Maps" %}</h2><p>{% translate "L’accompagnement pour préparer ta fiche d’établissement Google est proposé dans le bonus de lancement ou en option." %}</p><a href="#offre-lancement-restaurant">{% translate "Voir les conditions" %}</a></article>
   </div>
-  <section class="restaurant-prices" aria-label="Tarifs E-Shelle par fiche pour 30 jours"><h2>Tarifs de base E-Shelle · par fiche</h2><div class="restaurant-price-list"><span>Gratuit<strong>{{ 0|home_eur }}</strong></span><span>Pro<strong>{{ 5000|home_dual_price }} / 30 jours</strong></span><span>Business<strong>{{ 15000|home_dual_price }} / 30 jours</strong></span><span>Premium<strong>{{ 30000|home_dual_price }} / 30 jours</strong></span></div><p class="sales-note">Le Vendeur WhatsApp dépend de la configuration, des droits, des validations Meta et des consentements requis. Les frais Meta sont en plus.</p></section>
+  <section class="restaurant-prices" aria-label="{% translate "Tarifs E-Shelle par fiche pour 30 jours" %}"><h2>{% translate "Tarifs de base E-Shelle · par fiche" %}</h2><div class="restaurant-price-list"><span>{% translate "Gratuit" %}<strong>{{ 0|home_eur }}</strong></span><span>Pro<strong>{{ 5000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span><span>Business<strong>{{ 15000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span><span>Premium<strong>{{ 30000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span></div><p class="sales-note">{% translate "Le Vendeur WhatsApp dépend de la configuration, des droits, des validations Meta et des consentements requis. Les frais Meta sont en plus." %}</p></section>
 </section>
-<section class="restaurant-academy"><h2>E-Shelle IA Academy — On te forme, tu n’es pas seul</h2><p>Quand tu passes en Business, tu as accès à E-Shelle IA Academy. Formation de 30 minutes pour toi et ton équipe : comment utiliser ta fiche et ton Vendeur WhatsApp. En français simple, en visio ou sur WhatsApp.</p></section>
-<div class="restaurant-bottom-ctas" aria-label="Nous contacter sur WhatsApp">
-  <a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20ma%20fiche%20restaurant%20E-Shelle.%20FICHE" target="_blank" rel="noopener noreferrer">Je veux ma fiche gratuite - Écris FICHE</a>
-  <a class="sales-cta sales-cta-orange" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20voir%20une%20d%C3%A9mo%20du%20menu%20restaurant%20E-Shelle." target="_blank" rel="noopener noreferrer">Voir une démo sur WhatsApp</a>
+<section class="restaurant-academy"><h2>{% translate "E-Shelle IA Academy — On te forme, tu n’es pas seul" %}</h2><p>{% translate "Quand tu passes en Business, tu as accès à E-Shelle IA Academy. Formation de 30 minutes pour toi et ton équipe : comment utiliser ta fiche et ton Vendeur WhatsApp. En français simple, en visio ou sur WhatsApp." %}</p></section>
+<div class="restaurant-bottom-ctas" aria-label="{% translate "Nous contacter sur WhatsApp" %}">
+  <a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20ma%20fiche%20restaurant%20E-Shelle.%20FICHE" target="_blank" rel="noopener noreferrer">{% translate "Je veux ma fiche gratuite - Écris FICHE" %}</a>
+  <a class="sales-cta sales-cta-orange" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20voir%20une%20d%C3%A9mo%20du%20menu%20restaurant%20E-Shelle." target="_blank" rel="noopener noreferrer">{% translate "Voir une démo sur WhatsApp" %}</a>
 </div>
 {% endblock %}

@@ -40,7 +40,7 @@ def catalogue_dual_price(label):
     base, monthly = MONTHLY_SUFFIX.subn("", label)
     price = catalogue_price(base)
     if price and price[1] == "XAF":
-        return home_dual_price(price[0]) + (" / mois" if monthly else "")
+        return home_dual_price(price[0]) + (" " + _("/ mois") if monthly else "")
     return label
 
 
@@ -56,32 +56,33 @@ def home_faq():
 
     return (
         (
-            "Qu’est-ce qu’E-Shelle ?",
+            _("Qu’est-ce qu’E-Shelle ?"),
             _("E-Shelle aide les entreprises à publier leurs offres, à gérer les commandes ou les rendez-vous "
               "sur WhatsApp selon leur configuration, et à faire connaître leur activité avec les campagnes et le studio vidéo."),
         ),
         (
-            "Combien coûte une fiche E-Shelle ?",
-            f"La fiche gratuite coûte {price('free')} et reste visible 14 jours. "
+            _("Combien coûte une fiche E-Shelle ?"),
+            _("La fiche gratuite coûte %(free)s et reste visible 14 jours. "
             "Pour 30 jours et par fiche, "
-            f"Présence Pro coûte {price('pro')}, Croissance Business {price('business')} "
-            f"et Premium {price('premium')}. Les frais de messagerie facturés par Meta sont en plus.",
+            "Présence Pro coûte %(pro)s, Croissance Business %(business)s "
+            "et Premium %(premium)s. Les frais de messagerie facturés par Meta sont en plus.")
+            % {name: price(name) for name in PLAN_PRICES},
         ),
         (
-            "Puis-je arrêter après 30 jours ?",
-            "Les formules payantes sont activées pour 30 jours. Vérifie les conditions de "
-            "renouvellement affichées au moment de l’activation.",
+            _("Puis-je arrêter après 30 jours ?"),
+            _("Les formules payantes sont activées pour 30 jours. Vérifie les conditions de "
+              "renouvellement affichées au moment de l’activation."),
         ),
         (
-            "Qui crée ma fiche professionnelle ?",
-            "Tu peux la créer toi-même depuis ton compte. Si tu veux de l’aide, écris à "
-            "E-Shelle sur WhatsApp pour connaître les options et leurs tarifs.",
+            _("Qui crée ma fiche professionnelle ?"),
+            _("Tu peux la créer toi-même depuis ton compte. Si tu veux de l’aide, écris à "
+              "E-Shelle sur WhatsApp pour connaître les options et leurs tarifs."),
         ),
         (
-            "Dans quelle devise est-ce que je paie ?",
-            "Les forfaits sont facturés en F CFA. L’équivalent en euros est indicatif. "
-            "Les moyens disponibles s’affichent lors de l’activation. Tu conviens du "
-            "paiement et de la livraison directement avec tes clients.",
+            _("Dans quelle devise est-ce que je paie ?"),
+            _("Les forfaits sont facturés en F CFA. L’équivalent en euros est indicatif. "
+              "Les moyens disponibles s’affichent lors de l’activation. Tu conviens du "
+              "paiement et de la livraison directement avec tes clients."),
         ),
         (
             _("Est-ce que ça marche dans mon pays ?"),
@@ -105,22 +106,22 @@ def home_faq():
               "Ton équipe garde la main sur les décisions et les demandes qui exigent une validation."),
         ),
         (
-            "Comment fonctionne WhatsApp sur ma fiche ?",
-            "Le client touche le bouton WhatsApp et t’écrit directement. L’agent et les "
+            _("Comment fonctionne WhatsApp sur ma fiche ?"),
+            _("Le client touche le bouton WhatsApp et t’écrit directement. L’agent et les "
             "relances dépendent de la formule, de la configuration, des droits, des "
             "validations Meta et du consentement requis. Pour la prospection sur WhatsApp, "
             "recueille le consentement quand il est requis et respecte les règles locales, "
-            "dont le RGPD lorsqu’il s’applique. Meta facture les frais de messagerie.",
+            "dont le RGPD lorsqu’il s’applique. Meta facture les frais de messagerie."),
         ),
         (
-            "Puis-je gérer mon activité en Afrique depuis l’étranger ?",
-            "Oui. Tu peux créer et gérer ta fiche depuis Paris, Bruxelles, Londres ou "
-            "Montréal et consulter les vues et les clics dans ton tableau de bord.",
+            _("Puis-je gérer mon activité en Afrique depuis l’étranger ?"),
+            _("Oui. Tu peux créer et gérer ta fiche depuis Paris, Bruxelles, Londres ou "
+              "Montréal et consulter les vues et les clics dans ton tableau de bord."),
         ),
         (
-            "Comment publier mon établissement sur Google Maps ?",
-            "E-Shelle peut t’accompagner pour préparer ta fiche Google Business. "
+            _("Comment publier mon établissement sur Google Maps ?"),
+            _("E-Shelle peut t’accompagner pour préparer ta fiche Google Business. "
             "La publication et l’affichage sur Maps dépendent de ton éligibilité "
-            "et des validations de Google.",
+            "et des validations de Google."),
         ),
     )
