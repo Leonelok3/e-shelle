@@ -66,7 +66,7 @@
   <p>Le centre confirme les classes, les horaires et les places avant l’inscription.</p>
   <div class="sales-grid education-programs">
     {% for code, name, price, description in programs %}
-      <article class="sales-card"><h3>{{ name }}</h3><p><strong>{{ price }}</strong></p><p>{{ description }}</p></article>
+      <article class="sales-card"><h3>{{ name }}</h3><p><strong>{{ price|catalogue_dual_price }}</strong></p><p>{{ description }}</p></article>
     {% endfor %}
   </div>
 </section>
@@ -74,14 +74,15 @@
   <section class="sales-card">
     <h2>Tester ta fiche avec les familles</h2>
     <p>Commence avec la formule gratuite et jusqu’à cinq offres. Publie une matière, partage son lien et vérifie que les demandes arrivent sur le numéro du centre.</p>
-    <p>Présence — Pro, à <strong>{{ prices.pro|home_xaf }} pour 30 jours</strong>, permet de garder une fiche active et d’ajouter d’autres programmes.</p>
+    <p>Présence — Pro, à <strong>{{ prices.pro|home_dual_price }} pour 30 jours</strong>, permet de garder une fiche active et d’ajouter d’autres programmes.</p>
   </section>
   <section class="sales-card">
     <h2>Répondre et suivre les inscriptions</h2>
-    <p>Croissance — Business, à <strong>{{ prices.business|home_xaf }} pour 30 jours</strong>, permet de demander la connexion WhatsApp Business et de configurer l’agent selon les conditions Meta et les crédits de la formule.</p>
+    <p>Croissance — Business, à <strong>{{ prices.business|home_dual_price }} pour 30 jours</strong>, permet de demander la connexion WhatsApp Business et de configurer l’agent selon les conditions Meta et les crédits de la formule.</p>
     <p>Le parent peut confirmer une demande pour le premier mois. Le centre valide la place et les modalités de paiement. Chaque renouvellement se décide avec la famille.</p>
     <a class="sales-cta" href="{% url 'business:onboarding' %}?module=edu&amp;plan=business">Choisir Croissance — Business</a>
   </section>
 </div>
+<p class="sales-note">Équivalents en euros indicatifs. Les montants en F CFA servent au règlement.</p>
 <div class="education-mapex-note"><strong>Réviser en ligne avec Mapex</strong> · Retrouve les sujets d’examen, les corrections et les vidéos sur <a href="{{ mapex_url }}">EduCam Pro · Mapex</a>. Les abonnements à la plateforme de révision sont distincts des cours du centre.</div>
 {% endblock %}

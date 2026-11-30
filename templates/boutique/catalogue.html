@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 {% load static %}
 
 {% block title %}Catalogue — Boutique Digitale E-Shelle{% endblock %}
@@ -104,8 +105,8 @@
               </div>
               <div class="product-footer">
                 <div class="product-price">
-                  {% if produit.prix_barre %}<span class="product-price-original">{{ produit.prix_barre|floatformat:0 }} FCFA</span>{% endif %}
-                  {% if produit.is_gratuit %}Gratuit{% else %}{{ produit.prix|floatformat:0 }} FCFA{% endif %}
+                  {% if produit.prix_barre %}<span class="product-price-original">{{ produit.prix_barre|home_dual_price }}</span>{% endif %}
+                  {% if produit.is_gratuit %}Gratuit{% else %}{{ produit.prix|home_dual_price }}{% endif %}
                 </div>
                 <form method="post" action="{% url 'boutique:ajouter' produit_id=produit.pk %}" style="display:inline">
                   {% csrf_token %}

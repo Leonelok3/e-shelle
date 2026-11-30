@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static es_home %}
 {% block title %}{{ seo.title }} | E-Shelle{% endblock %}
 {% block meta_description %}{{ seo.summary|truncatechars:155 }}{% endblock %}
 {% block canonical_url %}{{ seo.canonical }}{% endblock %}
@@ -21,7 +21,7 @@
         <h1 id="offer-title">{{ item.display_title }}</h1>
         {% if item.display_description %}<p>{{ item.display_description|linebreaksbr }}</p>{% endif %}
         <dl class="es-wa-setup__result">
-          <dt>Prix</dt><dd><strong>{{ seo.price_label|default:'Prix sur demande' }}</strong></dd>
+          <dt>Prix</dt><dd><strong>{{ seo.price_label|catalogue_dual_price|default:'Prix sur demande' }}</strong></dd>
           {% if item.stock_quantity is not None %}<dt>Disponibilité</dt><dd>{% if item.stock_quantity %}En stock{% else %}Stock épuisé{% endif %}</dd>{% endif %}
           {% if seo.location %}<dt>Lieu du prestataire</dt><dd>{{ seo.location }}</dd>{% endif %}
           {% if item.sku %}<dt>Référence</dt><dd>{{ item.sku }}</dd>{% endif %}

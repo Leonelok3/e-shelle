@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 {% load static %}
 
 {% block title %}Boutique numérique — E-Shelle{% endblock %}
@@ -77,7 +78,7 @@
             {% if produit.note_moyenne > 0 %}<div class="course-stars">★ {{ produit.note_moyenne|floatformat:1 }} <span>({{ produit.nb_avis }} avis)</span></div>{% endif %}
           </div>
           <div class="product-footer">
-            <div class="product-price">{% if produit.prix_barre %}<span class="product-price-original">{{ produit.prix_barre|floatformat:0 }} FCFA</span>{% endif %}{% if produit.is_gratuit %}Gratuit{% else %}{{ produit.prix|floatformat:0 }} FCFA{% endif %}</div>
+            <div class="product-price">{% if produit.prix_barre %}<span class="product-price-original">{{ produit.prix_barre|home_dual_price }}</span>{% endif %}{% if produit.is_gratuit %}Gratuit{% else %}{{ produit.prix|home_dual_price }}{% endif %}</div>
             <form method="post" action="{% url 'boutique:ajouter' produit_id=produit.pk %}">{% csrf_token %}<button type="submit" class="add-to-cart" title="Ajouter au panier" aria-label="Ajouter {{ produit.display_title }} au panier">🛒</button></form>
           </div>
         </article>

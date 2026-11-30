@@ -22,8 +22,26 @@ def home_eur(xaf):
 
 @register.filter
 def home_xaf(xaf):
-    amount = f"{xaf:,}".replace(",", "\u202f")
+    amount = format(Decimal(xaf).normalize(), ",f").translate(str.maketrans({",": "\u202f", ".": ","}))
     return f"{amount}\u00a0F\u00a0CFA"
+
+
+@register.filter
+def home_dual_price(xaf):
+    return f"{home_eur(xaf)} ({home_xaf(xaf)})"
+
+
+@register.filter
+def catalogue_dual_price(label):
+    from business.education import MONTHLY_SUFFIX
+    from business.product_seo import catalogue_price
+
+    label = (label or "").strip()
+    base, monthly = MONTHLY_SUFFIX.subn("", label)
+    price = catalogue_price(base)
+    if price and price[1] == "XAF":
+        return home_dual_price(price[0]) + (" / mois" if monthly else "")
+    return label
 
 
 @register.simple_tag
@@ -34,8 +52,7 @@ def home_prices():
 @register.simple_tag
 def home_faq():
     def price(plan):
-        xaf = PLAN_PRICES[plan]
-        return f"{home_eur(xaf)} ({home_xaf(xaf)})"
+        return home_dual_price(PLAN_PRICES[plan])
 
     return (
         (

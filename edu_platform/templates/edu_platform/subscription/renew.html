@@ -1,4 +1,5 @@
 {% extends "edu_platform/base.html" %}
+{% load es_home %}
 {% block title %}Renouveler mon abonnement — EduCam Pro{% endblock %}
 {% block body_class %}dashboard-page{% endblock %}
 
@@ -20,7 +21,7 @@
         <div class="plan-card-header">
           <h3 class="plan-name">{{ plan.name }}</h3>
           <div class="plan-price-block mt-3">
-            <span class="plan-price-amount">{{ plan.price_formatted }}</span>
+            <span class="plan-price-amount">{{ plan.price_xaf|home_dual_price }}</span>
             <span class="plan-price-period">/ {{ plan.duration_label }}</span>
           </div>
         </div>

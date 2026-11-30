@@ -1,4 +1,5 @@
 {% extends "edu_platform/base.html" %}
+{% load es_home %}
 {% load static %}
 
 {% block title %}Forfaits — EduCam Pro{% endblock %}
@@ -34,7 +35,7 @@
         <div class="plan-card-header">
           <h3 class="plan-name">{{ quarterly_plan.name }}</h3>
           <div class="plan-price-block mt-3">
-            <span class="plan-price-amount">{{ quarterly_plan.price_formatted }}</span>
+            <span class="plan-price-amount">{{ quarterly_plan.price_xaf|home_dual_price }}</span>
             <span class="plan-price-period">/ 3 mois</span>
           </div>
         </div>
@@ -81,12 +82,12 @@
         <div class="plan-card-header">
           <h3 class="plan-name">{{ annual_plan.name }}</h3>
           <div class="plan-price-block mt-3">
-            <span class="plan-price-amount">{{ annual_plan.price_formatted }}</span>
+            <span class="plan-price-amount">{{ annual_plan.price_xaf|home_dual_price }}</span>
             <span class="plan-price-period">/ 12 mois</span>
           </div>
-          <div class="plan-savings-badge mt-2">
-            Économisez {{ quarterly_plan.price_xaf|floatformat:0 }} FCFA/an
-          </div>
+          {% if quarterly_plan %}<div class="plan-savings-badge mt-2">
+            Économisez {{ quarterly_plan.price_xaf|home_dual_price }}/an
+          </div>{% endif %}
         </div>
         <div class="plan-card-body">
           <ul class="plan-feature-list">

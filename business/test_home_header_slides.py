@@ -5,11 +5,19 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from resto.templatetags.es_home import catalogue_dual_price
+
 from .admin import HomeAdSlideForm
 from .models import HomeAdSlide
 
 
 class HomeHeaderSlideTests(TestCase):
+    def test_public_prices_convert_exact_xaf_and_preserve_other_price_labels(self):
+        self.assertEqual(catalogue_dual_price("25 000 XAF par mois"), "≈\u00a038,11\u00a0€ (25\u202f000\u00a0F\u00a0CFA) / mois")
+        for label in ("15 EUR", "25 CAD", "Sur devis", "5 000 à 10 000 XAF"):
+            self.assertEqual(catalogue_dual_price(label), label)
+        self.assertContains(self.client.get(reverse("tarifs")), "≈\u00a022,87\u00a0€")
+
     def test_header_lists_only_selected_live_media_and_keeps_fallback(self):
         home = reverse("home")
         defaults = self.client.get(home)
@@ -82,10 +90,10 @@ class HomeHeaderSlideTests(TestCase):
         restaurant = self.client.get(reverse("restaurant_landing"))
         for response in (home, restaurant):
             self.assertContains(response, 'id="offre-lancement-restaurant"', count=1)
-            self.assertContains(response, "15\u202f000\u00a0F\u00a0CFA / 30 jours par fiche")
-            self.assertContains(response, "20\u202f000\u00a0F\u00a0CFA</strong> pour 4 vidéos et 8 visuels")
-            self.assertContains(response, "10\u202f000\u00a0F\u00a0CFA</strong> pour l’accompagnement")
-            self.assertContains(response, "30\u202f000\u00a0F\u00a0CFA</strong> pour les deux prestations")
+            self.assertContains(response, "≈\u00a022,87\u00a0€ (15\u202f000\u00a0F\u00a0CFA) / 30 jours par fiche")
+            self.assertContains(response, "≈\u00a030,49\u00a0€ (20\u202f000\u00a0F\u00a0CFA)</strong> pour 4 vidéos et 8 visuels")
+            self.assertContains(response, "≈\u00a015,24\u00a0€ (10\u202f000\u00a0F\u00a0CFA)</strong> pour l’accompagnement")
+            self.assertContains(response, "≈\u00a045,73\u00a0€ (30\u202f000\u00a0F\u00a0CFA)</strong> pour les deux prestations")
             self.assertNotContains(response, "places restantes")
         html = restaurant.content.decode()
         self.assertLess(html.index('id="demo-menu-restaurant"'), html.index('id="offre-lancement-restaurant"'))

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 
 {% block title %}Prix E-Shelle Business Key{% endblock %}
 
@@ -16,7 +17,7 @@
       <article class="bk-price-card {% if pack.tier == 'key' %}featured{% endif %}">
         <span>{{ pack.label }}</span>
         <h2>{{ pack.name }}</h2>
-        <strong>{% if pack.price %}{{ pack.price }} FCFA{% else %}0 FCFA{% endif %}</strong>
+        <strong>{{ pack.price|default:0|home_dual_price }}</strong>
         <p>{{ pack.desc }}</p>
         <ul>
           {% for tool in pack.tools %}

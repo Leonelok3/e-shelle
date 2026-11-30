@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 
 {% block nav_business_key %}active{% endblock %}
 
@@ -50,7 +51,7 @@
         <div class="bk-card-top">
           <span>{{ pack.label }}</span>
           <h3>{{ pack.name }}</h3>
-          <strong>{% if pack.price %}{{ pack.price }} FCFA{% else %}0 FCFA{% endif %}</strong>
+          <strong>{{ pack.price|default:0|home_dual_price }}</strong>
         </div>
         <p>{{ pack.desc }}</p>
         <ul>

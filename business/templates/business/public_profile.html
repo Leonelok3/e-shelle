@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 {% load static %}
 
 {% block title %}{{ business.display_name }} — {{ business.display_module }}{% if business.city %}{% if LANGUAGE_CODE == 'en' %} in {% else %} à {% endif %}{{ business.city }}{% endif %} | E-Shelle{% endblock %}
@@ -215,7 +216,7 @@
                   </div>
                   <h3 onclick="openProductModal({{ forloop.counter0 }})" style="margin:0 0 .45rem;color:#0f172a;font-family:var(--font-display);font-size:1.05rem;line-height:1.22;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.55rem">{{ item.title }}</h3>
                   <p style="min-height:3.9rem;margin:0 0 .8rem;color:#475569;font-size:.86rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ item.description|truncatechars:120|default:"Available on E-Shelle." }}</p>
-                  <span style="display:inline-flex;align-self:flex-start;margin-bottom:.9rem;padding:.3rem .7rem;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-weight:900;font-size:.92rem">{{ item.price|default:"Price negotiable" }}</span>
+                  <span id="catalogue-price-{{ forloop.counter0 }}" style="display:inline-flex;align-self:flex-start;margin-bottom:.9rem;padding:.3rem .7rem;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-weight:900;font-size:.92rem">{{ item.price|catalogue_dual_price|default:"Price negotiable" }}</span>
                   <div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:auto">
                     {% if item.contact_url %}
                       <a href="{{ item.contact_url }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.55rem .75rem;border-radius:999px;background:#7dec6c;color:#06120a;font-size:.82rem;font-weight:900">WhatsApp</a>
@@ -525,7 +526,7 @@ function openProductModal(index) {
 
   document.getElementById('modal-item-title').textContent = item.title;
   document.getElementById('modal-item-type').textContent = item.type;
-  document.getElementById('modal-item-price').textContent = item.price;
+  document.getElementById('modal-item-price').textContent = document.getElementById('catalogue-price-' + index)?.textContent || item.price;
   document.getElementById('modal-item-description').textContent = item.description || "{% if LANGUAGE_CODE == 'en' %}Available on E-Shelle.{% else %}Disponible sur E-Shelle.{% endif %}";
 
   trackItemView(item.id);

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 {% load i18n static %}
 
 {% block title %}
@@ -10,578 +11,87 @@
 {% endblock %}
 
 {% block extra_css %}
+{{ block.super }}
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap');
-
-  :root {
-    --color-bg-dark: #061109;
-    --color-primary: #22c55e;
-    --color-primary-dark: #16a34a;
-    --color-primary-light: #4ade80;
-    --color-orange: #f97316;
-    --color-orange-dark: #ea580c;
-    --color-orange-light: #fb923c;
-    --font-heading: 'Outfit', sans-serif;
-    --font-body: 'Plus Jakarta Sans', sans-serif;
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
   .tarifs-page {
-    min-height: 100vh;
-    background: 
-      radial-gradient(circle at 85% 12%, rgba(34, 197, 94, 0.12), transparent 45%),
-      radial-gradient(circle at 15% 40%, rgba(249, 115, 22, 0.08), transparent 45%),
-      radial-gradient(circle at 50% 85%, rgba(34, 197, 94, 0.1), transparent 50%),
-      var(--color-bg-dark);
-    color: #f8fafc;
-    font-family: var(--font-body);
-    padding: 8rem 0 6rem;
-    overflow-x: hidden;
-  }
-
-  .tarifs-container {
-    width: min(1420px, calc(100% - 48px));
-    margin: 0 auto;
-  }
-
-  .tarifs-hero {
-    text-align: center;
-    margin-bottom: 4.5rem;
-    position: relative;
-  }
-
-  .pres-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    border-radius: 999px;
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(74, 222, 128, 0.3);
-    color: #4ade80;
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    margin-bottom: 1.25rem;
-  }
-
-  .tarifs-hero h1 {
-    font-family: var(--font-heading);
-    font-size: clamp(2.3rem, 5vw, 3.8rem);
-    font-weight: 900;
-    line-height: 1.15;
-    margin-bottom: 1.25rem;
-    letter-spacing: -0.02em;
-    color: #ffffff;
-  }
-
-  .text-gradient-green {
-    background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .text-gradient-orange {
-    background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .tarifs-hero p {
-    color: #cbd5e1;
-    font-size: clamp(1rem, 1.2vw, 1.18rem);
-    max-width: 800px;
-    margin: 0 auto;
-    line-height: 1.7;
-  }
-
-  .tarifs-section-title {
-    font-family: var(--font-heading);
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
-    font-weight: 800;
-    margin-bottom: 0.5rem;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .tarifs-section-title svg {
-    color: #22c55e;
-  }
-
-  .tarifs-section-subtitle {
-    color: #cbd5e1;
-    font-size: 0.96rem;
-    margin-bottom: 2.5rem;
-    max-width: 700px;
-    line-height: 1.6;
-  }
-
-  /* Grid layouts */
-  .plans-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 4rem;
-    align-items: stretch;
-  }
-
-  /* Pricing Cards */
-  .plan-card {
-    border: 1px solid rgba(74, 222, 128, 0.18);
-    border-radius: 20px;
-    background: linear-gradient(165deg, rgba(14, 34, 23, 0.82) 0%, rgba(9, 23, 15, 0.94) 100%);
-    backdrop-filter: blur(14px);
-    padding: 2.25rem 1.65rem;
-    display: flex;
-    flex-direction: column;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    color: #f8fafc;
-  }
-
-  .plan-card::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0; height: 3px;
-    background: rgba(255, 255, 255, 0.16);
-    transition: var(--transition-smooth);
-    z-index: 2;
-  }
-
-  .plan-card:hover {
-    transform: translateY(-6px);
-    border-color: rgba(74, 222, 128, 0.4);
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-  }
-
-  .plan-card.featured {
-    border: 2px solid #22c55e;
-    background: linear-gradient(165deg, rgba(20, 52, 34, 0.92) 0%, rgba(11, 28, 19, 0.98) 100%);
-    box-shadow: 0 0 35px rgba(34, 197, 94, 0.22), 0 20px 50px rgba(0, 0, 0, 0.45);
-    transform: scale(1.02);
-    z-index: 2;
-  }
-
-  .plan-card.featured::before {
-    background: linear-gradient(90deg, #22c55e, #f97316);
-    height: 4px;
-  }
-
-  .plan-card.featured:hover {
-    transform: scale(1.02) translateY(-6px);
-    box-shadow: 0 0 45px rgba(34, 197, 94, 0.35), 0 25px 60px rgba(0, 0, 0, 0.5);
-  }
-
-  .plan-badge {
-    align-self: flex-start;
-    padding: 0.4rem 0.95rem;
-    border-radius: 999px;
-    font-size: 0.74rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    margin-bottom: 1.25rem;
-  }
-
-  .plan-badge-free {
-    background: rgba(255, 255, 255, 0.08);
-    color: #cbd5e1;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-  }
-
-  .plan-badge-pro {
-    background: rgba(34, 197, 94, 0.2);
-    color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.45);
-    box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
-  }
-
-  .plan-badge-business {
-    background: rgba(249, 115, 22, 0.2);
-    color: #fb923c;
-    border: 1px solid rgba(249, 115, 22, 0.45);
-    box-shadow: 0 0 12px rgba(249, 115, 22, 0.25);
-  }
-
-  .plan-badge-premium {
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(249, 115, 22, 0.2));
-    color: #fde047;
-    border: 1px solid rgba(253, 224, 71, 0.35);
-  }
-
-  .plan-card h3 {
-    font-family: var(--font-heading);
-    font-size: 1.4rem;
-    font-weight: 800;
-    margin: 0 0 0.5rem;
-    color: #ffffff;
-    letter-spacing: -0.01em;
-  }
-
-  .plan-price {
-    margin: 0.65rem 0 1.15rem;
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-  }
-
-  .plan-price strong {
-    font-family: var(--font-heading);
-    font-size: 2.15rem;
-    font-weight: 900;
-    color: #ffffff;
-    line-height: 1.1;
-  }
-
-  .plan-price span {
-    font-size: 0.85rem;
-    color: #86efac;
-    font-weight: 700;
-  }
-
-  .plan-desc {
-    color: #cbd5e1;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    margin-bottom: 1.5rem;
-    min-height: 52px;
-  }
-
-  .plan-features {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    flex-grow: 1; /* Aligns all buttons perfectly at bottom */
-  }
-
-  .plan-features li {
-    font-size: 0.86rem;
-    color: #e2e8f0;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-    line-height: 1.45;
-  }
-
-  .plan-features li svg {
-    color: #22c55e;
-    flex-shrink: 0;
-    margin-top: 0.2rem;
-  }
-
-  .plan-features li:has(strong) svg {
-    color: #fb923c;
-  }
-
-  .plan-features li strong {
-    color: #ffffff;
-    font-weight: 700;
-  }
-
-  .btn-plan {
-    width: 100%;
-    height: 48px;
-    border-radius: 12px;
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 0.95rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: var(--transition-smooth);
-    border: none;
-    cursor: pointer;
-    margin-top: auto;
-  }
-
-  .btn-plan-free {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #ffffff !important;
-  }
-
-  .btn-plan-free:hover {
-    background: rgba(34, 197, 94, 0.2);
-    border-color: #22c55e;
-    color: #4ade80 !important;
-    transform: translateY(-2px);
-  }
-
-  .btn-plan-pro {
-    background: linear-gradient(135deg, #16a34a, #15803d);
-    border: 1px solid rgba(74, 222, 128, 0.4);
-    color: #ffffff !important;
-    box-shadow: 0 4px 18px rgba(22, 163, 74, 0.35);
-  }
-
-  .btn-plan-pro:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(22, 163, 74, 0.5);
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-  }
-
-  .btn-plan-business {
-    background: linear-gradient(135deg, #f97316, #ea580c);
-    border: 1px solid rgba(249, 115, 22, 0.4);
-    color: #ffffff !important;
-    box-shadow: 0 4px 18px rgba(249, 115, 22, 0.35);
-  }
-
-  .btn-plan-business:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(249, 115, 22, 0.5);
-    background: linear-gradient(135deg, #fb923c, #f97316);
-  }
-
-  .btn-plan-premium {
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    border: 1px solid rgba(74, 222, 128, 0.4);
-    color: #ffffff !important;
-    box-shadow: 0 4px 18px rgba(34, 197, 94, 0.35);
-  }
-
-  .btn-plan-premium:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(34, 197, 94, 0.5);
-  }
-
-  .text-green {
-    color: #4ade80 !important;
-    font-weight: 700;
-  }
-
-  .text-orange {
-    color: #fb923c !important;
-    font-weight: 700;
-  }
-
-  /* Business Key Section */
-  .bk-section {
-    border: 1px solid rgba(249, 115, 22, 0.3);
-    border-radius: 24px;
-    background: linear-gradient(165deg, rgba(16, 38, 26, 0.85) 0%, rgba(9, 23, 15, 0.96) 100%);
-    backdrop-filter: blur(14px);
-    padding: clamp(2rem, 4vw, 3.5rem);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    color: #f8fafc;
-  }
-
-  .bk-grid {
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 3.5rem;
-    align-items: center;
-  }
-
-  .bk-info h3 {
-    font-family: var(--font-heading);
-    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 0.5rem 0 1rem;
-    color: #ffffff;
-  }
-
-  .bk-info h3 span {
-    background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .bk-info p {
-    color: #cbd5e1;
-    font-size: 0.98rem;
-    line-height: 1.7;
-    margin-bottom: 2rem;
-  }
-
-  .bk-price-badge {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    background: rgba(249, 115, 22, 0.12);
-    border: 1px solid rgba(249, 115, 22, 0.35);
-    padding: 0.6rem 1.25rem;
-    border-radius: 12px;
-    margin-bottom: 2rem;
-  }
-
-  .bk-price-badge strong {
-    font-family: var(--font-heading);
-    font-size: 1.85rem;
-    color: #fb923c;
-    font-weight: 900;
-  }
-
-  .bk-price-badge span {
-    font-size: 0.82rem;
-    color: #e2e8f0;
-    text-transform: uppercase;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-  }
-
-  .bk-features-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.85rem;
-    list-style: none;
-    padding: 0;
-    margin: 0 0 2.5rem;
-  }
-
-  .bk-features-list li {
-    font-size: 0.88rem;
-    color: #e2e8f0;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  .bk-features-list li svg {
-    color: #22c55e;
-    flex-shrink: 0;
-  }
-
-  .btn-bk {
-    height: 52px;
-    padding: 0 2.5rem;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #f97316, #ea580c);
-    color: #ffffff !important;
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 1rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
-    text-decoration: none;
-    transition: var(--transition-smooth);
-    cursor: pointer;
-  }
-
-  .btn-bk:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(249, 115, 22, 0.55);
-    background: linear-gradient(135deg, #fb923c, #f97316);
-  }
-
-  .bk-stats-card {
-    border: 1px solid rgba(74, 222, 128, 0.2);
-    border-radius: 20px;
-    background: rgba(12, 28, 19, 0.85);
-    padding: 2.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-    color: #f8fafc;
-  }
-
-  .bk-stat-item {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding-bottom: 1.4rem;
-  }
-
-  .bk-stat-item:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .bk-stat-item strong {
-    display: block;
-    font-family: var(--font-heading);
-    font-size: 2.4rem;
-    font-weight: 900;
-    color: #fb923c;
-    margin-bottom: 0.15rem;
-  }
-
-  .bk-stat-item span {
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: #86efac;
-  }
-
-  .bk-stat-item p {
-    font-size: 0.88rem;
-    color: #cbd5e1;
-    margin: 0.35rem 0 0;
-    line-height: 1.4;
-  }
-
-  .tarifs-divider {
-    height: 1px;
-    background: radial-gradient(circle, rgba(74,222,128,0.25) 0%, transparent 80%);
-    margin: 5rem 0;
-  }
-
-  /* Responsive styling */
-  @media (max-width: 1200px) {
-    .plans-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1.5rem;
-    }
-  }
-
-  @media (max-width: 860px) {
-    .bk-grid {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .plans-grid {
-      grid-template-columns: 1fr;
-    }
-    .bk-section {
-      padding: 2rem 1.25rem;
-    }
-    .bk-features-list {
-      grid-template-columns: 1fr;
-    }
-    .tarifs-hero h1 {
-      font-size: 2rem;
-    }
-  }
+    --tarifs-ink: #142b25;
+    --tarifs-muted: #41584e;
+    --tarifs-link: #15523c;
+    --tarifs-line: #d6e2d6;
+    padding: calc(72px + clamp(1.25rem, 4vw, 3rem)) 0 clamp(3rem, 8vw, 6rem);
+    background: #f8faf5;
+    color: var(--tarifs-ink);
+    font: 1rem/1.6 Inter, system-ui, sans-serif;
+  }
+  .tarifs-container { width: min(1240px, calc(100% - clamp(2rem, 6vw, 5rem))); margin-inline: auto; }
+  .tarifs-page :is(h1, h2, h3) { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; color: inherit; }
+  .tarifs-page :is(h1, h2) { letter-spacing: -.04em; text-wrap: balance; }
+  .tarifs-page a:focus-visible { outline: 3px solid #377d58; outline-offset: 4px; }
+  .tarifs-hero { padding: clamp(1.5rem, 5vw, 3.7rem); border-radius: 1.3rem; background: radial-gradient(ellipse at 92% 0, #2a4b3b, transparent 67%), #102a24; color: #f6faf4; }
+  .tarifs-hero h1 { max-width: 21ch; margin: .6rem 0 1rem; font-size: clamp(2rem, 5vw, 4.05rem); line-height: 1.1; }
+  .tarifs-hero p { max-width: 62ch; margin: 0; color: #e0eee4; }
+  .tarifs-hero-links { display: flex; flex-wrap: wrap; gap: .65rem 1.3rem; margin-top: 1rem; }
+  .tarifs-hero-links a { display: inline-flex; min-height: 44px; align-items: center; color: #d3f6a6; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+  .tarifs-hero a:focus-visible { outline-color: #d3f6a6; }
+  .tarifs-page .pres-pill { color: #d3f6a6; font-family: Inter, system-ui, sans-serif; font-size: .8rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+  .tarifs-section-title { margin: clamp(2.25rem, 6vw, 4.35rem) 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.85rem); }
+  .tarifs-section-subtitle { max-width: 70ch; margin: 0 0 1.35rem; color: var(--tarifs-muted); }
+  #merchant-plans-title, #partner-section-title { scroll-margin-top: 6rem; }
+  .plans-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+  .plan-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 1.6vw, 1.4rem); border: 1px solid var(--tarifs-line); border-top: 4px solid #7b8d84; border-radius: .95rem; background: #fff; }
+  .plan-card.featured { border-color: #81b299; border-top-color: #24724c; background: #edf7ef; }
+  .plan-card:nth-child(3) { border-top-color: #5b7fc0; background: #f0f5fd; }
+  .plan-card:nth-child(4) { border-top-color: #a86436; background: #fbf3e9; }
+  .plan-card h3 { margin: .65rem 0 .6rem; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.25; }
+  .plan-badge { align-self: flex-start; border-radius: .4rem; padding: .18rem .5rem; background: #eaf0eb; color: #394b42; font-size: .78rem; font-weight: 700; }
+  .plan-badge-pro { background: #d9eddd; color: #23543b; }
+  .plan-badge-business { background: #dce8fc; color: #264875; }
+  .plan-badge-premium { background: #f1e2d1; color: #72451f; }
+  .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .16rem .45rem; margin-bottom: .8rem; }
+  .plan-price strong, .bk-price-badge strong { font: 800 clamp(1.65rem, 2.5vw, 2rem)/1.1 "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.035em; }
+  .plan-price span { color: var(--tarifs-muted); font-size: .81rem; font-weight: 650; }
+  .plan-desc { margin: 0 0 .7rem; color: var(--tarifs-muted); font-size: .91rem; }
+  .plan-features, .bk-features-list { display: grid; gap: .6rem; margin: .2rem 0 1.2rem; padding: 0; list-style: none; font-size: .9rem; }
+  .plan-features li, .bk-features-list li { position: relative; padding-inline-start: 1.5rem; }
+  .plan-features svg, .bk-features-list svg { position: absolute; inset: .2rem auto auto 0; width: 1rem; height: 1rem; color: var(--tarifs-link); }
+  .btn-plan, .btn-bk { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem .8rem; border: 1px solid #196144; border-radius: .65rem; background: #196144; color: #fff; font-size: .89rem; font-weight: 750; text-align: center; text-decoration: none; }
+  .btn-plan { margin-top: auto; }
+  .btn-plan-free { background: #fff; color: var(--tarifs-link); }
+  .btn-plan:hover, .btn-bk:hover { background: #104730; color: #fff; }
+  .tarifs-note { margin-top: 1.15rem; max-width: 100ch; color: var(--tarifs-muted); font-size: .89rem; }
+  .bk-section { margin-top: clamp(2.6rem, 7vw, 5rem); padding: clamp(1.2rem, 4vw, 2.6rem); border: 1px solid #c9dccc; border-radius: 1.25rem; background: #edf4ed; }
+  .bk-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr); align-items: start; gap: clamp(1rem, 4vw, 3rem); }
+  .bk-info .pres-pill { color: var(--tarifs-link); }
+  .bk-info h2 { margin: .45rem 0 .85rem; font-size: clamp(1.55rem, 3vw, 2.5rem); }
+  .bk-info p, .bk-stat-item p { color: var(--tarifs-muted); font-size: .92rem; }
+  .bk-price-badge { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; margin: 1rem 0; color: var(--tarifs-link); }
+  .bk-features-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .btn-bk { display: inline-flex; }
+  .bk-stats-card { border: 1px solid var(--tarifs-line); border-radius: 1rem; padding: .45rem 1.15rem; background: #fff; }
+  .bk-stat-item { padding: .85rem 0; }
+  .bk-stat-item + .bk-stat-item { border-top: 1px solid var(--tarifs-line); }
+  .bk-stat-item strong { color: var(--tarifs-link); font-size: 1.45rem; font-weight: 800; margin-right: .4rem; }
+  .bk-stat-item span { font-weight: 700; }
+  .bk-stat-item p { margin: .2rem 0 0; }
+  @media (max-width: 1100px) { .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .bk-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 575px) { .plans-grid, .bk-features-list { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
 
 {% block content %}
-<main class="tarifs-page">
+<div class="tarifs-page">
   <div class="tarifs-container">
 
     <!-- Hero Header -->
     <header class="tarifs-hero">
-      <span class="pres-pill">{% if LANGUAGE_CODE == 'en' %}Pricing &amp; Opportunities{% else %}Tarifs &amp; Opportunités{% endif %}</span>
-      <h1>
-        {% if LANGUAGE_CODE == 'en' %}
-          Tailored plans to <span class="text-gradient-green">boost</span> your <span class="text-gradient-orange">revenue</span>
-        {% else %}
-          Des plans sur mesure pour <span class="text-gradient-green">propulser</span> vos <span class="text-gradient-orange">revenus</span>
-        {% endif %}
-      </h1>
-      <p>
-        {% if LANGUAGE_CODE == 'en' %}
-          Whether you are a business looking to attract a steady stream of customers or a partner distributing web &amp; AI solutions, E-Shelle delivers the market's highest ROI.
-        {% else %}
-          Que vous soyez une entreprise cherchant à attirer des clients en continu ou un partenaire souhaitant distribuer des solutions web &amp; IA, E-Shelle vous garantit le meilleur ROI du marché.
-        {% endif %}
-      </p>
+      <span class="pres-pill">{% if LANGUAGE_CODE == 'en' %}E-Shelle pricing{% else %}Tarifs E-Shelle{% endif %}</span>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Choose a plan for your business{% else %}Choisissez le forfait adapté à votre activité{% endif %}</h1>
+      <p>{% if LANGUAGE_CODE == 'en' %}Compare business listings, catalogues and WhatsApp tools, or explore the partner programme.{% else %}Comparez les formules pour publier vos offres, gérer votre catalogue et connecter WhatsApp. Retrouvez aussi les conditions du programme partenaires.{% endif %}</p>
+      <div class="tarifs-hero-links">
+        <a href="#merchant-plans-title">{% if LANGUAGE_CODE == 'en' %}Compare plans{% else %}Comparer les forfaits{% endif %}</a>
+        <a href="#partner-section-title">{% if LANGUAGE_CODE == 'en' %}Discover Business Key{% else %}Découvrir la Business Key{% endif %}</a>
+      </div>
     </header>
 
     <!-- SECTION A: PRESTATAIRES (COMMERCES & ARTISANS) -->
@@ -608,7 +118,7 @@
           <span class="plan-badge plan-badge-free">{% if LANGUAGE_CODE == 'en' %}Overview{% else %}Aperçu{% endif %}</span>
           <h3>{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}</h3>
           <div class="plan-price">
-            <strong>0 FCFA</strong>
+            <strong>{{ 0|home_eur }}</strong>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 14-day visibility{% else %}/ visibilité 14 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
@@ -646,7 +156,7 @@
           <span class="plan-badge plan-badge-pro">{% if LANGUAGE_CODE == 'en' %}Recommended{% else %}Recommandé{% endif %}</span>
           <h3>{% if LANGUAGE_CODE == 'en' %}Presence — Pro{% else %}Présence — Pro{% endif %}</h3>
           <div class="plan-price">
-            <strong>5 000 FCFA</strong>
+            <strong>{{ 5000|home_eur }}</strong><span>{{ 5000|home_xaf }}</span>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
@@ -707,7 +217,7 @@
           <span class="plan-badge plan-badge-business">{% if LANGUAGE_CODE == 'en' %}Accelerated Growth{% else %}Vitesse Supérieure{% endif %}</span>
           <h3>{% if LANGUAGE_CODE == 'en' %}Growth — Business{% else %}Croissance — Business{% endif %}</h3>
           <div class="plan-price">
-            <strong>15 000 FCFA</strong>
+            <strong>{{ 15000|home_eur }}</strong><span>{{ 15000|home_xaf }}</span>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
@@ -719,9 +229,9 @@
           </p>
           <p class="plan-desc">
             {% if LANGUAGE_CODE == 'en' %}
-              Right to request Business Key activation, which remains separate (9,900 XAF one-time).
+              Right to request Business Key activation, which remains separate ({{ 9900|home_dual_price }} one-time).
             {% else %}
-              Droit de demander l'activation de la Business Key, qui reste séparée (9 900 FCFA, paiement unique).
+              Droit de demander l'activation de la Business Key, qui reste séparée ({{ 9900|home_dual_price }}, paiement unique).
             {% endif %}
           </p>
           <ul class="plan-features">
@@ -764,7 +274,7 @@
           <span class="plan-badge plan-badge-premium">{% if LANGUAGE_CODE == 'en' %}Maximum Performance{% else %}Performance Maximale{% endif %}</span>
           <h3>{% if LANGUAGE_CODE == 'en' %}Premium Plan{% else %}Plan Premium{% endif %}</h3>
           <div class="plan-price">
-            <strong>30 000 FCFA</strong>
+            <strong>{{ 30000|home_eur }}</strong><span>{{ 30000|home_xaf }}</span>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
@@ -813,20 +323,17 @@
         </article>
       </div>
 
-      <p class="plan-desc" style="max-width:1000px;margin:1.5rem auto 0;line-height:1.7;text-align:center;color:#94a3b8;font-size:0.84rem">
+      <p class="tarifs-note">
         {% if LANGUAGE_CODE == 'en' %}
-          Prices are per business listing for 30 days. SEO and AI visibility tools do not guarantee Google rankings or AI citations. Meta messaging fees are separate. WABA activation depends on number/account eligibility and required approvals. E-Shelle is a certified Meta Tech Provider; Meta does not guarantee, sponsor or recommend E-Shelle.
+          Paid plans are per business listing for 30 days. Euro amounts are indicative. Amounts are billed in CFA francs. SEO and AI visibility tools do not guarantee Google rankings or AI citations. Meta messaging fees are separate. WABA activation depends on number/account eligibility and required approvals. E-Shelle is a certified Meta Tech Provider; Meta does not guarantee, sponsor or recommend E-Shelle.
         {% else %}
-          Prix par fiche Business pour 30 jours. E-Shelle est « Meta Tech Provider certifié » ; cette certification ne signifie pas que Meta garantit, sponsorise ou recommande E-Shelle.
+          Forfaits payants par fiche pour 30 jours. Équivalents en euros indicatifs. Montants facturés en F CFA. E-Shelle est « Meta Tech Provider certifié » ; cette certification ne signifie pas que Meta garantit, sponsorise ou recommande E-Shelle.
         {% endif %}
       </p>
-      <p class="plan-desc" style="max-width:1000px;margin:.6rem auto 0;line-height:1.7;text-align:center;color:#94a3b8;font-size:0.84rem">
+      <p class="tarifs-note">
         Les frais de messagerie facturés par Meta sont distincts et ne sont pas inclus dans les tarifs E-Shelle. L'activation WABA dépend de l'éligibilité du numéro et du compte WhatsApp Business ainsi que des validations requises.
       </p>
     </section>
-
-    <!-- Visual divider -->
-    <div class="tarifs-divider" role="presentation"></div>
 
     <!-- SECTION B: PARTENAIRES (BUSINESS KEY) -->
     <section aria-labelledby="partner-section-title">
@@ -834,9 +341,8 @@
         <div class="bk-grid">
           
           <div class="bk-info">
-            <span class="pres-pill" style="color:#fb923c;border-color:rgba(249, 115, 22, 0.35);background:rgba(249, 115, 22, 0.1)">{% if LANGUAGE_CODE == 'en' %}Partner Program{% else %}Programme Partenaires{% endif %}</span>
-            <h2 id="partner-section-title" style="display:none">{% if LANGUAGE_CODE == 'en' %}For Business Introducer Partners{% else %}Pour les Partenaires Apporteurs d'affaires{% endif %}</h2>
-            <h3>{% if LANGUAGE_CODE == 'en' %}Earn income with the <span>E-Shelle Business Key</span>{% else %}Gagnez de l'argent avec la <span>E-Shelle Business Key</span>{% endif %}</h3>
+            <span class="pres-pill">{% if LANGUAGE_CODE == 'en' %}Partner Program{% else %}Programme Partenaires{% endif %}</span>
+            <h2 id="partner-section-title">E-Shelle Business Key</h2>
             <p>
               {% if LANGUAGE_CODE == 'en' %}
                 The Business Key is a unique activation pass built for freelance sales reps, consultants, and digital creators. It unlocks full access to E-Shelle's advanced AI marketing tools to prospect, close sales, and collect recurring commissions.
@@ -846,7 +352,7 @@
             </p>
             
             <div class="bk-price-badge">
-              <strong>9 900 FCFA</strong>
+              <strong>{{ 9900|home_eur }}</strong><span>{{ 9900|home_xaf }}</span>
               <span>{% if LANGUAGE_CODE == 'en' %}One-time activation fee{% else %}Prix unique d'activation{% endif %}</span>
             </div>
 
@@ -929,5 +435,5 @@
     </section>
 
   </div>
-</main>
+</div>
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Go Premium - E-Shelle Business{% else %}Devenir Premium - E-Shelle Business{% endif %}{% endblock %}
 
@@ -66,8 +67,8 @@
         <span class="biz-plan-tag">{% if LANGUAGE_CODE == 'en' %}{% if plan.plan_level == 'free' %}Free{% elif plan.plan_level == 'pro' %}Pro{% elif plan.plan_level == 'business' %}Business{% elif plan.plan_level == 'premium' %}Premium{% endif %}{% else %}{{ plan.get_plan_level_display }}{% endif %}</span>
         <h2>{% if plan.plan_level == 'pro' %}{% if LANGUAGE_CODE == 'en' %}Presence — Pro{% else %}Présence — Pro{% endif %}{% elif plan.plan_level == 'business' %}{% if LANGUAGE_CODE == 'en' %}Growth — Business{% else %}Croissance — Business{% endif %}{% elif plan.plan_level == 'premium' %}Premium{% else %}{{ plan.display_name }}{% endif %}</h2>
         <div class="biz-plan-price">
-          <strong>{{ plan.monthly_price_xaf }}</strong>
-          <span>XAF {% if plan.monthly_price_xaf > 0 %}{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}/ 14-day visibility{% else %}/ visibilité 14 jours{% endif %}{% endif %}</span>
+          <strong>{{ plan.monthly_price_xaf|home_eur }}</strong>
+          <span>{{ plan.monthly_price_xaf|home_xaf }} {% if plan.monthly_price_xaf > 0 %}{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}/ 14-day visibility{% else %}/ visibilité 14 jours{% endif %}{% endif %}</span>
         </div>
         <p class="biz-plan-desc">{% if LANGUAGE_CODE == 'en' %}{{ plan.description_en|default:'A plan to make your business more visible on E-Shelle.' }}{% else %}{{ plan.description }}{% endif %}</p>
         <ul>
@@ -81,7 +82,7 @@
           {% elif plan.plan_level == 'business' %}
             <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Up to 50 products, WABA connection and AI reply agent{% else %}Jusqu'à 50 produits, connexion WABA et agent IA de réponse{% endif %}</li>
             <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}20 AI credits, 7 boost days, support and onboarding training{% else %}20 crédits IA, 7 jours de boost, assistance et formation{% endif %}</li>
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Right to activate Business Key separately (one-time 9,900 XAF){% else %}Droit de demander la Business Key séparément (9 900 FCFA, paiement unique){% endif %}</li>
+            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Right to activate Business Key separately (one-time {{ 9900|home_dual_price }}){% else %}Droit de demander la Business Key séparément ({{ 9900|home_dual_price }}, paiement unique){% endif %}</li>
           {% elif plan.plan_level == 'premium' %}
             <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}All Growth benefits, unlimited catalogue and up to 7 extra photos per product{% else %}Tous les avantages Croissance, catalogue illimité et jusqu'à 7 photos supplémentaires par produit{% endif %}</li>
             <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}WABA, AI reply agent, 50 AI credits and 15 boost days{% else %}WABA, agent IA de réponse, 50 crédits IA et 15 jours de boost{% endif %}</li>
@@ -193,7 +194,7 @@
 .biz-plan-card:hover{transform:translateY(-4px)}
 .biz-plan-tag{color:#7cf66c;font-weight:900;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
 .biz-plan-card h2{color:#fff;margin:.6rem 0 0;font-size:1.3rem;font-weight:800}
-.biz-plan-price{display:flex;align-items:baseline;gap:.4rem;margin:1rem 0 .25rem}
+.biz-plan-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem;margin:1rem 0 .25rem}
 .biz-plan-price strong{color:#fff;font-size:2.4rem;font-weight:900;line-height:1}
 .biz-plan-price span{color:rgba(255,255,255,.5);font-size:.85rem;font-weight:700}
 .biz-plan-desc{color:rgba(255,255,255,.6);font-size:.9rem;line-height:1.55;margin:0 0 1.4rem;min-height:2.7rem}

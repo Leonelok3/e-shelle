@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 {% load static %}
 
 {% block title %}{{ produit.display_title }} — Boutique E-Shelle{% endblock %}
@@ -121,10 +122,10 @@
 
           <div style="text-align:center;padding:1rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:1.25rem">
             {% if produit.prix_barre %}
-            <div style="font-size:.88rem;color:var(--text-muted);text-decoration:line-through">{{ produit.prix_barre|floatformat:0 }} FCFA</div>
+            <div style="font-size:.88rem;color:var(--text-muted);text-decoration:line-through">{{ produit.prix_barre|home_dual_price }}</div>
             {% endif %}
             <div style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:var(--primary-light)">
-              {% if produit.is_gratuit %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ produit.prix|floatformat:0 }} FCFA{% endif %}
+              {% if produit.is_gratuit %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ produit.prix|home_dual_price }}{% endif %}
             </div>
             {% if produit.pourcentage_reduction %}
             <span class="badge badge-red">-{{ produit.pourcentage_reduction }}% de réduction</span>
@@ -162,7 +163,7 @@
               <h3 class="product-title" style="font-size:.85rem"><a href="{% url 'boutique:detail' slug=p.slug %}" style="color:inherit">{% if LANGUAGE_CODE == 'en' %}{{ p.display_title }}{% else %}{{ p.titre }}{% endif %}</a></h3>
             </div>
             <div class="product-footer">
-              <div class="product-price" style="font-size:.9rem">{% if p.is_gratuit %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ p.prix|floatformat:0 }} FCFA{% endif %}</div>
+              <div class="product-price" style="font-size:.9rem">{% if p.is_gratuit %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ p.prix|home_dual_price }}{% endif %}</div>
             </div>
           </div>
           {% endfor %}
