@@ -189,7 +189,7 @@ function initMobileMenu() {
   });
 
   // Fermer au clic sur un lien
-  mobileNav.querySelectorAll('.nav-link, a').forEach(link => {
+  mobileNav.querySelectorAll('a').forEach(link => {
     link.addEventListener('click', closeMenu);
   });
 
@@ -209,8 +209,27 @@ function initMobileMenu() {
 }
 
 /* ========================================================
-   5b. NAV DROPDOWNS (desktop) — hover + click/touch
+   5b. SOUS-MENUS DE NAVIGATION
    ======================================================== */
+function initSectorMenus() {
+  const menus = document.querySelectorAll('.es-sector-menu');
+  if (!menus.length) return;
+
+  document.addEventListener('click', (event) => {
+    menus.forEach((menu) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+  });
+  menus.forEach((menu) => {
+    menu.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      event.stopPropagation();
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
+  });
+}
+
 function initNavDropdowns() {
   const items = document.querySelectorAll('.nav-dropdown');
 
@@ -889,6 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initTestimonialSlider();
   initNavDropdowns();
+  initSectorMenus();
   Modal.init();
   initCart();
   initSidebar();

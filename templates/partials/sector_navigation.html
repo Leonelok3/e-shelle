@@ -1,0 +1,13 @@
+<details class="es-sector-menu{% if current == 'restaurant_landing' or current == 'offres_agences' or current == 'education_landing' %} es-sector-menu-current{% endif %}">
+  <summary class="nav-link es-sector-toggle">
+    {% if LANGUAGE_CODE == 'en' %}Industries{% else %}Secteurs{% endif %}
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </summary>
+  <div class="es-sector-list">
+    <a href="{% url 'restaurant_landing' %}" class="es-sector-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a>
+    <a href="{% url 'immobilier:offres_agences' %}" class="es-sector-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a>
+    <a href="{% url 'education_landing' %}" class="es-sector-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a>
+  </div>
+</details>

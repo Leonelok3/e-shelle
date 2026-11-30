@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -38,7 +40,6 @@ class EducationPilotTests(TestCase):
 
     def test_main_navigation_points_to_public_offers_on_desktop_and_mobile(self):
         destinations = {
-            reverse("education_landing"): "Éducation",
             reverse("video_ads_landing"): "Vidéo publicitaire",
             reverse("social_studio:index"): "Studio Social",
             reverse("boutique:index"): "Boutique digitale",
@@ -69,6 +70,26 @@ class EducationPilotTests(TestCase):
         self.assertEqual(self.client.get(studio).status_code, 302)
         self.client.force_login(get_user_model().objects.create_user(username="studio-navigation"))
         self.assertContains(self.client.get(studio), f'href="{studio}" class="nav-link" aria-current="page">Studio Social</a>', count=2)
+
+    def test_sector_dropdown_groups_the_same_links_in_both_menus(self):
+        path = reverse("education_landing")
+        groups = r'<details class="es-sector-menu es-sector-menu-current">.*?</details>'
+        for lang, title, labels in (
+            ("fr", "Secteurs", ("Restaurants", "Immobilier", "Éducation")),
+            ("en", "Industries", ("Restaurants", "Real estate", "Education")),
+        ):
+            response = self.client.get(path, HTTP_ACCEPT_LANGUAGE=lang)
+            nav = response.content.decode().split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
+            menus = re.findall(groups, nav, re.DOTALL)
+            self.assertEqual(len(menus), 2)
+            outside_menus = re.sub(groups, "", nav, flags=re.DOTALL)
+            for menu in menus:
+                self.assertIn(title, menu)
+                for route, label in zip(("restaurant_landing", "immobilier:offres_agences", "education_landing"), labels):
+                    target = reverse(route)
+                    active = ' aria-current="page"' if target == path else ""
+                    self.assertIn(f'href="{target}" class="es-sector-link"{active}>{label}</a>', menu)
+                    self.assertNotIn(f'href="{target}"', outside_menus)
 
     def test_centre_owner_can_prepare_and_publish_program_without_duplicates(self):
         users = get_user_model().objects
