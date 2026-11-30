@@ -37,7 +37,8 @@ class VideoAdsLandingTests(TestCase):
             })
 
         response = self.client.get(reverse("video_ads_landing"), HTTP_ACCEPT_LANGUAGE="en")
-        self.assertEqual([video.title for video in response.context["videos"]], ["Portfolio One", "Portfolio Two"])
+        self.assertEqual(response.context["featured_demo"].title, "Portfolio One")
+        self.assertEqual([video.title for video in response.context["videos"]], ["Portfolio Two"])
         self.assertContains(response, "Featured video")
         self.assertContains(response, '<source src="https://cdn.example.com/first.webm" type="video/webm">', html=True)
         self.assertContains(response, 'property="og:image" content="http://testserver/media/poster.webp"')

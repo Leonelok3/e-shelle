@@ -1,6 +1,6 @@
 {% load i18n %}
 <figure class="ev-player">
-  <video controls playsinline preload="{% if featured and not video.image %}metadata{% else %}none{% endif %}"{% if video.image %} poster="{{ video.image.url }}"{% endif %} aria-label="{{ video.display_title }}">
+  <video controls playsinline preload="none"{% if video.image %} poster="{{ video.image.url }}"{% endif %} aria-label="{{ video.display_title }}">
     <source src="{{ video.header_video_url }}" type="{{ video.header_video_mime }}">
     <a href="{{ video.header_video_url }}">{% translate "Ouvrir la vidéo" %}</a>
   </video>

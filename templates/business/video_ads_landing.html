@@ -22,28 +22,25 @@
         <p class="ev-lead">{% translate "Un spot pour mettre votre produit en scène. Une vidéo façon créateur pour montrer comment il s’utilise. E-Shelle conçoit vos publicités avec Higgsfield, de l’accroche au montage final." %}</p>
         <div class="ev-actions">
           <a class="ev-btn" href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
-          <a class="ev-btn ev-btn-light" href="{% if videos %}#realisations{% else %}#packs-video{% endif %}">{% if videos %}{% translate "Voir les réalisations" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
+          <a class="ev-btn ev-btn-light" href="{% if featured_demo %}#realisations{% else %}#packs-video{% endif %}">{% if featured_demo %}{% translate "Voir les réalisations" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
         </div>
         <p class="ev-channels">TikTok <span aria-hidden="true">·</span> Instagram Reels <span aria-hidden="true">·</span> {% translate "Statut WhatsApp" %}</p>
       </div>
-      {% if videos %}
-        <div id="realisations" class="ev-feature">
-          {% include "business/partials/video_ads_player.html" with video=videos.0 featured=True only %}
-        </div>
-      {% else %}
-        <div class="ev-cover" aria-hidden="true">
-          <div class="ev-cover-shot ev-cover-product"><span>{% translate "Spot produit" %}</span><i></i><strong>30 s</strong></div>
-          <div class="ev-cover-shot ev-cover-social"><span>{% translate "Format créateur" %}</span><i></i><strong>15 s</strong></div>
-        </div>
-      {% endif %}
+      <div class="ev-cover" aria-hidden="true">
+        <div class="ev-cover-shot ev-cover-product"><span>{% translate "Spot produit" %}</span><i></i><strong>30 s</strong></div>
+        <div class="ev-cover-shot ev-cover-social"><span>{% translate "Format créateur" %}</span><i></i><strong>15 s</strong></div>
+      </div>
     </div>
   </header>
 
-  {% if videos|length > 1 %}
+  {% if featured_demo %}
+    <div class="ev-wrap">{% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" only %}</div>
+  {% endif %}
+  {% if videos %}
   <section class="ev-section ev-wrap" aria-labelledby="portfolio-title">
     <h2 id="portfolio-title">{% translate "Réalisations du studio" %}</h2>
     <div class="ev-media-grid">
-      {% for video in videos|slice:"1:" %}
+      {% for video in videos %}
         {% include "business/partials/video_ads_player.html" with video=video only %}
       {% endfor %}
     </div>

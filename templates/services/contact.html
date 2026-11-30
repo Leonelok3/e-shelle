@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load page_demos %}
 {% block title %}Contact — E-Shelle{% endblock %}
 {% block nav_contact %}active{% endblock %}
 
@@ -59,6 +60,10 @@
     </div>
   </header>
 
+  {% page_demo "contact" as featured_demo %}
+  {% if featured_demo %}
+    <div class="contact-shell">{% include "business/partials/page_demo.html" with video=featured_demo only %}</div>
+  {% endif %}
   <div class="contact-shell contact-grid">
     <section class="contact-card" aria-labelledby="contact-form-title">
       <h2 id="contact-form-title">{% if LANGUAGE_CODE == 'en' %}Send us a message{% else %}Envoyez-nous un message{% endif %}</h2>

@@ -191,12 +191,15 @@ class HomeAdSlideForm(forms.ModelForm):
         in_header = values.get("show_in_home_header")
         in_restaurant_demos = values.get("show_in_restaurant_demos")
         in_video_ads = values.get("show_in_video_ads")
-        media_placement = in_header or in_restaurant_demos or in_video_ads
+        featured_page = values.get("featured_page")
+        media_placement = in_header or in_restaurant_demos or in_video_ads or featured_page
         media_type = values.get("media_type")
         if in_restaurant_demos and media_type != HomeAdSlide.MediaType.VIDEO:
             self.add_error("media_type", "Sélectionne Vidéo pour publier une démonstration restaurant.")
         if in_video_ads and media_type != HomeAdSlide.MediaType.VIDEO:
             self.add_error("media_type", "Sélectionne Vidéo pour publier dans le portfolio.")
+        if featured_page and media_type != HomeAdSlide.MediaType.VIDEO:
+            self.add_error("featured_page", "Sélectionne le type Vidéo pour utiliser cet emplacement.")
         if not image and (media_type == HomeAdSlide.MediaType.IMAGE or not media_placement):
             self.add_error("image", "Ajoute une image. Pour une vidéo d’en-tête, de démonstration ou de portfolio, l’affiche est facultative.")
         if not media_placement:
@@ -237,6 +240,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "show_in_home_header",
         "show_in_restaurant_demos",
         "show_in_video_ads",
+        "featured_page",
         "impressions_count",
         "clicks_count",
         "ctr_display",
@@ -244,7 +248,7 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         "ends_at",
         "updated_at",
     )
-    list_filter = ("is_active", "show_in_home_header", "show_in_restaurant_demos", "show_in_video_ads", "media_type", "badge", "business__module", "business__plan")
+    list_filter = ("is_active", "featured_page", "show_in_home_header", "show_in_restaurant_demos", "show_in_video_ads", "media_type", "badge", "business__module", "business__plan")
     search_fields = ("title", "subtitle", "business__name", "city")
     list_editable = ("order", "is_active")
     autocomplete_fields = ("business",)
@@ -261,6 +265,10 @@ class HomeAdSlideAdmin(admin.ModelAdmin):
         ("Publication", {
             "fields": ("is_active", "show_in_home_header", "show_in_restaurant_demos", "show_in_video_ads", "order", "starts_at", "ends_at", "impressions_count", "clicks_count", "ctr_display", "created_at", "updated_at"),
             "description": "Pour le portfolio Vidéo publicitaire, privilégie les exports Higgsfield MP4 en 1 080 × 1 920 px. L’ordre le plus bas s’affiche en tête de page.",
+        }),
+        ("Vidéo principale d’une page", {
+            "fields": ("featured_page",),
+            "description": "Choisis la page et active la publication. Privilégie un MP4 horizontal de 1 920 × 1 080 px (16:9). Pour remplacer la vidéo d’une page, modifie la fiche déjà associée.",
         }),
     )
 

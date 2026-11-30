@@ -197,13 +197,14 @@ def home_view(request):
         premium_showcase_items = []
         home_ad_slides = list(
             HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, show_in_video_ads=False)
-            .filter(starts_at__isnull=True)
+            .filter(starts_at__isnull=True, featured_page="")
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
         )
         timed_slides = list(
             HomeAdSlide.objects.filter(is_active=True, show_in_restaurant_demos=False, show_in_video_ads=False, starts_at__lte=now)
+            .filter(featured_page="")
             .exclude(ends_at__lt=now)
             .select_related("business")
             .order_by("order", "-created_at")[:12]
@@ -330,6 +331,7 @@ def home_view(request):
         ctx["home_header_slides"] = list(live_slides.filter(show_in_home_header=True)[:8])
         ctx["restaurant_demo_videos"] = list(
             live_slides.filter(show_in_restaurant_demos=True, media_type=HomeAdSlide.MediaType.VIDEO)
+            .exclude(featured_page=HomeAdSlide.FeaturedPage.HOME)
         )
     except DatabaseError:
         ctx["home_header_slides"] = []

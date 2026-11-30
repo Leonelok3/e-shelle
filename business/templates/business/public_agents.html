@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n page_demos %}
 
 {% block title %}{% translate "Catalogue des agents IA et logiciels | E-Shelle" %}{% endblock %}
 {% block meta_description %}{% translate "Retrouvez les agents IA, les logiciels et les applications E-Shelle pour la vente WhatsApp, le marketing, les services locaux et la formation." %}{% endblock %}
@@ -31,6 +31,10 @@
     </div>
   </section>
 
+  {% page_demo "public_agents" as featured_demo %}
+  {% if featured_demo %}
+    <div class="es-home-wrap">{% include "business/partials/page_demo.html" with video=featured_demo only %}</div>
+  {% endif %}
   <section id="catalogue" class="es-agents-directory es-home-wrap" aria-labelledby="catalogue-title">
     <h2 id="catalogue-title">{% translate "Catalogue E-Shelle" %}</h2>
     <form class="es-agents-search" action="{% url 'public_agents' %}#catalogue" method="get" role="search" aria-label="{% translate "Catalogue E-Shelle" %}">

@@ -683,6 +683,17 @@ class HomeAdSlide(models.Model):
         IMAGE = "image", "Image / flyer"
         VIDEO = "video", "Video"
 
+    class FeaturedPage(models.TextChoices):
+        HOME = "home", "Accueil"
+        AGENTS = "public_agents", "Agents IA"
+        RESTAURANT = "restaurant_landing", "Restaurants"
+        ESTATE = "offres_agences", "Immobilier"
+        EDUCATION = "education_landing", "Éducation"
+        VIDEO_ADS = "video_ads_landing", "Vidéo publicitaire"
+        ABOUT = "presentation", "À propos"
+        CONTACT = "contact", "Contact"
+        PRICING = "tarifs", "Tarifs"
+
     business = models.ForeignKey(
         BusinessProfile,
         null=True,
@@ -722,6 +733,15 @@ class HomeAdSlide(models.Model):
         db_default=False,
         help_text="Publie cette vidéo sur la page Vidéo publicitaire.",
     )
+    featured_page = models.CharField(
+        "Page de démonstration principale",
+        max_length=24,
+        choices=FeaturedPage.choices,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Affiche la vidéo en grand sous l’introduction de la page choisie.",
+    )
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)
@@ -734,6 +754,14 @@ class HomeAdSlide(models.Model):
         ordering = ["order", "-created_at"]
         verbose_name = "Slide publicitaire accueil"
         verbose_name_plural = "Slides publicitaires accueil"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["featured_page"],
+                condition=~models.Q(featured_page=""),
+                name="unique_featured_demo_per_page",
+                violation_error_message="Une vidéo principale est déjà attribuée à cette page. Modifie sa fiche pour la remplacer.",
+            ),
+        ]
 
     def __str__(self):
         return self.title
@@ -779,6 +807,13 @@ class HomeAdSlide(models.Model):
             .exclude(models.Q(media_type=cls.MediaType.VIDEO, video_url="") & (models.Q(video__isnull=True) | models.Q(video="")))
             .order_by("order", "pk")
         )
+
+    @classmethod
+    def featured_demo(cls, page):
+        return cls.public_media(timezone.now()).filter(
+            featured_page=page,
+            media_type=cls.MediaType.VIDEO,
+        ).first()
 
     @property
     def is_live(self):

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load es_home %}
-{% load i18n static %}
+{% load i18n static page_demos %}
 
 {% block title %}
   {% if LANGUAGE_CODE == 'en' %}
@@ -94,6 +94,8 @@
       </div>
     </header>
 
+    {% page_demo "tarifs" as featured_demo %}
+    {% include "business/partials/page_demo.html" with video=featured_demo only %}
     <!-- SECTION A: PRESTATAIRES (COMMERCES & ARTISANS) -->
     <section aria-labelledby="merchant-plans-title">
       <h2 id="merchant-plans-title" class="tarifs-section-title">

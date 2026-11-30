@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static page_demos %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}About E-Shelle | Business tools built in Cameroon{% else %}À propos d’E-Shelle | Des outils pour les entreprises locales{% endif %}{% endblock %}
 {% block meta_description %}{% if LANGUAGE_CODE == 'en' %}E-Shelle helps local businesses publish their offers, respond on WhatsApp and follow orders and appointments.{% else %}Découvrez E-Shelle, la plateforme conçue au Cameroun pour publier vos offres, répondre sur WhatsApp et suivre vos ventes et rendez-vous.{% endif %}{% endblock %}
@@ -125,6 +125,10 @@
     </div>
   </section>
 
+  {% page_demo "presentation" as featured_demo %}
+  {% if featured_demo %}
+    <div class="about-wrap">{% include "business/partials/page_demo.html" with video=featured_demo only %}</div>
+  {% endif %}
   <section class="about-section about-mission" aria-labelledby="about-mission-title">
     <div class="about-wrap">
       <div class="about-intro">

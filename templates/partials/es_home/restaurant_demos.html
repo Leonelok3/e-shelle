@@ -1,8 +1,13 @@
-{% load i18n %}
-<section class="es-home-section es-home-restaurant-demos" id="demos-restaurant" aria-labelledby="restaurant-demos-title">
+{% load i18n page_demos %}
+{% page_demo "home" as featured_demo %}
+<section class="es-home-section es-home-restaurant-demos" id="demos-restaurant" aria-labelledby="{% if featured_demo %}demonstration-video-title{% else %}restaurant-demos-title{% endif %}">
   <div class="es-home-wrap">
-    <h2 id="restaurant-demos-title">{% translate "Démonstrations pour restaurants" %}</h2>
-    {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-accueil" featured=True only %}
+    {% if featured_demo %}
+      {% include "business/partials/page_demo.html" with video=featured_demo only %}
+    {% else %}
+      <h2 id="restaurant-demos-title">{% translate "Démonstrations pour restaurants" %}</h2>
+      {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-accueil" featured=True only %}
+    {% endif %}
     {% if restaurant_demo_videos %}
     <div class="es-home-restaurant-demos-grid">
       {% for demo in restaurant_demo_videos %}

@@ -1,6 +1,6 @@
 {% extends "business/sales_landing_base.html" %}
 {% load i18n %}
-{% load es_home %}
+{% load es_home page_demos %}
 {% block page_class %}education-sales-page{% endblock %}
 {% block title %}{% translate "Centres de soutien scolaire et cours particuliers" %} | E-Shelle{% endblock %}
 {% block meta_description %}{% translate "Créez la fiche de votre centre de soutien scolaire, publiez vos programmes et tarifs et recevez les demandes des familles sur WhatsApp." %}{% endblock %}
@@ -12,6 +12,8 @@
   <a class="sales-cta" href="{% url 'business:onboarding' %}?module=edu&amp;plan=free">{% translate "Créer la fiche de mon centre" %}</a>
   <a class="education-program-link" href="#mapex-programmes">{% translate "Voir les programmes Mapex" %} <span aria-hidden="true">↓</span></a>
 </div>
+{% page_demo "education_landing" as featured_demo %}
+{% include "business/partials/page_demo.html" with video=featured_demo only %}
 {% endblock %}
 {% block sales_sections %}
 {% home_prices as prices %}

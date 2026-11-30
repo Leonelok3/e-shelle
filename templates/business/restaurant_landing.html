@@ -1,6 +1,6 @@
 {% extends "business/sales_landing_base.html" %}
 {% load i18n %}
-{% load es_home %}
+{% load es_home page_demos %}
 {% load static %}
 {% block page_class %}restaurant-sales-page{% endblock %}
 {% block title %}{% translate "Agents IA autonomes pour entreprises" %} | E-Shelle{% endblock %}
@@ -14,11 +14,6 @@
 {% block kicker %}{% translate "Déjà disponible pour les restaurants" %}{% endblock %}
 {% block headline %}{% translate "Des agents IA autonomes pour ton entreprise" %}{% endblock %}
 {% block intro %}{% translate "Nos agents IA répondent aux questions de tes clients, présentent tes offres et passent la main à ton équipe quand une validation est nécessaire. Pour les restaurants, E-Shelle réunit menu en ligne et contact sur WhatsApp." %}{% endblock %}
-{% block hero_visual %}
-<div class="restaurant-hero-visual">
-  {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" only %}
-</div>
-{% endblock %}
 {% block hero_actions %}
 <div class="restaurant-directory-jump">
   <a class="es-dir-button es-dir-button-outline" href="#demo-menu-restaurant">{% translate "Regarder la démo" %} <span aria-hidden="true">↓</span></a>
@@ -29,12 +24,10 @@
 <style>
   .restaurant-sales-page{--sales-green:#08784d;background:radial-gradient(ellipse at 7% 12%,#dcefe3 0,transparent 34rem),radial-gradient(ellipse at 95% 20%,#fff0dc 0,transparent 26rem),linear-gradient(180deg,#f4f8f4,#eef5ef)}
   .restaurant-sales-page .sales-wrap{width:min(1120px,100%)}
-  .restaurant-sales-page .sales-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.85fr);grid-template-rows:auto auto 1fr auto;column-gap:clamp(2rem,6vw,5.5rem);align-items:center;max-width:none;min-height:420px;margin:0 auto 1.2rem;padding:clamp(1.6rem,5vw,4rem);text-align:left;border:1px solid #d4e4d8;border-radius:30px;background:linear-gradient(125deg,#f3faf5 0%,#edf6ef 56%,#fff6e9 100%);box-shadow:0 24px 60px #11392114}
-  .restaurant-sales-page .sales-kicker{grid-column:1;grid-row:1;justify-self:start}
-  .restaurant-sales-page .sales-hero h1{grid-column:1;grid-row:2;max-width:620px;margin:1rem 0 .85rem;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:clamp(2.2rem,4.7vw,4.25rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
-  .restaurant-sales-page .sales-hero>p{grid-column:1;grid-row:3;max-width:580px;margin:0;font-size:clamp(1.05rem,1.7vw,1.2rem);line-height:1.7}
-  .restaurant-hero-visual{grid-column:2;grid-row:1/5;min-width:0;align-self:center}
-  .restaurant-directory-jump{grid-column:1;grid-row:4;display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.8rem}
+  .restaurant-sales-page .sales-hero{padding:clamp(1.6rem,5vw,4rem);border-color:#d4e4d8;background:linear-gradient(125deg,#f3faf5 0%,#edf6ef 56%,#fff6e9 100%)}
+  .restaurant-sales-page .sales-hero h1{max-width:20ch;margin-inline:auto;font-family:"Plus Jakarta Sans",Inter,sans-serif;text-wrap:balance}
+  .restaurant-directory-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;margin-top:1.3rem}
+  .restaurant-sales-page .es-restaurant-demo-player-featured{margin-bottom:2rem}
   .restaurant-sales-page .sales-grid{gap:1.2rem;margin:2.5rem 0}
   .restaurant-sales-page .sales-card{position:relative;min-height:190px;padding:clamp(1.4rem,3vw,2rem);border:1px solid #d4e4d8;border-radius:22px;background:#f5faf6;box-shadow:0 14px 34px #0b251110}
   .restaurant-sales-page .sales-card:nth-child(2){background:#e8f4eb;border-color:#c4dec9}
@@ -62,10 +55,14 @@
   .restaurant-bottom-ctas .sales-cta-orange{background:#ff8c00;color:#241600;box-shadow:0 9px 22px #ff8c0030}
   .restaurant-bottom-ctas .sales-cta-orange:hover{background:#e97d00;color:#1c1200}
   .restaurant-sales-page .sales-founder{margin-top:2rem}
-  @media(max-width:760px){.restaurant-sales-page .sales-hero{grid-template-columns:1fr;grid-template-rows:auto;gap:1rem;min-height:0;padding:1.4rem;border-radius:23px}.restaurant-sales-page .sales-kicker,.restaurant-sales-page .sales-hero h1,.restaurant-sales-page .sales-hero>p,.restaurant-hero-visual{grid-column:1;grid-row:auto}.restaurant-sales-page .sales-hero h1{font-size:clamp(1.95rem,7.5vw,3.2rem)}}
-  @media(max-width:760px){.restaurant-directory-jump{grid-row:4;margin-top:0}.restaurant-hero-visual{grid-row:5}}
   @media(max-width:600px){.restaurant-features,.restaurant-sales-page .sales-grid{grid-template-columns:1fr;gap:.85rem}.restaurant-feature{min-height:0;padding:1.3rem}.restaurant-price-list{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-bottom-ctas{display:grid}.restaurant-bottom-ctas .sales-cta{width:100%;box-sizing:border-box}}
 </style>
+{% page_demo "restaurant_landing" as featured_demo %}
+{% if featured_demo %}
+  {% include "business/partials/page_demo.html" with video=featured_demo demo_id="demo-menu-restaurant" only %}
+{% else %}
+  {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" featured=True only %}
+{% endif %}
 {% include "partials/es_home/restaurant_launch.html" only %}
 {% endblock %}
 {% block sales_sections %}

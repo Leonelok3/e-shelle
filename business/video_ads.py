@@ -67,12 +67,15 @@ def video_ads_landing(request):
         }
         for key, label, total, amount, description in PACKS
     ]
-    videos = list(HomeAdSlide.public_media(timezone.now()).filter(
+    portfolio = HomeAdSlide.public_media(timezone.now()).filter(
         show_in_video_ads=True, media_type=HomeAdSlide.MediaType.VIDEO,
-    )[:6])
+    )
+    featured = HomeAdSlide.featured_demo(HomeAdSlide.FeaturedPage.VIDEO_ADS) or portfolio.first()
+    videos = list(portfolio.exclude(pk=featured.pk)[:5]) if featured else []
     return render(request, "business/video_ads_landing.html", {
         "brief": brief,
         "packs": packs,
         "videos": videos,
-        "share_image": request.build_absolute_uri(videos[0].image.url) if videos and videos[0].image else "",
+        "featured_demo": featured,
+        "share_image": request.build_absolute_uri(featured.image.url) if featured and featured.image else "",
     })
