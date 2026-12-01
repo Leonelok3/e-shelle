@@ -101,11 +101,6 @@ function setupEventListeners() {
 async function handleSend() {
   const text = messageInput.value.trim();
   if (!text || State.isStreaming) return;
-  if (State.quotaMessages <= 0) {
-    showToast("⚠️ Quota épuisé. Passez au plan Pro pour continuer.", "error");
-    return;
-  }
-
   // UI
   messageInput.value = "";
   messageInput.style.height = "auto";
@@ -197,6 +192,9 @@ async function sendMessageStream(text) {
           fullText += data.text;
           updateStreamingMessage(aiMsgEl, fullText);
           scrollToBottom();
+        } else if (data.type === "image") {
+          typingIndicator.classList.add("hidden");
+          appendGeneratedImage(data.image_url);
         } else if (data.type === "done") {
           // Mettre à jour le quota
           if (data.quota) {
@@ -206,6 +204,11 @@ async function sendMessageStream(text) {
           // Finaliser le markdown
           if (aiMsgEl) finalizeMessage(aiMsgEl, fullText);
         } else if (data.type === "error") {
+          typingIndicator.classList.add("hidden");
+          if (aiMsgEl) {
+            aiMsgEl.remove();
+            aiMsgEl = null;
+          }
           appendMessage("assistant", "⚠️ " + (data.text || "Erreur inattendue."));
         }
       }
@@ -390,6 +393,23 @@ window.generateMedia = async function() {
   }
 };
 
+function appendGeneratedImage(imageUrl) {
+  const row = document.createElement("div");
+  row.className = "message-row assistant";
+  row.innerHTML =
+    '<div class="message-avatar">✦</div><div class="message-bubble assistant">' +
+    '<div class="message-image-container"><img alt="Image générée" class="generated-image">' +
+    '<a download class="img-download-btn">⬇ Télécharger</a></div>' +
+    '<div class="message-actions"><span class="message-time"></span></div></div>';
+  row.querySelector("img").src = imageUrl;
+  row.querySelector("a").href = imageUrl;
+  row.querySelector(".message-time").textContent = new Date().toLocaleTimeString("fr-FR", {
+    hour: "2-digit", minute: "2-digit",
+  });
+  messagesList.appendChild(row);
+  scrollToBottom();
+}
+
 async function runGenerateImage(prompt) {
   const context = $("img-context-select").value;
   const btn = $("btn-generate-img");
@@ -423,21 +443,7 @@ async function runGenerateImage(prompt) {
       const adgenHint = data.adgen_url ? `\n\n👉 Créer une pub avec AdGen : ${data.adgen_url}` : "";
       appendMessage("assistant", "⚠️ " + (data.error || "Impossible de générer l'image.") + adgenHint);
     } else {
-      const row = document.createElement("div");
-      row.className = "message-row assistant";
-      row.innerHTML = `
-        <div class="message-avatar">✦</div>
-        <div class="message-bubble assistant">
-          <div class="message-image-container">
-            <img src="${data.image_url}" alt="Image générée" class="generated-image"/>
-            <a href="${data.image_url}" download class="img-download-btn">⬇ Télécharger</a>
-          </div>
-          <div class="message-actions">
-            <span class="message-time">${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span>
-          </div>
-        </div>`;
-      messagesList.appendChild(row);
-      scrollToBottom();
+      appendGeneratedImage(data.image_url);
 
       if (data.quota) updateQuotaUI(data.quota.messages, data.quota.msg_used, data.quota.msg_limit);
     }

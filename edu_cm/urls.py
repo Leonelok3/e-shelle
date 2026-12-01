@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.db import DatabaseError
@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.utils import timezone
 from business import views as business_views
+from business import public_directory as business_public_directory
 from business.agent_catalogue import public_agent_catalogue
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
@@ -943,6 +944,8 @@ urlpatterns = [
     path("business/", include("business.urls", namespace="business")),
     path("api/tech-provider/status", whatsapp_commerce_views.tech_provider_status, name="tech_provider_status"),
     path("b/<slug:public_slug>/", business_views.public_profile, name="business_public_short"),
+    path("b/<slug:public_slug>/catalogue/", business_public_directory.public_catalogue, name="business_public_catalogue"),
+    path("b/<slug:public_slug>/catalogue/page/<int:page>/", business_public_directory.public_catalogue, name="business_public_catalogue_page"),
     path("ref/<str:ref_code>/", views_affiliate.ref_redirect, name="public_ref_redirect"),
 
     # ── Facebook Agent IA — Dashboard auto-publication ────────────────
@@ -966,6 +969,7 @@ urlpatterns = [
     path("sitemap.xml", seo_views.sitemap_xml, name="sitemap_xml"),
     path("sitemap-produits.xml", seo_views.product_sitemap_index, name="product_sitemap_index"),
     path("sitemap-produits-<int:page>.xml", seo_views.product_sitemap_page, name="product_sitemap_page"),
+    re_path(r"^(?P<key>[A-Za-z0-9-]{8,128})\.txt$", seo_views.indexnow_key_file, name="indexnow_key_file"),
 
     # ── Audio Studio IA — voix-off et musiques pour video ───────────
     path("audio-studio/", include("audio_studio.urls", namespace="audio_studio")),

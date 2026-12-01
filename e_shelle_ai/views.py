@@ -4,6 +4,7 @@ Vues de l'agent IA central E-Shelle.
 """
 import json
 import logging
+import re
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -23,12 +24,18 @@ from .services.openai_service import EshelleAIService
 from .services.context_builder import UserContextBuilder
 from .services.memory_service import MemoryService
 from .services.quota_service import QuotaService
-from .services.tools.google_media_generator import (
-    generate_google_image, start_google_video, check_google_video_status
-)
-from django.conf import settings
+from .services.tools.google_media_generator import start_google_video, check_google_video_status
 
 logger = logging.getLogger(__name__)
+
+IMAGE_REQUEST = re.compile(
+    r"^(?:(?:peux-tu|pouvez-vous|tu peux|merci de)\s+)?"
+    r"(?:cr[ée]e(?:r|z)?|g[ée]n[èée]re(?:r|z)?|fais|faire|fabrique(?:r|z)?|create|generate)"
+    r"(?:-moi|\s+moi)?\s+(?:(?:une?|des|l[’']|an?|the)\s*)?"
+    r"(?:image|photo|visuel|illustration|affiche|logo|banni[èe]re|poster)s?\b",
+    re.IGNORECASE,
+)
+IMAGE_UNAVAILABLE = "L’image n’a pas pu être générée. Réessayez dans quelques instants."
 
 # Rate limiting simple en cache Django (sans dépendance externe)
 from django.core.cache import cache
@@ -181,14 +188,15 @@ class ChatAPIView(LoginRequiredMixin, View):
         if not message:
             return JsonResponse({"error": "Message vide."}, status=400)
 
-        # Quota check
+        wants_image = bool(IMAGE_REQUEST.match(message))
         quota_service = QuotaService()
-        if not quota_service.check_message_quota(user):
-            upgrade_msg = quota_service.get_upgrade_message(user, "message")
+        quota_check = quota_service.check_image_quota if wants_image else quota_service.check_message_quota
+        if not quota_check(user):
+            upgrade_msg = quota_service.get_upgrade_message(user, "image" if wants_image else "message")
             return JsonResponse({"error": upgrade_msg, "quota_exceeded": True}, status=402)
 
         # Conversation
-        conv = self._get_or_create_conversation(user, conv_id, message)
+        conv = self._get_or_create_conversation(user, conv_id, message, wants_image=wants_image)
 
         # Sauvegarder le message utilisateur
         AIMessage.objects.create(
@@ -198,53 +206,31 @@ class ChatAPIView(LoginRequiredMixin, View):
             message_type="text",
         )
 
-        # Construire le contexte
-        context_builder = UserContextBuilder()
-        user_context    = context_builder.build(user)
-        system_prompt   = context_builder.build_system_prompt(user_context)
-
-        # Historique pour GPT
-        history = conv.get_context_messages(limit=18)
-
         def stream_response():
             """Générateur SSE — envoie la réponse chunk par chunk."""
-            ai_service  = EshelleAIService()
-            full_reply  = ""
-            conv_id_val = conv.pk
-
-            # Envoi du conv_id au client immédiatement
-            yield f"data: {json.dumps({'type': 'meta', 'conversation_id': conv_id_val})}\n\n"
-
+            yield f"data: {json.dumps({'type': 'meta', 'conversation_id': conv.pk})}\n\n"
             try:
-                for chunk in ai_service.chat_stream(history, system_prompt, user=user):
-                    full_reply += chunk
-                    payload = json.dumps({"type": "chunk", "text": chunk})
-                    yield f"data: {payload}\n\n"
-
+                if wants_image:
+                    result = EshelleAIService().generate_image(message[:500], user=user)
+                    image_url = result.get("media_url")
+                    if result.get("error") or not image_url:
+                        yield f"data: {json.dumps({'type': 'error', 'text': IMAGE_UNAVAILABLE})}\n\n"
+                    else:
+                        AIMessage.objects.create(
+                            conversation=conv, role="assistant", content=f"Image générée : {message}",
+                            message_type="image", image_url=image_url,
+                        )
+                        quota_service.increment_usage(user, "image")
+                        yield f"data: {json.dumps({'type': 'image', 'image_url': image_url})}\n\n"
+                else:
+                    yield from self._stream_text(user, conv, message, quota_service)
             except Exception as e:
-                logger.error(f"Streaming error: {e}")
-                yield f"data: {json.dumps({'type': 'error', 'text': 'Erreur technique.'})}\n\n"
-                full_reply = "Erreur technique."
+                logger.error("Assistant stream failed (%s)", type(e).__name__)
+                error = IMAGE_UNAVAILABLE if wants_image else "La réponse n’a pas pu être générée. Réessayez dans quelques instants."
+                yield f"data: {json.dumps({'type': 'error', 'text': error})}\n\n"
 
-            finally:
-                # Sauvegarder la réponse complète
-                if full_reply:
-                    AIMessage.objects.create(
-                        conversation=conv,
-                        role="assistant",
-                        content=full_reply,
-                        message_type="text",
-                    )
-                    # Incrémenter quota
-                    quota_service.increment_usage(user, "message")
-                    # Mise à jour mémoire
-                    mem_service = MemoryService()
-                    mem_service.update_memory_from_message(user, message, full_reply)
-                    mem_service.summarize_if_needed(user)
-
-                # Signal fin de stream
-                quota_remaining = quota_service.get_remaining(user)
-                yield f"data: {json.dumps({'type': 'done', 'quota': quota_remaining})}\n\n"
+            quota_remaining = quota_service.get_remaining(user)
+            yield f"data: {json.dumps({'type': 'done', 'quota': quota_remaining})}\n\n"
 
         response = StreamingHttpResponse(
             stream_response(),
@@ -254,7 +240,24 @@ class ChatAPIView(LoginRequiredMixin, View):
         response["X-Accel-Buffering"] = "no"  # Nginx : désactiver le buffering
         return response
 
-    def _get_or_create_conversation(self, user, conv_id, first_message: str):
+    def _stream_text(self, user, conv, message, quota_service):
+        context_builder = UserContextBuilder()
+        system_prompt = context_builder.build_system_prompt(context_builder.build(user))
+        history = conv.get_context_messages(limit=18)
+        chunks = []
+        for chunk in EshelleAIService().chat_stream(history, system_prompt, user=user):
+            chunks.append(chunk)
+            yield f"data: {json.dumps({'type': 'chunk', 'text': chunk})}\n\n"
+
+        reply = "".join(chunks)
+        if reply:
+            AIMessage.objects.create(conversation=conv, role="assistant", content=reply, message_type="text")
+            quota_service.increment_usage(user, "message")
+            memory = MemoryService()
+            memory.update_memory_from_message(user, message, reply)
+            memory.summarize_if_needed(user)
+
+    def _get_or_create_conversation(self, user, conv_id, first_message: str, *, wants_image=False):
         """Récupère ou crée une conversation."""
         if conv_id:
             try:
@@ -263,8 +266,7 @@ class ChatAPIView(LoginRequiredMixin, View):
                 pass
 
         # Nouvelle conversation avec titre auto
-        ai_service = EshelleAIService()
-        title = ai_service.generate_title(first_message)
+        title = first_message[:50] if wants_image else EshelleAIService().generate_title(first_message)
         conv = AIConversation.objects.create(
             user=user,
             title=title,
@@ -322,24 +324,12 @@ class GenerateImageView(LoginRequiredMixin, View):
         prompt = prompt[:500]
         context = context if context in ["food", "product", "banner", "logo", "social_media", "portrait", "general"] else "general"
 
-        result = {}
-        # Tentative d'utilisation de Google Imagen 3 si la clé est définie
-        if getattr(settings, "GOOGLE_API_KEY", ""):
-            result = generate_google_image(prompt, context)
-            if result.get("error"):
-                logger.warning(f"Google Imagen 3 failed: {result['error']}. Falling back to OpenAI DALL-E.")
-                result = {}
-
-        # Fallback vers DALL-E 3
-        if not result or result.get("error"):
-            ai_service = EshelleAIService()
-            result = ai_service.generate_image(prompt, context, user=user)
-
-        if result.get("error"):
+        result = EshelleAIService().generate_image(prompt, context, user=user)
+        if result.get("error") or not result.get("media_url"):
             return JsonResponse({
-                "error": f"Génération image indisponible : {result['error']}",
+                "error": IMAGE_UNAVAILABLE,
                 "adgen_url": "/pub/",
-            })
+            }, status=503)
 
         # Incrémenter quota
         quota_service.increment_usage(user, "image")

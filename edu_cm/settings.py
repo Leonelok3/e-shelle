@@ -225,6 +225,7 @@ INSTALLED_APPS = [
 # ── E-Shelle AI — Configuration ─────────────────────────────────────
 OPENAI_CHAT_MODEL         = "gpt-4o"
 OPENAI_IMAGE_MODEL        = "dall-e-3"
+ESHELLE_AI_IMAGE_MODEL    = os.getenv("ESHELLE_AI_IMAGE_MODEL", "gpt-image-2.6-flare")
 OPENAI_IMAGE_SIZE         = "1024x1024"
 OPENAI_IMAGE_QUALITY      = "hd"
 AI_MAX_CONTEXT_MESSAGES   = 20   # Nb messages gardés dans le contexte GPT
@@ -583,6 +584,7 @@ def _public_url(name, default, local_default=None):
 
 
 SITE_URL = os.getenv('SITE_URL', 'https://e-shelle.com')
+INDEXNOW_KEY = os.getenv("INDEXNOW_KEY", "").strip()
 META_TECH_PROVIDER_LABEL = "E-Shelle est Tech Provider Meta (App ID 1841260056892991)"
 SHOW_PARTNER_LOGOS = False
 SHOW_TESTIMONIALS = False

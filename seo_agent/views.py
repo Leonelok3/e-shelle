@@ -8,9 +8,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_safe
 from xml.sax.saxutils import escape
 
-from business.models import BusinessCatalogItem, BusinessProfile
-from business.product_seo import offer_path
+from business.product_seo import catalogue_images, offer_path
+from business.public_directory import published_catalogue_items
 
+from .indexnow import indexnow_key
 from .services import (
     CTAAgent,
     ContentSEOAgent,
@@ -20,6 +21,7 @@ from .services import (
     SEOAuditAgent,
     SchemaAgent,
     build_sitemap_entries,
+    search_catalogue_status,
 )
 
 
@@ -38,6 +40,8 @@ def dashboard(request):
         "product_sitemap": settings.SITE_URL.rstrip("/") + reverse("product_sitemap_index"),
         "llms_txt": f"{settings.SITE_URL.rstrip('/')}/llms.txt",
         "robots_txt": f"{settings.SITE_URL.rstrip('/')}/robots.txt",
+        "catalogue": search_catalogue_status(),
+        "indexnow_configured": bool(indexnow_key()),
         "ai_crawlers": [
             "OAI-SearchBot", "GPTBot", "ChatGPT-User",
             "Claude-SearchBot", "Claude-User", "ClaudeBot",
@@ -163,22 +167,23 @@ def sitemap_xml(request):
     entries = build_sitemap_entries(request)
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
     xml.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
-    today = timezone.localdate().isoformat()
     for entry in entries:
         xml.append("  <url>")
-        xml.append(f"    <loc>{entry['loc']}</loc>")
-        xml.append(f"    <lastmod>{entry.get('lastmod', today)}</lastmod>")
-        xml.append("    <changefreq>weekly</changefreq>")
-        xml.append("    <priority>0.8</priority>")
+        xml.append(f"    <loc>{escape(entry['loc'])}</loc>")
+        if entry.get("lastmod"):
+            xml.append(f"    <lastmod>{escape(entry['lastmod'])}</lastmod>")
         xml.append("  </url>")
     xml.append("</urlset>")
     return HttpResponse("\n".join(xml), content_type="application/xml; charset=utf-8")
 
 
 def _public_catalogue_pages():
-    businesses = BusinessProfile.publicly_visible().exclude(public_slug="")
-    rows = BusinessCatalogItem.objects.filter(is_active=True, business__in=businesses).order_by("pk")
-    return Paginator(rows.values_list("pk", "business__public_slug", "updated_at"), 1000, allow_empty_first_page=False)
+    rows = (
+        published_catalogue_items()
+        .select_related("business").only("business__public_slug", "business__updated_at", "updated_at", "image")
+        .prefetch_related("images").order_by("pk")
+    )
+    return Paginator(rows, 1000, allow_empty_first_page=False)
 
 
 @require_safe
@@ -193,15 +198,29 @@ def product_sitemap_index(request):
 
 
 @require_safe
+def indexnow_key_file(request, key):
+    if key != indexnow_key():
+        raise Http404
+    return HttpResponse(key, content_type="text/plain; charset=utf-8")
+
+
+@require_safe
 def product_sitemap_page(request, page):
     try:
         items = _public_catalogue_pages().page(page)
     except EmptyPage as exc:
         raise Http404 from exc
     base = settings.SITE_URL.rstrip("/")
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for item_id, business_slug, updated_at in items:
-        url = base + offer_path(business_slug, item_id)
-        lines.append(f"<url><loc>{escape(url)}</loc><lastmod>{updated_at.date().isoformat()}</lastmod></url>")
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ]
+    for item in items:
+        url = base + offer_path(item.business.public_slug, item.pk)
+        updated_at = max(item.updated_at, item.business.updated_at, *(photo.created_at for photo in item.images.all()))
+        lines.append(f"<url><loc>{escape(url)}</loc><lastmod>{updated_at.isoformat()}</lastmod>")
+        for image in catalogue_images(item):
+            lines.append(f"<image:image><image:loc>{escape(image)}</image:loc></image:image>")
+        lines.append("</url>")
     lines.append("</urlset>")
     return HttpResponse("\n".join(lines), content_type="application/xml; charset=utf-8")

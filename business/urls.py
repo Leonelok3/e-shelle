@@ -2,6 +2,8 @@ from django.urls import path
 
 from . import views
 from . import growth
+from . import pilotage
+from . import public_directory
 from . import seo_geo
 from . import demo_tracking
 
@@ -15,9 +17,12 @@ urlpatterns = [
     path("solutions/", views.solutions, name="solutions"),
     path("communication/", views.eshelle_communication, name="eshelle_communication"),
     path("agents/", views.agents_home, name="agents_home"),
+    path("pilotage/<int:business_id>/", pilotage.pilotage, name="pilotage"),
     path("arsenal-ia/", views.ai_arsenal, name="ai_arsenal"),
     path("arsenal-ia/action/", views.ai_arsenal_action, name="ai_arsenal_action"),
     path("local/", seo_geo.geo_index, name="geo_index"),
+    path("prestataires/", public_directory.provider_directory, name="provider_directory"),
+    path("prestataires/page/<int:page>/", public_directory.provider_directory, name="provider_directory_page"),
     path("local/<slug:city_slug>/<slug:service_slug>/", seo_geo.geo_landing, name="geo_landing"),
     path("plans/", views.provider_plans, name="provider_plans"),
     path("application-personnalisee/", views.custom_app_offer, name="custom_app_offer"),

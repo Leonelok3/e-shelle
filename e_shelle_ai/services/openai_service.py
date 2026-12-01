@@ -1,11 +1,11 @@
 """
 e_shelle_ai/services/openai_service.py
-Service principal GPT-4o + DALL-E 3 pour E-Shelle AI.
+Service principal de chat et de génération d’images pour E-Shelle AI.
 Gère le streaming SSE, l'injection de contexte et les logs API.
 """
 import logging
-import json
 from django.conf import settings
+from .tools.image_generator import generate_image, image_model
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,6 @@ class EshelleAIService:
             from openai import OpenAI
             self.client = OpenAI(api_key=self.api_key)
         self.chat_model  = getattr(settings, "OPENAI_CHAT_MODEL",  "gpt-4o")
-        self.image_model = getattr(settings, "OPENAI_IMAGE_MODEL", "dall-e-3")
 
     # ─── Chat ─────────────────────────────────────────────────────────────
 
@@ -66,6 +65,7 @@ class EshelleAIService:
         prompt_tokens = 0
         completion_tokens = 0
         full_response = ""
+        success = False
 
         if not self.client:
             yield from self._central_agent_fallback(last_user_msg, messages, user=user)
@@ -90,16 +90,14 @@ class EshelleAIService:
             # Estimation des tokens (approximation pour le streaming)
             prompt_tokens     = sum(len(m["content"]) // 4 for m in full_messages)
             completion_tokens = len(full_response) // 4
+            if not full_response.strip():
+                raise RuntimeError("Réponse vide du fournisseur de chat.")
+            success = True
 
         except Exception as e:
-            logger.error(f"GPT-4o stream error: {e}")
-            error_msg = (
-                "Désolé, une erreur technique s'est produite. "
-                "Veuillez réessayer dans quelques instants. "
-                f"Si le problème persiste, contactez le support E-Shelle."
-            )
-            yield error_msg
-            full_response = error_msg
+            logger.error("Chat provider failed (%s, status=%s, code=%s)",
+                         type(e).__name__, getattr(e, "status_code", None), getattr(e, "code", None))
+            raise
 
         finally:
             # Log de l'appel API
@@ -109,7 +107,7 @@ class EshelleAIService:
                 model=self.chat_model,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
-                success=bool(full_response and "erreur technique" not in full_response),
+                success=success,
             )
 
     def chat_simple(self, messages: list, system_prompt: str, user=None) -> str:
@@ -174,12 +172,12 @@ class EshelleAIService:
 
     def generate_image(self, prompt: str, context: str = "general", user=None) -> dict:
         """
-        Génère une image avec Google Imagen 3 ou DALL-E 3.
+        Génère une image avec Google ou OpenAI.
         """
         if getattr(settings, "GOOGLE_API_KEY", ""):
             from e_shelle_ai.services.tools.google_media_generator import generate_google_image
             result = generate_google_image(prompt, context)
-            if not result.get("error"):
+            if not result.get("error") and result.get("media_url"):
                 # Log
                 self._log_api_call(
                     user=user,
@@ -196,16 +194,15 @@ class EshelleAIService:
                 "image_url": "",
                 "local_path": "",
                 "enhanced_prompt": prompt,
-                "error": "Clé API non configurée. Veuillez ajouter GOOGLE_API_KEY dans votre fichier .env pour générer des images.",
+                "error": "Aucun fournisseur d’images disponible.",
             }
-        from e_shelle_ai.services.tools.image_generator import generate_image
-        result = generate_image(prompt, context, save_locally=True)
+        result = generate_image(prompt, context, client=self.client)
 
         # Log
         self._log_api_call(
             user=user,
             type_appel="image",
-            model=self.image_model,
+            model=image_model(),
             prompt_tokens=0,
             completion_tokens=0,
             success=not bool(result.get("error")),

@@ -1,6 +1,13 @@
 {% if visibility %}
 <section id="visibilite-locale" class="mb-4 p-4 rounded-4 text-light" style="background:#15263b;border:1px solid #39516a">
   <h2 class="h4">Visibilité locale</h2>
+  {% if visibility.search_public %}
+    <p>{% if LANGUAGE_CODE == 'en' %}Your profile is public and discoverable by search engines. Published catalogue entries{% else %}Ta fiche est publique et accessible aux moteurs. Offres publiées dans le catalogue{% endif %} · <strong>{{ visibility.public_offer_count }}</strong></p>
+    {% if visibility.search_expiry %}<p>{% if LANGUAGE_CODE == 'en' %}Visibility valid until{% else %}Visibilité valable jusqu’au{% endif %} {{ visibility.search_expiry|date:"d/m/Y" }}.</p>{% endif %}
+  {% else %}
+    <p>{% if LANGUAGE_CODE == 'en' %}Your profile and its catalogue are hidden from public search. Review the profile’s publication and plan status.{% else %}Ta fiche et son catalogue sont masqués des annuaires publics. Vérifie l’état de publication et la durée de visibilité de ta formule.{% endif %}</p>
+    <a href="{% url 'business:business_progress' current.pk %}" class="btn btn-outline-light mb-3">{% if LANGUAGE_CODE == 'en' %}View plan and visibility{% else %}Voir la formule et la visibilité{% endif %}</a>
+  {% endif %}
   <p><strong>{{ visibility.profile_clicks }}</strong> clic{{ visibility.profile_clicks|pluralize }} WhatsApp sur le bouton de contact de la fiche sur les {{ filters.days }} derniers jours.</p>
   {% if visibility.issues %}
     <ul>{% for issue in visibility.issues %}<li>{{ issue }}</li>{% endfor %}</ul>

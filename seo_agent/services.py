@@ -3,9 +3,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models import Count, Q
 from django.template.loader import get_template
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
+
+from business.models import BusinessProfile
+from business.public_directory import directory_path, published_catalogue_items, published_providers
 
 
 @dataclass
@@ -420,6 +425,17 @@ class SEOCorrectionAgent:
 </script>'''
 
 
+def search_catalogue_status():
+    now = timezone.now()
+    free = Q(plan=BusinessProfile.Plan.FREE)
+    expiry = (free & Q(free_visibility_expires_at__lte=now)) | (~free & Q(subscription_expires_at__lte=now))
+    return {
+        **BusinessProfile.objects.aggregate(total=Count("pk"), expired=Count("pk", filter=expiry)),
+        "providers": published_providers().count(),
+        "offers": published_catalogue_items().count(),
+    }
+
+
 def build_sitemap_entries(request):
     base = settings.SITE_URL.rstrip("/")
     entries = [{"loc": f"{base}{url}", "label": label, "kind": kind} for url, label, kind in PUBLIC_URLS]
@@ -432,22 +448,17 @@ def build_sitemap_entries(request):
     for page in LocalSEOAgent().prioritized_pages(limit=100):
         entries.append({"loc": base + page["path"], "label": page["title"], "kind": "GEO rentable"})
 
-    # Individual Business Profiles (/b/<slug>/)
-    try:
-        from business.models import BusinessProfile
-        businesses = (
-            BusinessProfile.publicly_visible().exclude(public_slug=None).exclude(public_slug="")
-            .exclude(module=BusinessProfile.Module.RESTO, content_type__app_label="resto", content_type__model="restaurant")
-        )
-        for biz in businesses:
-            try:
-                path = reverse("business_public_short", kwargs={"public_slug": biz.public_slug})
-            except Exception:
-                path = biz.get_absolute_url()
-            url = f"{base}{path}"
-            entries.append({"loc": url, "label": biz.name, "kind": "Fiche client"})
-    except Exception:
-        pass
+    published = published_providers()
+    if published.exists():
+        entries.append({"loc": base + directory_path(), "label": "Annuaire des prestataires", "kind": "Fiches publiques"})
+    profiles = published.exclude(
+        module=BusinessProfile.Module.RESTO, content_type__app_label="resto", content_type__model="restaurant",
+    ).only("public_slug", "name", "updated_at")
+    for business in profiles.iterator():
+        entries.append({
+            "loc": base + business.get_absolute_url(), "label": business.name, "kind": "Fiche client",
+            "lastmod": business.updated_at.isoformat(),
+        })
 
     try:
         from resto.models import Restaurant

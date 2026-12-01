@@ -1,14 +1,15 @@
 """
 e_shelle_ai/services/tools/image_generator.py
-Génération d'images avec DALL-E 3.
+Génération d'images avec OpenAI.
 Prompts enrichis pour l'esthétique africaine moderne et e-commerce.
-Images téléchargées localement pour ne pas exposer les URLs OpenAI.
+Images enregistrées dans le stockage média de l’application.
 """
+import base64
 import logging
-import requests
-import os
 import uuid
 from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ NEGATIVE_PROMPT_HINT = (
 
 def enhance_image_prompt(user_prompt: str, context: str = "general") -> str:
     """
-    Transforme un prompt simple en prompt DALL-E 3 professionnel.
+    Enrichit le prompt avec des indications de style.
     Adapté au marché africain et au e-commerce.
     """
     style = STYLE_PRESETS.get(context, STYLE_PRESETS["general"])
@@ -91,75 +92,36 @@ def enhance_image_prompt(user_prompt: str, context: str = "general") -> str:
     return enhanced
 
 
-def download_and_save_image(image_url: str) -> str:
-    """
-    Télécharge l'image depuis OpenAI et la sauvegarde localement.
-    Retourne le chemin relatif media/ai_images/xxx.png
-    """
-    try:
-        media_dir = os.path.join(settings.MEDIA_ROOT, "ai_images")
-        os.makedirs(media_dir, exist_ok=True)
-
-        filename  = f"{uuid.uuid4().hex}.png"
-        filepath  = os.path.join(media_dir, filename)
-
-        response = requests.get(image_url, timeout=30)
-        response.raise_for_status()
-
-        with open(filepath, "wb") as f:
-            f.write(response.content)
-
-        return f"ai_images/{filename}"  # Chemin relatif dans MEDIA_ROOT
-    except Exception as e:
-        logger.error(f"Image download error: {e}")
-        return ""
+def image_model() -> str:
+    return getattr(settings, "ESHELLE_AI_IMAGE_MODEL", "gpt-image-2.6-flare")
 
 
-def generate_image(prompt: str, context: str = "general", save_locally: bool = True) -> dict:
-    """
-    Génère une image avec DALL-E 3.
-
-    Args:
-        prompt:       Description de l'image
-        context:      'food' | 'product' | 'banner' | 'logo' | 'social_media' | 'portrait' | 'general'
-        save_locally: Télécharger et stocker sur le VPS (recommandé pour la prod)
-
-    Returns:
-        dict avec 'image_url', 'local_path', 'enhanced_prompt', 'error'
-    """
-    from openai import OpenAI
-
-    client = OpenAI(api_key=settings.OPENAI_API_KEY)
+def generate_image(prompt: str, context: str = "general", *, client) -> dict:
     enhanced_prompt = enhance_image_prompt(prompt, context)
-
     try:
-        response = client.images.generate(
-            model=getattr(settings, "OPENAI_IMAGE_MODEL", "dall-e-3"),
+        response = client.with_options(timeout=75, max_retries=0).images.generate(
+            model=image_model(),
             prompt=enhanced_prompt,
             size=getattr(settings, "OPENAI_IMAGE_SIZE", "1024x1024"),
-            quality=getattr(settings, "OPENAI_IMAGE_QUALITY", "hd"),
+            quality="medium",
             n=1,
         )
-        openai_url = response.data[0].url
-
-        local_path = ""
-        if save_locally:
-            local_path = download_and_save_image(openai_url)
-
+        encoded = response.data[0].b64_json if response.data else None
+        if not encoded:
+            raise ValueError("Le fournisseur n’a renvoyé aucune image.")
+        image = base64.b64decode(encoded, validate=True)
+        local_path = default_storage.save(f"ai_images/{uuid.uuid4().hex}.png", ContentFile(image))
+        media_url = default_storage.url(local_path)
         return {
-            "image_url":       openai_url,
-            "local_path":      local_path,
-            "media_url":       f"{settings.MEDIA_URL}{local_path}" if local_path else openai_url,
+            "image_url": media_url,
+            "local_path": local_path,
+            "media_url": media_url,
             "enhanced_prompt": enhanced_prompt,
-            "error":           None,
+            "error": None,
         }
-
     except Exception as e:
-        logger.error(f"DALL-E generation error: {e}")
-        return {
-            "image_url":       "",
-            "local_path":      "",
-            "media_url":       "",
-            "enhanced_prompt": enhanced_prompt,
-            "error":           str(e),
-        }
+        logger.error(
+            "Image generation failed (%s, status=%s, code=%s)",
+            type(e).__name__, getattr(e, "status_code", None), getattr(e, "code", None),
+        )
+        return {"error": "Le fournisseur d’images n’a pas livré de fichier."}

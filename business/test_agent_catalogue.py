@@ -40,6 +40,7 @@ class PublicAgentCatalogueTests(TestCase):
         self.assertContains(response, "AI agents and software <span>from E-Shelle</span>")
         self.assertContains(response, "Search the catalogue")
         self.assertContains(response, "WhatsApp Sales and Voice Agent")
+        self.assertContains(response, "Business command centre")
         self.assertContains(response, "Business workspace")
         self.assertContains(response, "AI Avatar")
         self.assertContains(response, 'aria-label="Main navigation"')

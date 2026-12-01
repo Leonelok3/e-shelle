@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Business command centre{% else %}Pilotage PME{% endif %} · E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <style>
+    .smb-pilot { color: #edf4ff; background: #0e1826; padding: clamp(1.5rem, 4vw, 3.5rem) 0 4rem; }
+    .smb-pilot .container { max-width: 1180px; }
+    .smb-pilot a { color: #bdf58d; text-underline-offset: .22em; }
+    .smb-pilot :focus-visible { outline: 2px solid #bdf58d; outline-offset: 3px; }
+    .smb-pilot h1, .smb-pilot h2, .smb-pilot h3 { margin: 0; color: #f3f7ff; }
+    .smb-pilot h1 { font-size: clamp(2rem, 6vw, 3.65rem); letter-spacing: -.045em; }
+    .smb-pilot header, .smb-pilot__priority, .smb-pilot__work { border: 1px solid #374a60; border-radius: 1.15rem; padding: clamp(1rem, 3vw, 1.65rem); }
+    .smb-pilot header { background: linear-gradient(115deg, #19383a, #16243a 72%); }
+    .smb-pilot header p { margin: .3rem 0 0; color: #c3d6e5; overflow-wrap: anywhere; }
+    .smb-pilot header a { display: inline-block; margin-bottom: .85rem; }
+    .smb-pilot__priority { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; background: #172d31; }
+    .smb-pilot__priority p { margin: 0 0 .25rem; color: #b8cdda; font-weight: 650; }
+    .smb-pilot__priority .btn { color: #102018; background: #bdf58d; border-color: #bdf58d; }
+    .smb-pilot__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin: 0 0 1rem; }
+    .smb-pilot__card { display: flex; flex-direction: column; align-items: flex-start; padding: 1rem; border: 1px solid #374a60; border-radius: .95rem; background: #152338; }
+    .smb-pilot__card--current { border-color: #bdf58d; }
+    .smb-pilot__card h3 { font-size: 1.1rem; }
+    .smb-pilot__metrics { display: grid; gap: .55rem; width: 100%; margin: 1rem 0; }
+    .smb-pilot__metrics div { display: flex; justify-content: space-between; align-items: baseline; gap: .55rem; }
+    .smb-pilot__metrics dt { font-weight: 500; color: #c7d6e7; }
+    .smb-pilot__metrics dd { margin: 0; font-weight: 800; white-space: nowrap; }
+    .smb-pilot__card a { margin-top: auto; padding-block: .45rem; font-weight: 750; }
+    .smb-pilot__work { background: #152338; scroll-margin-top: 6rem; }
+    .smb-pilot__work h2 { margin-bottom: .6rem; }
+    .smb-pilot__sources, .smb-pilot__controls { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; margin: .85rem 0; }
+    .smb-pilot__work form { margin-top: 1rem; }
+    .smb-pilot__work label { color: #eef5ff; font-weight: 700; margin-bottom: .35rem; display: block; }
+    .smb-pilot__work textarea { display: block; resize: vertical; width: 100%; border-radius: .65rem; border: 1px solid #506681; background: #101c2e; color: #edf4ff; padding: .8rem; line-height: 1.55; }
+    .smb-pilot__work textarea[readonly] { min-height: 15rem; }
+    .smb-pilot__work pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #d9e6f4; }
+    .smb-pilot__hint { margin: .45rem 0; color: #bdcde0; }
+    .smb-pilot__notice { color: #ffe2a5; margin-block: .65rem; }
+  </style>
+{% endblock %}
+
+{% block content %}
+<main class="smb-pilot">
+  <div class="container">
+    <header>
+      <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Back to my business{% else %}Retour à mon activité{% endif %}</a>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Business command centre{% else %}Pilotage PME{% endif %}</h1>
+      <p>{{ business.display_name }}</p>
+    </header>
+
+    <section class="smb-pilot__priority" aria-labelledby="smb-pilot-priority">
+      <div>
+        <p>{% if LANGUAGE_CODE == 'en' %}Suggested priority{% else %}Priorité proposée{% endif %}</p>
+        <h2 id="smb-pilot-priority">{{ priority.mission.title }}</h2>
+      </div>
+      <a class="btn" href="?agent={{ priority.key }}#mission">{% if LANGUAGE_CODE == 'en' %}Prepare this task{% else %}Préparer cette priorité{% endif %}</a>
+    </section>
+
+    <section class="smb-pilot__grid" aria-label="{% if LANGUAGE_CODE == 'en' %}Business agents{% else %}Agents métier{% endif %}">
+      {% for card in cards %}
+      <article class="smb-pilot__card{% if selected.key == card.key %} smb-pilot__card--current{% endif %}">
+        <h3>{{ card.mission.title }}</h3>
+        <dl class="smb-pilot__metrics">
+          {% for label, value in card.metrics %}
+          <div>
+            <dt>{{ label }}</dt>
+            <dd>{% if value is not None %}{{ value }}{% elif LANGUAGE_CODE == 'en' %}Unavailable{% else %}Indisponible{% endif %}</dd>
+          </div>
+          {% endfor %}
+        </dl>
+        <a href="?agent={{ card.key }}#mission"{% if selected.key == card.key %} aria-current="true"{% endif %} aria-label="{% if LANGUAGE_CODE == 'en' %}Prepare a draft{% else %}Préparer un brouillon{% endif %} · {{ card.mission.title }}">{% if LANGUAGE_CODE == 'en' %}Prepare a draft{% else %}Préparer un brouillon{% endif %}</a>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="smb-pilot__work" id="mission" aria-labelledby="smb-pilot-mission">
+      <h2 id="smb-pilot-mission">{{ selected.mission.title }}</h2>
+      <div class="smb-pilot__sources">
+        <a href="{{ selected.url }}">{{ selected.action }}</a>
+        {% if selected.key == 'operations' and can_use_crm %}
+        <a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Open orders{% else %}Ouvrir les commandes{% endif %}</a>
+        {% elif selected.key == 'croissance' %}
+        <a href="{% url 'social_studio:index' %}">Studio Social</a>
+        {% endif %}
+      </div>
+      {% if examples %}
+      <details class="smb-pilot__hint">
+        <summary>{% if LANGUAGE_CODE == 'en' %}Listings to review{% else %}Offres à examiner{% endif %}</summary>
+        <ul>
+          {% for title, stock in examples %}
+          <li>{{ title }}{% if stock is not None %} · {% if LANGUAGE_CODE == 'en' %}Recorded stock{% else %}Stock renseigné{% endif %} {{ stock }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      <label for="smb-pilot-draft">{% if LANGUAGE_CODE == 'en' %}Draft to review{% else %}Brouillon à relire{% endif %}</label>
+      <textarea id="smb-pilot-draft" rows="10" readonly>{% if refined %}{{ refined }}{% else %}{{ draft }}{% endif %}</textarea>
+      <div class="smb-pilot__controls">
+        <button class="btn btn-outline-light" type="button" id="smb-pilot-copy" hidden>{% if LANGUAGE_CODE == 'en' %}Copy draft{% else %}Copier le brouillon{% endif %}</button>
+        <span id="smb-pilot-copy-status" role="status"></span>
+      </div>
+      {% if refined %}
+      <details class="smb-pilot__hint">
+        <summary>{% if LANGUAGE_CODE == 'en' %}Original draft{% else %}Brouillon de départ{% endif %}</summary>
+        <pre>{{ draft }}</pre>
+      </details>
+      {% endif %}
+      <form method="post" action="?agent={{ selected.key }}#mission" id="smb-pilot-refine">
+        {% csrf_token %}
+        {{ form.agent }}
+        {{ form.agent.errors }}
+        {{ form.goal.label_tag }}
+        {{ form.goal }}
+        {{ form.goal.errors }}
+        <p class="smb-pilot__hint" id="smb-pilot-goal-hint">{% if LANGUAGE_CODE == 'en' %}For example, prepare the orders that need to leave today. Leave out customer names and phone numbers.{% else %}Par exemple, préparer les commandes qui doivent partir aujourd’hui. Évite les noms et numéros de téléphone des clients.{% endif %}</p>
+        {% if notice == 'quota' %}
+          <p class="smb-pilot__notice" role="status">{% if LANGUAGE_CODE == 'en' %}Your AI message allowance is used up. The draft above is available to copy.{% else %}Ton quota de messages IA est épuisé. Tu peux copier le brouillon ci-dessus.{% endif %}</p>
+        {% elif notice == 'unavailable' %}
+          <p class="smb-pilot__notice" role="status">{% if LANGUAGE_CODE == 'en' %}AI refinement is temporarily unavailable. The draft above is available to copy.{% else %}L’affinage IA est temporairement indisponible. Tu peux copier le brouillon ci-dessus.{% endif %}</p>
+        {% endif %}
+        <button class="btn btn-primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Refine with AI{% else %}Affiner avec l’IA{% endif %}</button>
+      </form>
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    (() => {
+      const draft = document.getElementById("smb-pilot-draft");
+      const copy = document.getElementById("smb-pilot-copy");
+      const status = document.getElementById("smb-pilot-copy-status");
+      const form = document.getElementById("smb-pilot-refine");
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(draft.value);
+          status.textContent = "{% if LANGUAGE_CODE == 'en' %}Draft copied.{% else %}Brouillon copié.{% endif %}";
+        } catch {
+          draft.focus();
+          draft.select();
+          status.textContent = "{% if LANGUAGE_CODE == 'en' %}Use your keyboard to copy the selection.{% else %}Utilise le clavier pour copier la sélection.{% endif %}";
+        }
+      });
+      form.addEventListener("submit", () => {
+        form.querySelector("button[type=submit]").disabled = true;
+      });
+      window.addEventListener("pageshow", () => {
+        form.querySelector("button[type=submit]").disabled = false;
+      });
+    })();
+  </script>
+{% endblock %}

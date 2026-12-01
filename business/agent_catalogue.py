@@ -30,6 +30,7 @@ class Group(NamedTuple):
 
 GROUPS = (
     Group("ventes", gettext_noop("Ventes et rendez-vous"), gettext_noop("Suivre la conversation jusqu’à la commande, au paiement ou à la visite."), (
+        Entry(gettext_noop("Pilotage PME"), gettext_noop("Choisissez une priorité à partir des dossiers et des chiffres de votre fiche, puis préparez un brouillon avec un agent métier."), "business:agents_home", "business"),
         Entry(gettext_noop("Vendeur WhatsApp et vocal"), gettext_noop("Répondez sur votre catalogue, préparez des commandes et traitez les notes vocales selon vos réglages."), "whatsapp_seller_landing"),
         Entry(gettext_noop("Catalogue et import WhatsApp"), gettext_noop("Préparez des brouillons d’articles depuis les messages transférés au numéro d’import configuré."), "business:agents_home", "business"),
         Entry(gettext_noop("Agent Rendez-vous"), gettext_noop("Proposez des créneaux, confirmez les réservations et gérez les reports depuis l’agenda relié."), "business:agents_home", "business"),

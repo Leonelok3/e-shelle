@@ -208,17 +208,13 @@ class AIQuota(models.Model):
 
     def check_and_reset_if_needed(self):
         """Remet à zéro si le mois est écoulé."""
-        from datetime import date as d, timedelta
-        today = d.today()
+        today = date.today()
         if today >= self.reset_date:
-            self.messages_used = 0
-            self.images_used = 0
-            # Prochain reset = 1er du mois suivant
-            if today.month == 12:
-                self.reset_date = d(today.year + 1, 1, 1)
-            else:
-                self.reset_date = d(today.year, today.month + 1, 1)
-            self.save(update_fields=["messages_used", "images_used", "reset_date"])
+            next_reset = date(today.year + 1, 1, 1) if today.month == 12 else date(today.year, today.month + 1, 1)
+            type(self).objects.filter(pk=self.pk, reset_date__lte=today).update(
+                messages_used=0, images_used=0, reset_date=next_reset,
+            )
+            self.refresh_from_db(fields=["messages_used", "images_used", "reset_date"])
 
 
 # ─── Analytics agent central ─────────────────────────────────────────────────

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}{% else %}{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% endif %}{% if page.number > 1 %} · {% if LANGUAGE_CODE == 'en' %}Page{% else %}Page{% endif %} {{ page.number }}{% endif %} | E-Shelle{% endblock %}
+{% block meta_description %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Browse offers published by{% else %}Découvrez les offres publiées par{% endif %} {{ business.display_name }}{% if business.city %} · {{ business.city }}{% endif %}.{% else %}{% if LANGUAGE_CODE == 'en' %}Find businesses, their services and catalogues on E-Shelle.{% else %}Trouvez des prestataires, leurs services et leurs catalogues sur E-Shelle.{% endif %}{% endif %}{% endblock %}
+{% block canonical_url %}{{ canonical }}{% endblock %}
+{% block og_url %}{{ canonical }}{% endblock %}
+{% block meta_robots %}{% if entries %}{{ block.super }}{% else %}noindex, follow{% endif %}{% endblock %}
+
+{% block extra_css %}
+  {{ block.super }}
+  <style>
+    .es-provider-directory { padding: clamp(2rem, 6vw, 5rem) 0; background: #101b2b; color: #e4eef9; }
+    .es-provider-directory h1, .es-provider-directory h2 { color: #f4f8ff; }
+    .es-provider-directory h1 { margin: .8rem 0; font-size: clamp(1.85rem, 5vw, 3.75rem); letter-spacing: -.04em; }
+    .es-provider-directory h2 { margin: 0 0 .4rem; font-size: 1.25rem; }
+    .es-provider-directory a { color: #c9f392; text-underline-offset: .2em; }
+    .es-provider-directory a:focus-visible { outline: 2px solid #c9f392; outline-offset: 3px; }
+    .es-provider-directory__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .es-provider-directory__grid article { padding: 1rem; background: #172840; border: 1px solid #3c5269; border-radius: .9rem; overflow-wrap: anywhere; }
+    .es-provider-directory__grid p { margin: .3rem 0 0; }
+    .es-provider-directory__grid .es-provider-directory__detail { color: #c0d3ea; font-weight: 650; }
+    .es-provider-directory__pager { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
+  </style>
+{% endblock %}
+
+{% block content %}
+<main class="es-provider-directory">
+  <div class="container">
+    {% if business %}
+      <a href="{{ business.get_absolute_url }}">{{ business.display_name }}</a>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}</h1>
+      {% if business.city %}<p>{{ business.city }}{% if business.district %} · {{ business.district }}{% endif %}</p>{% endif %}
+    {% else %}
+      <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}</h1>
+    {% endif %}
+    <div class="es-provider-directory__grid">
+      {% for entry in entries %}
+        <article>
+          <h2><a href="{{ entry.url }}">{{ entry.name }}</a></h2>
+          {% if entry.detail %}<p class="es-provider-directory__detail">{{ entry.detail }}</p>{% endif %}
+          {% if entry.description %}<p>{{ entry.description|truncatewords:28 }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p>{% if business %}{% if LANGUAGE_CODE == 'en' %}No published offers yet.{% else %}Aucune offre publiée pour le moment.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}No public business profiles yet.{% else %}Aucune fiche prestataire publique pour le moment.{% endif %}{% endif %}</p>
+      {% endfor %}
+    </div>
+    {% if previous or next %}
+    <nav class="es-provider-directory__pager" aria-label="{% if LANGUAGE_CODE == 'en' %}Page navigation{% else %}Navigation des pages{% endif %}">
+      {% if previous %}<a href="{{ previous }}" rel="prev">{% if LANGUAGE_CODE == 'en' %}Previous page{% else %}Page précédente{% endif %}</a>{% endif %}
+      <span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if next %}<a href="{{ next }}" rel="next">{% if LANGUAGE_CODE == 'en' %}Next page{% else %}Page suivante{% endif %}</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

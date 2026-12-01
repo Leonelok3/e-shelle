@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit
 from django.conf import settings
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
 
 from whatsapp_commerce.catalog_messages import PRICE, format_price
 
@@ -48,6 +49,18 @@ def stock_schema(quantity):
     return "https://schema.org/InStock" if quantity else "https://schema.org/OutOfStock"
 
 
+def catalogue_images(item):
+    base = settings.SITE_URL.rstrip("/") + "/"
+    urls = [item.image_url, *(photo.image.url for photo in item.images.all() if photo.image)]
+    return list(dict.fromkeys(
+        urljoin(base, url) for url in urls if url and urlsplit(url).scheme in {"", "http", "https"}
+    ))
+
+
+def _json_ld(schema):
+    return mark_safe(json.dumps(schema).translate(str.maketrans({"<": "\\u003C", ">": "\\u003E", "&": "\\u0026"})))
+
+
 def catalogue_offer_facts(business, item):
     base = settings.SITE_URL.rstrip("/")
     canonical = base + offer_path(business.public_slug, item.pk)
@@ -57,9 +70,9 @@ def catalogue_offer_facts(business, item):
     price_label = catalogue_price_label(item.display_price_label, price)
     description = " ".join(item.display_description.split())
     summary = description or " · ".join(part for part in (title, business.display_name, location, price_label) if part)
-    images = [item.image_url] + [photo.image.url for photo in item.images.all() if photo.image]
-    images = list(dict.fromkeys(urljoin(base + "/", url) for url in images if url and urlsplit(url).scheme in {"", "http", "https"}))
-    seller = {"@type": "Organization", "name": business.display_name, "url": base + business.get_absolute_url()}
+    images = catalogue_images(item)
+    profile_url = base + business.get_absolute_url()
+    seller = {"@type": "Organization", "name": business.display_name, "url": profile_url}
     if location:
         seller["address"] = {"@type": "PostalAddress", **{
             name: value for name, value in {"addressLocality": business.city, "addressCountry": business.country}.items() if value
@@ -82,10 +95,22 @@ def catalogue_offer_facts(business, item):
         if availability:
             offer["availability"] = availability
         schema["offers"] = offer
+    catalogue_url = base + reverse("business_public_catalogue", args=[business.public_slug])
+    breadcrumbs = {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": position, "name": name, "item": url}
+            for position, (name, url) in enumerate((
+                (business.display_name, profile_url),
+                ("Full catalogue" if get_language() == "en" else "Catalogue complet", catalogue_url),
+                (title, canonical),
+            ), start=1)
+        ],
+    }
     return {
         "canonical": canonical, "location": location, "summary": summary, "price_label": price_label,
         "images": images, "title": " · ".join(dict.fromkeys(part for part in (title, business.display_name, business.city) if part)),
-        "schema": mark_safe(json.dumps(schema).translate(str.maketrans({"<": "\\u003C", ">": "\\u003E", "&": "\\u0026"}))),
+        "schema": _json_ld(schema), "breadcrumbs": _json_ld(breadcrumbs),
     }
 
 

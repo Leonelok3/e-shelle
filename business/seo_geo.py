@@ -335,7 +335,7 @@ def _local_page_schema(request, city_name, service_slug, service, businesses):
                         "addressCountry": "CM",
                     },
                     "telephone": business.phone or business.whatsapp,
-                    "url": _absolute_url(request, reverse("business:go_business", args=[business.id, "detail"])),
+                    "url": _absolute_url(request, business.get_absolute_url()),
                 },
             }
         )

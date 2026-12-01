@@ -6,6 +6,8 @@ Mappe le plan UserProfile (free/pro/enterprise) → limites IA.
 import logging
 from datetime import date
 
+from django.db.models import F
+
 logger = logging.getLogger(__name__)
 
 
@@ -127,6 +129,18 @@ class QuotaService:
             logger.error(f"Image quota check error pour {user}: {e}")
             return False
 
+    def reserve_message(self, user):
+        quota = self._get_or_create_quota(user)
+        reserved = type(quota).objects.filter(
+            pk=quota.pk, reset_date=quota.reset_date, messages_used__lt=F("messages_limit"),
+        ).update(messages_used=F("messages_used") + 1)
+        return quota if reserved else None
+
+    def release_message(self, reservation):
+        type(reservation).objects.filter(
+            pk=reservation.pk, reset_date=reservation.reset_date, messages_used__gt=0,
+        ).update(messages_used=F("messages_used") - 1)
+
     def increment_usage(self, user, type: str = "message"):
         """
         Incrémente le compteur après utilisation.
@@ -135,10 +149,10 @@ class QuotaService:
         try:
             quota = self._get_or_create_quota(user)
             if type == "message":
-                quota.messages_used += 1
+                quota.messages_used = F("messages_used") + 1
                 quota.save(update_fields=["messages_used"])
             elif type == "image":
-                quota.images_used += 1
+                quota.images_used = F("images_used") + 1
                 quota.save(update_fields=["images_used"])
         except Exception as e:
             logger.error(f"Quota increment error pour {user}: {e}")

@@ -10,7 +10,10 @@
 {% block twitter_title %}{{ seo.title }}{% endblock %}
 {% block twitter_description %}{{ seo.summary|truncatechars:155 }}{% endblock %}
 {% block twitter_image %}{% if seo.images %}<meta name="twitter:image" content="{{ seo.images.0 }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block extra_head %}{{ block.super }}<script type="application/ld+json">{{ seo.schema }}</script>{% endblock %}
+{% block extra_head %}{{ block.super }}
+<script type="application/ld+json">{{ seo.schema }}</script>
+<script type="application/ld+json">{{ seo.breadcrumbs }}</script>
+{% endblock %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
@@ -18,20 +21,34 @@
     <div class="es-wa-setup__grid">
       <div class="es-wa-setup__card">
         <a href="{{ business.get_absolute_url }}">← {{ business.display_name }}</a>
+        <p><a href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}Full catalogue{% else %}Catalogue complet{% endif %}</a></p>
         <h1 id="offer-title">{{ item.display_title }}</h1>
         {% if item.display_description %}<p>{{ item.display_description|linebreaksbr }}</p>{% endif %}
         <dl class="es-wa-setup__result">
-          <dt>Prix</dt><dd><strong>{{ seo.price_label|catalogue_dual_price|default:'Prix sur demande' }}</strong></dd>
-          {% if item.stock_quantity is not None %}<dt>Disponibilité</dt><dd>{% if item.stock_quantity %}En stock{% else %}Stock épuisé{% endif %}</dd>{% endif %}
-          {% if seo.location %}<dt>Lieu du prestataire</dt><dd>{{ seo.location }}</dd>{% endif %}
-          {% if item.sku %}<dt>Référence</dt><dd>{{ item.sku }}</dd>{% endif %}
+          <dt>{% if LANGUAGE_CODE == 'en' %}Price{% else %}Prix{% endif %}</dt><dd><strong>{% if seo.price_label %}{{ seo.price_label|catalogue_dual_price }}{% elif LANGUAGE_CODE == 'en' %}Price on request{% else %}Prix sur demande{% endif %}</strong></dd>
+          {% if item.stock_quantity is not None %}
+          <dt>{% if LANGUAGE_CODE == 'en' %}Availability{% else %}Disponibilité{% endif %}</dt>
+          <dd>{% if item.stock_quantity %}{% if LANGUAGE_CODE == 'en' %}In stock{% else %}En stock{% endif %}{% elif LANGUAGE_CODE == 'en' %}Out of stock{% else %}Stock épuisé{% endif %}</dd>
+          {% endif %}
+          {% if seo.location %}<dt>{% if LANGUAGE_CODE == 'en' %}Provider location{% else %}Lieu du prestataire{% endif %}</dt><dd>{{ seo.location }}</dd>{% endif %}
+          {% if item.category %}<dt>{% if LANGUAGE_CODE == 'en' %}Category{% else %}Catégorie{% endif %}</dt><dd>{{ item.category }}</dd>{% endif %}
+          {% if item.sku %}<dt>{% if LANGUAGE_CODE == 'en' %}Reference{% else %}Référence{% endif %}</dt><dd>{{ item.sku }}</dd>{% endif %}
         </dl>
         {% if can_contact %}
-          <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:catalogue_offer_whatsapp' business.public_slug item.pk %}{% if campaign_token %}?campagne={{ campaign_token|urlencode }}{% endif %}">Écrire au prestataire sur WhatsApp</a>
+          <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:catalogue_offer_whatsapp' business.public_slug item.pk %}{% if campaign_token %}?campagne={{ campaign_token|urlencode }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}Message the provider on WhatsApp{% else %}Écrire au prestataire sur WhatsApp{% endif %}</a>
         {% endif %}
       </div>
       {% if seo.images %}
-        <img src="{{ seo.images.0 }}" alt="{{ item.display_title }}" style="width:100%;max-height:440px;object-fit:contain;border-radius:14px">
+        <div>
+          <img src="{{ seo.images.0 }}" alt="{{ item.display_title }}" style="width:100%;max-height:440px;object-fit:contain;border-radius:14px">
+          {% if seo.images|length > 1 %}
+          <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.85rem">
+            {% for image in seo.images|slice:"1:" %}
+            <a href="{{ image }}" aria-label="{{ item.display_title }} · Photo {{ forloop.counter|add:1 }}"><img src="{{ image }}" width="96" height="96" loading="lazy" alt="{{ item.display_title }}" style="object-fit:cover;border-radius:.6rem"></a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
       {% endif %}
     </div>
   </section>

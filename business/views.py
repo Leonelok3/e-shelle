@@ -703,6 +703,7 @@ def public_profile(request, public_slug):
         public_business_restaurants().filter(pk=business.pk).exists()
     )
     items = collect_business_items(business)
+    has_public_catalogue = any(item.get("canonical_offer") for item in items) or business.catalog_items.filter(is_active=True).exists()
     directory_contact = None
     if directory_restaurant:
         number = public_whatsapp_number(business.whatsapp, business.country)
@@ -728,9 +729,11 @@ def public_profile(request, public_slug):
             "source_object": source_object,
             "source_url": source_url,
             "items": items,
+            "has_public_catalogue": has_public_catalogue,
             "directory_restaurant": directory_restaurant,
             "directory_contact": directory_contact,
             "public_url": public_url,
+            "seo_canonical": settings.SITE_URL.rstrip("/") + business.get_absolute_url(),
             "share_text": share_text,
             "share_whatsapp_url": f"https://wa.me/?text={urllib.parse.quote(share_text)}",
             "whatsapp_url": whatsapp_url,
@@ -2706,6 +2709,11 @@ def render_provider_workspace(request, workspace):
             event_type=BusinessLeadEvent.EventType.WHATSAPP, source="profile",
         ).count()
         visibility["social_draft"] = f'{visibility["draft"]}\n{public_url}'
+        visibility["search_public"] = bool(current.public_slug and current.is_published)
+        visibility["search_expiry"] = (
+            current.free_visibility_expires_at if current.plan == BusinessProfile.Plan.FREE else current.subscription_expires_at
+        )
+        visibility["public_offer_count"] = current.catalog_items.filter(is_active=True).count() if visibility["search_public"] else 0
     from whatsapp_agent.models import Campagne
 
     whatsapp_campaigns = (

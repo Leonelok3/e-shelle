@@ -55,7 +55,7 @@
         <h2 style="margin:0;color:#86efac;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
           <span>🤖 Signalétique IA & Moteurs Génératifs (GEO / AEO)</span>
         </h2>
-        <span class="seo-badge" style="background:#16a34a;color:#fff;">Production Active</span>
+        <span class="seo-badge">{% if ai_search_status.indexnow_configured %}IndexNow configuré{% else %}IndexNow à configurer{% endif %}</span>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div class="seo-item">
@@ -65,6 +65,13 @@
         <div class="seo-item">
           <strong>Sitemap & Indexation</strong>
           <p class="seo-muted" style="margin:4px 0 0;font-size:0.8rem;"><a href="{{ ai_search_status.canonical_sitemap }}" style="color:#facc15;">Pages du site</a> · <a href="{{ ai_search_status.product_sitemap }}" style="color:#facc15;">Offres du catalogue</a></p>
+        </div>
+        <div class="seo-item">
+          <strong>Publications disponibles</strong>
+          {% with stats=ai_search_status.catalogue %}
+          <p class="seo-muted">{{ stats.providers }} fiche{{ stats.providers|pluralize }} publique{{ stats.providers|pluralize }} sur {{ stats.total }} · {{ stats.offers }} offre{{ stats.offers|pluralize }} publique{{ stats.offers|pluralize }} · {{ stats.expired }} fiche{{ stats.expired|pluralize }} dont la visibilité est échue.</p>
+          {% endwith %}
+          <a href="{% url 'business:provider_directory' %}">Ouvrir l’annuaire</a>
         </div>
         <div class="seo-item">
           <strong>Fichier llms.txt</strong>

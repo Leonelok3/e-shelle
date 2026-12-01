@@ -286,6 +286,11 @@ app.conf.beat_schedule = {
         "task": "business.tasks.notify_weekly_business_summary",
         "schedule": crontab(hour=8, minute=20, day_of_week="monday"),
     },
+    "business-search-discovery": {
+        "task": "seo_agent.tasks.notify_public_catalogue_changes",
+        "schedule": crontab(minute="*/15"),
+        "options": {"expires": 840},
+    },
     # Relances CRM planifiées : la tâche reste sans effet si WhatsApp Commerce est désactivé.
     "business-whatsapp-follow-ups": {
         "task": "whatsapp_commerce.tasks.process_due_business_whatsapp_follow_ups",

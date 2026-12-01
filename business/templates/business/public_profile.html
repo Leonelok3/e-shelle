@@ -3,6 +3,8 @@
 {% load static %}
 
 {% block title %}{{ business.display_name }} — {{ business.display_module }}{% if business.city %}{% if LANGUAGE_CODE == 'en' %} in {% else %} à {% endif %}{{ business.city }}{% endif %} | E-Shelle{% endblock %}
+{% block canonical_url %}{{ seo_canonical }}{% endblock %}
+{% block og_url %}{{ seo_canonical }}{% endblock %}
 {% block meta_description %}{{ business.display_description|default:business.display_promo_offer|truncatechars:150|default:business.display_name }}{% if business.city %}{% if LANGUAGE_CODE == 'en' %} Contact {{ business.display_name }} directly on WhatsApp in {{ business.city }}{% else %} Contactez {{ business.display_name }} directement par WhatsApp à {{ business.city }}{% endif %}{% if business.district %} ({{ business.district }}){% endif %} via E-Shelle.{% endif %}{% endblock %}
 {% block og_title %}{{ business.display_name }} — {{ business.display_module }}{% if business.city %}{% if LANGUAGE_CODE == 'en' %} in {% else %} à {% endif %}{{ business.city }}{% endif %}{% endblock %}
 {% block og_description %}{{ business.display_promo_offer|default:business.display_description|truncatechars:150|default:"Contact this provider directly on E-Shelle via WhatsApp." }}{% endblock %}
@@ -25,7 +27,7 @@
   {% if business.phone and not directory_restaurant %}
   "telephone": "{{ business.phone|escapejs }}",
   {% endif %}
-  "url": "{{ public_url }}",
+  "url": "{{ seo_canonical|escapejs }}",
   "address": {
     "@type": "PostalAddress",
     "addressLocality": "{{ business.city|escapejs }}",
@@ -73,7 +75,7 @@
   "itemListElement": [
     {"@type": "ListItem", "position": 1, "name": "E-Shelle", "item": "https://e-shelle.com/"},
     {"@type": "ListItem", "position": 2, "name": "{{ business.display_module|escapejs }}", "item": "https://e-shelle.com/business/solutions/"},
-    {"@type": "ListItem", "position": 3, "name": "{{ business.display_name|escapejs }}", "item": "{{ public_url }}"}
+    {"@type": "ListItem", "position": 3, "name": "{{ business.display_name|escapejs }}", "item": "{{ seo_canonical|escapejs }}"}
   ]
 }
 </script>
@@ -193,6 +195,9 @@
           {% endif %}
         </div>
 
+        {% if has_public_catalogue %}
+          <p><a href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}Browse the full catalogue{% else %}Voir le catalogue complet{% endif %}</a></p>
+        {% endif %}
         {% if items %}
           <div class="public-product-grid" style="display:grid;gap:1rem;align-items:stretch">
             {% for item in items %}
