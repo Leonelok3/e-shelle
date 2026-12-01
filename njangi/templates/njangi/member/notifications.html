@@ -28,6 +28,9 @@
         {% endif %}
       </div>
       <p class="text-sm text-gray-500 mt-0.5">{{ notif.body }}</p>
+      {% if notif.statement_id and notif.type == 'session_statement' or notif.statement_id and notif.type == 'statement_review' %}
+      <a class="inline-block mt-2 font-semibold text-blue-800 underline" href="{% url 'njangi:member_session_statement' pk=notif.statement_id %}">Ouvrir mon relevé</a>
+      {% endif %}
       <p class="text-xs text-gray-300 mt-1">
         {{ notif.membership.group.name }} · {{ notif.created_at|date:"d M Y à H:i" }}
       </p>

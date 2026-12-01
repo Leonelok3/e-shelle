@@ -152,7 +152,10 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex gap-5 overflow-x-auto text-sm font-semibold text-purple-800 whitespace-nowrap">
       <a href="{% url 'adgen:dashboard' %}">Mes projets</a>
       <a href="{% url 'adgen:create' %}">Créer une publicité</a>
+      {% if request.user.is_staff or request.user.film_access.enabled %}<a href="{% url 'adgen:films' %}">Films et séries</a>{% endif %}
       <a href="{% url 'adgen:studio_audio' %}">Voix et musique</a>
+      <a href="{% url 'social_studio:index' %}">Studio Social</a>
+      <a href="{% url 'video_ads_landing' %}">Portfolio et packs vidéo</a>
       <a href="{% url 'adgen:studio_pricing' %}">Abonnement et utilisation</a>
     </div>
   </nav>

@@ -12,6 +12,9 @@ class Notification(models.Model):
         ("session_reminder",   "Rappel séance"),
         ("contribution_due",   "Cotisation due"),
         ("contribution_late",  "Cotisation en retard"),
+        ("assistant_contribution", "Rappel de cotisation du bureau"),
+        ("session_statement", "Relevé de séance"),
+        ("statement_review", "Réponse à une demande de vérification"),
         ("hand_received",      "Main reçue"),
         ("loan_approved",      "Prêt approuvé"),
         ("loan_rejected",      "Prêt refusé"),
@@ -43,6 +46,13 @@ class Notification(models.Model):
         verbose_name = "Notification"
         verbose_name_plural = "Notifications"
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["membership", "reference_session"],
+                condition=models.Q(type="assistant_contribution", reference_session__isnull=False),
+                name="njangi_one_assisted_reminder",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.membership.user} — {self.title}"

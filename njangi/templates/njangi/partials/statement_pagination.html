@@ -1,0 +1,7 @@
+{% if is_paginated %}
+<nav aria-label="Pagination" class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="font-semibold text-blue-800 underline">Page précédente</a>{% endif %}
+  <span>Page {{ page_obj.number }} sur {{ paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="font-semibold text-blue-800 underline">Page suivante</a>{% endif %}
+</nav>
+{% endif %}

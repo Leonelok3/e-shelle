@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from pypdf import PdfReader
 
-from .models import Session, Contribution, Loan, LoanRepayment, FundTransaction
+from .models import AuditLog, Session, Contribution, Loan, LoanRepayment, FundTransaction, Notification, StatementReview
 from .models.session import SessionBeneficiary
 from .tests import make_user, make_group, make_membership
 
@@ -34,6 +34,69 @@ class SessionWorkflowTests(TestCase):
         return self.operation("session_direct_loan", {"membership_pk": self.other.pk, "amount": amount,
             "total_due": amount + 4000, "due_date": str(date.today() + timedelta(days=30))})
 
+    def close_url(self):
+        return reverse("njangi:session_close", kwargs={"slug": self.group.slug, "pk": self.session.pk})
+
+    def confirmation(self):
+        page = self.client.get(self.close_url())
+        self.assertContains(page, "Clôturer et publier les relevés")
+        return {"review_token": page.context["preview"]["token"], "confirm": "on", "confirm_beneficiaries": "on"}
+
+    def test_stale_review_requires_confirmation_and_preserves_partial_payment(self):
+        payment = Contribution.objects.create(
+            membership=self.other, session=self.session, amount_due=10000,
+        )
+        self.operation("session_add_beneficiary", {"membership_pk": self.other.pk, "amount": 5000})
+        original = self.confirmation()
+        payment.mark_paid(amount=3000, method="cash", user=self.user)
+        self.assertEqual(self.client.post(self.close_url(), original).status_code, 409)
+        self.assertFalse(self.session.statements.exists())
+        page = self.client.get(self.close_url())
+        self.assertEqual(page.context["preview"]["owed"][0][1], 7000)
+        fresh = self.confirmation()
+        self.assertEqual(self.client.post(self.close_url(), {**fresh, "confirm_beneficiaries": ""}).status_code, 400)
+        self.assertEqual(self.client.post(self.close_url(), fresh).status_code, 302)
+        self.assertEqual(self.client.post(self.close_url(), fresh).status_code, 302)
+        receipt = self.session.statements.get(membership=self.other)
+        self.assertEqual(receipt.contributed_balance, 7000)
+        self.assertEqual(receipt.rows[0]["amount"], 3000)
+        self.assertEqual(Notification.objects.filter(reference_session=self.session, type="session_statement").count(), 2)
+        self.assertEqual(AuditLog.objects.filter(group=self.group, action="session_closed").count(), 1)
+
+    def test_private_relevé_and_single_bureau_reply(self):
+        payment = Contribution.objects.create(
+            membership=self.other, session=self.session, amount_due=10000,
+        )
+        self.client.post(self.close_url(), self.confirmation())
+        receipt = self.session.statements.get(membership=self.other)
+        own_url = reverse("njangi:member_session_statement", args=[receipt.pk])
+        other_url = reverse("njangi:member_session_statement", args=[self.session.statements.get(membership=self.member).pk])
+        bureau_url = reverse("njangi:bureau_statement_reviews", args=[self.group.slug])
+        self.assertEqual(self.client.get(own_url).status_code, 404)
+        self.client.force_login(self.other.user)
+        self.assertContains(self.client.get(reverse("njangi:member_session_statements")), own_url)
+        self.assertContains(self.client.get(reverse("njangi:member_notifications")), own_url)
+        self.assertEqual(self.client.get(other_url).status_code, 404)
+        self.assertEqual(self.client.post(own_url, {"line_key": "loan-999", "question": "Vérifier"}).status_code, 404)
+        line = {"line_key": f"contribution-{payment.pk}", "question": "Pouvez-vous vérifier mon versement ?"}
+        self.client.post(own_url, line)
+        self.client.post(own_url, {**line, "question": "Doublon"})
+        review = StatementReview.objects.get(statement=receipt)
+        self.assertEqual(review.question, line["question"])
+        answer_url = reverse("njangi:bureau_answer_statement_review", args=[self.group.slug, review.pk])
+        self.assertEqual(self.client.post(answer_url, {"response": "Intrus"}).status_code, 302)
+        review.refresh_from_db()
+        self.assertIsNone(review.answered_at)
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(bureau_url), line["question"])
+        self.client.post(answer_url, {"response": "Versement à rapprocher du reçu."})
+        self.client.post(answer_url, {"response": "Écrasement"})
+        self.client.force_login(self.other.user)
+        self.assertContains(self.client.get(own_url), "Versement à rapprocher du reçu.")
+        self.assertEqual(Notification.objects.filter(membership=self.other, type="statement_review").count(), 1)
+        payment.refresh_from_db()
+        self.assertEqual(payment.amount_paid, 0)
+
     def test_complete_workflow_and_pdf(self):
         page = self.client.get(reverse("njangi:session_detail", kwargs={"slug": self.group.slug, "pk": self.session.pk}))
         self.assertEqual(page.status_code, 200)
@@ -54,7 +117,7 @@ class SessionWorkflowTests(TestCase):
         self.operation("bureau_loan_repay_quick", {"loan_pk": loan.pk, "amount": 5000})
         self.operation("session_add_base_fund", {"membership_pk": self.other.pk, "amount": 2500})
         self.post("session_financial_update", {"proposals": "Prévoir une aide & voter <demain>.", "notes": "Séance tenue dans le calme.\nDécision approuvée.", "loan_fund_available": 0, "cash_returned_manual": 1000}, pk=self.session.pk)
-        self.post("session_close", {}, pk=self.session.pk)
+        self.assertRedirects(self.client.post(self.close_url(), self.confirmation()), page.request["PATH_INFO"])
         self.session.refresh_from_db()
         self.assertEqual(self.session.hand_amount, 9000)
         self.session.close(self.user)
@@ -63,6 +126,12 @@ class SessionWorkflowTests(TestCase):
         self.assertEqual(self.member.total_received, 4000)
         self.assertEqual(self.other.total_received, 5000)
         self.assertEqual(self.session.total_repayments, 5000)
+        self.assertEqual(self.session.statements.count(), 2)
+        receipt = self.session.statements.get(membership=self.other)
+        self.assertEqual(
+            {line["key"].split("-")[0]: line["amount"] for line in receipt.rows},
+            {"contribution": 0, "hand": 5000, "repayment": 5000, "base": 2500, "loan": 40000},
+        )
         result = self.client.get(reverse("njangi:session_report_pdf", kwargs={"slug": self.group.slug, "pk": self.session.pk}))
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result["Content-Type"], "application/pdf")

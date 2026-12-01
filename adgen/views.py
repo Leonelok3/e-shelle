@@ -227,9 +227,8 @@ class CampaignDetailView(PaidAdGenRequiredMixin, DetailView):
         ctx["source_offer"] = offer = source_for(self.object)
         ctx["variants"] = variant_summary(offer, jobs) if offer else []
         from .services import studio_cinema
-        if self.request.user.is_staff and studio_cinema.enabled():
-            ctx["cinema_enabled"] = True
-            ctx["cinema_credits"] = studio_cinema.PROVIDER_COST_CREDITS
+        if self.request.user.is_staff:
+            ctx["cinema_providers"] = studio_cinema.provider_options()
             ctx["cinema_clip"] = getattr(self.object, "cinema_clip", None)
         return ctx
 

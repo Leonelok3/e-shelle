@@ -92,7 +92,10 @@ class StudioTests(TestCase):
         self.assertContains(response, "Voix et musique")
         self.assertEqual(response.context["voiceover_form"].initial["script"], self.content.voice_over)
         self.assertContains(self.client.get(reverse("adgen:detail", args=[self.campaign.pk])), "Associer ces médias")
-        self.assertContains(self.client.get(reverse("adgen:studio_pricing")), "3 000 FCFA")
+        pricing = self.client.get(reverse("adgen:studio_pricing"))
+        self.assertContains(pricing, "≈\xa04,57\xa0€ (3\u202f000\xa0F\xa0CFA)")
+        self.assertContains(pricing, reverse("social_studio:index"))
+        self.assertContains(pricing, reverse("video_ads_landing"))
         self.assertEqual(self.client.get(reverse("audio_studio:dashboard")).status_code, 200)
 
     def test_foreign_campaign_is_not_prefilled(self):
@@ -218,6 +221,65 @@ class StudioTests(TestCase):
         self.assertEqual(response.status_code, 404)
         provider.assert_not_called()
 
+    @override_settings(HF_API_KEY="test-higgsfield-key")
+    def test_higgsfield_plan_can_be_reviewed_and_used_in_an_export(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        url = reverse("adgen:studio_cinema", args=[self.campaign.pk])
+        detail = reverse("adgen:detail", args=[self.campaign.pk])
+        request_id = uuid.uuid4()
+        signed_url = "https://upload.higgsfield.ai/test?signature=demo"
+        photo_url = "https://images.higgs.ai/photo.jpg"
+        video_url = "https://media.higgs.ai/video.mp4"
+        from adgen.services import studio_cinema
+        self.assertContains(self.client.get(detail), "Higgsfield · Seedance 2.5")
+
+        with (
+            patch.object(studio_cinema, "_photo_jpeg", return_value=b"photo"),
+            patch.object(studio_cinema.requests, "post") as post,
+            patch.object(studio_cinema.requests, "put") as put,
+        ):
+            post.side_effect = [
+                SimpleNamespace(status_code=200, json=lambda: {
+                    "upload_url": signed_url, "public_url": photo_url, "upload_headers": {"Content-Type": "image/jpeg"},
+                }),
+                SimpleNamespace(status_code=202, json=lambda: {"request_id": str(request_id)}),
+            ]
+            put.return_value.status_code = 200
+            data = {"action": "create", "provider": "higgsfield"}
+            self.client.post(url, data)
+            post.assert_not_called()
+            self.client.post(url, {**data, "accept_cost": "yes"})
+            self.client.post(url, {**data, "accept_cost": "yes"})
+            self.assertEqual(post.call_count, 2)
+            self.assertEqual(put.call_args.args, (signed_url,))
+            self.assertEqual(put.call_args.kwargs["headers"], {"Content-Type": "image/jpeg"})
+            self.assertEqual(post.call_args.args, (f"{studio_cinema.HIGGSFIELD_API}/{studio_cinema.HIGGSFIELD_MODEL}",))
+            self.assertEqual(post.call_args.kwargs["json"]["image_url"], photo_url)
+            self.assertEqual(post.call_args.kwargs["json"]["resolution"], "1080p")
+            self.assertFalse(post.call_args.kwargs["json"]["generate_audio"])
+
+        clip = AdCinemaClip.objects.get(campaign=self.campaign)
+        self.assertEqual((clip.provider, clip.task_id, clip.state), ("higgsfield", request_id, "pending"))
+        with (
+            patch.object(studio_cinema.requests, "get") as get,
+            patch.object(studio_cinema, "_download", side_effect=lambda url, clip, domains: setattr(clip, "video", "adgen/cinema/higgsfield.mp4")) as download,
+        ):
+            get.return_value = SimpleNamespace(status_code=200, json=lambda: {
+                "status": "completed", "video": {"url": video_url},
+            })
+            self.client.post(url, {"action": "refresh"})
+            self.assertEqual(get.call_args.args, (f"{studio_cinema.HIGGSFIELD_API}/requests/{request_id}/status",))
+            self.assertEqual(download.call_args.args[0], video_url)
+
+        clip.refresh_from_db()
+        self.assertEqual(clip.state, "review")
+        render = reverse("adgen:api_generate_video_start", args=[self.campaign.pk])
+        self.assertEqual(self.client.post(render, {"cinema": "on"}).status_code, 400)
+        self.client.post(url, {"action": "approve"})
+        self.assertEqual(self.client.post(render, {"cinema": "on"}).status_code, 200)
+        self.assertEqual(StudioUsage.objects.get().payload["cinema_id"], clip.pk)
+
     def test_sora_new_orders_are_disabled(self):
         response = self.client.post(reverse("adgen:api_generate_video_sora_start", args=[self.campaign.pk]))
         self.assertEqual(response.status_code, 410)
@@ -268,7 +330,7 @@ class StudioTests(TestCase):
             for moment in (1, 7, 13):
                 pixel = subprocess.check_output([
                     "ffmpeg", "-v", "error", "-ss", str(moment), "-i", str(target), "-vf",
-                    "crop=2:2:180:320,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-",
+                    "crop=2:2:iw/2:ih*0.45,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-",
                 ], timeout=20)
                 self.assertGreater(pixel[2], 110, f"La photo disparaît à {moment} s.")
             decoded = subprocess.run(["ffmpeg", "-v", "error", "-i", str(target), "-ss", "0.2", "-t", "0.5", "-f", "s16le", "-ac", "1", "-ar", str(rate), "-"], capture_output=True, check=True, timeout=30).stdout

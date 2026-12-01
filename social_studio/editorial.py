@@ -8,7 +8,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from adgen.models import AdCampaign
+from adgen.models import AdCampaign, FilmEpisode
+from adgen.services.film_access import can_use_film
 from whatsapp_commerce.offer_tracking import offer_connection
 
 from .channels import CHANNEL_GUIDES, make_draft
@@ -56,6 +57,15 @@ def new_brief(request):
             initial = {
                 "adgen_campaign": campaign.pk, "title": campaign.nom_produit[:160],
                 "audience": campaign.cible, "message": campaign.description[:5000],
+            }
+    episode_id = request.GET.get("film", "")
+    if (request.method != "POST" and not initial and episode_id.isascii() and episode_id.isdecimal()
+            and len(episode_id) <= 18 and can_use_film(request.user)):
+        episode = FilmEpisode.objects.filter(pk=episode_id, project__owner=request.user).exclude(master="").select_related("project").first()
+        if episode:
+            initial = {
+                "title": f"{episode.project.title} · {episode.title}"[:160],
+                "message": (episode.direction or episode.project.brief)[:5000],
             }
     form = BriefForm(request.POST if request.method == "POST" else None, owner=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():

@@ -3,7 +3,27 @@ AdGen — Administration Django
 """
 from django.contrib import admin
 from .models import AdCampaign, AdContent, AdModule, AdUsageStat, SoraCreditWallet
-from .models import StudioUsage
+from .models import FilmAccess, FilmAvatar, StudioUsage
+from audio_studio.models import VoiceOverJob
+
+
+@admin.register(FilmAccess)
+class FilmAccessAdmin(admin.ModelAdmin):
+    list_display = ("user", "enabled", "video_seconds", "voice_characters", "script_requests")
+    search_fields = ("user__username", "user__email")
+    autocomplete_fields = ("user",)
+
+
+@admin.register(FilmAvatar)
+class FilmAvatarAdmin(admin.ModelAdmin):
+    list_display = ("name", "published", "consent_confirmed", "voice")
+    list_filter = ("published",)
+    search_fields = ("name",)
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "voice":
+            from django.forms import ChoiceField
+            return ChoiceField(choices=VoiceOverJob.OpenAIVoice.choices, label="Voix standard")
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
 @admin.register(StudioUsage)

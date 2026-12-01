@@ -4,11 +4,16 @@ Njangi+ — Vues
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
-from django.views.generic import TemplateView, DetailView, CreateView, View
-from django.http import HttpResponse
+from django.views.generic import TemplateView, DetailView, CreateView, ListView, View
+from django.db import transaction
+from django.db.models import F, OuterRef, Subquery
+from django.http import Http404, HttpResponse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 
-from .models import Group, Membership, Session, Contribution, FundDeposit, Loan, LoanRepayment, Notification, SubscriptionRequest
+from .closing import answer_review, closing_preview, review_matches
+from .models import AuditLog, Group, Membership, Session, Contribution, FundDeposit, Loan, LoanRepayment, Notification, SessionStatement, StatementReview, SubscriptionRequest
 from .forms import GroupCreateForm, JoinGroupForm, LoanRequestForm, DepositCreateForm, ContributionPayForm, RepaymentForm, SessionFinancialForm
 
 
@@ -56,7 +61,80 @@ class BureauRequiredMixin(MembershipRequiredMixin):
         if not self.membership.is_bureau:
             messages.error(request, "Accès réservé au bureau du groupe.")
             return redirect("njangi:member_dashboard")
+        session_pk = kwargs.get("session_pk") or (kwargs.get("pk") if self.lock_session else None)
+        if request.method == "POST" and session_pk is not None:
+            with transaction.atomic():
+                get_object_or_404(Session.objects.select_for_update(), pk=session_pk, group=self.group)
+                return super().dispatch(request, *args, **kwargs)
         return super().dispatch(request, *args, **kwargs)
+
+    lock_session = False
+
+
+@method_decorator(never_cache, name="dispatch")
+class AssistantView(MembershipRequiredMixin, TemplateView):
+    template_name = "njangi/assistant.html"
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        from .assistants import AssistantContext, available_assistants, match_assistant
+
+        ctx = super().get_context_data(**kwargs)
+        options = self.request.POST if self.request.method == "POST" else self.request.GET
+        today = timezone.localdate()
+        sessions = self.group.sessions.exclude(status="cancelled")
+        requested_session = options.get("seance", "")
+        if requested_session:
+            if not requested_session.isascii() or not requested_session.isdecimal() or len(requested_session) > 18:
+                raise Http404
+            session = get_object_or_404(sessions, pk=requested_session)
+        else:
+            session = (
+                sessions.filter(status="in_progress").first()
+                or sessions.filter(status="planned", date__gte=today).order_by("date", "pk").first()
+                or sessions.filter(status="completed").first()
+            )
+        session_options = list(sessions[:30])
+        if session and session not in session_options:
+            session_options.insert(0, session)
+
+        assistants = available_assistants(self.membership)
+        question = self.request.POST.get("question", "").strip()[:160]
+        topic = options.get("theme")
+        selected = next((assistant for assistant in assistants if assistant.key == topic), None)
+        if question:
+            selected = match_assistant(question, assistants)
+        elif selected is None and not topic:
+            selected = assistants[0]
+        ctx.update({
+            "assistants": assistants,
+            "selected_assistant": selected,
+            "selected_session": session,
+            "session_options": session_options,
+            "question": question,
+            "result": selected.handler(AssistantContext(self.membership, session, today)) if selected else {},
+        })
+        return ctx
+
+
+class AssistantReminderView(BureauRequiredMixin, View):
+    def post(self, request, slug, pk):
+        from .assistants import send_contribution_reminders
+        from django.urls import reverse
+
+        if request.POST.get("confirm") == "on":
+            count = send_contribution_reminders(self.group, pk)
+            if count is None:
+                raise Http404
+            if count:
+                messages.success(request, f"Rappels publiés dans l’espace Njangi de {count} membre(s).")
+            else:
+                messages.info(request, "Aucun nouveau rappel de cotisation à publier pour cette séance.")
+        else:
+            messages.error(request, "Confirmez la publication des rappels dans Mon espace Njangi.")
+        return redirect(reverse("njangi:assistant", kwargs={"slug": slug}) + f"?theme=rappels&seance={pk}")
 
 
 # ── Pages publiques ───────────────────────────────────────────────────────────
@@ -301,21 +379,100 @@ class DepositWithdrawView(LoginRequiredMixin, View):
         return redirect("njangi:member_deposits")
 
 
+@method_decorator(never_cache, name="dispatch")
 class MemberNotificationsView(LoginRequiredMixin, TemplateView):
     template_name = "njangi/member/notifications.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         memberships = Membership.objects.filter(user=self.request.user, is_active=True)
+        statement = SessionStatement.objects.filter(
+            session_id=OuterRef("reference_session_id"), membership_id=OuterRef("membership_id"),
+        )
         notifications = Notification.objects.filter(
             membership__in=memberships
-        ).select_related("membership__group").order_by("-created_at")[:60]
+        ).annotate(statement_id=Subquery(statement.values("pk")[:1])).select_related("membership__group").order_by("-created_at")[:60]
         Notification.objects.filter(
             membership__in=memberships, is_read=False
         ).update(is_read=True, read_at=timezone.now())
         ctx["notifications"] = notifications
         return ctx
 
+
+class MemberStatementsMixin(LoginRequiredMixin):
+    def get_queryset(self):
+        return SessionStatement.objects.filter(
+            membership__user=self.request.user, membership__is_active=True,
+            session__group_id=F("membership__group_id"), session__status="completed",
+        ).select_related("session__group")
+
+
+@method_decorator(never_cache, name="dispatch")
+class MemberSessionStatementsView(MemberStatementsMixin, ListView):
+    template_name = "njangi/member/statements.html"
+    context_object_name = "statements"
+    paginate_by = 24
+
+
+@method_decorator(never_cache, name="dispatch")
+class MemberSessionStatementView(MemberStatementsMixin, TemplateView):
+    template_name = "njangi/member/statement.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        statement = get_object_or_404(self.get_queryset(), pk=self.kwargs["pk"])
+        reviews = {review.line_key: review for review in statement.reviews.all()}
+        ctx["statement"] = statement
+        ctx["entries"] = [{**row, "review": reviews.get(row["key"])} for row in statement.rows]
+        return ctx
+
+    @transaction.atomic
+    def post(self, request, pk):
+        statement = get_object_or_404(self.get_queryset(), pk=pk)
+        line_key = request.POST.get("line_key", "")
+        if not any(row["key"] == line_key for row in statement.rows):
+            raise Http404
+        question = request.POST.get("question", "").strip()
+        if not question or len(question) > 1500:
+            messages.error(request, "Saisissez une demande de 1 à 1 500 caractères.")
+        else:
+            review, created = StatementReview.objects.get_or_create(
+                statement=statement, line_key=line_key, defaults={"question": question},
+            )
+            if created:
+                AuditLog.log(
+                    statement.session.group, "other", "Demande de vérification d’un relevé.",
+                    user=request.user, model_name="StatementReview", object_id=review.pk,
+                )
+                messages.success(request, "Votre demande a été transmise au bureau.")
+            else:
+                messages.info(request, "Une demande est déjà enregistrée pour cette opération.")
+        return redirect("njangi:member_session_statement", pk=pk)
+
+
+@method_decorator(never_cache, name="dispatch")
+class BureauStatementReviewsView(BureauRequiredMixin, ListView):
+    template_name = "njangi/bureau/statement_reviews.html"
+    context_object_name = "reviews"
+    paginate_by = 24
+
+    def get_queryset(self):
+        return StatementReview.objects.filter(
+            statement__session__group=self.group, statement__membership__group=self.group,
+        ).select_related(
+            "statement__session", "statement__membership__user", "answered_by",
+        ).order_by(F("answered_at").asc(nulls_first=True), "-created_at", "-pk")
+
+    def post(self, request, slug, pk=None):
+        review = get_object_or_404(self.get_queryset(), pk=pk)
+        response = request.POST.get("response", "").strip()
+        if not response or len(response) > 2000:
+            messages.error(request, "Saisissez une réponse de 1 à 2 000 caractères.")
+        elif answer_review(review, request.user, response):
+            messages.success(request, "Réponse enregistrée dans le relevé du membre.")
+        else:
+            messages.info(request, "Le bureau a déjà répondu à cette demande.")
+        return redirect("njangi:bureau_statement_reviews", slug=slug)
 
 # ── Bureau ────────────────────────────────────────────────────────────────────
 
@@ -505,15 +662,13 @@ class SessionDetailView(BureauRequiredMixin, TemplateView):
         existing_mids = set(session.contributions.values_list("membership_id", flat=True))
         missing_members = [m for m in members if m.id not in existing_mids]
         if missing_members and session.status in ("planned", "in_progress"):
-            from njangi.models.session import Contribution
-            Contribution.objects.bulk_create([
-                Contribution(
-                    membership=m,
-                    session=session,
-                    amount_due=session.group.contribution_amount,
-                )
-                for m in missing_members
-            ])
+            with transaction.atomic():
+                session = Session.objects.select_for_update().get(pk=session.pk)
+                if session.status in ("planned", "in_progress"):
+                    Contribution.objects.bulk_create([
+                        Contribution(membership=m, session=session, amount_due=self.group.contribution_amount)
+                        for m in missing_members
+                    ], ignore_conflicts=True)
 
         ctx["session"] = session
         ctx["contributions"] = session.contributions.select_related("membership__user").order_by("membership__hand_order")
@@ -549,6 +704,8 @@ class SessionDetailView(BureauRequiredMixin, TemplateView):
 
 
 class SessionFinancialUpdateView(BureauRequiredMixin, View):
+    lock_session = True
+
     def post(self, request, slug, pk):
         session = get_object_or_404(Session, pk=pk, group=self.group)
         form = SessionFinancialForm(request.POST, instance=session, group=self.group)
@@ -678,6 +835,8 @@ class SessionDirectDepositView(BureauRequiredMixin, View):
 
 
 class SessionOpenView(BureauRequiredMixin, View):
+    lock_session = True
+
     def post(self, request, slug, pk):
         session = get_object_or_404(Session, pk=pk, group=self.group, status="planned")
         session.open(user=request.user)
@@ -685,11 +844,32 @@ class SessionOpenView(BureauRequiredMixin, View):
         return redirect("njangi:session_detail", slug=slug, pk=pk)
 
 
-class SessionCloseView(BureauRequiredMixin, View):
+@method_decorator(never_cache, name="dispatch")
+class SessionCloseView(BureauRequiredMixin, TemplateView):
+    template_name = "njangi/bureau/session_close.html"
+    lock_session = True
+
+    def get(self, request, slug, pk):
+        session = get_object_or_404(Session, pk=pk, group=self.group, status__in=("in_progress", "completed"))
+        if session.status == "completed":
+            return redirect("njangi:session_detail", slug=slug, pk=pk)
+        return self.render_to_response(self.get_context_data(session=session, preview=closing_preview(session)))
+
     def post(self, request, slug, pk):
-        session = get_object_or_404(Session, pk=pk, group=self.group, status="in_progress")
+        session = get_object_or_404(Session, pk=pk, group=self.group, status__in=("in_progress", "completed"))
+        if session.status == "completed":
+            return redirect("njangi:session_detail", slug=slug, pk=pk)
+        preview = closing_preview(session)
+        if not review_matches(request.POST.get("review_token", ""), preview):
+            context = self.get_context_data(session=session, preview=preview, review_error="La relecture a expiré ou les données ont changé. Vérifiez la version ci-dessous avant de confirmer.")
+            return self.render_to_response(context, status=409)
+        if request.POST.get("confirm") != "on" or (
+            preview["beneficiaries"] and request.POST.get("confirm_beneficiaries") != "on"
+        ):
+            context = self.get_context_data(session=session, preview=preview, review_error="Cochez les confirmations de clôture.")
+            return self.render_to_response(context, status=400)
         session.close(user=request.user)
-        messages.success(request, f"Séance #{session.session_number} clôturée. Total : {session.formatted_hand}.")
+        messages.success(request, f"Séance n° {session.session_number} clôturée. Les relevés personnels sont disponibles.")
         return redirect("njangi:session_detail", slug=slug, pk=pk)
 
 
@@ -764,12 +944,15 @@ class HtmxContributionPayView(LoginRequiredMixin, View):
         contribution = get_object_or_404(Contribution, pk=pk, membership__user=request.user)
         form = ContributionPayForm(request.POST)
         if form.is_valid():
-            contribution.mark_paid(
-                amount=form.cleaned_data["amount"],
-                method=form.cleaned_data["payment_method"],
-                ref=form.cleaned_data.get("transaction_ref", ""),
-                user=request.user,
-            )
+            with transaction.atomic():
+                Session.objects.select_for_update().get(pk=contribution.session_id)
+                contribution.refresh_from_db()
+                contribution.mark_paid(
+                    amount=form.cleaned_data["amount"],
+                    method=form.cleaned_data["payment_method"],
+                    ref=form.cleaned_data.get("transaction_ref", ""),
+                    user=request.user,
+                )
         from django.template.loader import render_to_string
         html = render_to_string(
             "njangi/partials/contribution_row.html",

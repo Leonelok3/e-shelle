@@ -42,6 +42,9 @@
         </svg>
       </button>
       <h1 class="font-semibold text-gray-800 flex-1 truncate">{% block page_title %}Tableau de bord{% endblock %}</h1>
+      {% if group and membership and request.resolver_match.url_name != 'assistant' %}
+      <a href="{% url 'njangi:assistant' slug=group.slug %}" class="shrink-0 px-3 py-2 rounded-lg bg-blue-50 text-blue-900 text-sm font-semibold hover:bg-blue-100">Assistants</a>
+      {% endif %}
       {% block topbar_actions %}{% endblock %}
     </div>
 

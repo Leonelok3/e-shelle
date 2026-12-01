@@ -23,7 +23,10 @@
       <p class="text-sm text-gray-600 mt-1">🏆 Bénéficiaire : <strong>{{ session.beneficiary.user.get_full_name|default:session.beneficiary.user.username }}</strong></p>
       {% endif %}
     </div>
-    <div class="flex gap-2 items-center">
+    <div class="flex flex-wrap gap-2 items-center">
+      {% if session.status != 'cancelled' %}
+      <a href="{% url 'njangi:assistant' slug=group.slug %}?theme=compte-rendu&amp;seance={{ session.pk }}" class="px-4 py-2 rounded-xl text-blue-900 font-semibold text-sm bg-blue-50 hover:bg-blue-100">Assistant de séance</a>
+      {% endif %}
       {% if session.status == 'planned' %}
       <form method="post" action="{% url 'njangi:session_open' slug=group.slug pk=session.pk %}">
         {% csrf_token %}
@@ -32,12 +35,9 @@
         </button>
       </form>
       {% elif session.status == 'in_progress' %}
-      <form method="post" action="{% url 'njangi:session_close' slug=group.slug pk=session.pk %}">
-        {% csrf_token %}
-        <button class="px-4 py-2 rounded-xl text-white font-semibold text-sm bg-green-600 hover:bg-green-700">
-          ✓ Clôturer la séance
-        </button>
-      </form>
+      <a href="{% url 'njangi:session_close' slug=group.slug pk=session.pk %}" class="px-4 py-2 rounded-xl text-white font-semibold text-sm bg-green-700 hover:bg-green-800">
+        Relire et clôturer
+      </a>
       {% else %}
       <span class="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 text-gray-500">{{ session.get_status_display }}</span>
       {% endif %}

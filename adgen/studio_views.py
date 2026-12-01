@@ -119,7 +119,7 @@ class StudioSoraRetiredView(PaidAdGenRequiredMixin, View):
 
 class StudioCinemaView(PaidAdGenRequiredMixin, View):
     def post(self, request, pk):
-        if not request.user.is_staff or not studio_cinema.enabled():
+        if not request.user.is_staff:
             raise Http404
         campaign = get_object_or_404(AdCampaign, pk=pk, user=request.user)
         action = request.POST.get("action")
@@ -130,29 +130,47 @@ class StudioCinemaView(PaidAdGenRequiredMixin, View):
                 with transaction.atomic():
                     clip = get_object_or_404(AdCinemaClip.objects.select_for_update(), campaign=campaign)
                     if clip.state == "pending":
-                        studio_cinema.refresh_clip(clip)
+                        if not studio_cinema.enabled(clip.provider):
+                            raise ValueError("Fournisseur indisponible.")
+                        if clip.provider == AdCinemaClip.Provider.HIGGSFIELD:
+                            studio_cinema.refresh_higgsfield_clip(clip)
+                        else:
+                            studio_cinema.refresh_clip(clip)
             elif action in {"approve", "reject"}:
                 AdCinemaClip.objects.filter(campaign=campaign, state="review").exclude(video="").update(
                     state="approved" if action == "approve" else "rejected",
                 )
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, ValueError, KeyError, TypeError):
             messages.error(request, "Action cinéma indisponible. Vérifiez l’état du plan avant toute nouvelle demande.")
         return redirect("adgen:detail", pk=pk)
 
     def create_clip(self, request, campaign):
+        provider = request.POST.get("provider", AdCinemaClip.Provider.RUNWAY)
+        if not studio_cinema.enabled(provider):
+            raise Http404
         if request.POST.get("accept_cost") != "yes" or not campaign.photo_produit:
             raise ValueError("Photo et acceptation du coût requises.")
-        image = studio_cinema._photo_payload(campaign.photo_produit)
+        is_higgsfield = provider == AdCinemaClip.Provider.HIGGSFIELD
+        image = (
+            studio_cinema._photo_jpeg(campaign.photo_produit, size=(1080, 1920)) if is_higgsfield
+            else studio_cinema._photo_payload(campaign.photo_produit)
+        )
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=request.user.pk)
-            if AdCinemaClip.objects.filter(campaign=campaign).exists() or AdCinemaClip.objects.filter(
+            if AdCinemaClip.objects.filter(campaign=campaign).exclude(state="upload_failed").exists() or AdCinemaClip.objects.filter(
                 campaign__user=request.user, created_at__date=timezone.localdate(),
-            ).exists():
+            ).exclude(state="upload_failed").exists():
                 messages.warning(request, "Le pilote autorise un plan par campagne et par jour pour ce compte.")
                 return
-            clip = AdCinemaClip.objects.create(campaign=campaign)
+            clip, _ = AdCinemaClip.objects.update_or_create(
+                campaign=campaign,
+                defaults={"provider": provider, "state": "submitted", "created_at": timezone.now()},
+            )
         # The reservation remains persisted if the provider accepted an ambiguous request.
-        studio_cinema.start_clip(clip, image)
+        if is_higgsfield:
+            studio_cinema.start_higgsfield_clip(clip, image)
+        else:
+            studio_cinema.start_clip(clip, image)
 
 
 class StudioCinemaPreviewView(PaidAdGenRequiredMixin, View):

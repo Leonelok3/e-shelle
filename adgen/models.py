@@ -5,6 +5,8 @@ Modèles de données
 from django.db import models
 from django.conf import settings
 
+from .film_models import FilmAccess, FilmAvatar, FilmCharacter, FilmEpisode, FilmProject, FilmScene, FilmShot, FilmTake
+
 
 PAYS_CHOICES = [
     ("cm", "Cameroun"),
@@ -143,7 +145,12 @@ class AdCampaign(models.Model):
 
 
 class AdCinemaClip(models.Model):
+    class Provider(models.TextChoices):
+        RUNWAY = "runway", "Runway"
+        HIGGSFIELD = "higgsfield", "Higgsfield"
+
     campaign = models.OneToOneField(AdCampaign, on_delete=models.CASCADE, related_name="cinema_clip")
+    provider = models.CharField(max_length=16, choices=Provider.choices, default=Provider.RUNWAY)
     task_id = models.UUIDField(null=True, blank=True)
     state = models.CharField(max_length=16, default="submitted")
     video = models.FileField(upload_to="adgen/cinema/", blank=True)

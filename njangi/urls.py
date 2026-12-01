@@ -12,6 +12,7 @@ urlpatterns = [
     path("rejoindre/",              views.JoinGroupView.as_view(),        name="join"),
     path("groupe/creer/",           views.CreateGroupView.as_view(),      name="create_group"),
     path("groupe/<slug:slug>/",     views.GroupDetailView.as_view(),      name="group_detail"),
+    path("groupe/<slug:slug>/assistant/", views.AssistantView.as_view(), name="assistant"),
 
     # ── Dashboard membre ──────────────────────────────────────────────────────
     path("mon-espace/",                     views.MemberDashboardView.as_view(),      name="member_dashboard"),
@@ -23,13 +24,18 @@ urlpatterns = [
     path("mon-espace/depots/<int:pk>/retirer/", views.DepositWithdrawView.as_view(), name="deposit_withdraw"),
     path("mon-espace/portefeuille/",         views.MemberWalletView.as_view(),         name="member_wallet"),
     path("mon-espace/notifications/",       views.MemberNotificationsView.as_view(),  name="member_notifications"),
+    path("mon-espace/releves/", views.MemberSessionStatementsView.as_view(), name="member_session_statements"),
+    path("mon-espace/releves/<int:pk>/", views.MemberSessionStatementView.as_view(), name="member_session_statement"),
 
     # ── Bureau (président / trésorier / secrétaire) ───────────────────────────
     path("bureau/<slug:slug>/",                         views.BureauDashboardView.as_view(),    name="bureau_dashboard"),
+    path("bureau/<slug:slug>/verifications/", views.BureauStatementReviewsView.as_view(http_method_names=["get", "head", "options"]), name="bureau_statement_reviews"),
+    path("bureau/<slug:slug>/verifications/<int:pk>/repondre/", views.BureauStatementReviewsView.as_view(http_method_names=["post"]), name="bureau_answer_statement_review"),
     path("bureau/<slug:slug>/membres/",                 views.BureauMembersView.as_view(),      name="bureau_members"),
     path("bureau/<slug:slug>/seances/",                 views.BureauSessionsView.as_view(),     name="bureau_sessions"),
     path("bureau/<slug:slug>/seances/creer/",           views.SessionCreateView.as_view(),      name="session_create"),
     path("bureau/<slug:slug>/seances/<int:pk>/",        views.SessionDetailView.as_view(),      name="session_detail"),
+    path("bureau/<slug:slug>/seances/<int:pk>/rappels/", views.AssistantReminderView.as_view(), name="assistant_reminder"),
     path("bureau/<slug:slug>/seances/<int:pk>/ouvrir/", views.SessionOpenView.as_view(),        name="session_open"),
     path("bureau/<slug:slug>/seances/<int:pk>/cloturer/", views.SessionCloseView.as_view(),    name="session_close"),
     path("bureau/<slug:slug>/seances/<int:pk>/finances/", views.SessionFinancialUpdateView.as_view(), name="session_financial_update"),

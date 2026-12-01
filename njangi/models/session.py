@@ -90,38 +90,50 @@ class Session(models.Model):
         from njangi.models.fund import FundTransaction
         from njangi.models.group import Membership
         from django.db.models import F
+        from njangi.closing import publish_statements
+
         locked = Session.objects.select_for_update().get(pk=self.pk)
-        if locked.status == "completed":
+        if locked.status != "in_progress":
             return
-        contributions = self.contributions.filter(status="paid")
+        contributions = locked.contributions.filter(status="paid", membership__group=locked.group)
         self.total_collected = sum(c.amount_paid for c in contributions)
-        beneficiaries = self.session_beneficiaries.all()
-        if beneficiaries.exists():
+        beneficiaries = list(locked.session_beneficiaries.filter(membership__group=locked.group))
+        legacy_beneficiary = locked.beneficiary if locked.beneficiary_id else None
+        if beneficiaries:
             self.hand_amount = sum(b.amount for b in beneficiaries)
         else:
-            self.hand_amount = self.total_collected if self.beneficiary_id else 0
+            self.hand_amount = self.total_collected if legacy_beneficiary and legacy_beneficiary.group_id == locked.group_id else 0
         self.closed_at = timezone.now()
         self.status = "completed"
-        self.save()
+        self.save(update_fields=["total_collected", "hand_amount", "closed_at", "status"])
 
         # Mise à jour des totaux du bénéficiaire
         for beneficiary in beneficiaries:
             Membership.objects.filter(pk=beneficiary.membership_id).update(
                 total_received=F("total_received") + beneficiary.amount,
             )
-        if self.beneficiary and not beneficiaries.exists():
-            self.beneficiary.total_received += self.hand_amount
-            self.beneficiary.save(update_fields=["total_received"])
+        if not beneficiaries and self.hand_amount:
+            Membership.objects.filter(pk=legacy_beneficiary.pk).update(
+                total_received=F("total_received") + self.hand_amount,
+            )
 
         # Enregistrement dans le fond commun (pénalités)
-        if self.penalties_collected > 0:
+        if locked.penalties_collected > 0:
             FundTransaction.objects.create(
                 group=self.group,
                 type="penalty_in",
-                amount=self.penalties_collected,
+                amount=locked.penalties_collected,
                 description=f"Pénalités séance #{self.session_number}",
                 created_by=user,
             )
+        locked.status = self.status
+        locked.hand_amount = self.hand_amount
+        publish_statements(locked)
+        from njangi.models.audit import AuditLog
+        AuditLog.log(
+            locked.group, "session_closed", f"Séance n° {locked.session_number} clôturée.",
+            user=user, model_name="Session", object_id=locked.pk,
+        )
 
     @property
     def attendance_rate(self):

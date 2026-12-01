@@ -1,0 +1,39 @@
+{% extends "njangi/member/dashboard.html" %}
+{% block page_title %}Mon relevé personnel{% endblock %}
+{% block dashboard_content %}
+<section class="max-w-4xl mx-auto space-y-5">
+  <a href="{% url 'njangi:member_session_statements' %}" class="font-semibold text-blue-800 underline">← Mes relevés</a>
+  <header class="rounded-2xl bg-blue-950 text-white p-6">
+    <p class="text-blue-200">{{ statement.session.group.name }} · Cycle {{ statement.session.cycle }}</p>
+    <h2 class="text-2xl font-bold mt-1">Mon relevé de la séance n° {{ statement.session.session_number }}</h2>
+    <p class="mt-2 text-blue-100">{{ statement.session.date|date:"d F Y" }} · Relevé publié le {{ statement.published_at|date:"d F Y à H:i" }}</p>
+    {% if statement.contributed_balance != None %}<p class="mt-3">Reste à régler à la clôture <strong>{{ statement.contributed_balance|floatformat:"0g" }} FCFA</strong></p>{% endif %}
+  </header>
+  {% for entry in entries %}
+  <article class="rounded-2xl bg-white border border-gray-200 p-5">
+    <div class="flex flex-wrap justify-between items-start gap-3">
+      <div><h3 class="font-bold text-gray-900">{{ entry.label }}</h3>{% if entry.detail %}<p class="text-sm text-gray-600">{{ entry.detail }}</p>{% endif %}</div>
+      <p class="font-bold text-gray-900">{{ entry.amount|floatformat:"0g" }} FCFA <span class="text-sm font-normal text-gray-700">· {% if entry.direction == 'paid' %}Versés{% else %}Reçus{% endif %}</span></p>
+    </div>
+    {% if entry.review %}
+    <div class="mt-4 rounded-xl bg-blue-50 p-4 space-y-2 break-words">
+      <p class="font-semibold text-blue-950">{% if entry.review.answered_at %}Réponse du bureau{% else %}En attente du bureau{% endif %}</p>
+      <p class="text-gray-800"><strong>Votre demande</strong> · {{ entry.review.created_at|date:"d/m/Y à H:i" }}<br>{{ entry.review.question|linebreaksbr }}</p>
+      {% if entry.review.answered_at %}<p class="text-gray-800">{{ entry.review.answered_at|date:"d/m/Y à H:i" }}<br>{{ entry.review.response|linebreaksbr }}</p>{% endif %}
+    </div>
+    {% else %}
+    <details class="mt-3">
+      <summary class="cursor-pointer font-semibold text-blue-800">Demander une vérification</summary>
+      <form method="post" class="mt-3 space-y-2">
+        {% csrf_token %}
+        <input type="hidden" name="line_key" value="{{ entry.key }}">
+        <label for="question-{{ entry.key }}" class="block text-sm font-semibold">Que doit vérifier le bureau ?</label>
+        <textarea id="question-{{ entry.key }}" name="question" rows="3" maxlength="1500" required class="block w-full rounded-lg border border-gray-300 p-3"></textarea>
+        <button class="rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-semibold px-4 py-2">Transmettre au bureau</button>
+      </form>
+    </details>
+    {% endif %}
+  </article>
+  {% empty %}<p class="rounded-2xl bg-white border border-gray-200 p-5 text-gray-700">Aucune opération enregistrée à votre nom pour cette séance.</p>{% endfor %}
+</section>
+{% endblock %}

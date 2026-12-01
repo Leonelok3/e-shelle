@@ -1,0 +1,20 @@
+[Unit]
+Description=E-Shelle AdGen Film Celery Worker
+After=network.target redis-server.service postgresql.service
+Wants=redis-server.service
+
+[Service]
+Type=simple
+User=eshelle
+Group=www-data
+WorkingDirectory=/home/eshelle/app
+Environment=ADGEN_FILM_QUEUE=adgen-film
+EnvironmentFile=/home/eshelle/app/.env
+ExecStart=/home/eshelle/app/.venv/bin/celery -A edu_cm worker --hostname=adgen-film@%%h --queues=${ADGEN_FILM_QUEUE} --loglevel=info --concurrency=1 --prefetch-multiplier=1
+Restart=on-failure
+RestartSec=5s
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

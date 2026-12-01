@@ -1,0 +1,58 @@
+{% extends "njangi/bureau/dashboard.html" %}
+{% block page_title %}Clôture de séance{% endblock %}
+{% block dashboard_content %}
+<div class="max-w-5xl mx-auto space-y-5">
+  <a href="{% url 'njangi:session_detail' slug=group.slug pk=session.pk %}" class="font-semibold text-blue-800 underline">← Retour à la séance</a>
+  <header class="rounded-2xl bg-blue-950 text-white p-6">
+    <p class="text-sm text-blue-200">{{ session.date|date:"d F Y" }} · Cycle {{ session.cycle }}</p>
+    <h2 class="mt-1 text-2xl font-bold">Relire et clôturer la séance n° {{ session.session_number }}</h2>
+    <p class="mt-2 text-blue-100">La validation publiera {{ preview.statement_count }} relevé{{ preview.statement_count|pluralize }} personnel{{ preview.statement_count|pluralize }} dans Njangi.</p>
+  </header>
+  {% if review_error %}<p role="alert" class="rounded-xl border border-red-200 bg-red-50 text-red-900 p-4">{{ review_error }}</p>{% endif %}
+  <div class="grid gap-4 lg:grid-cols-2">
+    <section class="rounded-2xl bg-white border border-gray-200 p-5">
+      <h3 class="text-lg font-bold text-gray-900">Cotisations</h3>
+      <p class="mt-2 text-gray-700">Total enregistré, paiements partiels inclus <strong>{{ preview.total_contributed|floatformat:"0g" }} FCFA</strong></p>
+      <ul class="mt-3 divide-y divide-gray-100">
+      {% for name, balance, status in preview.owed %}
+        <li class="flex justify-between gap-3 py-2"><span>{{ name }} <small class="text-gray-600">· {{ status }}</small></span><strong>{{ balance|floatformat:"0g" }} FCFA à régler</strong></li>
+      {% empty %}<li class="py-2 text-gray-600">Aucun reste à régler parmi les cotisations renseignées.</li>{% endfor %}
+      </ul>
+      {% if preview.missing %}<p class="mt-3 rounded-lg bg-amber-50 p-3 text-amber-950"><strong>Cotisation non renseignée</strong> · {{ preview.missing|join:", " }}</p>{% endif %}
+    </section>
+    <section class="rounded-2xl bg-white border border-gray-200 p-5">
+      <h3 class="text-lg font-bold text-gray-900">Mains de tontine à confirmer</h3>
+      <ul class="mt-3 divide-y divide-gray-100">
+      {% for name, amount in preview.beneficiaries %}
+        <li class="flex justify-between gap-3 py-2"><span>{{ name }}</span><strong>{{ amount|floatformat:"0g" }} FCFA</strong></li>
+      {% empty %}<li class="py-2 text-gray-600">Aucun versement prévu pour cette séance.</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="rounded-2xl bg-white border border-gray-200 p-5">
+      <h3 class="text-lg font-bold text-gray-900">Caisse et rapprochement</h3>
+      <p class="mt-2 text-gray-700">Solde du journal du groupe <strong>{{ preview.journal_balance|floatformat:"0g" }} FCFA</strong></p>
+      <p class="mt-1 text-gray-700">Retour en caisse saisi pour la séance <strong>{{ session.cash_returned_manual|floatformat:"0g" }} FCFA</strong></p>
+      {% for issue in preview.issues %}
+      <p class="mt-2 rounded-lg bg-amber-50 p-3 text-amber-950"><strong>{{ issue.label }} · {{ issue.amount|floatformat:"0g" }} FCFA</strong><br>{{ issue.detail }}</p>
+      {% empty %}<p class="mt-2 text-gray-600">Le rapprochement ne signale aucun écart sur les prêts et les dépôts.</p>{% endfor %}
+      <a href="{% url 'njangi:fund_reconciliation' slug=group.slug %}" class="mt-3 inline-block font-semibold text-blue-800 underline">Consulter le rapprochement complet</a>
+    </section>
+    <section class="min-w-0 rounded-2xl bg-white border border-gray-200 p-5">
+      <h3 class="text-lg font-bold text-gray-900">Propositions et compte rendu</h3>
+      <h4 class="mt-3 font-semibold">Propositions</h4>
+      <p class="break-words text-gray-700">{{ session.proposals|default:"Aucune proposition renseignée."|linebreaksbr }}</p>
+      <h4 class="mt-3 font-semibold">Compte rendu</h4>
+      <p class="break-words text-gray-700">{{ session.notes|default:"Aucun compte rendu renseigné."|linebreaksbr }}</p>
+    </section>
+  </div>
+  <form method="post" class="rounded-2xl bg-white border border-gray-200 p-5 space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="review_token" value="{{ preview.token }}">
+    <label class="flex items-start gap-3"><input type="checkbox" name="confirm" required class="mt-1"> J’ai vérifié les cotisations, la caisse et le compte rendu.</label>
+    {% if preview.beneficiaries %}
+    <label class="flex items-start gap-3"><input type="checkbox" name="confirm_beneficiaries" required class="mt-1"> Je confirme les versements aux bénéficiaires affichés.</label>
+    {% endif %}
+    <button class="rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-semibold px-5 py-3">Clôturer et publier les relevés</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "adgen/film/base.html" %}
+{% block film_breadcrumb %}<span aria-hidden="true"> / </span><a href="{% url 'adgen:film_episode' episode.pk %}" class="font-semibold text-violet-800 underline">{{ episode.title }}</a><span aria-hidden="true"> / </span><a href="{% url 'adgen:film_scene' episode.pk shot.scene_id %}" class="font-semibold text-violet-800 underline">Scène {{ shot.scene.number }}</a>{% endblock %}
+{% block film_content %}
+<header class="rounded-3xl bg-slate-950 px-6 py-8 text-white">
+  <p class="text-sm text-violet-200">Scène {{ shot.scene.number }} · {{ shot.scene.title }}</p>
+  <h1 class="mt-2 text-3xl font-bold">Plan {{ shot.number }} · {{ shot.duration }} secondes</h1>
+</header>
+<div class="grid gap-5 lg:grid-cols-2">
+  <section class="film-card">
+    <h2 class="mb-4 text-xl font-bold">Direction et dialogue</h2>
+    {% if editable %}
+    <form method="post" class="film-form">{% csrf_token %}{{ form.as_p }}<button class="film-button" name="action" value="save">Enregistrer le plan</button></form>
+    <form method="post" class="mt-4 flex flex-wrap gap-3 border-t pt-3">{% csrf_token %}
+      <button class="font-semibold text-violet-800 underline" name="action" value="up">Avancer dans la scène</button>
+      <button class="font-semibold text-violet-800 underline" name="action" value="down">Reculer dans la scène</button>
+    </form>
+    {% else %}
+    <p class="text-slate-700">{{ shot.direction|linebreaksbr }}</p>
+    {% if shot.dialogue %}<p class="mt-3"><strong>{{ shot.speaker.name|default:"Narration" }}</strong> · {{ shot.dialogue }}</p>{% endif %}
+    {% endif %}
+  </section>
+  <section class="film-card space-y-4">
+    <h2 class="text-xl font-bold">Prises</h2>
+    {% if editable and draft_quote and shot.scene.written and not episode.take_job_id %}
+    <form method="post" class="space-y-3 rounded-xl border border-violet-200 bg-violet-50 p-4">{% csrf_token %}
+      <p class="text-sm text-slate-800">Testez le plan en 480p. Vous pourrez choisir le brouillon à finaliser en 1080p.</p>
+      <label class="flex gap-2 text-sm"><input type="checkbox" name="confirm_take" value="yes" required> J’accepte le tarif estimé de {{ draft_quote|floatformat:2 }} USD pour ce brouillon.</label>
+      <button class="film-button" name="action" value="draft">Générer un brouillon 480p</button>
+    </form>
+    {% endif %}
+    {% for take in takes %}
+    <article class="rounded-xl border border-slate-200 p-4">
+      <p class="text-sm font-semibold">{{ take.get_engine_display }} · {{ take.get_kind_display }} · {{ take.get_state_display }}{% if take.pk == shot.selected_take_id %} · Retenue{% endif %}</p>
+      <p class="text-sm text-slate-600">{{ take.created_at|date:"d/m/Y à H:i" }}{% if take.request_id %} · Demande {{ take.request_id }}{% endif %}</p>
+      {% if take.charged_seconds %}<p class="mt-1 text-sm text-slate-700">{{ take.charged_seconds }} s engagées{% if take.quote_usd != None %} · {{ take.quote_usd|floatformat:2 }} USD estimés{% endif %}</p>{% endif %}
+      {% if take.reviewed_at %}<p class="mt-1 text-sm text-emerald-800">Contrôlée le {{ take.reviewed_at|date:"d/m/Y à H:i" }}{% if take.review_notes %} · {{ take.review_notes }}{% endif %}</p>{% endif %}
+      {% if take.video %}
+      <video controls playsinline preload="none" class="mt-3 w-full rounded-lg bg-slate-950" aria-label="Aperçu de la prise" src="{% url 'adgen:film_take' episode.pk take.pk %}"></video>
+      {% if editable and take.revision == shot.revision %}
+      {% if take.kind == 'draft' %}
+      {% if final_quote and not episode.take_job_id %}
+      <form method="post" class="mt-3 space-y-3">{% csrf_token %}<input type="hidden" name="take" value="{{ take.pk }}">
+        <label class="flex gap-2 text-sm"><input type="checkbox" name="confirm_take" value="yes" required> Je retiens ce brouillon et j’accepte {{ final_quote|floatformat:2 }} USD estimés pour la finalisation.</label>
+        <button name="action" value="finalize" class="film-button">Finaliser cette prise en 1080p</button>
+      </form>
+      {% endif %}
+      {% else %}
+      <form method="post" class="film-form mt-3">{% csrf_token %}<input type="hidden" name="take" value="{{ take.pk }}">
+        <p><label for="notes-{{ take.pk }}">Notes de contrôle</label><textarea id="notes-{{ take.pk }}" name="review_notes" rows="2" maxlength="400" placeholder="Visage, costume, raccord et voix">{{ take.review_notes }}</textarea></p>
+        <button name="action" value="select" class="font-semibold text-violet-800 underline">Valider et retenir cette prise</button>
+      </form>
+      {% endif %}
+      {% endif %}
+      {% endif %}
+    </article>
+    {% empty %}<p class="text-slate-700">Les prises seront visibles ici après la génération.</p>{% endfor %}
+    {% if editable and takes %}
+    {% if takes.0.state == 'submitting' and takes.0.revision == shot.revision %}
+    <form method="post" class="space-y-3">{% csrf_token %}
+      <p class="text-sm text-slate-700">Vérifiez d’abord la demande chez le fournisseur. Écarter une prise incertaine conserve les secondes déjà engagées.</p>
+      <label class="flex gap-2 text-sm"><input type="checkbox" name="confirm_abandon" value="yes" required> J’ai vérifié la demande et je souhaite écarter cette prise.</label>
+      <button class="film-button" name="action" value="abandon_uncertain">Écarter la prise incertaine</button>
+    </form>
+    {% elif episode.take_job_id == takes.0.pk and takes.0.state == 'failed' or episode.take_job_id == takes.0.pk and takes.0.state == 'queued' %}
+    <form method="post">{% csrf_token %}<button class="font-semibold text-violet-800 underline" name="action" value="clear_take">Écarter la demande et revenir au plan</button></form>
+    {% elif not episode.take_job_id %}
+    <form method="post">{% csrf_token %}
+      <label class="mb-3 flex gap-2 text-sm"><input type="checkbox" name="confirm_retake" value="yes" required> Je confirme la commande d’une nouvelle prise dans le plafond restant.</label>
+      <button class="film-button" name="action" value="regenerate">Commander une autre prise</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

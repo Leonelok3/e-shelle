@@ -26,6 +26,11 @@ def debug_task(self):
 
 # ── Facebook Agent IA — Beat Schedule ─────────────────────────────
 app.conf.beat_schedule = {
+    "adgen-film-production": {
+        "task": "adgen.tasks.dispatch_due_films",
+        "schedule": 15.0,
+        "options": {"expires": 14},
+    },
     "phone-ocr-cleanup": {
         "task": "phone_ocr_agent.tasks.cleanup_ocr_jobs",
         "schedule": 600.0,

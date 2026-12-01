@@ -1,0 +1,40 @@
+{% extends "njangi/bureau/dashboard.html" %}
+{% block page_title %}Vérifications des relevés{% endblock %}
+{% block dashboard_content %}
+<section class="max-w-4xl mx-auto space-y-4">
+  <header>
+    <h2 class="text-2xl font-bold text-gray-900">Vérifications des relevés</h2>
+    <p class="mt-2 text-gray-700">Les demandes en attente de {{ group.name }} apparaissent en premier.</p>
+  </header>
+  {% for review in reviews %}
+  <article class="rounded-2xl bg-white border border-gray-200 p-5 space-y-3">
+    <div class="flex flex-wrap justify-between gap-3">
+      <h3 class="font-bold text-gray-900">{{ review.statement.membership.user.get_full_name|default:review.statement.membership.user.username }} · {{ review.line.label }}</h3>
+      <span class="text-sm font-semibold {% if review.answered_at %}text-green-800{% else %}text-amber-900{% endif %}">{% if review.answered_at %}Réponse envoyée{% else %}À traiter{% endif %}</span>
+    </div>
+    <p class="text-sm text-gray-700">
+      <a class="text-blue-800 underline" href="{% url 'njangi:session_detail' slug=group.slug pk=review.statement.session_id %}">Séance n° {{ review.statement.session.session_number }} du {{ review.statement.session.date|date:"d/m/Y" }}</a>
+      · {{ review.line.amount|floatformat:"0g" }} FCFA
+    </p>
+    <div class="rounded-xl bg-gray-50 p-4 break-words">
+      <p class="text-sm text-gray-700">Demande du {{ review.created_at|date:"d/m/Y à H:i" }}</p>
+      <p class="mt-1 text-gray-900">{{ review.question|linebreaksbr }}</p>
+    </div>
+    {% if review.answered_at %}
+    <div class="rounded-xl bg-green-50 p-4 break-words">
+      <p class="text-sm text-green-900">Réponse du {{ review.answered_at|date:"d/m/Y à H:i" }}{% if review.answered_by %} · {{ review.answered_by.get_full_name|default:review.answered_by.username }}{% endif %}</p>
+      <p class="mt-1 text-gray-900">{{ review.response|linebreaksbr }}</p>
+    </div>
+    {% else %}
+    <form method="post" action="{% url 'njangi:bureau_answer_statement_review' slug=group.slug pk=review.pk %}" class="space-y-2">
+      {% csrf_token %}
+      <label for="response-{{ review.pk }}" class="block text-sm font-semibold">Votre réponse</label>
+      <textarea id="response-{{ review.pk }}" name="response" rows="3" maxlength="2000" required class="block w-full rounded-lg border border-gray-300 p-3"></textarea>
+      <button class="rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-semibold px-4 py-2">Envoyer la réponse au membre</button>
+    </form>
+    {% endif %}
+  </article>
+  {% empty %}<p class="rounded-2xl bg-white border border-gray-200 p-5 text-gray-700">Aucune demande de vérification pour ce groupe.</p>{% endfor %}
+  {% include "njangi/partials/statement_pagination.html" %}
+</section>
+{% endblock %}
