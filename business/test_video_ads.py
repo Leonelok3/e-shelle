@@ -17,6 +17,8 @@ class VideoAdsLandingTests(TestCase):
         self.assertContains(response, "91,47 €")
         self.assertContains(response, "137,20 €")
         self.assertNotContains(response, "<video ")
+        self.assertContains(response, "img/video-studio-cover.webp")
+        self.assertContains(response, "Film de marque et série")
 
     def test_portfolio_only_shows_published_video_ads_in_order(self):
         for title, overrides in (
@@ -40,11 +42,24 @@ class VideoAdsLandingTests(TestCase):
         self.assertEqual(response.context["featured_demo"].title, "Portfolio One")
         self.assertEqual([video.title for video in response.context["videos"]], ["Portfolio Two"])
         self.assertContains(response, "Featured video")
+        self.assertNotContains(response, "Illustration of an advertising shoot")
         self.assertContains(response, '<source src="https://cdn.example.com/first.webm" type="video/webm">', html=True)
         self.assertContains(response, 'property="og:image" content="http://testserver/media/poster.webp"')
         self.assertContains(response, "12 videos per month")
         self.assertContains(response, "137.20 €")
         self.assertNotContains(self.client.get(reverse("home")), "Portfolio One")
+
+    def test_format_is_preselected_and_carried_to_whatsapp(self):
+        path = reverse("video_ads_landing")
+        response = self.client.get(f"{path}?format=avatar", HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Talking avatar")
+        self.assertEqual(response.context["brief"]["video_format"].value(), "avatar")
+        submitted = self.client.post(path, {
+            "offer": "Notre catalogue", "goal": "Présenter le service", "video_format": "avatar",
+        }, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertEqual(submitted.status_code, 302)
+        message = parse_qs(urlsplit(submitted["Location"]).query)["text"][0]
+        self.assertIn("Video type: Talking avatar", message)
 
     def test_brief_redirects_to_whatsapp_with_selected_package(self):
         path = reverse("video_ads_landing")

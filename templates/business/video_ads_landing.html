@@ -9,57 +9,75 @@
 {% block og_image %}{% if share_image %}<meta property="og:image" content="{{ share_image }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}">
+  <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}?v=studio-vitrine">
 {% endblock %}
 
 {% block content %}
 <div class="es-video-sales">
   <header class="ev-hero">
-    <div class="ev-wrap ev-hero-grid">
+    <div class="ev-wrap">
       <div class="ev-hero-copy">
         <p class="ev-kicker">E-Shelle Studio</p>
         <h1>{% translate "Des vidéos publicitaires qui donnent envie de découvrir votre offre" %}</h1>
-        <p class="ev-lead">{% translate "Un spot pour mettre votre produit en scène. Une vidéo façon créateur pour montrer comment il s’utilise. E-Shelle conçoit vos publicités avec Higgsfield, de l’accroche au montage final." %}</p>
+        <p class="ev-lead">{% translate "Spots produit, avatars parlants et films de marque. Confiez-nous le scénario, les voix et le montage de votre prochaine vidéo." %}</p>
         <div class="ev-actions">
           <a class="ev-btn" href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
-          <a class="ev-btn ev-btn-light" href="{% if featured_demo %}#realisations{% else %}#packs-video{% endif %}">{% if featured_demo %}{% translate "Voir les réalisations" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
+          <a class="ev-btn ev-btn-light" href="{% if featured_demo %}#realisations{% else %}#packs-video{% endif %}">{% if featured_demo %}{% translate "Voir la démo" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
         </div>
         <p class="ev-channels">TikTok <span aria-hidden="true">·</span> Instagram Reels <span aria-hidden="true">·</span> {% translate "Statut WhatsApp" %}</p>
       </div>
-      <div class="ev-cover" aria-hidden="true">
-        <div class="ev-cover-shot ev-cover-product"><span>{% translate "Spot produit" %}</span><i></i><strong>30 s</strong></div>
-        <div class="ev-cover-shot ev-cover-social"><span>{% translate "Format créateur" %}</span><i></i><strong>15 s</strong></div>
+      <div class="ev-showcase">
+        {% if featured_demo %}
+          {% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" demo_page="video_ads_landing" %}
+        {% else %}
+        <figure class="ev-cover">
+          <img src="{{ cover_url }}" width="1600" height="900" alt="" fetchpriority="high">
+          <figcaption>{% translate "Illustration d’un tournage publicitaire" %}</figcaption>
+        </figure>
+        {% endif %}
       </div>
     </div>
   </header>
 
-  {% if featured_demo %}
-    <div class="ev-wrap">{% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" demo_page="video_ads_landing" %}</div>
-  {% endif %}
+  <nav class="ev-jump" aria-label="{% translate 'Sur cette page' %}">
+    <div class="ev-wrap">
+      {% if featured_demo %}<a href="{% if videos %}#portfolio-video{% else %}#realisations{% endif %}">{% translate "Réalisations du studio" %}</a>{% endif %}
+      <a href="#formats-video">{% translate "Formats vidéo" %}</a>
+      <a href="#packs-video">{% translate "Comparer les packs" %}</a>
+      <a href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
+    </div>
+  </nav>
+
   {% if videos %}
-  <section class="ev-section ev-wrap" aria-labelledby="portfolio-title">
-    <h2 id="portfolio-title">{% translate "Réalisations du studio" %}</h2>
-    <div class="ev-media-grid">
-      {% for video in videos %}
-        {% include "business/partials/video_ads_player.html" with video=video only %}
-      {% endfor %}
+  <section class="ev-section ev-portfolio" id="portfolio-video" aria-labelledby="portfolio-title">
+    <div class="ev-wrap">
+      <h2 id="portfolio-title">{% translate "Réalisations du studio" %}</h2>
+      <div class="ev-media-grid">
+        {% for video in videos %}
+          {% include "business/partials/video_ads_player.html" with video=video only %}
+        {% endfor %}
+      </div>
     </div>
   </section>
   {% endif %}
 
-  <section class="ev-section ev-wrap" aria-labelledby="formats-title">
-    <h2 id="formats-title">{% translate "Deux manières de montrer votre offre" %}</h2>
+  <section class="ev-section ev-wrap" id="formats-video" aria-labelledby="formats-title">
+    <div class="ev-section-heading">
+      <h2 id="formats-title">{% translate "Quel format pour votre projet ?" %}</h2>
+      <p>{% translate "Lancez un produit, présentez un service ou développez un récit en plusieurs épisodes." %}</p>
+    </div>
     <div class="ev-format-grid">
-      <article class="ev-format">
-        <p class="ev-time">30 s</p>
-        <h3>{% translate "Spot produit" %}</h3>
-        <p>{% translate "Cadrez les détails qui comptent : un plat, un emballage, un intérieur ou le résultat d’un service. Le montage met l’accent sur un avantage et se termine par l’action à faire." %}</p>
+      {% for format in formats %}
+      <article class="ev-format ev-format-{{ format.key }}">
+        <img src="{% static format.image %}" alt="" loading="lazy" width="640" height="400">
+        <div class="ev-format-copy">
+          <p class="ev-time">{{ format.duration }}</p>
+          <h3>{{ format.title }}</h3>
+          <p>{{ format.description }}</p>
+          <a href="{{ format.brief_url }}">{% translate "Choisir ce format" %} <span aria-hidden="true">↗</span></a>
+        </div>
       </article>
-      <article class="ev-format ev-format-social">
-        <p class="ev-time">15 s</p>
-        <h3>{% translate "Vidéo UGC scénarisée" %}</h3>
-        <p>{% translate "Montrez l’offre en situation, avec une accroche face caméra, une démonstration ou un déballage. Si un avatar IA est utilisé, le script le présente comme tel." %}</p>
-      </article>
+      {% endfor %}
     </div>
   </section>
 

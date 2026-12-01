@@ -1,7 +1,10 @@
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from django import forms
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_http_methods
 
@@ -17,10 +20,23 @@ PACKS = (
     ("premium", gettext_lazy("Premium"), 12, 90000, gettext_lazy("Pour alimenter plusieurs campagnes chaque mois.")),
 )
 XAF_PER_EUR = Decimal("655.957")
+STUDIO_COVER = "img/video-studio-cover.webp"
+VIDEO_FORMATS = (
+    ("spot", gettext_lazy("Spot produit"), "30 s", "img/video-studio-product.webp",
+     gettext_lazy("Du plat au produit en rayon, montrez les détails qui donnent envie d’essayer.")),
+    ("avatar", gettext_lazy("Avatar parlant"), gettext_lazy("Format court"), "img/video-studio-avatar.webp",
+     gettext_lazy("Présentez un service face caméra avec une voix, un texte et un avatar adaptés à votre marque.")),
+    ("film", gettext_lazy("Film de marque et série"), gettext_lazy("Sur devis"), "img/immobilier-agences.webp",
+     gettext_lazy("Racontez votre activité en plusieurs scènes, avec un fil narratif, des voix et des sous-titres selon le brief.")),
+)
 
 
 class VideoBriefForm(forms.Form):
     offer = forms.CharField(label=gettext_lazy("Produit ou service"), max_length=150)
+    video_format = forms.ChoiceField(
+        label=gettext_lazy("Type de vidéo"), required=False,
+        choices=[("", gettext_lazy("À définir ensemble"))] + [(key, label) for key, label, *_ in VIDEO_FORMATS],
+    )
     plan = forms.ChoiceField(
         label=gettext_lazy("Formule"),
         choices=[("", gettext_lazy("Sur mesure"))] + [(key, label) for key, label, *_ in PACKS],
@@ -36,8 +52,14 @@ class VideoBriefForm(forms.Form):
 
 @require_http_methods(["GET", "HEAD", "POST"])
 def video_ads_landing(request):
-    brief = VideoBriefForm(request.POST if request.method == "POST" else None)
     demo_ref = (request.POST.get("demo_ref") or request.GET.get("demo_ref", ""))[:256]
+    selected_format = request.GET.get("format", "")
+    if selected_format not in {key for key, *_ in VIDEO_FORMATS}:
+        selected_format = ""
+    brief = VideoBriefForm(
+        request.POST if request.method == "POST" else None,
+        initial={"video_format": selected_format},
+    )
     if request.method == "POST" and brief.is_valid():
         data = brief.cleaned_data
         plan = dict(brief.fields["plan"].choices)[data["plan"]]
@@ -47,6 +69,9 @@ def video_ads_landing(request):
             _("Produit ou service : %(offer)s") % data,
             _("Objectif, public et canal : %(goal)s") % data,
         ]
+        if data["video_format"]:
+            format_name = dict(brief.fields["video_format"].choices)[data["video_format"]]
+            message.append(_("Type de vidéo : %(format)s") % {"format": format_name})
         if data["reference"]:
             message.append(_("Lien : %(reference)s") % data)
         number = support_whatsapp_number()
@@ -73,11 +98,21 @@ def video_ads_landing(request):
     portfolio = video_ads_portfolio()
     featured = HomeAdSlide.featured_demo(HomeAdSlide.FeaturedPage.VIDEO_ADS) or portfolio.first()
     videos = list(portfolio.exclude(pk=featured.pk)[:5]) if featured else []
+    page_url = reverse("video_ads_landing")
+    tracking = {"demo_ref": demo_ref} if demo_ref else {}
+    formats = [
+        {"key": key, "title": label, "duration": duration, "image": image, "description": description,
+         "brief_url": f"{page_url}?{urlencode({'format': key, **tracking})}#brief-video"}
+        for key, label, duration, image, description in VIDEO_FORMATS
+    ]
+    cover_url = static(STUDIO_COVER)
     return render(request, "business/video_ads_landing.html", {
         "brief": brief,
         "packs": packs,
         "videos": videos,
         "featured_demo": featured,
         "demo_ref": demo_ref,
-        "share_image": request.build_absolute_uri(featured.image.url) if featured and featured.image else "",
+        "formats": formats,
+        "cover_url": cover_url,
+        "share_image": request.build_absolute_uri(featured.image.url if featured and featured.image else cover_url),
     })
