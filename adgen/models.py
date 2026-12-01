@@ -150,7 +150,7 @@ class AdCinemaClip(models.Model):
         HIGGSFIELD = "higgsfield", "Higgsfield"
 
     campaign = models.OneToOneField(AdCampaign, on_delete=models.CASCADE, related_name="cinema_clip")
-    provider = models.CharField(max_length=16, choices=Provider.choices, default=Provider.RUNWAY)
+    provider = models.CharField(max_length=16, choices=Provider.choices, default=Provider.RUNWAY, db_default=Provider.RUNWAY)
     task_id = models.UUIDField(null=True, blank=True)
     state = models.CharField(max_length=16, default="submitted")
     video = models.FileField(upload_to="adgen/cinema/", blank=True)

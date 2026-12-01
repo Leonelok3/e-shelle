@@ -24,10 +24,11 @@ manage() { app .venv/bin/python manage.py "$@"; }
 cd "$APP"
 
 PREVIOUS=$(repo rev-parse HEAD)
-[[ $(repo rev-parse "$RELEASE^") == "$BASE" && ( $PREVIOUS == "$BASE" || $PREVIOUS == "$RELEASE" ) ]] || {
+if ! repo merge-base --is-ancestor "$BASE" "$RELEASE" ||
+        [[ $BASE == "$RELEASE" || ( $PREVIOUS != "$BASE" && $PREVIOUS != "$RELEASE" ) ]]; then
     printf 'Version serveur inattendue %s\n' "$PREVIOUS" >&2
     exit 1
-}
+fi
 [[ -z $(repo status --porcelain --untracked-files=no) ]]
 if ! app sh -c 'command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null'; then
     echo 'Installez ffmpeg avant le déploiement (sudo apt-get update && sudo apt-get install -y ffmpeg).' >&2

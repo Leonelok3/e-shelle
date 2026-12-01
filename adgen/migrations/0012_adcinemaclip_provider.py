@@ -11,6 +11,7 @@ class Migration(migrations.Migration):
             field=models.CharField(
                 choices=[("runway", "Runway"), ("higgsfield", "Higgsfield")],
                 default="runway",
+                db_default="runway",
                 max_length=16,
             ),
         ),
