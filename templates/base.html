@@ -617,7 +617,8 @@
       box-shadow: 0 12px 30px #05111d50;
       z-index: 1;
     }
-    .es-sector-link {
+    .es-sector-link,
+    .es-main-navbar .es-sector-list .nav-link {
       display: flex;
       align-items: center;
       min-height: 42px;
@@ -992,7 +993,19 @@
         <li><a href="{% url 'home' %}" class="nav-link {% block nav_home %}{% endblock %}"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a></li>
         <li><a href="{% url 'public_agents' %}" class="nav-link es-agents-nav"{% if current == 'public_agents' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}AI Agents{% else %}Agents IA{% endif %}</a></li>
         <li>{% include "partials/sector_navigation.html" %}</li>
-        <li><a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a></li>
+        <li>
+          <details class="es-sector-menu{% if current == 'video_ads_landing' or request.resolver_match.namespace == 'adgen' %} es-sector-menu-current{% endif %}">
+            <summary class="nav-link es-sector-toggle">
+              {% if LANGUAGE_CODE == 'en' %}Video Studio{% else %}Studio vidéo{% endif %}
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </summary>
+            <div class="es-sector-list">
+              {% include "partials/video_studio_links.html" %}
+            </div>
+          </details>
+        </li>
         <li><a href="{% url 'social_studio:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'social_studio' and current == 'index' %} aria-current="page"{% endif %}>Studio Social</a></li>
 
         <li><a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a></li>
@@ -1070,7 +1083,7 @@
         </div>
         <a href="{% url 'home' %}" class="nav-link"{% if request.path == '/' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a>
         {% include "partials/sector_navigation.html" %}
-        <a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a>
+        {% include "partials/video_studio_links.html" %}
         <a href="{% url 'social_studio:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'social_studio' and current == 'index' %} aria-current="page"{% endif %}>Studio Social</a>
         <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
         <a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a>

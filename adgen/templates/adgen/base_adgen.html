@@ -1,4 +1,5 @@
-{% load static %}
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
 <html lang="fr" class="scroll-smooth">
 <head>
@@ -149,10 +150,10 @@
   </nav>
 
   <nav aria-label="AdGen Studio" class="bg-purple-50 border-b border-purple-100">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex gap-5 overflow-x-auto text-sm font-semibold text-purple-800 whitespace-nowrap">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-purple-800">
       <a href="{% url 'adgen:dashboard' %}">Mes projets</a>
       <a href="{% url 'adgen:create' %}">Créer une publicité</a>
-      {% if request.user.is_staff or request.user.film_access.enabled %}<a href="{% url 'adgen:films' %}">Films et séries</a>{% endif %}
+      <a href="{% url 'adgen:films' %}" lang="{{ LANGUAGE_CODE }}"{% if request.resolver_match.url_name == 'films' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
       <a href="{% url 'adgen:studio_audio' %}">Voix et musique</a>
       <a href="{% url 'social_studio:index' %}">Studio Social</a>
       <a href="{% url 'video_ads_landing' %}">Portfolio et packs vidéo</a>

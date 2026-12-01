@@ -130,7 +130,13 @@ class FilmProductionTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertEqual(self.client.post(self.url, {"action": "retry", "confirm_retry": "yes"}).status_code, 404)
         self.client.force_login(self.person)
-        self.assertEqual(self.client.get(reverse("adgen:films")).status_code, 404)
+        films = reverse("adgen:films")
+        self.assertContains(
+            self.client.get(films),
+            f'href="{reverse("video_ads_landing")}?format=film#brief-video"',
+            status_code=403,
+        )
+        self.assertEqual(self.client.post(films).status_code, 404)
 
     def test_30_minute_outline_and_automatic_pipeline(self):
         self.assertEqual(len(film_script.scene_durations(1800)), 20)

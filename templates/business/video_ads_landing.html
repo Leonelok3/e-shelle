@@ -23,6 +23,8 @@
         <div class="ev-actions">
           <a class="ev-btn" href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
           <a class="ev-btn ev-btn-light" href="{% if featured_demo %}#realisations{% else %}#packs-video{% endif %}">{% if featured_demo %}{% translate "Voir la démo" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
+          <a class="ev-btn ev-btn-light" href="{% url 'adgen:dashboard' %}">{% if LANGUAGE_CODE == 'en' %}Open AdGen{% else %}Ouvrir AdGen{% endif %}</a>
+          <a class="ev-btn ev-btn-light" href="{% url 'adgen:films' %}">{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
         </div>
         <p class="ev-channels">TikTok <span aria-hidden="true">·</span> Instagram Reels <span aria-hidden="true">·</span> {% translate "Statut WhatsApp" %}</p>
       </div>
@@ -75,6 +77,9 @@
           <h3>{{ format.title }}</h3>
           <p>{{ format.description }}</p>
           <a href="{{ format.brief_url }}">{% translate "Choisir ce format" %} <span aria-hidden="true">↗</span></a>
+          {% if format.key == 'film' %}
+            <p><a href="{% url 'adgen:films' %}">{% if LANGUAGE_CODE == 'en' %}Open the film studio{% else %}Ouvrir le Studio Film{% endif %}</a></p>
+          {% endif %}
         </div>
       </article>
       {% endfor %}

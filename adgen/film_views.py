@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Max, Sum
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -147,8 +147,12 @@ class ShotForm(forms.ModelForm):
 
 @method_decorator(never_cache, name="dispatch")
 class FilmTeamMixin(LoginRequiredMixin):
+    access_denied_template = None
+
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not can_use_film(request.user):
+            if self.access_denied_template and request.method in {"GET", "HEAD"}:
+                return render(request, self.access_denied_template, status=403)
             raise Http404
         return super().dispatch(request, *args, **kwargs)
 
@@ -161,6 +165,7 @@ class FilmTeamMixin(LoginRequiredMixin):
 
 class FilmHomeView(FilmTeamMixin, TemplateView):
     template_name = "adgen/film/index.html"
+    access_denied_template = "adgen/film/access_denied.html"
 
     def get_context_data(self, **kwargs):
         return {"projects": self.projects().order_by("-pk"), "form": kwargs.get("form") or ProjectForm(),

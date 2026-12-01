@@ -20,6 +20,23 @@ class VideoAdsLandingTests(TestCase):
         self.assertContains(response, "img/video-studio-cover.webp")
         self.assertContains(response, "Film de marque et série")
 
+    def test_studio_links_are_visible_in_the_hero_and_navigation(self):
+        page = reverse("video_ads_landing")
+        for language, adgen_label, film_label in (
+            ("fr", "Ouvrir AdGen", "Films et séries"),
+            ("en", "Open AdGen", "Films and series"),
+        ):
+            with self.subTest(language=language):
+                response = self.client.get(page, HTTP_ACCEPT_LANGUAGE=language)
+                content = response.content.decode()
+                hero = content.split('<div class="ev-actions">', 1)[1].split("</div>", 1)[0]
+                navigation = content.split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
+                for route, label in (("adgen:dashboard", adgen_label), ("adgen:films", film_label)):
+                    destination = reverse(route)
+                    self.assertIn(f'href="{destination}">{label}</a>', hero)
+                    self.assertEqual(navigation.count(f'href="{destination}"'), 2)
+                    self.assertIn(f"next={destination}", self.client.get(destination)["Location"])
+
     def test_portfolio_only_shows_published_video_ads_in_order(self):
         for title, overrides in (
             ("Portfolio Two", {"order": 2}),

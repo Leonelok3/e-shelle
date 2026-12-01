@@ -1,0 +1,11 @@
+{% extends "adgen/base_adgen.html" %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %} · AdGen{% endblock %}
+{% block adgen_content %}
+<main class="mx-auto max-w-2xl px-4 py-12 sm:px-6" lang="{{ LANGUAGE_CODE }}">
+  <h1 class="text-3xl font-bold text-slate-900">{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</h1>
+  <p class="mt-4 text-slate-700">
+    {% if LANGUAGE_CODE == 'en' %}Your account needs access to the film studio. To commission a film or series from E-Shelle, you can request a quote.{% else %}Votre compte doit être habilité pour accéder au Studio Film. Pour confier un film ou une série à E-Shelle, vous pouvez demander un devis.{% endif %}
+  </p>
+  <a class="mt-6 inline-flex rounded-lg bg-violet-800 px-4 py-3 font-semibold text-white hover:bg-violet-900" href="{% url 'video_ads_landing' %}?format=film#brief-video">{% if LANGUAGE_CODE == 'en' %}Request a film quote{% else %}Demander un devis pour un film{% endif %}</a>
+</main>
+{% endblock %}
