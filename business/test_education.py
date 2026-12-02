@@ -24,7 +24,7 @@ class EducationPilotTests(TestCase):
         self.assertContains(english, "How much does an E-Shelle listing cost?")
         self.assertContains(client.get(reverse("education_landing")), "Mathematics and physics")
         self.assertContains(client.get(reverse("video_ads_landing")), "Video ads that make people want to explore your offer")
-        self.assertContains(client.get(reverse("restaurant_landing")), "Autonomous AI agents for your business")
+        self.assertContains(client.get(reverse("restaurant_landing")), "Your menu online. Your customers on WhatsApp.")
         self.assertContains(client.get(reverse("presentation")), "Digital tools for")
         self.assertContains(client.get(reverse("services:contact")), "How can we help?")
 
@@ -98,8 +98,11 @@ class EducationPilotTests(TestCase):
         onboarding = reverse("business:onboarding") + "?module=edu&plan=free"
         self.assertContains(self.client.get(onboarding), 'value="edu" selected')
         response = self.client.post(onboarding, {"module": "edu", "name": "Groupe Mapex", "phone": "+237699000040"})
-        self.assertRedirects(response, reverse("business:dashboard"), fetch_redirect_response=False)
         centre = BusinessProfile.objects.get(owner=owner)
+        self.assertRedirects(
+            response, reverse("dashboard:index", query={"espace": "prestataire", "business": centre.pk}),
+            fetch_redirect_response=False,
+        )
         import_url = reverse("business:catalog_import_mapex", args=[centre.pk])
         catalogue = reverse("business:catalog_manage", args=[centre.pk])
         self.assertContains(self.client.get(catalogue), "Préparer les programmes Mapex")

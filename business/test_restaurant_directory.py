@@ -9,6 +9,7 @@ from django.utils import timezone
 from resto.models import City, ContactLog, Dish, FoodCategory, Neighborhood, Restaurant, Subscription
 
 from .models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
+from .oasis_showcase import OASIS_SLUG
 
 
 class RestaurantDirectoryTests(TestCase):
@@ -117,11 +118,29 @@ class RestaurantDirectoryTests(TestCase):
         self.assertContains(combined, 'href="#annuaire"')
         self.assertContains(combined, f'action="{landing}#annuaire"')
         self.assertContains(combined, "<title>Agents IA autonomes pour entreprises | E-Shelle</title>", html=True)
-        self.assertContains(combined, "<h1>Des agents IA autonomes pour ton entreprise</h1>", html=True)
+        self.assertContains(combined, "<h1>Ton menu en ligne. Tes clients sur WhatsApp.</h1>", html=True)
         self.assertContains(combined, "noindex, follow")
         self.assertEqual([card["name"] for card in combined.context["cards"]], [boosted.name, legacy.name])
         combined = self.client.get(landing, {"city": "Paris"})
         self.assertEqual(combined.context["next_url"], f"{landing}?city=Paris&page=2#annuaire")
+
+    def test_restaurant_landing_shows_oasis_media_and_links_to_public_catalogue(self):
+        oasis = self.business("Oasis Lounge Bafoussam", city="Bafoussam", public_slug=OASIS_SLUG)
+        menu = oasis.catalog_items.create(title="Poulet grillé et frites", item_type=BusinessCatalogItem.ItemType.MENU)
+        response = self.client.get(reverse("restaurant_landing"))
+        self.assertContains(response, 'id="oasis-lounge-video"', count=1)
+        self.assertContains(response, 'href="#oasis-lounge-video"')
+        self.assertContains(response, "video/oasis-lounge/spot-vertical.mp4")
+        for visual in ("menu", "milkshake", "anniversaire"):
+            self.assertContains(response, f"img/oasis-lounge/{visual}.webp")
+        for link in (
+            oasis.get_absolute_url(),
+            reverse("business_public_catalogue", args=[OASIS_SLUG]),
+            reverse("whatsapp_commerce:catalogue_offer", args=[OASIS_SLUG, menu.pk]),
+        ):
+            self.assertContains(response, f'href="{link}"')
+        self.assertNotContains(response, "Demander un spot pour mon activité")
+        self.assertContains(response, 'id="demo-menu-restaurant"')
 
     def test_empty_results_and_home_hidden_below_three_public_restaurants(self):
         self.business("Une table publique")

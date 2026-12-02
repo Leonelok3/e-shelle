@@ -11,7 +11,11 @@
   </figure>
   <div class="ev-oasis-body">
     <h2 id="oasis-lounge-title">Oasis Lounge Bafoussam</h2>
-    <p>{% if LANGUAGE_CODE == 'en' %}A restaurant showcase with a short video and three offers to feature in Reels or WhatsApp Status.{% else %}Un spot court et trois offres à mettre en avant sur Reels ou en statut WhatsApp.{% endif %}</p>
+    {% if restaurant_showcase %}
+      <p>{% if LANGUAGE_CODE == 'en' %}Discover the menu and offers from this restaurant in Bafoussam II.{% else %}Découvre la carte et les offres de ce restaurant de Bafoussam II.{% endif %}</p>
+    {% else %}
+      <p>{% if LANGUAGE_CODE == 'en' %}A restaurant showcase with a short video and three offers to feature in Reels or WhatsApp Status.{% else %}Un spot court et trois offres à mettre en avant sur Reels ou en statut WhatsApp.{% endif %}</p>
+    {% endif %}
     <div class="ev-oasis-visuals">
       {% for visual in oasis_case.visuals %}
         <a class="ev-oasis-visual" href="{% if visual.url %}{{ visual.url }}{% else %}{% static visual.image %}{% endif %}">
@@ -24,7 +28,11 @@
       {% if oasis_case.profile_url %}
         <a class="ev-btn ev-btn-light" href="{{ oasis_case.profile_url }}">{% if LANGUAGE_CODE == 'en' %}Visit the restaurant profile{% else %}Voir la fiche du restaurant{% endif %}</a>
       {% endif %}
-      <a class="ev-btn" href="{{ formats.0.brief_url }}">{% if LANGUAGE_CODE == 'en' %}Request a spot for my business{% else %}Demander un spot pour mon activité{% endif %}</a>
+      {% if restaurant_showcase %}
+        {% if oasis_case.catalogue_url %}<a class="ev-btn" href="{{ oasis_case.catalogue_url }}">{% if LANGUAGE_CODE == 'en' %}See the full menu{% else %}Voir la carte complète{% endif %}</a>{% endif %}
+      {% else %}
+        <a class="ev-btn" href="{{ formats.0.brief_url }}">{% if LANGUAGE_CODE == 'en' %}Request a spot for my business{% else %}Demander un spot pour mon activité{% endif %}</a>
+      {% endif %}
     </div>
   </div>
 </section>

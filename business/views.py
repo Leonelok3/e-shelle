@@ -830,7 +830,10 @@ def restaurant_sales(request):
 
 
 def restaurant_landing(request):
+    from .oasis_showcase import oasis_showcase
+
     context = directory_context(request, route_name="restaurant_landing", fragment="#annuaire")
+    context["oasis_case"] = oasis_showcase()
     return render(request, "business/restaurant_landing.html", context)
 
 

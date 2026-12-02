@@ -10,13 +10,18 @@
 {% block twitter_title %}{% translate "Agents IA pour les entreprises · E-Shelle" %}{% endblock %}
 {% block twitter_description %}{% translate "Une fiche restaurant avec menu en ligne et un agent IA WhatsApp selon ta formule." %}{% endblock %}
 {% block meta_robots %}{% if filtered or page.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant"><link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}">{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant">
+  <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}">
+  <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}?v=studio-oasis">
+{% endblock %}
 {% block kicker %}{% translate "Déjà disponible pour les restaurants" %}{% endblock %}
-{% block headline %}{% translate "Des agents IA autonomes pour ton entreprise" %}{% endblock %}
-{% block intro %}{% translate "Nos agents IA répondent aux questions de tes clients, présentent tes offres et passent la main à ton équipe quand une validation est nécessaire. Pour les restaurants, E-Shelle réunit menu en ligne et contact sur WhatsApp." %}{% endblock %}
+{% block headline %}{% if LANGUAGE_CODE == 'en' %}Your menu online. Your customers on WhatsApp.{% else %}Ton menu en ligne. Tes clients sur WhatsApp.{% endif %}{% endblock %}
+{% block intro %}{% if LANGUAGE_CODE == 'en' %}Show your dishes, photos and prices in one place. Customers browse your menu and contact your restaurant directly on WhatsApp.{% else %}Rassemble tes plats, leurs photos et leurs prix. Tes clients consultent ta carte et contactent directement ton restaurant sur WhatsApp.{% endif %}{% endblock %}
 {% block hero_actions %}
 <div class="restaurant-directory-jump">
-  <a class="es-dir-button es-dir-button-outline" href="#demo-menu-restaurant">{% translate "Regarder la démo" %} <span aria-hidden="true">↓</span></a>
+  <a class="es-dir-button es-dir-button-primary" href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Create my restaurant profile{% else %}Créer ma fiche restaurant{% endif %}</a>
+  <a class="es-dir-button es-dir-button-outline" href="#oasis-lounge-video">{% if LANGUAGE_CODE == 'en' %}See Oasis Lounge{% else %}Découvrir Oasis Lounge{% endif %} <span aria-hidden="true">↓</span></a>
   <a class="es-dir-button es-dir-button-outline" href="#annuaire">{% translate "Voir les restaurants" %} <span aria-hidden="true">↓</span></a>
 </div>
 {% endblock %}
@@ -24,9 +29,12 @@
 <style>
   .restaurant-sales-page{--sales-green:#08784d;background:radial-gradient(ellipse at 7% 12%,#dcefe3 0,transparent 34rem),radial-gradient(ellipse at 95% 20%,#fff0dc 0,transparent 26rem),linear-gradient(180deg,#f4f8f4,#eef5ef)}
   .restaurant-sales-page .sales-wrap{width:min(1120px,100%)}
-  .restaurant-sales-page .sales-hero{padding:clamp(1.6rem,5vw,4rem);border-color:#d4e4d8;background:linear-gradient(125deg,#f3faf5 0%,#edf6ef 56%,#fff6e9 100%)}
+  .restaurant-sales-page .sales-hero{padding:clamp(1.5rem,3.4vw,2.7rem);margin-bottom:1.3rem;border-color:#d4e4d8;background:linear-gradient(125deg,#f3faf5 0%,#edf6ef 56%,#fff6e9 100%)}
   .restaurant-sales-page .sales-hero h1{max-width:20ch;margin-inline:auto;font-family:"Plus Jakarta Sans",Inter,sans-serif;text-wrap:balance}
   .restaurant-directory-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;margin-top:1.3rem}
+  .restaurant-sales-page .ev-oasis{--ev-gold:#ffd2a0;margin-bottom:clamp(1.5rem,4vw,2.75rem);scroll-margin-top:7rem}
+  .restaurant-sales-page .ev-oasis h2{color:inherit;overflow-wrap:anywhere}
+  .restaurant-sales-page .ev-oasis a:focus-visible{outline:3px solid #dc8c54;outline-offset:3px}
   .restaurant-sales-page .es-restaurant-demo-player-featured{margin-bottom:2rem}
   .restaurant-sales-page .sales-grid{gap:1.2rem;margin:2.5rem 0}
   .restaurant-sales-page .sales-card{position:relative;min-height:190px;padding:clamp(1.4rem,3vw,2rem);border:1px solid #d4e4d8;border-radius:22px;background:#f5faf6;box-shadow:0 14px 34px #0b251110}
@@ -57,6 +65,7 @@
   .restaurant-sales-page .sales-founder{margin-top:2rem}
   @media(max-width:600px){.restaurant-features,.restaurant-sales-page .sales-grid{grid-template-columns:1fr;gap:.85rem}.restaurant-feature{min-height:0;padding:1.3rem}.restaurant-price-list{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-bottom-ctas{display:grid}.restaurant-bottom-ctas .sales-cta{width:100%;box-sizing:border-box}}
 </style>
+{% include "business/partials/video_oasis_case.html" with restaurant_showcase=True %}
 {% page_demo "restaurant_landing" as featured_demo %}
 {% if featured_demo %}
   {% include "business/partials/page_demo.html" with video=featured_demo demo_id="demo-menu-restaurant" %}

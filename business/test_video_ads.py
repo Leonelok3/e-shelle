@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .admin import HomeAdSlideForm
 from .models import BusinessCatalogItem, BusinessProfile, HomeAdSlide
-from .video_ads import OASIS_SLUG
+from .oasis_showcase import OASIS_SLUG
 
 
 class VideoAdsLandingTests(TestCase):
