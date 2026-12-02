@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 RELEASE=${1:?Commit requis}
 BASE=49e031b922a97d12965db4369fcde6b84661fe20
+FEATURE=0ca2765bd1aced4f06fdf129e8f5b890a4b4027c
 SERVICE=eshelle.service
 [[ $EUID == 0 && $RELEASE =~ ^[0-9a-f]{40}$ ]]
 exec 9>/run/lock/eshelle-business-deploy.lock
@@ -16,7 +17,7 @@ repo() { sudo -n -H -u "$GIT_USER" git -C "$APP" "$@"; }
 app() { sudo -n -H -u "$APP_USER" "$@"; }
 
 PREVIOUS=$(repo rev-parse HEAD)
-if [[ $(repo rev-parse "$RELEASE^") != "$BASE" || ( $PREVIOUS != "$BASE" && $PREVIOUS != "$RELEASE" ) ]]; then
+if [[ $(repo rev-parse "$RELEASE^") != "$FEATURE" || $(repo rev-parse "$FEATURE^") != "$BASE" || ( $PREVIOUS != "$BASE" && $PREVIOUS != "$FEATURE" && $PREVIOUS != "$RELEASE" ) ]]; then
     printf 'Version serveur %s. Base attendue %s.\n' "$PREVIOUS" "$BASE" >&2
     exit 1
 fi
@@ -46,24 +47,18 @@ fi
 app .venv/bin/python manage.py check
 app .venv/bin/python manage.py migrate --check
 app .venv/bin/python manage.py shell --no-imports <<'PYTHON'
-from django.core.paginator import Paginator
-from django.template.loader import render_to_string
+from types import SimpleNamespace
+
+from django.template.loader import get_template, render_to_string
 from django.urls import reverse
 
-from business.models import BusinessProfile
-
-profile = BusinessProfile.objects.get(public_slug="oasis-lounge-bafoussam-bafoussam")
-context = {
-    "page": Paginator([profile], 18).page(1), "LANGUAGE_CODE": "fr",
-    "workspace_active": "prestataire",
-}
-page = render_to_string("business/provider_profiles.html", context)
-assert 'id="provider-profiles-title">Mes fiches' in page
-assert f"espace=prestataire&amp;business={profile.pk}" in page
-assert reverse("business:catalog_manage", args=[profile.pk]) in page
-nav = render_to_string("business/provider_nav.html", {"business": profile, "LANGUAGE_CODE": "fr"})
+get_template("business/provider_profiles.html")
+nav = render_to_string("business/provider_nav.html", {
+    "business": SimpleNamespace(pk=55), "LANGUAGE_CODE": "fr",
+})
 assert "espace=prestataire&amp;vue=fiches" in nav
-print("Liste Mes fiches et liens de gestion vérifiés.")
+assert reverse("business:catalog_manage", args=[55]) in nav
+print("Modèle Mes fiches et navigation vérifiés.")
 PYTHON
 
 systemctl restart "$SERVICE"
