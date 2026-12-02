@@ -38,6 +38,7 @@ class GuidedAgentActivationTests(TestCase):
         self.connection.set_access_token("test-token")
         self.connection.save(update_fields=["access_token_encrypted"])
         self.dashboard = reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk])
+        self.center = reverse("whatsapp_commerce:agent_center", args=[self.business.pk])
         self.configure = reverse("whatsapp_commerce:business_agent_configure", args=[self.business.pk])
         self.client.force_login(owner)
 
@@ -67,7 +68,15 @@ class GuidedAgentActivationTests(TestCase):
     @patch("whatsapp_commerce.inbox._request_meta")
     def test_test_is_bound_to_sender_and_activation_waits_for_receipt(self, meta, llm):
         meta.return_value = {"messages": [{"id": "activation-outbound"}]}
+        BusinessCatalogItem.objects.create(business=self.business, title="Plat du jour")
+        response = self.client.get(self.center)
+        self.assertContains(response, "3 sur 5 étapes terminées")
+        self.assertContains(response, f'href="{self.dashboard}#agent-settings-title"')
         activation = self.prepare()
+        response = self.client.get(self.center)
+        self.assertContains(response, "4 sur 5 étapes terminées")
+        self.assertContains(response, "Voir le message de test")
+        self.assertContains(response, f'href="{self.dashboard}#agent-test-title"')
         body = activation_message(activation)
         self.assertContains(self.client.get(self.dashboard), body)
         self.inbound(body, sender="237699000053", message_id="wrong-sender")
@@ -94,6 +103,9 @@ class GuidedAgentActivationTests(TestCase):
         self.client.post(self.configure, {"action": "enable"})
         self.connection.refresh_from_db()
         self.assertTrue(self.connection.agent_enabled)
+        response = self.client.get(self.center)
+        self.assertContains(response, "5 sur 5 étapes terminées")
+        self.assertNotContains(response, 'aria-current="step"')
         early_job = BusinessWhatsAppReplyJob.objects.get(message__wa_message_id="before-activation")
         process_reply_job(early_job.pk)
         early_job.refresh_from_db()

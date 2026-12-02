@@ -125,6 +125,77 @@
 .es-wa-setup__code { overflow-wrap: anywhere; user-select: all; }
 .es-wa-setup__refresh { width: fit-content; }
 
+.es-wa-journey {
+  width: 100%;
+  scroll-margin-top: 7rem;
+}
+
+.es-wa-journey__header,
+.es-wa-journey__step-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+}
+
+.es-wa-journey__header,
+.es-wa-journey progress,
+.es-wa-journey__steps { width: 100%; }
+.es-wa-journey__header p { color: var(--wa-muted); font-weight: 650; }
+.es-wa-journey progress {
+  height: .65rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #0e1b2e;
+  accent-color: var(--wa-green);
+  overflow: hidden;
+}
+.es-wa-journey progress::-webkit-progress-bar { background: #0e1b2e; }
+.es-wa-journey progress::-webkit-progress-value { background: var(--wa-green); }
+.es-wa-journey progress::-moz-progress-bar { background: var(--wa-green); }
+
+.es-wa-journey__steps { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
+.es-wa-journey__step {
+  display: grid;
+  grid-template-columns: 2.15rem minmax(0, 1fr);
+  align-items: start;
+  gap: .8rem;
+  padding: .85rem;
+  border: 1px solid var(--wa-line);
+  border-radius: .8rem;
+  background: #112335;
+}
+.es-wa-journey__marker {
+  display: grid;
+  place-items: center;
+  height: 2.15rem;
+  border-radius: 50%;
+  background: #273c52;
+  font-weight: 800;
+}
+.es-wa-journey__body { display: grid; gap: .65rem; padding-block: .22rem; }
+.es-wa-journey__body p { color: var(--wa-muted); }
+.es-wa-journey__step h3 { font-size: 1.03rem; overflow-wrap: anywhere; }
+.es-wa-journey__step--done .es-wa-journey__marker { background: #173f36; color: var(--wa-green); }
+.es-wa-journey__step--current { border-color: #70d9ab; background: #173637; }
+.es-wa-journey__step--current :is(.es-wa-journey__marker, .es-wa-setup__status) {
+  background: var(--wa-green);
+  color: #08271d;
+}
+.es-wa-journey__complete { color: var(--wa-green); font-weight: 750; }
+
+#whatsapp-connection,
+#whatsapp-connection-action,
+#agent-settings-title,
+#agent-booking-service,
+#agent-test-title { scroll-margin-top: 7rem; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .es-wa-journey .es-wa-setup__button { transition: transform .18s ease, background-color .18s ease; }
+  .es-wa-journey .es-wa-setup__button:hover { transform: translateY(-2px); }
+}
+
 @media (max-width: 740px) {
   .es-wa-setup__grid { grid-template-columns: minmax(0, 1fr); }
 }

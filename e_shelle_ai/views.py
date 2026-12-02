@@ -29,9 +29,11 @@ from .services.tools.google_media_generator import start_google_video, check_goo
 logger = logging.getLogger(__name__)
 
 IMAGE_REQUEST = re.compile(
-    r"^(?:(?:peux-tu|pouvez-vous|tu peux|merci de)\s+)?"
+    r"^(?:(?:bonjour|bonsoir|salut|hello|hi)\b[\s,!.:—-]+)?"
+    r"(?:(?:peux[- ]tu|pourrais[- ]tu|pouvez[- ]vous|tu peux|vous pouvez|merci de|can you|could you|please)\s+)?"
+    r"(?:(?:me|nous)\s+)?"
     r"(?:cr[ée]e(?:r|z)?|g[ée]n[èée]re(?:r|z)?|fais|faire|fabrique(?:r|z)?|create|generate)"
-    r"(?:-moi|\s+moi)?\s+(?:(?:une?|des|l[’']|an?|the)\s*)?"
+    r"(?:(?:-|\s+)(?:moi|nous|me|us))?\s+(?:(?:une?|des|l[’']|an?|the)\s*)?"
     r"(?:image|photo|visuel|illustration|affiche|logo|banni[èe]re|poster)s?\b",
     re.IGNORECASE,
 )

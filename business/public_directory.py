@@ -1,12 +1,21 @@
+from collections import defaultdict
+from decimal import Decimal
+
+from django import forms
 from django.conf import settings
 from django.core.paginator import EmptyPage, Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_safe
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_safe
+
+from core.whatsapp import whatsapp_url
+from whatsapp_commerce.catalog_messages import format_price
 
 from .models import BusinessCatalogItem, BusinessProfile
 from .product_seo import catalogue_price, catalogue_price_label, offer_path
+from .restaurant_directory import public_whatsapp_number
 
 
 def published_providers():
@@ -27,7 +36,7 @@ def catalogue_path(slug, page=1):
     return reverse("business_public_catalogue", args=[slug])
 
 
-def _render_directory(request, rows, page, path_for, business=None):
+def _render_directory(request, rows, page, path_for, business=None, order_url=""):
     try:
         listing = Paginator(rows, 24).page(page)
     except EmptyPage as error:
@@ -50,6 +59,7 @@ def _render_directory(request, rows, page, path_for, business=None):
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(page),
         "previous": path_for(listing.previous_page_number()) if listing.has_previous() else "",
         "next": path_for(listing.next_page_number()) if listing.has_next() else "",
+        "order_url": order_url,
     })
 
 
@@ -70,4 +80,73 @@ def public_catalogue(request, public_slug, page=1):
         return catalogue_path(public_slug, number)
 
     rows = business.catalog_items.filter(is_active=True).order_by("order", "pk")
-    return _render_directory(request, rows, page, page_path, business)
+    order_url = ""
+    if (
+        business.module == BusinessProfile.Module.RESTO
+        and public_whatsapp_number(business.whatsapp, business.country)
+        and rows.filter(item_type=BusinessCatalogItem.ItemType.MENU).exclude(price_label="").exists()
+    ):
+        order_url = reverse("business_restaurant_order", args=[public_slug])
+    return _render_directory(request, rows, page, page_path, business, order_url)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def restaurant_order(request, public_slug):
+    business = get_object_or_404(published_providers(), public_slug=public_slug, module=BusinessProfile.Module.RESTO)
+    return render_restaurant_order(request, business)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def render_restaurant_order(request, business, *, back_url=""):
+    demo = bool(back_url)
+    number = public_whatsapp_number(business.whatsapp, business.country)
+    if not demo and not number:
+        raise Http404
+    menu = business.catalog_items.filter(item_type=BusinessCatalogItem.ItemType.MENU).exclude(
+        stock_quantity=0,
+    ).order_by("order", "pk")
+    if not demo:
+        menu = menu.filter(is_active=True)
+    form = forms.Form(request.POST if request.method == "POST" else None)
+    offers = {}
+    preview_message = ""
+    for item in menu:
+        price = catalogue_price(item.display_price_label)
+        if price:
+            key = f"qty-{item.pk}"
+            offers[key] = price
+            form.fields[key] = forms.IntegerField(
+                label=item.display_title, help_text=format_price(*price), required=False,
+                min_value=0, max_value=20,
+            )
+    if request.method == "POST" and form.is_valid():
+        if any(key not in offers and request.POST[key] not in {"", "0"} for key in request.POST if key.startswith("qty-")):
+            form.add_error(None, "Un plat sélectionné est devenu indisponible. Vérifie la carte.")
+        else:
+            lines = []
+            totals = defaultdict(Decimal)
+            english = request.LANGUAGE_CODE == "en"
+            for key, quantity in form.cleaned_data.items():
+                if quantity:
+                    amount, currency = offers[key]
+                    totals[currency] += amount * quantity
+                    lines.append(f"- {quantity} × {form.fields[key].label} · {format_price(amount * quantity, currency)}")
+            total = " + ".join(format_price(amount, currency) for currency, amount in totals.items())
+            intro = "Hello, I would like to order:" if english else "Bonjour, je souhaite commander :"
+            closing = "Please confirm availability." if english else "Merci de me confirmer la disponibilité."
+            message = "\n".join([intro, *lines, "", f"Total : {total}", closing])
+            if not lines:
+                form.add_error(None, "Choisis une quantité pour au moins un plat.")
+            elif demo:
+                preview_message = message
+            elif len(whatsapp_url(message, number)) > 4000:
+                form.add_error(None, "La commande est trop longue. Réduis le nombre de plats différents.")
+            else:
+                return redirect(whatsapp_url(message, number))
+    return render(request, "business/restaurant_order.html", {
+        "business": business, "form": form, "offers": offers, "demo": demo,
+        "back_url": back_url or catalogue_path(business.public_slug),
+        "preview_message": preview_message,
+    })

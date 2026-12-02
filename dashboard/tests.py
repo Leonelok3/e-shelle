@@ -74,8 +74,11 @@ class WorkspaceTests(TestCase):
 
         self.assertEqual(self.client.get(collection).status_code, 302)
         self.assertNotContains(self.client.get(public_url), "vue=fiches")
+        self.client.force_login(other)
+        self.assertContains(self.client.get(public_url), 'es-navbar-profiles"', count=2)
         self.client.force_login(owner)
         response = self.client.get(collection, headers={"Accept-Language": "fr"})
+        self.assertContains(response, 'es-navbar-profiles" aria-current="page"', count=2)
         self.assertContains(response, "2 fiches")
         self.assertContains(response, "Oasis")
         self.assertContains(response, "Bafoussam")

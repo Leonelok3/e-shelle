@@ -33,6 +33,9 @@
       <a href="{{ business.get_absolute_url }}">← {{ business.display_name }}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}</h1>
       {% if business.city %}<p>{{ business.city }}{% if business.district %} · {{ business.district }}{% endif %}</p>{% endif %}
+      {% if order_url %}
+        <p><a href="{{ order_url }}">{% if LANGUAGE_CODE == 'en' %}Order on WhatsApp{% else %}Commander sur WhatsApp{% endif %} →</a></p>
+      {% endif %}
       {% if user.is_authenticated and user.pk == business.owner_id %}
         <a href="{% url 'business:catalog_manage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage this catalogue{% else %}Gérer ce catalogue{% endif %}</a>
       {% endif %}

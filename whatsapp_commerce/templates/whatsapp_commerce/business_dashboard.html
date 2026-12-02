@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}WhatsApp Business — {{ business.name }} | E-Shelle{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=parcours">{% endblock %}
 {% block content %}
 <section style="min-height:75vh;padding:7rem 1rem 3rem;background:#0a1628;color:#fff">
   <div style="max-width:1100px;margin:auto">
     {% include "business/provider_nav.html" %}
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0">
+    <div id="whatsapp-connection" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0">
       <div>
         <h1 style="margin:0">WhatsApp Business</h1>
         <p style="color:rgba(255,255,255,.68);margin:.35rem 0">{{ business.name }}</p>
+        <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}#mise-en-route">← Revenir à la mise en route</a>
       </div>
       {% if entitlements.can_use_crm %}
         <a href="{% url 'whatsapp_commerce:business_workflows' business.id %}" style="color:#86efac;font-weight:800">Automatisations</a>
@@ -97,7 +98,7 @@
     {% endif %}
 
     {% if connection.status == "action_required" %}
-      <div style="margin:1rem 0;padding:1rem;border-radius:12px;background:rgba(250,204,21,.12);color:#fde68a">
+      <div id="whatsapp-connection-action" style="margin:1rem 0;padding:1rem;border-radius:12px;background:rgba(250,204,21,.12);color:#fde68a">
         <strong>Une action Meta est nécessaire :</strong> {{ connection.last_error }}
         <form method="post" action="{% url 'whatsapp_commerce:business_connect_retry' business.id %}" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem">
           {% csrf_token %}

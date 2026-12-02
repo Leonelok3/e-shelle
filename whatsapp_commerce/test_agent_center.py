@@ -56,7 +56,10 @@ class AgentCenterTests(TestCase):
 
     def test_private_center_and_digest_for_owner(self):
         url = reverse("whatsapp_commerce:agent_center", args=[self.business.pk])
-        self.assertContains(self.client.get(url), "Continuer la mise en route")
+        response = self.client.get(url)
+        self.assertContains(response, 'aria-current="step"', count=1)
+        self.assertContains(response, "Ouvrir le catalogue")
+        self.assertContains(response, '<progress value="1" max="5"', count=1)
         self.assertContains(self.client.get(url), "Gérer les devis")
         self.client.post(reverse("whatsapp_commerce:agent_digest", args=[self.business.pk]))
         self.assertEqual(mail.outbox[0].to, [self.owner.email])
@@ -64,6 +67,16 @@ class AgentCenterTests(TestCase):
         self.assertIn("#bilan-hebdomadaire", mail.outbox[0].body)
         self.client.force_login(get_user_model().objects.create_user(username="outside-center"))
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_connection_step_points_to_subscription_on_a_free_profile(self):
+        business = BusinessProfile.objects.create(owner=self.owner, name="Fiche gratuite")
+        BusinessCatalogItem.objects.create(business=business, title="Première offre")
+        response = self.client.get(reverse("whatsapp_commerce:agent_center", args=[business.pk]))
+        self.assertContains(response, "2 sur 5 étapes terminées")
+        self.assertContains(response, "Voir les formules Business et Premium")
+        plan = reverse("business:business_progress", args=[business.pk])
+        self.assertContains(response, f'href="{plan}#bilan-abonnement"')
+        self.assertContains(self.client.get(plan), 'id="bilan-abonnement"')
 
     def test_weekly_summary_counts_verified_orders_and_highlights_backlog(self):
         today = timezone.localdate()

@@ -946,6 +946,7 @@ urlpatterns = [
     path("b/<slug:public_slug>/", business_views.public_profile, name="business_public_short"),
     path("b/<slug:public_slug>/catalogue/", business_public_directory.public_catalogue, name="business_public_catalogue"),
     path("b/<slug:public_slug>/catalogue/page/<int:page>/", business_public_directory.public_catalogue, name="business_public_catalogue_page"),
+    path("b/<slug:public_slug>/commander/", business_public_directory.restaurant_order, name="business_restaurant_order"),
     path("ref/<str:ref_code>/", views_affiliate.ref_redirect, name="public_ref_redirect"),
 
     # ── Facebook Agent IA — Dashboard auto-publication ────────────────

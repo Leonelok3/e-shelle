@@ -1,0 +1,11 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+  {% if original.module == "resto" and has_change_permission and perms.business.add_businesscatalogitem and perms.business.change_businesscatalogitem %}
+    <li><a href="{% url 'admin:business_businessprofile_import_menu' original.pk %}">Importer une carte</a></li>
+  {% endif %}
+  {% if original.module == "resto" and has_change_permission and perms.business.change_businesscatalogitem %}
+    <li><a href="{% url 'admin:business_businessprofile_preview_order' original.pk %}">Aperçu de commande</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

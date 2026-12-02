@@ -1,0 +1,49 @@
+<div class="restaurant-menu-import">
+  <style>
+    .restaurant-menu-import form { margin-block: 1rem; }
+    .restaurant-menu-import .menu-import-scroll { overflow-x: auto; margin-block: 1rem; }
+    .restaurant-menu-import table { width: 100%; }
+    .restaurant-menu-import th, .restaurant-menu-import td { padding: .45rem; vertical-align: top; }
+    .restaurant-menu-import td input:not([type=checkbox]) { width: 100%; min-width: 8rem; box-sizing: border-box; }
+    .restaurant-menu-import td:nth-child(2) { min-width: 16rem; }
+    .restaurant-menu-import button { margin-block: .5rem; }
+  </style>
+  <p><a href="{{ back_url }}">← {{ business.display_name }}</a></p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="preview">
+    <p>Colle le lien de la carte Alex Braise – Logpom ou ajoute une photo nette d’une carte.</p>
+    {{ source.as_p }}
+    <button class="btn btn-primary" type="submit">Préparer l’aperçu</button>
+  </form>
+  {% if error %}<p class="errornote" role="alert">{{ error }}</p>{% endif %}
+  {% if review %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <input type="hidden" name="preview" value="{{ preview_token }}">
+      <h2>Vérifier les offres</h2>
+      <p>Vérifie l’adresse, les portions et les prix, puis décoche les offres que tu veux écarter.</p>
+      {{ review.management_form }}
+      {{ review.non_form_errors }}
+      <div class="menu-import-scroll">
+        <table>
+          <thead><tr><th scope="col">Importer</th><th scope="col">Plat et portion</th><th scope="col">Catégorie</th><th scope="col">Prix en FCFA</th></tr></thead>
+          <tbody>
+            {% for row in review %}
+              <tr>
+                <td><label>{{ row.include }} Offre {{ forloop.counter }}</label>{{ row.include.errors }}</td>
+                <td>{{ row.title.as_field_group }}</td>
+                <td>{{ row.category.as_field_group }}</td>
+                <td>{{ row.price.as_field_group }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p><label><input type="checkbox" name="visible"{% if visible %} checked{% endif %}> Rendre visibles les nouvelles offres dès l’import</label></p>
+      <p>Par défaut, les nouvelles offres sont masquées. La visibilité des offres existantes est conservée.</p>
+      <button class="btn btn-primary" type="submit">Importer les offres sélectionnées</button>
+    </form>
+  {% endif %}
+</div>

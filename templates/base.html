@@ -595,6 +595,7 @@
     .es-main-navbar .navbar-logo img { width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
     .es-main-navbar .navbar-logo span { color: #f0f7f5; font-weight: 800; letter-spacing: -.035em; }
     .es-main-navbar .es-agents-nav { color: #c9f392; font-weight: 750; }
+    .es-main-navbar .navbar-mobile .es-navbar-profiles { color: #c9f392; font-weight: 800; }
     .es-main-navbar .nav-link[aria-current="page"] {
       color: #e1ffc2;
       background: #b7f07819;
@@ -1054,7 +1055,9 @@
           <span class="notif-badge" id="cart-count" style="display:none">0</span>
         </button>
 
-        {% if not user_has_business %}
+        {% if user_has_business %}
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches" class="btn btn-accent btn-sm es-navbar-profiles"{% if request.resolver_match.namespace == 'dashboard' and current == 'index' and request.GET.espace == 'prestataire' and request.GET.vue == 'fiches' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
+        {% else %}
         <a href="{% url 'business:onboarding' %}" class="btn btn-accent btn-sm">Créer ma fiche</a>
         {% endif %}
 
@@ -1091,7 +1094,9 @@
         <a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a>
         <a href="{% url 'formations:catalogue' %}" class="nav-link"{% if request.resolver_match.namespace == 'formations' and current == 'catalogue' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Courses{% else %}Formations{% endif %}</a>
         <a href="/services/contact/" class="nav-link">Contact</a>
-        {% if not user_has_business %}
+        {% if user_has_business %}
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches" class="nav-link es-navbar-profiles"{% if request.resolver_match.namespace == 'dashboard' and current == 'index' and request.GET.espace == 'prestataire' and request.GET.vue == 'fiches' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
+        {% else %}
         <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:#c9f392;font-weight:800">{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}</a>
         {% endif %}
 

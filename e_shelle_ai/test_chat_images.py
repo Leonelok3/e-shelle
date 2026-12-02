@@ -8,7 +8,7 @@ from django.core.files.storage import InMemoryStorage
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from .models import AIMessage, AIQuota
+from .models import AIConversation, AIMessage, AIQuota
 from .services.openai_service import EshelleAIService
 from .services.tools.image_generator import generate_image, image_model
 
@@ -18,9 +18,11 @@ class ChatImageTests(TestCase):
         self.user = get_user_model().objects.create_user(username="chat-image-test")
         self.client.force_login(self.user)
 
-    def send(self, message):
-        response = self.client.post(reverse("eshelle_ai:api_chat"), {"message": message},
-                                    content_type="application/json")
+    def send(self, message, conversation_id=None):
+        response = self.client.post(
+            reverse("eshelle_ai:api_chat"), {"message": message, "conversation_id": conversation_id},
+            content_type="application/json",
+        )
         self.assertEqual(response.status_code, 200)
         return [json.loads(line[6:]) for line in b"".join(response.streaming_content).splitlines()
                 if line.startswith(b"data: ")]
@@ -39,6 +41,21 @@ class ChatImageTests(TestCase):
         quota = AIQuota.objects.get(user=self.user)
         self.assertEqual((quota.messages_used, quota.images_used), (0, 1))
 
+    @patch.object(EshelleAIService, "generate_image", return_value={"media_url": "/media/ai_images/visuel.png"})
+    @patch.object(EshelleAIService, "chat_stream")
+    def test_polite_image_request_in_existing_conversation(self, chat, image):
+        conversation = AIConversation.objects.create(user=self.user, title="Une conversation")
+        prompt = "bonjour tu peux me generer un visuel?"
+
+        events = self.send(prompt, conversation.pk)
+
+        self.assertEqual([event["type"] for event in events], ["meta", "image", "done"])
+        self.assertEqual(events[0]["conversation_id"], conversation.pk)
+        image.assert_called_once_with(prompt, user=self.user)
+        chat.assert_not_called()
+        quota = AIQuota.objects.get(user=self.user)
+        self.assertEqual((quota.messages_used, quota.images_used), (0, 1))
+
     @patch.object(EshelleAIService, "generate_image", return_value={"error": "Détail interne"})
     def test_failed_image_leaves_quotas_unchanged(self, image):
         events = self.send("Génère-moi une photo de mon plat")
@@ -50,7 +67,7 @@ class ChatImageTests(TestCase):
 
     @patch.object(EshelleAIService, "chat_stream", side_effect=RuntimeError("Panne du fournisseur"))
     def test_failed_chat_leaves_message_quota_unchanged(self, chat):
-        events = self.send("Comment créer une image pour ma carte ?")
+        events = self.send("Bonjour, comment créer une image pour ma carte ?")
         chat.assert_called_once()
         self.assertEqual([event["type"] for event in events], ["meta", "error", "done"])
         self.assertEqual(AIQuota.objects.get(user=self.user).messages_used, 0)

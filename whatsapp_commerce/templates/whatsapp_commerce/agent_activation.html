@@ -89,6 +89,9 @@
 
       <section class="es-wa-setup__card" aria-labelledby="agent-test-title">
         <h3 id="agent-test-title">Test et mise en service</h3>
+        {% if not agent_globally_enabled %}
+          <p class="es-wa-setup__issues">E-Shelle doit activer l’envoi automatique avant que tu puisses lancer le test.</p>
+        {% endif %}
         {% if activation.test_job %}
           <dl class="es-wa-setup__result">
             <dt>Message reçu</dt>
@@ -115,7 +118,7 @@
           </div>
         {% endif %}
         {% if activation.test_pending or activation.test_running or activation.test_can_confirm %}
-          <a class="es-wa-setup__refresh" href="{% url 'whatsapp_commerce:business_dashboard' business.id %}#activation-agent">Actualiser le résultat du test</a>
+          <a class="es-wa-setup__refresh" href="{% url 'whatsapp_commerce:business_dashboard' business.id %}#agent-test-title">Actualiser le résultat du test</a>
         {% endif %}
         {% if activation.can_enable %}
           <form method="post" action="{{ setup_url }}">
@@ -145,6 +148,7 @@
             <button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="disable" type="submit">Mettre les réponses clients en pause</button>
           </form>
         {% endif %}
+        <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}#mise-en-route">Revenir aux étapes de mise en route</a>
       </section>
     {% endif %}
   </div>

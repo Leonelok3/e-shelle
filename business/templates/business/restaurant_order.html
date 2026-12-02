@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{% if LANGUAGE_CODE == "en" %}Order from{% else %}Commander chez{% endif %} {{ business.display_name }}{% endblock %}
+{% block meta_robots %}noindex, follow{% endblock %}
+
+{% block content %}
+  <main class="container py-4">
+    <a href="{{ back_url }}">← {% if demo %}Retour à la fiche{% elif LANGUAGE_CODE == "en" %}Back to the menu{% else %}Retour à la carte{% endif %}</a>
+    <h1>{% if LANGUAGE_CODE == "en" %}Order from{% else %}Commander chez{% endif %} {{ business.display_name }}</h1>
+    {% if offers %}
+      <p>{% if demo %}Cette démo privée inclut les plats masqués et affiche le message à l’écran.{% elif LANGUAGE_CODE == "en" %}Choose your quantities and send your order on WhatsApp.{% else %}Indique les quantités souhaitées, puis envoie ta commande sur WhatsApp.{% endif %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="row g-3 my-2">
+          {% for field in form %}
+            <div class="col-sm-6 col-lg-4">
+              <div class="border rounded p-3 h-100">
+                {{ field.as_field_group }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-primary" type="submit">{% if demo %}Afficher le message{% elif LANGUAGE_CODE == "en" %}Open WhatsApp{% else %}Ouvrir WhatsApp{% endif %}</button>
+      </form>
+      {% if preview_message %}<pre class="border rounded p-3 mt-3 text-wrap">{{ preview_message }}</pre>{% endif %}
+    {% else %}
+      <p>{% if LANGUAGE_CODE == "en" %}No dishes are available to order at the moment.{% else %}Aucun plat disponible à la commande pour le moment.{% endif %}</p>
+    {% endif %}
+  </main>
+{% endblock %}

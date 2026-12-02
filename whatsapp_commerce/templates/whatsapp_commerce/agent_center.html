@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Mes agents · {{ business.display_name }} | E-Shelle{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=parcours">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
   {% include "business/provider_nav.html" with provider_tab="whatsapp" %}
@@ -11,15 +11,32 @@
     <header class="es-wa-setup__header"><div><h1 id="agents-title">Mes agents</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
-      <article class="es-wa-setup__card">
-        <h2>Mise en route</h2>
-        <p>{{ done }} sur {{ steps|length }} étapes terminées</p>
-        <ol>
-          {% for title, complete, url, detail in steps %}
-            <li style="margin:.6rem 0"><a href="{{ url }}">{{ title }}</a> · {% if complete %}Terminé{% else %}À faire{% if detail %}<br><small>{{ detail }}</small>{% endif %}{% endif %}</li>
+      <article class="es-wa-setup__card es-wa-journey" id="mise-en-route" aria-labelledby="setup-journey-title">
+        <div class="es-wa-journey__header">
+          <h2 id="setup-journey-title">Mise en route</h2>
+          <p id="setup-journey-progress">{{ done }} sur {{ steps|length }} étapes terminées</p>
+        </div>
+        <progress value="{{ done }}" max="{{ steps|length }}" aria-labelledby="setup-journey-progress"></progress>
+        <ol class="es-wa-journey__steps" role="list">
+          {% for step in steps %}
+            <li class="es-wa-journey__step{% if step.complete %} es-wa-journey__step--done{% elif step == next_step %} es-wa-journey__step--current{% endif %}"{% if step == next_step %} aria-current="step"{% endif %}>
+              <span class="es-wa-journey__marker" aria-hidden="true">{% if step.complete %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+              <div class="es-wa-journey__body">
+                <div class="es-wa-journey__step-heading">
+                  <h3>{% if step.complete %}<a href="{{ step.url }}">{{ step.title }}</a>{% else %}{{ step.title }}{% endif %}</h3>
+                  <span class="es-wa-setup__status{% if step.complete %} es-wa-setup__status--good{% endif %}">
+                    {% if step.complete %}Terminé{% elif step == next_step %}À faire maintenant{% else %}À venir{% endif %}
+                  </span>
+                </div>
+                {% if step == next_step %}
+                  {% if step.detail %}<p>{{ step.detail }}</p>{% endif %}
+                  <a class="es-wa-setup__button" href="{{ step.url }}">{{ step.action }} <span aria-hidden="true">→</span></a>
+                {% endif %}
+              </div>
+            </li>
           {% endfor %}
         </ol>
-        {% if next_step %}<a class="es-wa-setup__button" href="{{ next_step.2 }}">Continuer la mise en route</a>{% endif %}
+        {% if not next_step %}<p class="es-wa-journey__complete">Ton agent WhatsApp est prêt et les réponses clients sont activées.</p>{% endif %}
       </article>
       <article class="es-wa-setup__card">
         <h2>Activité des 7 derniers jours</h2>

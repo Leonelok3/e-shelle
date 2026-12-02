@@ -1,5 +1,6 @@
 """Business-owned workspace for setup, agent controls and pilot outcomes."""
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
@@ -26,6 +27,80 @@ from .follow_ups import booking_cases, payment_cases, review_cases
 from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick
 from .views import _owned_business
 from .voice import voice_available
+
+
+@dataclass(frozen=True)
+class SetupStep:
+    title: str
+    complete: bool
+    url: str
+    action: str
+    detail: str
+
+
+def _setup_steps(business, connection, activation, *, eligible, estate, offers, dashboard, inventory, agenda):
+    setup = activation["setup"]
+    profile = reverse("business:business_edit", args=[business.pk])
+    plan = reverse("business:business_progress", args=[business.pk]) + "#bilan-abonnement"
+    connection_url = dashboard + "#whatsapp-connection"
+    connection_action = "Ouvrir la connexion WhatsApp"
+    connection_detail = " ".join(activation["connection_blockers"])
+    if not eligible:
+        connection_url = plan
+        connection_action = "Voir les formules Business et Premium"
+        connection_detail = "Une formule Business ou Premium active est nécessaire pour connecter ton numéro."
+    elif connection and connection.status == BusinessWhatsAppConnection.Status.ACTION_REQUIRED:
+        connection_url = dashboard + "#whatsapp-connection-action"
+        connection_action = "Reprendre la configuration Meta"
+    elif not connection or connection.status == BusinessWhatsAppConnection.Status.DISCONNECTED:
+        connection_detail = "Ouvre la connexion et sélectionne le numéro de cette entreprise dans Meta."
+
+    publication_url, publication_action, publication_detail = (
+        profile, "Vérifier les coordonnées",
+        "Vérifie les coordonnées de la fiche. Si elle est masquée, contacte E-Shelle pour demander sa publication.",
+    )
+    visibility_expired = business.free_visibility_expires_at and business.free_visibility_expires_at <= timezone.now()
+    if not business.is_published and (business.is_active or visibility_expired):
+        publication_url, publication_action, publication_detail = (
+            plan, "Vérifier le statut de la formule", "Vérifie la durée de visibilité ou le statut de l’abonnement de la fiche.",
+        )
+
+    test_action = "Préparer le test WhatsApp"
+    test_detail = "Prépare le message et envoie-le depuis un numéro de test différent du numéro de l’entreprise."
+    if activation["can_enable"]:
+        test_action = "Activer les réponses clients"
+        test_detail = "Le test peut être validé. Vérifie la réponse reçue sur ton téléphone, puis active l’agent."
+    elif activation["test_pending"]:
+        test_action = "Voir le message de test"
+        test_detail = "Envoie depuis le numéro de test le message préparé par E-Shelle, puis actualise le résultat."
+    elif activation["test_running"]:
+        test_action = "Vérifier le résultat du test"
+        test_detail = "Le message de test est en cours de traitement. Consulte le résultat avant d’activer l’agent."
+    elif not getattr(settings, "WHATSAPP_COMMERCE_AI_ENABLED", False):
+        test_action = "Voir l’état du test"
+        test_detail = "E-Shelle doit activer l’envoi automatique avant que tu puisses lancer le test."
+
+    steps = [
+        SetupStep("Publier la fiche", business.is_published, publication_url, publication_action, publication_detail),
+        SetupStep("Ajouter la première offre", offers > 0, inventory,
+                  "Ouvrir mes biens" if estate else "Ouvrir le catalogue",
+                  "Publie un bien disponible." if estate else "Ajoute une offre et vérifie qu’elle est visible dans le catalogue."),
+        SetupStep("Connecter le numéro WhatsApp Business", eligible and not activation["connection_blockers"],
+                  connection_url, connection_action, connection_detail),
+        SetupStep("Configurer les réponses de l’agent", not activation["setup_blockers"],
+                  dashboard + "#agent-settings-title", "Ouvrir les réglages",
+                  " ".join(activation["setup_blockers"])),
+    ]
+    if estate:
+        steps.append(SetupStep("Relier l’agenda des visites", agenda, dashboard + "#agent-booking-service",
+                               "Choisir l’agenda", "Sélectionne une prestation de visite et enregistre les réglages."))
+    steps.append(SetupStep(
+        "Tester la conversation et activer l’agent",
+        bool(setup and connection.agent_enabled and setup.activated_at and activation["test_ready"]
+             and (activation["test_received"] or activation["test_can_confirm"])),
+        dashboard + "#agent-test-title", test_action, test_detail,
+    ))
+    return steps
 
 
 def _results(business, since):
@@ -68,23 +143,17 @@ def agent_center(request, business_id):
     estate = is_estate_agency(business)
     offers = (public_agency_properties(business) if estate else business.catalog_items.filter(is_active=True)).count()
     dashboard = reverse("whatsapp_commerce:business_dashboard", args=[business.pk])
-    profile = reverse("business:business_edit", args=[business.pk])
     inventory = reverse("immobilier:mes_biens") if estate else reverse("business:catalog_manage", args=[business.pk])
     agenda = bool(setup and setup.booking_service_id)
     payment = checkout_enabled(business.pk)
-    steps = [
-        ("Publier la fiche", business.is_published, profile, "Vérifie les informations publiques et l’activation de la fiche."),
-        ("Ajouter la première offre", offers > 0, inventory, "Publie un bien disponible." if estate else "Ajoute un article ou importe une offre transférée."),
-        ("Connecter le numéro WhatsApp Business", eligible and not activation["connection_blockers"], dashboard, " ".join(activation["connection_blockers"])),
-        ("Configurer les réponses de l’agent", not activation["setup_blockers"], dashboard + "#activation-agent", " ".join(activation["setup_blockers"])),
-        ("Tester la conversation et activer l’agent", bool(setup and connection.agent_enabled and setup.activated_at and activation["test_ready"]), dashboard + "#activation-agent", "Fais le test associé à ce numéro, puis active les réponses."),
-    ]
-    if estate:
-        steps.insert(4, ("Relier l’agenda des visites", agenda, dashboard + "#activation-agent", "Choisis une prestation de visite dans les réglages."))
-    next_step = next((step for step in steps if not step[1]), None)
+    steps = _setup_steps(
+        business, connection, activation, eligible=eligible, estate=estate, offers=offers,
+        dashboard=dashboard, inventory=inventory, agenda=agenda,
+    )
+    next_step = next((step for step in steps if not step.complete), None)
     return render(request, "whatsapp_commerce/agent_center.html", {
         "business": business, "eligible": eligible, "estate": estate, "dashboard": dashboard,
-        "steps": steps, "done": sum(step[1] for step in steps), "next_step": next_step,
+        "steps": steps, "done": sum(step.complete for step in steps), "next_step": next_step,
         "offers": offers, "inventory": inventory, "agenda": agenda, "payment": payment,
         "can_import": bool(receiver_number()), "voice_ready": bool(setup and setup.voice_enabled and voice_available()),
         "results": _results(business, timezone.now() - timedelta(days=7)),

@@ -2,9 +2,11 @@ import urllib.parse
 
 from django import forms
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.core.validators import URLValidator
 from django.db.models import Count, Q
-from django.urls import reverse
+from django.http import Http404
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
@@ -47,6 +49,7 @@ class BusinessCatalogItemInline(admin.TabularInline):
 
 @admin.register(BusinessProfile)
 class BusinessProfileAdmin(admin.ModelAdmin):
+    change_form_template = "admin/business/businessprofile/change_form.html"
     inlines = (BusinessCatalogItemInline,)
     list_display = (
         "name", "module", "public_slug", "plan", "subscription_expires_at",
@@ -86,6 +89,45 @@ class BusinessProfileAdmin(admin.ModelAdmin):
         "leads_count", "economic_score", "facebook_shared_at", "last_facebook_post_id", "created_at", "updated_at",
     )
     actions = ("activate_pro_30_days", "activate_business_30_days", "activate_premium_30_days", "boost_7_days")
+
+    def get_urls(self):
+        return [
+            path(
+                "<int:object_id>/importer-carte/", self.admin_site.admin_view(self.import_menu),
+                name="business_businessprofile_import_menu",
+            ),
+            path(
+                "<int:object_id>/apercu-commande/", self.admin_site.admin_view(self.preview_menu_order),
+                name="business_businessprofile_preview_order",
+            ),
+        ] + super().get_urls()
+
+    def preview_menu_order(self, request, object_id):
+        from .public_directory import render_restaurant_order
+
+        business = self.get_object(request, str(object_id))
+        if business is None or business.module != BusinessProfile.Module.RESTO:
+            raise Http404
+        if not self.has_change_permission(request, business) or not request.user.has_perm("business.change_businesscatalogitem"):
+            raise PermissionDenied
+        return render_restaurant_order(
+            request, business, back_url=reverse("admin:business_businessprofile_change", args=[business.pk]),
+        )
+
+    def import_menu(self, request, object_id):
+        from .restaurant_menu_views import menu_import
+
+        business = self.get_object(request, str(object_id))
+        if business is None or business.module != BusinessProfile.Module.RESTO:
+            raise Http404
+        if not self.has_change_permission(request, business) or not request.user.has_perms(
+            ("business.add_businesscatalogitem", "business.change_businesscatalogitem")
+        ):
+            raise PermissionDenied
+        return menu_import(
+            request, business, reverse("admin:business_businessprofile_change", args=[business.pk]),
+            admin_context=self.admin_site.each_context(request),
+        )
 
     @admin.display(description="Abonnement")
     def subscription_status(self, obj):

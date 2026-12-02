@@ -13,6 +13,9 @@
       </div>
       <div class="catalog-actions d-flex flex-wrap gap-2">
         <a class="btn btn-primary" href="#catalog-add">{% if LANGUAGE_CODE == 'en' %}Add an offer{% else %}Ajouter une offre{% endif %}</a>
+        {% if business.module == 'resto' %}
+          <a class="btn btn-outline-secondary" href="{% url 'business:restaurant_menu_import' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Import a menu{% else %}Importer une carte{% endif %}</a>
+        {% endif %}
         <a href="{% url 'whatsapp_commerce:catalog_history' business.id %}">{% if LANGUAGE_CODE == 'en' %}Catalogue history{% else %}Historique du catalogue{% endif %}</a>
         <a href="{% url 'whatsapp_commerce:catalog_forwarding' business.id %}">{% if LANGUAGE_CODE == 'en' %}Import from WhatsApp{% else %}Importer depuis WhatsApp{% endif %}</a>
         {% if business.is_published and business.public_slug %}<a href="{% url 'business_public_catalogue' business.public_slug %}" target="_blank" rel="noopener">{% if LANGUAGE_CODE == 'en' %}View public catalogue{% else %}Voir le catalogue public{% endif %}</a>{% endif %}
