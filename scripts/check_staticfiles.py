@@ -19,6 +19,8 @@ except Exception as exc:
 
 django.setup()
 
+from django.contrib.staticfiles.storage import ManifestFilesMixin, staticfiles_storage
+
 static_root = Path(settings.STATIC_ROOT)
 required_assets = [
     "css/eshelle.css",
@@ -27,6 +29,16 @@ required_assets = [
     "css/langues.css",
     "css/lesson_engine.css",
     "img/logo.png",
+    "admin/css/base.css",
+    "admin/css/changelists.css",
+    "admin/css/dark_mode.css",
+    "admin/css/login.css",
+    "admin/css/nav_sidebar.css",
+    "admin/css/responsive.css",
+    "admin/js/core.js",
+    "admin/js/nav_sidebar.js",
+    "admin/js/theme.js",
+    "admin/img/icon-yes.svg",
 ]
 
 missing = [asset for asset in required_assets if not (static_root / asset).is_file()]
@@ -37,7 +49,7 @@ if missing:
         print(f" - {static_root / asset}", file=sys.stderr)
     raise SystemExit(1)
 
-if not settings.DEBUG and not (static_root / "staticfiles.json").is_file():
+if isinstance(staticfiles_storage, ManifestFilesMixin) and not (static_root / "staticfiles.json").is_file():
     print(f"Missing manifest file: {static_root / 'staticfiles.json'}", file=sys.stderr)
     raise SystemExit(1)
 

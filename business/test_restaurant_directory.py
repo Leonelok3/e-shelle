@@ -117,7 +117,7 @@ class RestaurantDirectoryTests(TestCase):
         self.assertContains(combined, 'id="annuaire"')
         self.assertContains(combined, 'href="#annuaire"')
         self.assertContains(combined, f'action="{landing}#annuaire"')
-        self.assertContains(combined, "<title>Agents IA autonomes pour entreprises | E-Shelle</title>", html=True)
+        self.assertContains(combined, "<title>Menu en ligne et WhatsApp pour restaurants | E-Shelle</title>", html=True)
         self.assertContains(combined, "<h1>Ton menu en ligne. Tes clients sur WhatsApp.</h1>", html=True)
         self.assertContains(combined, "noindex, follow")
         self.assertEqual([card["name"] for card in combined.context["cards"]], [boosted.name, legacy.name])
@@ -141,6 +141,12 @@ class RestaurantDirectoryTests(TestCase):
             self.assertContains(response, f'href="{link}"')
         self.assertNotContains(response, "Demander un spot pour mon activité")
         self.assertContains(response, 'id="demo-menu-restaurant"')
+        for anchor in ("restaurant-parcours", "restaurant-formules", "annuaire"):
+            self.assertContains(response, f'href="#{anchor}"')
+            self.assertContains(response, f'id="{anchor}"')
+        self.assertContains(response, f'{reverse("business:onboarding")}?module=resto&amp;plan=free')
+        content = response.content.decode()
+        self.assertLess(content.index('id="restaurant-formules"'), content.index('id="annuaire"'))
 
     def test_empty_results_and_home_hidden_below_three_public_restaurants(self):
         self.business("Une table publique")

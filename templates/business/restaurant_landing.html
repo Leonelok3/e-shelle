@@ -1,80 +1,158 @@
 {% extends "business/sales_landing_base.html" %}
-{% load i18n %}
-{% load es_home page_demos %}
-{% load static %}
+{% load i18n es_home page_demos static %}
+
 {% block page_class %}restaurant-sales-page{% endblock %}
-{% block title %}{% translate "Agents IA autonomes pour entreprises" %} | E-Shelle{% endblock %}
-{% block meta_description %}{% translate "E-Shelle propose des agents IA autonomes pour les entreprises. Découvre l’offre restaurants avec menu en ligne et agent WhatsApp." %}{% endblock %}
-{% block og_title %}{% translate "E-Shelle · Des agents IA autonomes pour les entreprises" %}{% endblock %}
-{% block og_description %}{% translate "Découvre l’offre restaurants d’E-Shelle avec menu en ligne et agent IA WhatsApp selon la formule choisie." %}{% endblock %}
-{% block twitter_title %}{% translate "Agents IA pour les entreprises · E-Shelle" %}{% endblock %}
-{% block twitter_description %}{% translate "Une fiche restaurant avec menu en ligne et un agent IA WhatsApp selon ta formule." %}{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Online menu and WhatsApp for restaurants{% else %}Menu en ligne et WhatsApp pour restaurants{% endif %} | E-Shelle{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Create your restaurant profile, publish your menu and receive enquiries directly on WhatsApp. See the Oasis Lounge example and compare plans.{% else %}Crée la fiche de ton restaurant, publie ta carte et reçois les demandes sur WhatsApp. Découvre l’exemple Oasis Lounge et compare les formules E-Shelle.{% endif %}{% endblock %}
+{% block og_title %}{% if LANGUAGE_CODE == 'en' %}Online menus for restaurants · E-Shelle{% else %}Menus en ligne pour restaurants · E-Shelle{% endif %}{% endblock %}
+{% block og_description %}{% if LANGUAGE_CODE == 'en' %}Share your menu and let customers contact your restaurant directly on WhatsApp.{% else %}Partage ta carte et laisse tes clients contacter directement ton restaurant sur WhatsApp.{% endif %}{% endblock %}
 {% block meta_robots %}{% if filtered or page.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=page-restaurant">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}">
   <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}?v=studio-oasis">
 {% endblock %}
-{% block kicker %}{% translate "Déjà disponible pour les restaurants" %}{% endblock %}
+
+{% block kicker %}{% if LANGUAGE_CODE == 'en' %}For restaurants{% else %}Pour les restaurants{% endif %}{% endblock %}
 {% block headline %}{% if LANGUAGE_CODE == 'en' %}Your menu online. Your customers on WhatsApp.{% else %}Ton menu en ligne. Tes clients sur WhatsApp.{% endif %}{% endblock %}
-{% block intro %}{% if LANGUAGE_CODE == 'en' %}Show your dishes, photos and prices in one place. Customers browse your menu and contact your restaurant directly on WhatsApp.{% else %}Rassemble tes plats, leurs photos et leurs prix. Tes clients consultent ta carte et contactent directement ton restaurant sur WhatsApp.{% endif %}{% endblock %}
-{% block hero_actions %}
-<div class="restaurant-directory-jump">
-  <a class="es-dir-button es-dir-button-primary" href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Create my restaurant profile{% else %}Créer ma fiche restaurant{% endif %}</a>
-  <a class="es-dir-button es-dir-button-outline" href="#oasis-lounge-video">{% if LANGUAGE_CODE == 'en' %}See Oasis Lounge{% else %}Découvrir Oasis Lounge{% endif %} <span aria-hidden="true">↓</span></a>
-  <a class="es-dir-button es-dir-button-outline" href="#annuaire">{% translate "Voir les restaurants" %} <span aria-hidden="true">↓</span></a>
-</div>
+{% block intro %}{% if LANGUAGE_CODE == 'en' %}Share one link with your dishes, photos and prices. Customers browse the menu and write to your restaurant on WhatsApp to order or book.{% else %}Partage un seul lien avec tes plats, tes photos et tes prix. Tes clients consultent la carte puis t’écrivent sur WhatsApp pour commander ou réserver.{% endif %}{% endblock %}
+{% block hero_visual %}
+  <figure class="restaurant-hero-media">
+    <img src="{% static 'img/oasis-lounge/spot.webp' %}" width="480" height="854" fetchpriority="high" alt="{% if LANGUAGE_CODE == 'en' %}Grilled chicken, fries and a milkshake in the Oasis Lounge advert{% else %}Poulet grillé, frites et milkshake dans le spot d’Oasis Lounge{% endif %}">
+    <figcaption>Oasis Lounge · Bafoussam II</figcaption>
+  </figure>
 {% endblock %}
+{% block hero_actions %}
+  <div class="restaurant-hero-actions">
+    <div class="restaurant-actions">
+      <a class="es-dir-button es-dir-button-primary" href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Create my free profile{% else %}Créer ma fiche gratuite{% endif %}</a>
+      <a class="es-dir-button es-dir-button-outline" href="#oasis-lounge-video">{% if LANGUAGE_CODE == 'en' %}See the Oasis Lounge example{% else %}Voir l’exemple Oasis Lounge{% endif %} <span aria-hidden="true">↓</span></a>
+    </div>
+    <p>{% if LANGUAGE_CODE == 'en' %}Up to 5 offers. Your free profile is visible for 14 days.{% else %}Jusqu’à 5 offres. Ta fiche gratuite reste visible 14 jours.{% endif %}</p>
+  </div>
+{% endblock %}
+
 {% block top_cta %}
 <style>
-  .restaurant-sales-page{--sales-green:#08784d;background:radial-gradient(ellipse at 7% 12%,#dcefe3 0,transparent 34rem),radial-gradient(ellipse at 95% 20%,#fff0dc 0,transparent 26rem),linear-gradient(180deg,#f4f8f4,#eef5ef)}
+  .restaurant-sales-page{--sales-green:#08784d;--resto-border:#d5e3d8;background:radial-gradient(ellipse at 4% 5%,#d9ecdf,transparent 36rem),#f4f8f3}
   .restaurant-sales-page .sales-wrap{width:min(1120px,100%)}
-  .restaurant-sales-page .sales-hero{padding:clamp(1.5rem,3.4vw,2.7rem);margin-bottom:1.3rem;border-color:#d4e4d8;background:linear-gradient(125deg,#f3faf5 0%,#edf6ef 56%,#fff6e9 100%)}
-  .restaurant-sales-page .sales-hero h1{max-width:20ch;margin-inline:auto;font-family:"Plus Jakarta Sans",Inter,sans-serif;text-wrap:balance}
-  .restaurant-directory-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;margin-top:1.3rem}
-  .restaurant-sales-page .ev-oasis{--ev-gold:#ffd2a0;margin-bottom:clamp(1.5rem,4vw,2.75rem);scroll-margin-top:7rem}
+  .restaurant-sales-page [id]{scroll-margin-top:7rem}
+  .restaurant-sales-page :is(a,summary):focus-visible{outline:3px solid #b87822;outline-offset:3px}
+  .restaurant-sales-page .sales-hero{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);grid-template-areas:"kicker media" "title media" "lead media" "actions media";align-content:center;align-items:start;gap:.85rem clamp(1.3rem,4vw,3.4rem);padding:clamp(1.25rem,4vw,3rem);margin:0 0 1rem;text-align:left;border-color:var(--resto-border);background:linear-gradient(135deg,#f6fcf7,#edf6eb 66%,#fff0d9)}
+  .restaurant-sales-page .sales-kicker{grid-area:kicker;justify-self:start}
+  .restaurant-sales-page .sales-hero h1{grid-area:title;max-width:14ch;margin:0;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:clamp(2.25rem,5vw,4.6rem);text-wrap:balance}
+  .restaurant-sales-page .sales-hero>p{grid-area:lead;max-width:52ch;margin:0}
+  .restaurant-hero-media{grid-area:media;position:relative;align-self:stretch;display:grid;overflow:hidden;min-width:0;min-height:20rem;margin:0;border:1px solid #705332;border-radius:1.15rem;background:#1a1612}
+  .restaurant-hero-media img{width:100%;height:100%;position:absolute;inset:0;display:block;object-fit:cover;object-position:center 59%}
+  .restaurant-hero-media figcaption{position:relative;align-self:end;padding:1.35rem .9rem .7rem;background:linear-gradient(transparent,#100d0af5);color:#fff0d8;font-size:.85rem;font-weight:750}
+  .restaurant-hero-actions{grid-area:actions}
+  .restaurant-hero-actions p{margin:.65rem 0 0;color:#43594b;font-size:.86rem}
+  .restaurant-actions,.restaurant-jumps{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+  .restaurant-jumps{gap:.3rem 1.4rem;padding:.55rem 0;border-bottom:1px solid var(--resto-border)}
+  .restaurant-jumps a{display:inline-flex;align-items:center;min-height:42px;color:#235641;font-weight:750;text-underline-offset:.2em}
+  .restaurant-section{margin-block:clamp(1.8rem,5vw,3.4rem)}
+  .restaurant-section h2,.restaurant-help h2{margin:0 0 .85rem;font-size:clamp(1.65rem,3.7vw,2.65rem);letter-spacing:-.04em;line-height:1.12;color:#14261b}
+  .restaurant-steps,.restaurant-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:0;padding:0;list-style:none}
+  .restaurant-step,.restaurant-plan{display:flex;flex-direction:column;min-width:0;gap:.55rem;margin:0;padding:clamp(.95rem,2.8vw,1.45rem);border:1px solid var(--resto-border);border-radius:1rem;background:#fffefa}
+  .restaurant-step h3,.restaurant-plan h3{margin:0;color:#1b3223;font-size:1.2rem}
+  .restaurant-step p,.restaurant-plan p{margin:0;color:#43594b;line-height:1.55}
+  .restaurant-sales-page .ev-oasis{--ev-gold:#ffd2a0;scroll-margin-top:7rem}
   .restaurant-sales-page .ev-oasis h2{color:inherit;overflow-wrap:anywhere}
-  .restaurant-sales-page .ev-oasis a:focus-visible{outline:3px solid #dc8c54;outline-offset:3px}
-  .restaurant-sales-page .es-restaurant-demo-player-featured{margin-bottom:2rem}
-  .restaurant-sales-page .sales-grid{gap:1.2rem;margin:2.5rem 0}
-  .restaurant-sales-page .sales-card{position:relative;min-height:190px;padding:clamp(1.4rem,3vw,2rem);border:1px solid #d4e4d8;border-radius:22px;background:#f5faf6;box-shadow:0 14px 34px #0b251110}
-  .restaurant-sales-page .sales-card:nth-child(2){background:#e8f4eb;border-color:#c4dec9}
-  .restaurant-sales-page .sales-card h2{font-size:clamp(1.35rem,2.5vw,1.8rem)}
-  .restaurant-sales-page .sales-card p{font-size:1rem;line-height:1.7}
-  .restaurant-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;margin:2.5rem 0}
-  .restaurant-feature{position:relative;min-height:235px;padding:1.6rem;border:1px solid #d6e5da;border-radius:21px;background:#f2f8f3;box-shadow:0 14px 32px #0b25110d;transition:transform .2s,box-shadow .2s}
-  .restaurant-feature:hover{transform:translateY(-3px);box-shadow:0 20px 42px #0b251118}
-  .restaurant-feature:before{display:grid;width:48px;height:48px;place-items:center;margin-bottom:1rem;border-radius:15px;background:#dcefe2;font-size:1.55rem}
-  .restaurant-feature:nth-child(1):before{content:"🍽️"}.restaurant-feature:nth-child(2):before{content:"💬"}.restaurant-feature:nth-child(3):before{content:"📍"}
-  .restaurant-feature h2{margin:0 0 .65rem;color:#12221a;font-size:clamp(1.25rem,2.4vw,1.65rem);letter-spacing:-.025em}
-  .restaurant-feature p{margin:.5rem 0;color:#34463b;font-size:.98rem;line-height:1.7}
-  .restaurant-feature:nth-child(2){border-color:#a9d6b9;background:#e7f4eb}
-  .restaurant-feature:nth-child(3){border-color:#bdd3df;background:#edf5f7}
-  .restaurant-prices{margin:2rem 0;padding:1.4rem;border:1px solid #c7ddcc;border-radius:20px;background:linear-gradient(120deg,#e3f1e6,#edf6ef);box-shadow:0 12px 28px #0b25110d}
-  .restaurant-prices h2{margin:0 0 1rem;font-size:1.2rem;color:#0b5e3d}
-  .restaurant-price-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
-  .restaurant-price-list span{padding:.9rem .65rem;border:1px solid #d2e4d6;border-radius:13px;background:#f6faf7;text-align:center;color:#173324;font-weight:800}
-  .restaurant-price-list strong{display:block;margin-top:.25rem;font-size:1.15rem}
-  .restaurant-academy{position:relative;margin:2.5rem 0;padding:clamp(1.6rem,4vw,2.5rem);border:1px solid #1e573b;border-radius:24px;background:radial-gradient(circle at 95% 0,#15593b 0,transparent 34%),#0a1f16;color:#fff;box-shadow:0 18px 42px #0a1f1630}
-  .restaurant-academy h2{margin:0 0 .7rem;color:#fff;font-size:clamp(1.5rem,3.5vw,2.1rem)}
-  .restaurant-academy p{max-width:850px;margin:0;color:#edf6f0;font-size:1.02rem;line-height:1.75}
-  .restaurant-bottom-ctas{display:flex;justify-content:center;flex-wrap:wrap;gap:1rem;margin:2.5rem 0 1.5rem}
-  .restaurant-bottom-ctas .sales-cta{min-width:min(100%,320px);padding:1rem 1.4rem;font-size:1rem}
-  .restaurant-bottom-ctas .sales-cta-orange{background:#ff8c00;color:#241600;box-shadow:0 9px 22px #ff8c0030}
-  .restaurant-bottom-ctas .sales-cta-orange:hover{background:#e97d00;color:#1c1200}
-  .restaurant-sales-page .sales-founder{margin-top:2rem}
-  @media(max-width:600px){.restaurant-features,.restaurant-sales-page .sales-grid{grid-template-columns:1fr;gap:.85rem}.restaurant-feature{min-height:0;padding:1.3rem}.restaurant-price-list{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-bottom-ctas{display:grid}.restaurant-bottom-ctas .sales-cta{width:100%;box-sizing:border-box}}
+  .restaurant-disclosure{margin-top:.85rem;padding:.85rem 1rem;border:1px solid var(--resto-border);border-radius:.85rem;background:#fffefa}
+  .restaurant-disclosure summary,.restaurant-faq summary{cursor:pointer;color:#214e37;font-weight:750}
+  .restaurant-disclosure[open] summary{margin-bottom:.8rem}
+  .restaurant-disclosure .es-restaurant-demo-player,.restaurant-disclosure .es-page-demo{margin-inline:auto}
+  .restaurant-pricing-period{margin:0 0 .8rem;color:#43594b;font-size:.9rem}
+  .restaurant-plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .restaurant-plan strong{color:#184f34;font-size:1.08rem}
+  .restaurant-plan--business{border-color:#84b99a;background:#e6f3e8}
+  .restaurant-plan a{align-self:start;margin-top:auto;padding-top:.25rem;color:#1c6242;font-weight:750;text-underline-offset:.18em}
+  .restaurant-section .sales-note{margin-top:.75rem}
+  .restaurant-faq details{padding:.75rem 0;border-bottom:1px solid var(--resto-border)}
+  .restaurant-faq details p{margin:.55rem 0 0;color:#43594b;line-height:1.65}
+  .restaurant-help{padding:clamp(1rem,3.5vw,2rem);margin:1.5rem 0;border:1px solid var(--resto-border);border-radius:1.1rem;background:#e9f4eb}
+  @media (max-width:850px){.restaurant-plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:700px){
+    .restaurant-sales-page{padding-top:5.6rem}
+    .restaurant-sales-page .sales-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"kicker" "title" "lead" "actions" "media";gap:.75rem}
+    .restaurant-hero-media{min-height:17rem;margin-top:.25rem}
+    .restaurant-steps{grid-template-columns:1fr}
+  }
+  @media (max-width:425px){.restaurant-actions .es-dir-button{width:100%}.restaurant-plans{grid-template-columns:1fr}}
 </style>
+
+<nav class="restaurant-jumps" aria-label="{% if LANGUAGE_CODE == 'en' %}On this page{% else %}Sur cette page{% endif %}">
+  <a href="#restaurant-parcours">{% if LANGUAGE_CODE == 'en' %}How it works{% else %}Comment ça marche{% endif %}</a>
+  <a href="#restaurant-formules">{% if LANGUAGE_CODE == 'en' %}Plans and prices{% else %}Formules et tarifs{% endif %}</a>
+  <a href="#annuaire">{% if LANGUAGE_CODE == 'en' %}Find a restaurant{% else %}Trouver un restaurant{% endif %}</a>
+</nav>
+
+<section class="restaurant-section" id="restaurant-parcours" aria-labelledby="restaurant-parcours-title">
+  <h2 id="restaurant-parcours-title">{% if LANGUAGE_CODE == 'en' %}From your menu to a WhatsApp message{% else %}De ta carte au message WhatsApp{% endif %}</h2>
+  <ol class="restaurant-steps">
+    <li class="restaurant-step"><h3>{% if LANGUAGE_CODE == 'en' %}Create your profile{% else %}Crée ta fiche{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Enter your restaurant’s name, location and WhatsApp number.{% else %}Renseigne le nom, l’emplacement et le numéro WhatsApp du restaurant.{% endif %}</p></li>
+    <li class="restaurant-step"><h3>{% if LANGUAGE_CODE == 'en' %}Add your dishes{% else %}Ajoute tes plats{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Start with your best sellers and add their photos and prices.{% else %}Commence par tes plats les plus demandés, avec leurs photos et leurs prix.{% endif %}</p></li>
+    <li class="restaurant-step"><h3>{% if LANGUAGE_CODE == 'en' %}Share your link{% else %}Partage ton lien{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Post it on Facebook, Instagram or in your WhatsApp Status. Reply to customers from your own number.{% else %}Mets-le sur Facebook, Instagram ou dans ton statut WhatsApp. Réponds aux clients depuis ton propre numéro.{% endif %}</p></li>
+  </ol>
+</section>
+
 {% include "business/partials/video_oasis_case.html" with restaurant_showcase=True %}
-{% page_demo "restaurant_landing" as featured_demo %}
-{% if featured_demo %}
-  {% include "business/partials/page_demo.html" with video=featured_demo demo_id="demo-menu-restaurant" %}
-{% else %}
-  {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" featured=True only %}
-{% endif %}
-{% include "partials/es_home/restaurant_launch.html" only %}
+<details class="restaurant-disclosure">
+  <summary>{% if LANGUAGE_CODE == 'en' %}Watch how the menu opens a WhatsApp conversation{% else %}Voir la démo du menu jusqu’à WhatsApp{% endif %}</summary>
+  {% page_demo "restaurant_landing" as featured_demo %}
+  {% if featured_demo %}
+    {% include "business/partials/page_demo.html" with video=featured_demo demo_id="demo-menu-restaurant" %}
+  {% else %}
+    {% include "partials/es_home/restaurant_demo_player.html" with player_id="demo-menu-restaurant" featured=True only %}
+  {% endif %}
+</details>
 {% endblock %}
 {% block sales_sections %}
+{% home_prices as prices %}
+<section class="restaurant-section" id="restaurant-formules" aria-labelledby="restaurant-formules-title">
+  <h2 id="restaurant-formules-title">{% if LANGUAGE_CODE == 'en' %}Choose a plan for your restaurant{% else %}Choisis une formule pour ton restaurant{% endif %}</h2>
+  <p class="restaurant-pricing-period">{% if LANGUAGE_CODE == 'en' %}Paid plans are priced per profile for 30 days.{% else %}Tarifs des formules payantes par fiche, pour 30 jours.{% endif %}</p>
+  <div class="restaurant-plans">
+    <article class="restaurant-plan">
+      <h3>{% translate "Gratuit" %}</h3><strong>{{ prices.free|home_xaf }}</strong>
+      <p>{% if LANGUAGE_CODE == 'en' %}Publish up to 5 offers for 14 days.{% else %}Publie jusqu’à 5 offres pendant 14 jours.{% endif %}</p>
+      <a href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Start for free{% else %}Commencer gratuitement{% endif %}</a>
+    </article>
+    <article class="restaurant-plan">
+      <h3>Pro</h3><strong>{{ prices.pro|home_dual_price }}</strong>
+      <p>{% if LANGUAGE_CODE == 'en' %}Expand your menu to 20 offers.{% else %}Élargis ta carte à 20 offres.{% endif %}</p>
+      <a href="{% url 'business:provider_plans' %}">{% if LANGUAGE_CODE == 'en' %}Explore Pro{% else %}Découvrir Pro{% endif %}</a>
+    </article>
+    <article class="restaurant-plan restaurant-plan--business">
+      <h3>Business</h3><strong>{{ prices.business|home_dual_price }}</strong>
+      <p>{% if LANGUAGE_CODE == 'en' %}Up to 50 offers. Connect the WhatsApp agent once your setup is approved.{% else %}Jusqu’à 50 offres. Connecte l’agent WhatsApp une fois la configuration validée.{% endif %}</p>
+      <a href="#offre-lancement-restaurant">{% if LANGUAGE_CODE == 'en' %}See what Business includes{% else %}Voir ce qui est inclus{% endif %}</a>
+    </article>
+    <article class="restaurant-plan">
+      <h3>Premium</h3><strong>{{ prices.premium|home_dual_price }}</strong>
+      <p>{% if LANGUAGE_CODE == 'en' %}An unlimited catalogue for a larger menu.{% else %}Un catalogue illimité pour une carte plus fournie.{% endif %}</p>
+      <a href="{% url 'business:provider_plans' %}">{% if LANGUAGE_CODE == 'en' %}Explore Premium{% else %}Découvrir Premium{% endif %}</a>
+    </article>
+  </div>
+</section>
+
+{% include "partials/es_home/restaurant_launch.html" only %}
+
+<section class="restaurant-section restaurant-faq" aria-labelledby="restaurant-faq-title">
+  <h2 id="restaurant-faq-title">{% translate "Questions fréquentes" %}</h2>
+  <details><summary>{% if LANGUAGE_CODE == 'en' %}Who handles orders and payment?{% else %}Qui gère les commandes et le paiement ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Your restaurant receives messages. Your team confirms availability, payment and collection or delivery with the customer.{% else %}Ton restaurant reçoit les messages. Ton équipe confirme avec le client la disponibilité, le paiement et le retrait ou la livraison.{% endif %}</p></details>
+  <details><summary>{% if LANGUAGE_CODE == 'en' %}Can I start with my current WhatsApp number?{% else %}Puis-je commencer avec mon numéro WhatsApp actuel ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Yes. Enter your number in the profile for direct messages. The automated agent requires a compatible plan and a validated WhatsApp Business connection. Meta messaging fees are separate.{% else %}Oui. Renseigne-le sur ta fiche pour recevoir les messages directs. L’agent automatique nécessite une formule compatible et une connexion WhatsApp Business validée. Les frais de messagerie Meta sont en plus.{% endif %}</p></details>
+  <details><summary>{% if LANGUAGE_CODE == 'en' %}Can you help me set up my profile?{% else %}Pouvez-vous m’aider à mettre ma fiche en ligne ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Yes. Tell us what you already have, such as your menu, photos and contact number, and we can help you get started.{% else %}Oui. Dis-nous si tu as déjà ta carte, tes photos et ton numéro de contact. On peut t’accompagner pour mettre ta fiche en ligne.{% endif %}</p></details>
+</section>
+
+<section class="restaurant-help" aria-labelledby="restaurant-help-title">
+  <h2 id="restaurant-help-title">{% if LANGUAGE_CODE == 'en' %}Ready to publish your menu?{% else %}Prêt à publier ta carte ?{% endif %}</h2>
+  <div class="restaurant-actions">
+    <a class="es-dir-button es-dir-button-primary" href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Create my restaurant profile{% else %}Créer ma fiche restaurant{% endif %}</a>
+    <a class="es-dir-button es-dir-button-outline" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20de%20l%27aide%20pour%20mettre%20en%20ligne%20la%20fiche%20de%20mon%20restaurant." target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Ask for help on WhatsApp{% else %}Demander de l’aide sur WhatsApp{% endif %} <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
 <section class="es-dir-page es-dir-embedded" id="annuaire" aria-labelledby="annuaire-title">
   <header class="es-dir-embedded-head">
     <div class="es-dir-wrap">
@@ -84,21 +162,4 @@
   </header>
   {% include "partials/es_dir/results.html" %}
 </section>
-<div class="sales-grid">
-  <section class="sales-card"><h2>{% translate "Le problème" %}</h2><p>{% translate "Les clients te demandent souvent le menu en privé. Tu dois répéter les prix et envoyer les mêmes photos, pendant qu’ils cherchent où commander." %}</p></section>
-  <section class="sales-card"><h2>{% translate "La solution" %}</h2><p>{% translate "Réunis ta présentation, tes plats, tes prix et ton quartier sur une fiche. Partage son lien, puis échange directement avec le client sur WhatsApp." %}</p><p class="sales-note">{% translate "Le client te contacte directement. Vous convenez ensemble du paiement et de la livraison." %}</p></section>
-</div>
-<section aria-label="{% translate "Offre complète E-Shelle pour les restaurants" %}">
-  <div class="restaurant-features">
-    <article class="restaurant-feature"><h2>{% translate "Fiche E-Shelle" %}</h2><p>{% translate "Ton menu en ligne, avec prix, photos, bouton WhatsApp. Visible par ville et quartier." %}</p></article>
-    <article class="restaurant-feature"><h2>{% translate "Vendeur WhatsApp IA" %}</h2><p>{% translate "L’agent peut répondre à partir de ton menu et préparer une demande de commande selon tes réglages. Ton équipe peut reprendre l’échange si nécessaire." %}</p></article>
-    <article class="restaurant-feature"><h2>{% translate "Google Business et Google Maps" %}</h2><p>{% translate "L’accompagnement pour préparer ta fiche d’établissement Google est proposé dans le bonus de lancement ou en option." %}</p><a href="#offre-lancement-restaurant">{% translate "Voir les conditions" %}</a></article>
-  </div>
-  <section class="restaurant-prices" aria-label="{% translate "Tarifs E-Shelle par fiche pour 30 jours" %}"><h2>{% translate "Tarifs de base E-Shelle · par fiche" %}</h2><div class="restaurant-price-list"><span>{% translate "Gratuit" %}<strong>{{ 0|home_eur }}</strong></span><span>Pro<strong>{{ 5000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span><span>Business<strong>{{ 15000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span><span>Premium<strong>{{ 30000|home_dual_price }} {% translate "/ 30 jours" %}</strong></span></div><p class="sales-note">{% translate "Le Vendeur WhatsApp dépend de la configuration, des droits, des validations Meta et des consentements requis. Les frais Meta sont en plus." %}</p></section>
-</section>
-<section class="restaurant-academy"><h2>{% translate "E-Shelle IA Academy — On te forme, tu n’es pas seul" %}</h2><p>{% translate "Quand tu passes en Business, tu as accès à E-Shelle IA Academy. Formation de 30 minutes pour toi et ton équipe : comment utiliser ta fiche et ton Vendeur WhatsApp. En français simple, en visio ou sur WhatsApp." %}</p></section>
-<div class="restaurant-bottom-ctas" aria-label="{% translate "Nous contacter sur WhatsApp" %}">
-  <a class="sales-cta" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20veux%20ma%20fiche%20restaurant%20E-Shelle.%20FICHE" target="_blank" rel="noopener noreferrer">{% translate "Je veux ma fiche gratuite - Écris FICHE" %}</a>
-  <a class="sales-cta sales-cta-orange" href="https://wa.me/237680625082?text=Bonjour%2C%20je%20souhaite%20voir%20une%20d%C3%A9mo%20du%20menu%20restaurant%20E-Shelle." target="_blank" rel="noopener noreferrer">{% translate "Voir une démo sur WhatsApp" %}</a>
-</div>
 {% endblock %}
