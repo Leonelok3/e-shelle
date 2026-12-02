@@ -89,6 +89,7 @@
     {% if user.is_authenticated and business.owner_id == user.pk %}
       <nav class="d-flex flex-wrap gap-2 my-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this profile{% else %}Gérer cette fiche{% endif %}">
         <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Business workspace{% else %}Espace prestataire{% endif %}</a>
+        <a class="btn btn-outline-white" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit profile{% else %}Modifier la fiche{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>

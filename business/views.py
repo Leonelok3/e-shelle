@@ -5,6 +5,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import models, transaction as db_transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
@@ -2640,7 +2641,11 @@ def render_provider_workspace(request, workspace):
     from hashlib import sha256
     from seo_agent.services import audit_business_profile
 
-    businesses = BusinessProfile.objects.filter(owner=request.user).order_by("-updated_at")
+    businesses = BusinessProfile.objects.filter(owner=request.user).order_by("-updated_at", "-pk")
+    if request.GET.get("vue") == "fiches":
+        page = Paginator(businesses, 18).get_page(request.GET.get("page"))
+        return render(request, "business/provider_profiles.html", {**workspace, "page": page})
+
     current_id = request.GET.get("business")
     if current_id and not _positive_int_simple(current_id):
         raise Http404

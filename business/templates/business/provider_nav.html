@@ -1,4 +1,7 @@
 <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this business{% else %}Gérer cette activité{% endif %}">
+  <a class="btn btn-outline-white" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">
+    {% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}
+  </a>
   <a class="btn {% if provider_tab == 'home' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}"{% if provider_tab == 'home' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Overview{% else %}Vue d’ensemble{% endif %}
   </a>

@@ -1,0 +1,64 @@
+{% extends "dashboard/workspace.html" %}
+
+{% block title %}{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %} | E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block workspace_content %}
+<section aria-labelledby="provider-profiles-title">
+  <header class="es-workspace-heading d-flex flex-wrap align-items-end justify-content-between gap-3">
+    <div>
+      <a href="{% url 'dashboard:index' %}?espace=prestataire">{% if LANGUAGE_CODE == 'en' %}← My business{% else %}← Mon activité{% endif %}</a>
+      <h1 id="provider-profiles-title">{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</h1>
+      <p>{{ page.paginator.count }} {% if LANGUAGE_CODE == 'en' %}profile{{ page.paginator.count|pluralize }}{% else %}fiche{{ page.paginator.count|pluralize }}{% endif %}</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'business:onboarding' %}">{% if LANGUAGE_CODE == 'en' %}Add a profile{% else %}Ajouter une fiche{% endif %}</a>
+  </header>
+  <div class="es-workspace-metrics provider-profiles-grid">
+    {% for profile in page %}
+      <article class="es-workspace-metric provider-profile-card">
+        <div class="provider-profile-heading">
+          {% if profile.logo %}<img src="{{ profile.logo.url }}" alt="" width="48" height="48" loading="lazy">{% endif %}
+          <div>
+            <h2>{{ profile.display_name }}</h2>
+            <p>{{ profile.display_module }}{% if profile.city %} · {{ profile.city }}{% endif %}</p>
+          </div>
+        </div>
+        <p class="provider-profile-status{% if profile.is_published %} provider-profile-status--live{% endif %}">
+          {% if profile.is_published %}
+            {% if LANGUAGE_CODE == 'en' %}Published{% else %}Publiée{% endif %}
+          {% else %}
+            {% if LANGUAGE_CODE == 'en' %}Unpublished{% else %}Non publiée{% endif %}
+          {% endif %}
+        </p>
+        <div class="provider-profile-links">
+          <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ profile.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage profile{% else %}Gérer la fiche{% endif %}</a>
+          <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' profile.pk %}">Catalogue</a>
+          {% if profile.is_published and profile.public_slug %}
+            <a href="{{ profile.get_absolute_url }}">{% if LANGUAGE_CODE == 'en' %}View public profile{% else %}Voir la fiche publique{% endif %}</a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p>{% if LANGUAGE_CODE == 'en' %}You haven’t created a business profile yet.{% else %}Tu n’as pas encore de fiche professionnelle.{% endif %}</p>
+    {% endfor %}
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="{% if LANGUAGE_CODE == 'en' %}Profile pages{% else %}Pages de la liste des fiches{% endif %}">
+      {% if page.has_previous %}<a class="btn btn-outline-white" href="{% querystring page=page.previous_page_number %}">{% if LANGUAGE_CODE == 'en' %}Previous{% else %}Précédente{% endif %}</a>{% endif %}
+      <span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-outline-white" href="{% querystring page=page.next_page_number %}">{% if LANGUAGE_CODE == 'en' %}Next{% else %}Suivante{% endif %}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+<style>
+  .es-workspace .provider-profiles-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+  .provider-profile-card{gap:.85rem;overflow-wrap:anywhere}
+  .provider-profile-heading{display:flex;align-items:center;gap:.75rem}
+  .provider-profile-heading img{flex:none;object-fit:cover;border-radius:.65rem}
+  .provider-profile-heading h2{margin:0 0 .23rem;font-size:1.15rem}
+  .provider-profile-heading p{margin:0;color:var(--workspace-muted)}
+  .provider-profile-status{align-self:start;margin:0;padding:.25rem .55rem;border-radius:999px;background:#303144;color:#e4e5ef;font-size:.82rem}
+  .provider-profile-status--live{background:#204437;color:#c6f7d6}
+  .provider-profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:auto}
+</style>
+{% endblock %}

@@ -9,7 +9,10 @@
         <h1>{% if LANGUAGE_CODE == 'en' %}My business{% else %}Mon activité{% endif %}</h1>
         <p>{% if LANGUAGE_CODE == 'en' %}Manage your business profiles, offers and WhatsApp agents.{% else %}Retrouve tes fiches, tes offres, tes agents WhatsApp et ton abonnement.{% endif %}</p>
       </div>
-      <a href="{% url 'business:onboarding' %}" class="btn btn-primary">{% if LANGUAGE_CODE == 'en' %}Add a profile{% else %}Ajouter une fiche{% endif %}</a>
+      <div class="biz-links">
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches" class="btn btn-outline-white">{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
+        <a href="{% url 'business:onboarding' %}" class="btn btn-primary">{% if LANGUAGE_CODE == 'en' %}Add a profile{% else %}Ajouter une fiche{% endif %}</a>
+      </div>
     </div>
 
     {% if current %}

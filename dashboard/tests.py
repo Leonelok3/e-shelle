@@ -63,6 +63,33 @@ class WorkspaceTests(TestCase):
         self.assertContains(partner, reverse("business:partner_sales"))
         self.assertContains(self.client.get(self.dashboard, {"espace": "personnel"}), 'data-workspace="personnel"')
 
+    def test_provider_profile_list_shows_only_owned_profiles_with_direct_management_links(self):
+        owner = self.users.create_user(username="restaurant-manager")
+        other = self.users.create_user(username="other-restaurant")
+        live = BusinessProfile.objects.create(owner=owner, name="Oasis", city="Bafoussam")
+        draft = BusinessProfile.objects.create(owner=owner, name="Ma fiche en préparation", is_active=False)
+        BusinessProfile.objects.create(owner=other, name="Hors de mon portefeuille", is_active=False)
+        collection = reverse("dashboard:index", query={"espace": "prestataire", "vue": "fiches"})
+        public_url = live.get_absolute_url()
+
+        self.assertEqual(self.client.get(collection).status_code, 302)
+        self.assertNotContains(self.client.get(public_url), "vue=fiches")
+        self.client.force_login(owner)
+        response = self.client.get(collection, headers={"Accept-Language": "fr"})
+        self.assertContains(response, "2 fiches")
+        self.assertContains(response, "Oasis")
+        self.assertContains(response, "Bafoussam")
+        self.assertContains(response, "Ma fiche en préparation")
+        self.assertContains(response, "Non publiée")
+        self.assertNotContains(response, "Hors de mon portefeuille")
+        self.assertContains(response, f'href="{public_url}"')
+        self.assertNotContains(response, f'href="{draft.get_absolute_url()}"')
+        self.assertContains(response, reverse("business:catalog_manage", args=[draft.pk]))
+        self.assertContains(response, f"espace=prestataire&amp;business={draft.pk}")
+        self.assertContains(self.client.get(public_url), "vue=fiches")
+        self.assertContains(self.client.get(self.dashboard), "vue=fiches")
+        self.assertContains(self.client.get(reverse("business:catalog_manage", args=[live.pk])), "vue=fiches")
+
     def test_teacher_and_partner_open_their_default_workspaces(self):
         user = self.users.create_user(username="teacher", role=Role.TEACHER)
         self.client.force_login(user)
