@@ -9,7 +9,7 @@
 {% block og_image %}{% if share_image %}<meta property="og:image" content="{{ share_image }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}?v=studio-vitrine">
+  <link rel="stylesheet" href="{% static 'css/es-video-sales.css' %}?v=studio-oasis">
 {% endblock %}
 
 {% block content %}
@@ -22,7 +22,7 @@
         <p class="ev-lead">{% translate "Spots produit, avatars parlants et films de marque. Confiez-nous le scénario, les voix et le montage de votre prochaine vidéo." %}</p>
         <div class="ev-actions">
           <a class="ev-btn" href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
-          <a class="ev-btn ev-btn-light" href="{% if featured_demo %}#realisations{% else %}#packs-video{% endif %}">{% if featured_demo %}{% translate "Voir la démo" %}{% else %}{% translate "Comparer les packs" %}{% endif %}</a>
+          <a class="ev-btn ev-btn-light" href="#oasis-lounge-video">{% if LANGUAGE_CODE == 'en' %}Watch the Oasis Lounge spot{% else %}Voir le spot d’Oasis Lounge{% endif %}</a>
           <a class="ev-btn ev-btn-light" href="{% url 'adgen:dashboard' %}">{% if LANGUAGE_CODE == 'en' %}Open AdGen{% else %}Ouvrir AdGen{% endif %}</a>
           <a class="ev-btn ev-btn-light" href="{% url 'adgen:films' %}">{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
         </div>
@@ -32,10 +32,7 @@
         {% if featured_demo %}
           {% include "business/partials/page_demo.html" with video=featured_demo demo_id="realisations" demo_page="video_ads_landing" %}
         {% else %}
-        <figure class="ev-cover">
-          <img src="{{ cover_url }}" width="1600" height="900" alt="" fetchpriority="high">
-          <figcaption>{% translate "Illustration d’un tournage publicitaire" %}</figcaption>
-        </figure>
+          {% include "business/partials/video_oasis_case.html" %}
         {% endif %}
       </div>
     </div>
@@ -43,12 +40,17 @@
 
   <nav class="ev-jump" aria-label="{% translate 'Sur cette page' %}">
     <div class="ev-wrap">
+      <a href="#oasis-lounge-video">Oasis Lounge</a>
       {% if featured_demo %}<a href="{% if videos %}#portfolio-video{% else %}#realisations{% endif %}">{% translate "Réalisations du studio" %}</a>{% endif %}
       <a href="#formats-video">{% translate "Formats vidéo" %}</a>
       <a href="#packs-video">{% translate "Comparer les packs" %}</a>
       <a href="#brief-video">{% translate "Demander un devis" %} <span aria-hidden="true">↗</span></a>
     </div>
   </nav>
+
+  {% if featured_demo %}
+    <div class="ev-wrap ev-oasis-secondary">{% include "business/partials/video_oasis_case.html" %}</div>
+  {% endif %}
 
   {% if videos %}
   <section class="ev-section ev-portfolio" id="portfolio-video" aria-labelledby="portfolio-title">

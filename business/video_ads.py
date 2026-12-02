@@ -5,13 +5,14 @@ from django import forms
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import get_language, gettext as _, gettext_lazy
 from django.views.decorators.http import require_http_methods
 
 from core.whatsapp import support_whatsapp_number, whatsapp_url
 
 from .demo_tracking import Action, record_demo_completion, video_ads_portfolio, with_demo_reference
-from .models import HomeAdSlide
+from .models import BusinessProfile, HomeAdSlide
+from .product_seo import offer_path
 
 
 PACKS = (
@@ -21,6 +22,12 @@ PACKS = (
 )
 XAF_PER_EUR = Decimal("655.957")
 STUDIO_COVER = "img/video-studio-cover.webp"
+OASIS_SLUG = "oasis-lounge-bafoussam-bafoussam"
+OASIS_VISUALS = (
+    ("menu", "poulet", "Poulet grillé et frites", "Grilled chicken and fries", 1050),
+    ("milkshake", "milkshake", "Milkshake", "Milkshake", 840),
+    ("anniversaire", "anniversaire", "Pack anniversaire et soirée", "Birthday and party package", 840),
+)
 VIDEO_FORMATS = (
     ("spot", gettext_lazy("Spot produit"), "30 s", "img/video-studio-product.webp",
      gettext_lazy("Du plat au produit en rayon, montrez les détails qui donnent envie d’essayer.")),
@@ -48,6 +55,25 @@ class VideoBriefForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
     )
     reference = forms.URLField(label=gettext_lazy("Lien vers l’offre (facultatif)"), required=False, max_length=500)
+
+
+def _oasis_case():
+    business = BusinessProfile.publicly_visible().filter(public_slug=OASIS_SLUG).first()
+    offers = list(business.catalog_items.filter(is_active=True).values_list("pk", "title")) if business else []
+    english = get_language() == "en"
+    visuals = []
+    for filename, keyword, french_title, english_title, height in OASIS_VISUALS:
+        offer_id = next((pk for pk, title in offers if keyword in title.casefold()), None)
+        visuals.append({
+            "image": f"img/oasis-lounge/{filename}.webp",
+            "title": english_title if english else french_title,
+            "height": height,
+            "url": offer_path(business.public_slug, offer_id) if offer_id is not None else "",
+        })
+    return {
+        "visuals": visuals,
+        "profile_url": business.get_absolute_url() if business else "",
+    }
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -113,6 +139,6 @@ def video_ads_landing(request):
         "featured_demo": featured,
         "demo_ref": demo_ref,
         "formats": formats,
-        "cover_url": cover_url,
+        "oasis_case": _oasis_case(),
         "share_image": request.build_absolute_uri(featured.image.url if featured and featured.image else cover_url),
     })

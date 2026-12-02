@@ -6,19 +6,49 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .admin import HomeAdSlideForm
-from .models import HomeAdSlide
+from .models import BusinessCatalogItem, BusinessProfile, HomeAdSlide
+from .video_ads import OASIS_SLUG
 
 
 class VideoAdsLandingTests(TestCase):
-    def test_launch_page_shows_packages_before_any_video_is_uploaded(self):
+    def test_launch_page_shows_oasis_spot_and_packages_without_admin_uploads(self):
         response = self.client.get(reverse("video_ads_landing"))
         self.assertContains(response, "Comparer les packs")
         self.assertContains(response, "53,36 €")
         self.assertContains(response, "91,47 €")
         self.assertContains(response, "137,20 €")
-        self.assertNotContains(response, "<video ")
+        self.assertContains(response, 'id="oasis-lounge-video"')
+        self.assertContains(response, "video/oasis-lounge/spot-vertical.mp4")
+        self.assertContains(response, "img/oasis-lounge/spot.webp")
+        for visual in ("menu", "milkshake", "anniversaire"):
+            self.assertContains(response, f"img/oasis-lounge/{visual}.webp")
         self.assertContains(response, "img/video-studio-cover.webp")
         self.assertContains(response, "Film de marque et série")
+
+    def test_oasis_case_links_to_active_offers_on_the_published_profile(self):
+        business = BusinessProfile.objects.create(
+            name="Oasis Lounge Bafoussam", public_slug=OASIS_SLUG,
+            module=BusinessProfile.Module.RESTO, plan=BusinessProfile.Plan.BUSINESS,
+            activation_status=BusinessProfile.ActivationStatus.ACTIVE,
+            subscription_expires_at=timezone.now() + timedelta(days=7),
+        )
+        shake = business.catalog_items.create(title="Milkshake", item_type=BusinessCatalogItem.ItemType.PRODUCT)
+        hidden = business.catalog_items.create(title="Pack anniversaire", is_active=False)
+        offer_url = reverse("whatsapp_commerce:catalogue_offer", args=[OASIS_SLUG, shake.pk])
+        hidden_url = reverse("whatsapp_commerce:catalogue_offer", args=[OASIS_SLUG, hidden.pk])
+        url = reverse("video_ads_landing")
+
+        response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(response, f'href="{business.get_absolute_url()}"')
+        self.assertContains(response, f'href="{offer_url}"')
+        self.assertNotContains(response, hidden_url)
+
+        business.is_active = False
+        business.save(update_fields=["is_active"])
+        response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Grilled chicken and fries")
+        self.assertNotContains(response, business.get_absolute_url())
+        self.assertNotContains(response, offer_url)
 
     def test_studio_links_are_visible_in_the_hero_and_navigation(self):
         page = reverse("video_ads_landing")
@@ -58,6 +88,7 @@ class VideoAdsLandingTests(TestCase):
         response = self.client.get(reverse("video_ads_landing"), HTTP_ACCEPT_LANGUAGE="en")
         self.assertEqual(response.context["featured_demo"].title, "Portfolio One")
         self.assertEqual([video.title for video in response.context["videos"]], ["Portfolio Two"])
+        self.assertContains(response, 'id="oasis-lounge-video"', count=1)
         self.assertContains(response, "Featured video")
         self.assertNotContains(response, "Illustration of an advertising shoot")
         self.assertContains(response, '<source src="https://cdn.example.com/first.webm" type="video/webm">', html=True)
