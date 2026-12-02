@@ -2,7 +2,7 @@ import io
 import tempfile
 from datetime import time, timedelta
 from unittest.mock import Mock, patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -140,6 +140,28 @@ class OfferTrackingTests(TestCase):
         response = self.client.get(reverse("whatsapp_commerce:offer_report", args=[business.pk]))
         self.assertContains(response, "Résultats par offre")
         return next(row for row in response.context["listings" if estate else "items"] if row.pk == offer.pk)
+
+    def test_product_whatsapp_share_prefills_sales_text_and_public_link(self):
+        self.item.description = "<p>Poulet grillé, servi avec des plantains.</p>"
+        self.item.save(update_fields=["description"])
+        inactive = self.business.catalog_items.create(title="Offre inactive", is_active=False)
+        self.client.force_login(self.owner)
+        response = self.client.get(
+            reverse("whatsapp_commerce:offer_report", args=[self.business.pk]),
+            headers={"Accept-Language": "fr"},
+        )
+        offer, hidden = response.context["items"]
+        self.assertEqual(hidden.pk, inactive.pk)
+        self.assertFalse(hasattr(hidden, "share_message"))
+        path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
+        self.assertEqual(offer.share_url, f"http://testserver{path}")
+        message = (
+            "Poulet braisé\n\nRestaurant Test · Douala\n4 500 F CFA\n"
+            "Poulet grillé, servi avec des plantains.\n\n"
+            f"Voir et commander 👇\n{offer.share_url}"
+        )
+        self.assertContains(response, f'href="https://wa.me/?text={quote(message, safe="")}"')
+        self.assertContains(response, f'id="offer-message-{self.item.pk}"')
 
     def test_adgen_links_attribute_each_render_only_to_its_owned_offer(self):
         campaign = AdCampaign.objects.create(

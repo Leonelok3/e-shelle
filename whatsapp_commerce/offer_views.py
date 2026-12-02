@@ -2,11 +2,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, F, OuterRef
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.html import strip_tags
+from django.utils.text import Truncator
+from django.utils.translation import get_language
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_safe
 
-from business.models import BusinessProfile
-from business.product_seo import catalogue_offer_facts
+from business.models import BusinessCatalogItem, BusinessProfile
+from business.product_seo import catalogue_offer_facts, catalogue_price, catalogue_price_label
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from immobilier_cameroun.models import Bien, StatutVisite
 from salonhub.bookings.models import Appointment
@@ -45,6 +48,28 @@ def _counts(rows, key):
     return {row[key]: row["total"] for row in rows.order_by().values(key).annotate(total=Count("pk"))}
 
 
+def _catalogue_share_message(business, item, share_url):
+    english = get_language() == "en"
+    seller = business.display_name
+    if business.city and business.city.casefold() not in seller.casefold():
+        seller = f"{seller} · {business.city}"
+
+    label = item.display_price_label
+    price = catalogue_price_label(label, catalogue_price(label))
+    description = Truncator(" ".join(strip_tags(item.display_description).split())).chars(180)
+    call_to_action = "View the offer" if english else "Découvrir l’offre"
+    if item.item_type == BusinessCatalogItem.ItemType.SERVICE:
+        call_to_action = "View details and enquire" if english else "Voir les détails et réserver"
+    elif (
+        item.item_type in (BusinessCatalogItem.ItemType.PRODUCT, BusinessCatalogItem.ItemType.MENU)
+        and item.stock_quantity != 0
+    ):
+        call_to_action = "View and order" if english else "Voir et commander"
+
+    details = "\n".join(part for part in (seller, price, description) if part)
+    return f"{item.display_title}\n\n{details}\n\n{call_to_action} 👇\n{share_url}"
+
+
 def _report_rows(request, business, offers, *, estate=False):
     key = "property_listing_id" if estate else "catalog_item_id"
     page = Paginator(offers, 25).get_page(request.GET.get("biens" if estate else "articles"))
@@ -79,6 +104,8 @@ def _report_rows(request, business, offers, *, estate=False):
         if business.is_published and offer.shareable:
             path = offer.get_absolute_url() if estate else catalogue_offer_path(business, offer.pk)
             offer.share_url = request.build_absolute_uri(path)
+            if not estate:
+                offer.share_message = _catalogue_share_message(business, offer, offer.share_url)
     return page
 
 

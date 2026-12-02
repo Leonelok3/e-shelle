@@ -16,11 +16,18 @@
       </dl>
       {% if offer.share_url %}
         <div>
-          <label for="offer-link-{% if estate %}bien{% else %}article{% endif %}-{{ offer.pk }}">Lien à partager</label>
-          <input id="offer-link-{% if estate %}bien{% else %}article{% endif %}-{{ offer.pk }}" type="url" readonly value="{{ offer.share_url }}"
-                 onfocus="this.select()" style="display:block;width:100%;min-height:42px;color:inherit;background:#0e1b2e;border:1px solid #58708d;padding:.5rem;border-radius:.5rem">
-          <a href="{{ offer.share_url }}">Ouvrir l’offre</a>
-          <a href="https://wa.me/?text={{ offer.share_url|urlencode }}" target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
+          {% if offer.share_message %}
+            <label for="offer-message-{{ offer.pk }}">Message à partager</label>
+            <textarea id="offer-message-{{ offer.pk }}" rows="6" readonly onfocus="this.select()">{{ offer.share_message }}</textarea>
+          {% else %}
+            <label for="offer-link-bien-{{ offer.pk }}">Lien à partager</label>
+            <input id="offer-link-bien-{{ offer.pk }}" type="url" readonly value="{{ offer.share_url }}"
+                   onfocus="this.select()" style="display:block;width:100%;min-height:42px;color:inherit;background:#0e1b2e;border:1px solid #58708d;padding:.5rem;border-radius:.5rem">
+          {% endif %}
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+            <a class="es-wa-setup__button" href="https://wa.me/?text={{ offer.share_message|default:offer.share_url|urlencode:'' }}" target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
+            <a href="{{ offer.share_url }}">Ouvrir l’offre</a>
+          </div>
         </div>
       {% else %}<p class="es-wa-setup__hint">Offre indisponible au partage</p>{% endif %}
     </article>
