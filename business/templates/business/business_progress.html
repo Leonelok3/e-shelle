@@ -5,7 +5,7 @@
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
-  <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
+  {% include "business/provider_nav.html" with provider_tab="results" %}
   <section class="es-wa-setup" aria-labelledby="growth-title">
     <header class="es-wa-setup__header"><div><h1 id="growth-title">Bilan et renouvellement</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}

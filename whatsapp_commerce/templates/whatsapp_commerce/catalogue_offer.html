@@ -14,14 +14,33 @@
 <script type="application/ld+json">{{ seo.schema }}</script>
 <script type="application/ld+json">{{ seo.breadcrumbs }}</script>
 {% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">
+<style>
+  .es-offer-nav { display:flex; gap:.65rem 1.35rem; flex-wrap:wrap; margin:0 0 1rem; }
+  .es-offer-nav a { color:#b4f2ce; text-underline-offset:.2em; }
+  .es-offer-layout { display:grid; gap:1rem; }
+  .es-offer-info.es-wa-setup__card:first-child { grid-column:auto; }
+  .es-offer-info h1 { margin-top:0; font-size:clamp(1.6rem, 3vw, 2.55rem); overflow-wrap:anywhere; }
+  .es-offer-info .es-wa-setup__result { margin:1rem 0; }
+  .es-offer-info .es-wa-setup__button { display:inline-flex; align-items:center; min-height:44px; }
+  .es-offer-media { min-width:0; margin:0; }
+  .es-offer-main-image { display:block; width:100%; max-height:34rem; object-fit:contain; border-radius:.85rem; background:#0e1b2e; }
+  @media (min-width: 48rem) { .es-offer-layout--with-photo { grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); align-items:start; } }
+</style>
+{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
   <section class="es-wa-setup" aria-labelledby="offer-title">
-    <div class="es-wa-setup__grid">
-      <div class="es-wa-setup__card">
-        <a href="{{ business.get_absolute_url }}">← {{ business.display_name }}</a>
-        <p><a href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}Full catalogue{% else %}Catalogue complet{% endif %}</a></p>
+    <nav class="es-offer-nav" aria-label="{% if LANGUAGE_CODE == 'en' %}Business navigation{% else %}Navigation de la fiche{% endif %}">
+      <a href="{% url 'business_public_catalogue' business.public_slug %}">← {% if LANGUAGE_CODE == 'en' %}Full catalogue{% else %}Catalogue complet{% endif %}</a>
+      <a href="{{ business.get_absolute_url }}">{{ business.display_name }}</a>
+      {% if user.is_authenticated and user.pk == business.owner_id %}
+        <a href="{% url 'business:catalog_item_edit' business.pk item.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit this offer{% else %}Modifier cette offre{% endif %}</a>
+        <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>
+      {% endif %}
+    </nav>
+    <div class="es-offer-layout{% if seo.images %} es-offer-layout--with-photo{% endif %}">
+      <div class="es-wa-setup__card es-offer-info">
         <h1 id="offer-title">{{ item.display_title }}</h1>
         {% if item.display_description %}<p>{{ item.display_description|linebreaksbr }}</p>{% endif %}
         <dl class="es-wa-setup__result">
@@ -39,8 +58,8 @@
         {% endif %}
       </div>
       {% if seo.images %}
-        <div>
-          <img src="{{ seo.images.0 }}" alt="{{ item.display_title }}" style="width:100%;max-height:440px;object-fit:contain;border-radius:14px">
+        <figure class="es-offer-media">
+          <img class="es-offer-main-image" src="{{ seo.images.0 }}" alt="{{ item.display_title }}" decoding="async">
           {% if seo.images|length > 1 %}
           <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.85rem">
             {% for image in seo.images|slice:"1:" %}
@@ -48,7 +67,7 @@
             {% endfor %}
           </div>
           {% endif %}
-        </div>
+        </figure>
       {% endif %}
     </div>
   </section>

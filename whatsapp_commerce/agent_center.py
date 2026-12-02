@@ -74,8 +74,8 @@ def agent_center(request, business_id):
     payment = checkout_enabled(business.pk)
     steps = [
         ("Publier la fiche", business.is_published, profile, "Vérifie les informations publiques et l’activation de la fiche."),
-        ("Connecter le numéro WhatsApp Business", eligible and not activation["connection_blockers"], dashboard, " ".join(activation["connection_blockers"])),
         ("Ajouter la première offre", offers > 0, inventory, "Publie un bien disponible." if estate else "Ajoute un article ou importe une offre transférée."),
+        ("Connecter le numéro WhatsApp Business", eligible and not activation["connection_blockers"], dashboard, " ".join(activation["connection_blockers"])),
         ("Configurer les réponses de l’agent", not activation["setup_blockers"], dashboard + "#activation-agent", " ".join(activation["setup_blockers"])),
         ("Tester la conversation et activer l’agent", bool(setup and connection.agent_enabled and setup.activated_at and activation["test_ready"]), dashboard + "#activation-agent", "Fais le test associé à ce numéro, puis active les réponses."),
     ]

@@ -7,9 +7,7 @@
   <div class="container">
     <div style="max-width:780px;margin:0 auto">
       <div style="margin-bottom:1.5rem">
-        <a href="{% url 'business:dashboard' %}?business={{ business.id }}" style="color:#76ff94;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;gap:.35rem">
-          &larr; Retour dashboard
-        </a>
+        {% include "business/provider_nav.html" with provider_tab="profile" %}
         <div style="text-align:center;margin-top:1rem">
           <span class="section-label" style="display:inline-flex">{% if LANGUAGE_CODE == 'en' %}Business profile{% else %}Fiche prestataire{% endif %}</span>
           <h1 class="section-title" style="color:#fff;margin-top:.8rem">{% if LANGUAGE_CODE == 'en' %}Edit {{ business.display_name }}{% else %}Modifier {{ business.name }}{% endif %}</h1>

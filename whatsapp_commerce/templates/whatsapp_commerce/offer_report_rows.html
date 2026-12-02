@@ -27,9 +27,13 @@
           <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
             <a class="es-wa-setup__button" href="https://wa.me/?text={{ offer.share_message|default:offer.share_url|urlencode:'' }}" target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
             <a href="{{ offer.share_url }}">Ouvrir l’offre</a>
+            {% if not estate %}<a href="{% url 'business:catalog_item_edit' offer.business_id offer.pk %}">Modifier</a>{% endif %}
           </div>
         </div>
-      {% else %}<p class="es-wa-setup__hint">Offre indisponible au partage</p>{% endif %}
+      {% else %}
+        <p class="es-wa-setup__hint">Offre indisponible au partage</p>
+        {% if not estate %}<a href="{% url 'business:catalog_item_edit' offer.business_id offer.pk %}">Modifier l’offre</a>{% endif %}
+      {% endif %}
     </article>
   {% empty %}<p class="es-wa-setup__hint">Aucune offre à afficher.</p>{% endfor %}
 </div>

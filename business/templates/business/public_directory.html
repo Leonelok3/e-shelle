@@ -19,6 +19,9 @@
     .es-provider-directory__grid article { padding: 1rem; background: #172840; border: 1px solid #3c5269; border-radius: .9rem; overflow-wrap: anywhere; }
     .es-provider-directory__grid p { margin: .3rem 0 0; }
     .es-provider-directory__grid .es-provider-directory__detail { color: #c0d3ea; font-weight: 650; }
+    .es-provider-directory__grid .es-public-offer-card { display: flex; flex-direction: column; }
+    .es-public-offer-card img { display: block; width: 100%; height: clamp(10rem, 22vw, 16rem); object-fit: contain; background: #101b2b; border-radius: .55rem; margin-bottom: .85rem; }
+    .es-public-offer-card .es-public-offer-link { margin-top: auto; padding-top: .85rem; font-weight: 750; }
     .es-provider-directory__pager { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
   </style>
 {% endblock %}
@@ -27,19 +30,24 @@
 <main class="es-provider-directory">
   <div class="container">
     {% if business %}
-      <a href="{{ business.get_absolute_url }}">{{ business.display_name }}</a>
+      <a href="{{ business.get_absolute_url }}">← {{ business.display_name }}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}</h1>
       {% if business.city %}<p>{{ business.city }}{% if business.district %} · {{ business.district }}{% endif %}</p>{% endif %}
+      {% if user.is_authenticated and user.pk == business.owner_id %}
+        <a href="{% url 'business:catalog_manage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage this catalogue{% else %}Gérer ce catalogue{% endif %}</a>
+      {% endif %}
     {% else %}
       <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}</h1>
     {% endif %}
     <div class="es-provider-directory__grid">
       {% for entry in entries %}
-        <article>
-          <h2><a href="{{ entry.url }}">{{ entry.name }}</a></h2>
+        <article{% if business %} class="es-public-offer-card"{% endif %}>
+          {% if business and entry.image_url %}<img src="{{ entry.image_url }}" alt="" loading="lazy" decoding="async">{% endif %}
+          <h2>{% if business %}{{ entry.name }}{% else %}<a href="{{ entry.url }}">{{ entry.name }}</a>{% endif %}</h2>
           {% if entry.detail %}<p class="es-provider-directory__detail">{{ entry.detail }}</p>{% endif %}
           {% if entry.description %}<p>{{ entry.description|truncatewords:28 }}</p>{% endif %}
+          {% if business %}<a class="es-public-offer-link" href="{{ entry.url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} · {{ entry.name }}">{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} →</a>{% endif %}
         </article>
       {% empty %}
         <p>{% if business %}{% if LANGUAGE_CODE == 'en' %}No published offers yet.{% else %}Aucune offre publiée pour le moment.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}No public business profiles yet.{% else %}Aucune fiche prestataire publique pour le moment.{% endif %}{% endif %}</p>

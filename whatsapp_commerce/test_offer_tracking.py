@@ -163,6 +163,29 @@ class OfferTrackingTests(TestCase):
         self.assertContains(response, f'href="https://wa.me/?text={quote(message, safe="")}"')
         self.assertContains(response, f'id="offer-message-{self.item.pk}"')
 
+    def test_owner_can_navigate_between_catalogue_and_share_without_exposing_management_links(self):
+        self.item.image = "business/catalogue/poulet.jpg"
+        self.item.save(update_fields=["image"])
+        public_catalogue = reverse("business_public_catalogue", args=[self.business.public_slug])
+        public_offer = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
+        catalogue = reverse("business:catalog_manage", args=[self.business.pk])
+        item_editor = reverse("business:catalog_item_edit", args=[self.business.pk, self.item.pk])
+        report = reverse("whatsapp_commerce:offer_report", args=[self.business.pk])
+
+        catalogue_page = self.client.get(public_catalogue)
+        self.assertContains(catalogue_page, self.item.image.url)
+        self.assertContains(catalogue_page, public_offer)
+        self.assertNotContains(catalogue_page, catalogue)
+        self.assertNotContains(self.client.get(public_offer), item_editor)
+
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(public_catalogue), catalogue)
+        offer_page = self.client.get(public_offer)
+        self.assertContains(offer_page, item_editor)
+        self.assertContains(offer_page, report)
+        self.assertContains(self.client.get(catalogue), report)
+        self.assertContains(self.client.get(report), catalogue)
+
     def test_adgen_links_attribute_each_render_only_to_its_owned_offer(self):
         campaign = AdCampaign.objects.create(
             user=self.owner, nom_produit=self.item.title, description="Un plat disponible à Douala.",

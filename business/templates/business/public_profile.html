@@ -86,37 +86,15 @@
 <section style="min-height:100vh;padding:8rem 0 4rem;background:radial-gradient(circle at 75% 15%,rgba(34,197,94,.16),transparent 30%),#050910;color:#fff">
   <div class="container" style="max-width:1040px">
     {% if directory_restaurant %}<a class="es-dir-detail-link" href="{% url 'restaurant_landing' %}#annuaire">← Voir tous les restaurants</a>{% endif %}
-    {% if user.is_authenticated and business.owner == user %}
-      <!-- Admin Bar -->
-      <div style="margin-bottom: 2rem; padding: 1.25rem; border-radius: 16px; background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.25); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px #4ade80; animation: pulse 2s infinite;"></div>
-          <div>
-            <h4 style="margin: 0; color: #fff; font-size: 1.05rem; font-weight: 800;">{% if LANGUAGE_CODE == 'en' %}Admin mode{% else %}Mode Administration{% endif %}</h4>
-            <p style="margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 0.85rem;">{% if LANGUAGE_CODE == 'en' %}You own this profile. Use the buttons to manage it.{% else %}Vous êtes le propriétaire de cette fiche. Utilisez les boutons pour la gérer en direct.{% endif %}</p>
-          </div>
-        </div>
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-          <a href="{% url 'business:business_edit' business.id %}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0.5rem 1.2rem; border-radius: 10px; background: #ffd91f; color: #000; font-weight: 900; text-decoration: none; font-size: 0.9rem; transition: transform 0.2s;">
-            {% if LANGUAGE_CODE == 'en' %}Edit profile{% else %}Modifier la fiche{% endif %}
-          </a>
-          <a href="{% url 'business:catalog_manage' business.id %}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0.5rem 1.2rem; border-radius: 10px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; font-weight: 850; text-decoration: none; font-size: 0.9rem; transition: transform 0.2s;">
-            {% if LANGUAGE_CODE == 'en' %}Add a product / service{% else %}Ajouter un produit / service{% endif %}
-          </a>
-          <a href="{% url 'business:dashboard' %}?business={{ business.id }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0.5rem 1.2rem; border-radius: 10px; background: #22c55e; color: #fff; font-weight: 900; text-decoration: none; font-size: 0.9rem; transition: transform 0.2s;">
-            {% if LANGUAGE_CODE == 'en' %}Dashboard{% else %}Tableau de bord{% endif %}
-          </a>
-        </div>
-      </div>
-      
-      <style>
-        @keyframes pulse {
-          0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
-          70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
-          100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
-        }
-      </style>
+    {% if user.is_authenticated and business.owner_id == user.pk %}
+      <nav class="d-flex flex-wrap gap-2 my-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this profile{% else %}Gérer cette fiche{% endif %}">
+        <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Business workspace{% else %}Espace prestataire{% endif %}</a>
+        <a class="btn btn-outline-white" href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit profile{% else %}Modifier la fiche{% endif %}</a>
+        <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
+        <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>
+      </nav>
     {% endif %}
+
 
     <div style="display:grid;grid-template-columns:1fr;gap:1.5rem">
       <div style="border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.05);padding:clamp(1.4rem,4vw,2.5rem)">
@@ -173,7 +151,10 @@
               <button type="submit" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border:0;border-radius:12px;background:#7dec6c;color:#06120a;font-weight:900;cursor:pointer">{% if LANGUAGE_CODE == 'en' %}Contact on WhatsApp{% else %}Contacter WhatsApp{% endif %}</button>
             </form>
           {% endif %}
-          <a href="{{ share_whatsapp_url }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;background:linear-gradient(135deg,#7dec6c,#f59e0b);color:#06120a;font-weight:900">{% if LANGUAGE_CODE == 'en' %}Share my business{% else %}Partager ma boutique{% endif %}</a>
+          {% if has_public_catalogue %}
+            <a class="btn btn-outline-white" href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}View the catalogue{% else %}Voir le catalogue{% endif %}</a>
+          {% endif %}
+          <a href="{{ share_whatsapp_url }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;background:linear-gradient(135deg,#7dec6c,#f59e0b);color:#06120a;font-weight:900">{% if LANGUAGE_CODE == 'en' %}Share this profile{% else %}Partager la fiche{% endif %}</a>
           <button type="button" data-copy-link="{{ public_url }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font-weight:850">{% if LANGUAGE_CODE == 'en' %}Copy link{% else %}Copier le lien{% endif %}</button>
           {% if business.phone and not directory_restaurant %}
             <a href="tel:{{ business.phone }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);font-weight:850">{% if LANGUAGE_CODE == 'en' %}Call{% else %}Appeler{% endif %}</a>
@@ -187,7 +168,6 @@
       <section style="margin-top:1.5rem">
         <div style="display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
           <div>
-            <p style="margin:0 0 .35rem;color:#86efac;font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em">{% if LANGUAGE_CODE == 'en' %}Catalogue{% else %}Catalogue{% endif %}</p>
             <h2 style="margin:0;font-family:var(--font-display);font-size:clamp(1.7rem,3vw,2.4rem)">{% if LANGUAGE_CODE == 'en' %}Available products and services{% else %}Produits et services disponibles{% endif %}</h2>
           </div>
           {% if source_url %}
@@ -195,9 +175,6 @@
           {% endif %}
         </div>
 
-        {% if has_public_catalogue %}
-          <p><a href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}Browse the full catalogue{% else %}Voir le catalogue complet{% endif %}</a></p>
-        {% endif %}
         {% if items %}
           <div class="public-product-grid" style="display:grid;gap:1rem;align-items:stretch">
             {% for item in items %}

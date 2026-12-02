@@ -5,17 +5,15 @@
 {% block content %}
 <section style="min-height:75vh;padding:7rem 1rem 3rem;background:#0a1628;color:#fff">
   <div style="max-width:1100px;margin:auto">
-    <a href="{% url 'business:dashboard' %}?business={{ business.id }}" style="color:#86efac">← Tableau de bord Business</a>
+    {% include "business/provider_nav.html" %}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0">
       <div>
         <h1 style="margin:0">WhatsApp Business</h1>
         <p style="color:rgba(255,255,255,.68);margin:.35rem 0">{{ business.name }}</p>
       </div>
       {% if entitlements.can_use_crm %}
-        <a href="{% url 'whatsapp_commerce:agent_center' business.id %}" style="color:#86efac;font-weight:800">Mes agents</a>
         <a href="{% url 'whatsapp_commerce:business_workflows' business.id %}" style="color:#86efac;font-weight:800">Automatisations</a>
         <a href="{% url 'whatsapp_commerce:follow_up_list' business.id %}" style="color:#fde68a;font-weight:800">À reprendre</a>
-        <a href="{% url 'whatsapp_commerce:offer_report' business.id %}" style="color:#86efac;font-weight:800">Résultats par offre</a>
         <a href="{% url 'whatsapp_commerce:business_campaigns' business.id %}" style="padding:.8rem 1rem;border-radius:10px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800">Mes campagnes WhatsApp</a>
       {% endif %}
       {% if connection and connection.status == "active" %}

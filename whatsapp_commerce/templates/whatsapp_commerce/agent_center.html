@@ -5,10 +5,10 @@
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
-  <a href="{% url 'business:dashboard' %}?business={{ business.pk }}">← Tableau de bord Business</a>
-  {% if request.user.is_staff %}<span aria-hidden="true"> · </span><a href="{% url 'business:ai_arsenal' %}">Arsenal IA</a>{% endif %}
+  {% include "business/provider_nav.html" with provider_tab="whatsapp" %}
+  {% if request.user.is_staff %}<p><a href="{% url 'business:ai_arsenal' %}">Arsenal IA</a></p>{% endif %}
   <section class="es-wa-setup" aria-labelledby="agents-title">
-    <header class="es-wa-setup__header"><div><h1 id="agents-title">Mes agents</h1><p>{{ business.display_name }}</p></div><a class="es-wa-setup__button" href="{% url 'business:business_progress' business.pk %}">Bilan et renouvellement</a></header>
+    <header class="es-wa-setup__header"><div><h1 id="agents-title">Mes agents</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card">

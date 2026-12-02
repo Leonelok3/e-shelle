@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import models, transaction as db_transaction
-from django.db.models import Avg, Count, F, Sum
+from django.db.models import Avg, Count, F, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
@@ -2437,11 +2437,12 @@ def onboarding(request):
             record_demo_completion(demo_ref, Action.ONBOARDING, module=business.module)
             messages.success(
                 request,
-                "Votre fiche est créée. Un paiement confirmé est nécessaire pour débloquer "
-                "la connexion WhatsApp officielle Meta.",
+                "Your profile is ready. Add your first offer from your business workspace."
+                if request.LANGUAGE_CODE == "en"
+                else "Ta fiche est créée. Ajoute ta première offre depuis ton espace prestataire.",
             )
             if not plan:
-                return redirect("business:dashboard")
+                return redirect(reverse("dashboard:index", query={"espace": "prestataire", "business": business.pk}))
             offer_url = reverse("provider_special_offer") + f"?business={business.pk}"
             offer_url += f"&plan={plan.code}"
             return redirect(offer_url)
@@ -2654,6 +2655,7 @@ def render_provider_workspace(request, workspace):
     plan_days_remaining = 0
     ai_credit_total = 0
     product_count = 0
+    active_product_count = 0
     product_limit_display = "0"
     whatsapp_status = "Non disponible"
     can_manage_whatsapp = False
@@ -2675,7 +2677,11 @@ def render_provider_workspace(request, workspace):
             BusinessProfile.Plan.BUSINESS: 20,
             BusinessProfile.Plan.PREMIUM: 50,
         }.get(current.plan, 0)
-        product_count = current.catalog_items.count()
+        catalogue_counts = current.catalog_items.aggregate(
+            total=Count("pk"), active=Count("pk", filter=Q(is_active=True)),
+        )
+        product_count = catalogue_counts["total"]
+        active_product_count = catalogue_counts["active"]
         item_limit = current.catalog_item_limit
         product_limit_display = str(item_limit) if item_limit is not None else "Illimité"
         from whatsapp_commerce.entitlements import whatsapp_entitlements
@@ -2713,7 +2719,7 @@ def render_provider_workspace(request, workspace):
         visibility["search_expiry"] = (
             current.free_visibility_expires_at if current.plan == BusinessProfile.Plan.FREE else current.subscription_expires_at
         )
-        visibility["public_offer_count"] = current.catalog_items.filter(is_active=True).count() if visibility["search_public"] else 0
+        visibility["public_offer_count"] = active_product_count if visibility["search_public"] else 0
     from whatsapp_agent.models import Campagne
 
     whatsapp_campaigns = (
@@ -2742,6 +2748,7 @@ def render_provider_workspace(request, workspace):
             "plan_days_remaining": plan_days_remaining,
             "ai_credit_total": ai_credit_total,
             "product_count": product_count,
+            "active_product_count": active_product_count,
             "product_limit_display": product_limit_display,
             "whatsapp_status": whatsapp_status,
             "can_manage_whatsapp": can_manage_whatsapp,

@@ -265,10 +265,13 @@ class ProviderOnboardingPaymentTests(TestCase):
         business = BusinessProfile.objects.get(name="Fiche gratuite")
         self.assertEqual(
             response["Location"],
-            reverse("business:dashboard"),
+            reverse("dashboard:index", query={"espace": "prestataire", "business": business.pk}),
         )
         self.assertEqual(business.plan, BusinessProfile.Plan.FREE)
         self.assertFalse(business.is_trial)
+        workspace = self.client.get(response["Location"])
+        self.assertContains(workspace, f"{reverse('business:catalog_manage', args=[business.pk])}#catalog-add")
+        self.assertContains(workspace, reverse("whatsapp_commerce:offer_report", args=[business.pk]))
 
     def test_free_onboarding_rejects_a_second_business_listing(self):
         response = self.client.post(

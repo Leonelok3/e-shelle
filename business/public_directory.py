@@ -39,6 +39,7 @@ def _render_directory(request, rows, page, path_for, business=None):
             entries.append({
                 "name": row.display_title, "url": offer_path(business.public_slug, row.pk),
                 "description": row.display_description, "detail": catalogue_price_label(label, catalogue_price(label)),
+                "image_url": row.image_url,
             })
         else:
             entries.append({

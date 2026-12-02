@@ -1,0 +1,16 @@
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this business{% else %}Gérer cette activité{% endif %}">
+  <a class="btn {% if provider_tab == 'home' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}"{% if provider_tab == 'home' %} aria-current="page"{% endif %}>
+    {% if LANGUAGE_CODE == 'en' %}Overview{% else %}Vue d’ensemble{% endif %}
+  </a>
+  <a class="btn {% if provider_tab == 'profile' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:business_edit' business.pk %}"{% if provider_tab == 'profile' %} aria-current="page"{% endif %}>
+    {% if LANGUAGE_CODE == 'en' %}Profile{% else %}Fiche{% endif %}
+  </a>
+  <a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:catalog_manage' business.pk %}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>Catalogue</a>
+  <a class="btn {% if provider_tab == 'share' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:offer_report' business.pk %}"{% if provider_tab == 'share' %} aria-current="page"{% endif %}>
+    {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}
+  </a>
+  <a class="btn {% if provider_tab == 'whatsapp' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:agent_center' business.pk %}"{% if provider_tab == 'whatsapp' %} aria-current="page"{% endif %}>WhatsApp</a>
+  <a class="btn {% if provider_tab == 'results' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:business_progress' business.pk %}"{% if provider_tab == 'results' %} aria-current="page"{% endif %}>
+    {% if LANGUAGE_CODE == 'en' %}Results{% else %}Bilan{% endif %}
+  </a>
+</nav>
