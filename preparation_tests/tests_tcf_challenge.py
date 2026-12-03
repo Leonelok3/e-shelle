@@ -20,6 +20,7 @@ class TCFChallengeTests(TestCase):
     def setUp(self):
         self.host = {"secure": True, "HTTP_HOST": "immigration97.com"}
         self.home = reverse("preparation_tests:tcf_challenge")
+        self.report_url = reverse("preparation_tests:tcf_challenge_report")
         self.today = timezone.localdate()
         self.user = get_user_model().objects.create_user(username="challenge-learner")
         media_root = Path(self.enterContext(TemporaryDirectory()))
@@ -63,6 +64,7 @@ class TCFChallengeTests(TestCase):
         self.assertContains(self.client.get(self.home, **self.host), "Objectif Jour J")
         self.assertContains(self.client.get(reverse("preparation_tests:tcf_hub"), **self.host), self.home)
         self.enroll()
+        self.assertEqual(self.client.get(self.report_url, **self.host).status_code, 404)
         self.assertEqual(self.client.get(self.session_url(14, "ce"), **self.host).status_code, 404)
         self.complete(1, "ce")
         other = get_user_model().objects.create_user(username="other-learner")
@@ -91,10 +93,26 @@ class TCFChallengeTests(TestCase):
         with patch("preparation_tests.views_tcf_challenge.timezone.localdate", return_value=self.today + timedelta(days=13)):
             for skill in SKILLS:
                 self.complete(14, skill)
+            final_listening = challenge.attempts.get(day=14, skill="co")
+            final_listening.state["overtime"] = True
+            final_listening.save(update_fields=["state"])
             dashboard = self.client.get(self.home, **self.host)
         self.assertContains(dashboard, "Défi terminé")
+        self.assertContains(dashboard, "Mes prochaines révisions")
+        self.assertContains(dashboard, self.report_url)
+        self.assertEqual([step["skill"] for step in dashboard.context["revision_plan"]], ["ee", "eo", "co"])
+        self.assertEqual(dashboard.context["revision_plan"][0]["url"], self.session_url(14, "ee"))
         self.assertContains(dashboard, "Oral du jour 1")
         self.assertContains(dashboard, "Oral du jour 14")
+        report = self.client.get(self.report_url, **self.host)
+        self.assertEqual(report.status_code, 200)
+        self.assertEqual(report["Content-Type"], "application/pdf")
+        self.assertIn("immigration97-bilan-objectif-jour-j.pdf", report["Content-Disposition"])
+        self.assertIn("no-store", report["Cache-Control"])
+        self.assertTrue(b"".join(report.streaming_content).startswith(b"%PDF-"))
+        other = get_user_model().objects.create_user(username="another-report-reader")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(self.report_url, **self.host).status_code, 404)
         rows = {row["skill"]: row for row in comparison(challenge, challenge.attempts.all())}
         self.assertEqual(rows["ce"]["difference"], 3)
         self.assertNotEqual(rows["eo"]["before_recording"], rows["eo"]["after_recording"])

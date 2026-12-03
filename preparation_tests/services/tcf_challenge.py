@@ -102,3 +102,36 @@ def comparison(challenge, attempts):
             "after_recording": recording_key(challenge, LAST_DAY, skill) if skill == "eo" and after and after.completed_at else "",
         })
     return rows
+
+
+def final_revision_plan(attempts):
+    """Prioritize missing feedback, time management and concrete errors."""
+    priorities = []
+    for attempt in attempts:
+        if attempt.day != LAST_DAY or not attempt.completed_at:
+            continue
+        skill = attempt.skill
+        score = mark(attempt)
+        focus = evidence(attempt)
+        step = {"skill": skill, "label": LABELS[skill]}
+        if score is None:
+            if skill == "ee" and not attempt.state.get("production"):
+                step.update(kind="practice", reason="La réponse écrite est restée vide.",
+                            action="Rédige un texte complet sur un nouveau sujet et demande sa correction.")
+            else:
+                step.update(kind="feedback", reason="Cette production attend sa correction.",
+                            action=("Ajoute la transcription de ton oral ou utilise ton enregistrement, puis demande la correction."
+                                    if skill == "eo" else "Ouvre ta réponse du jour 14 et demande sa correction."))
+            priorities.append((0, step))
+        elif attempt.state.get("overtime"):
+            step.update(kind="practice", reason="La réponse finale a été rendue hors temps.",
+                        action="Refais un exercice du même type au chronomètre et garde un court moment pour vérifier ta réponse.")
+            priorities.append((1, step))
+        elif focus:
+            step.update(kind="practice", reason=focus["diagnosis"],
+                        action=" ".join(filter(None, (focus.get("action"), focus.get("drill")))),
+                        check=focus.get("success_check"))
+            priorities.append((2, step))
+
+    priorities.sort(key=lambda item: (item[0], SKILLS.index(item[1]["skill"])))
+    return [step for _, step in priorities[:3]]

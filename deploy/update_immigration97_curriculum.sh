@@ -73,6 +73,9 @@ grep -Fq 'Examens blancs par niveau' "$scratch/tcf.html"
 grep -Fq '/prep/fr/tcf/objectif-jour-j/' "$scratch/tcf.html"
 curl "${curl_args[@]}" "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/?release=$release" -o "$scratch/challenge.html"
 grep -Fq 'data-tcf-challenge' "$scratch/challenge.html"
+pdf_status=$(curl "${curl_args[@]}" -o /dev/null -w '%{http_code}' \
+    "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/bilan.pdf?release=$release")
+[[ "$pdf_status" == 302 ]] || { echo "Le bilan PDF doit demander une connexion (HTTP $pdf_status)." >&2; false; }
 for audio in preparation_tests/curriculum_audio/*.mp3; do
     curl "${curl_args[@]}" "https://e-shelle.com/media/assets/immigration97-fr/${audio##*/}?release=$release" -o "$scratch/audio.mp3"
     cmp -- "$audio" "$scratch/audio.mp3"

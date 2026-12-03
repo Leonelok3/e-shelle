@@ -6,6 +6,7 @@ app_name = "preparation_tests"
 
 urlpatterns = [
     path("fr/tcf/objectif-jour-j/", views_tcf_challenge.challenge_home, name="tcf_challenge"),
+    path("fr/tcf/objectif-jour-j/bilan.pdf", views_tcf_challenge.challenge_report, name="tcf_challenge_report"),
     path("fr/tcf/objectif-jour-j/<int:day>/<str:skill>/", views_tcf_challenge.challenge_session, name="tcf_challenge_session"),
     path("fr/tcf/objectif-jour-j/<int:day>/<str:skill>/correction/", views_tcf_challenge.challenge_correction, name="tcf_challenge_correction"),
     path("fr/tcf/du-jour/", views_daily_tcf.daily_tcf, name="tcf_daily"),

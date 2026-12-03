@@ -3,19 +3,19 @@ import logging
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from canada_resume.ai_budget import ai_budget
 from core.constants import LEVEL_CHOICES
 from .models import TCFChallenge, TCFChallengeAttempt
 from .services.daily_tcf import LABELS, SKILLS
 from .services.tcf_challenge import (
-    LAST_DAY, available_day, comparison, evidence, latest_focus, mark,
+    LAST_DAY, available_day, comparison, evidence, final_revision_plan, latest_focus, mark,
     practice_material, question_feedback, recording_key, select_sessions,
 )
 from .views_daily_tcf import evaluate_daily_production, transcribe_daily_audio
@@ -71,6 +71,15 @@ def challenge_home(request):
         diagnostic = [row for row in attempts if row.day == 1 and row.completed_at]
         scored = [row for row in diagnostic if mark(row) is not None]
         scored.sort(key=lambda row: mark(row)[0] / mark(row)[1])
+        revision_plan = final_revision_plan(attempts) if day is None else []
+        for step in revision_plan:
+            skill = step["skill"]
+            if step["kind"] == "feedback":
+                step["url"] = reverse("preparation_tests:tcf_challenge_session", args=[LAST_DAY, skill])
+                step["link_label"] = "Ouvrir ma réponse finale"
+            else:
+                step["url"] = reverse(f"preparation_tests:{skill}_by_level", args=[challenge.target_level])
+                step["link_label"] = "Choisir un nouvel exercice"
         context.update(
             day=day, waiting=day is not None and day > available_day(challenge, today),
             completed_days=(day or LAST_DAY + 1) - 1,
@@ -80,8 +89,23 @@ def challenge_home(request):
             completed_sessions=[{"day": row.day, "skill": row.skill, "label": LABELS[row.skill]}
                                 for row in attempts if row.completed_at],
             comparison=comparison(challenge, attempts),
+            revision_plan=revision_plan,
         )
     return render(request, "preparation_tests/tcf_challenge.html", context)
+
+
+@login_required
+@never_cache
+@require_GET
+def challenge_report(request):
+    challenge = get_object_or_404(TCFChallenge, user=request.user)
+    attempts = _attempts(challenge)
+    if _next_day(attempts) is not None:
+        raise Http404
+    from .services.tcf_challenge_pdf import build_challenge_pdf
+
+    document = build_challenge_pdf(challenge, comparison(challenge, attempts), final_revision_plan(attempts))
+    return FileResponse(document, as_attachment=True, filename="immigration97-bilan-objectif-jour-j.pdf")
 
 
 def _dashboard_tasks(day, attempts):

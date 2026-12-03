@@ -3,7 +3,7 @@
 {% block body_class %}preparation-tests{% endblock %}
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}">
-  <link rel="stylesheet" href="{% static 'css/tcf-daily.css' %}?v=challenge-1">
+  <link rel="stylesheet" href="{% static 'css/tcf-daily.css' %}?v=challenge-bilan-1">
 {% endblock %}
 {% block content %}
 <main class="tcf-daily-shell" data-tcf-challenge>
@@ -54,10 +54,34 @@
           {% endfor %}
         </div>
       {% else %}
-        <a class="pt-btn-primary" href="#bilan-jour-j">Voir mon bilan avant/après</a>
+        <div class="pt-cta-group">
+          <a class="pt-btn-primary" href="#plan-jour-j">Voir mes prochaines révisions</a>
+          <a class="pt-btn-secondary" href="{% url 'preparation_tests:tcf_challenge_report' %}">Télécharger mon bilan PDF</a>
+        </div>
       {% endif %}
     </section>
-    {% if priorities %}
+    {% if not day %}
+      <section class="pt-card tcf-daily-card tcf-daily-feature" id="plan-jour-j" aria-labelledby="plan-jour-j-title">
+        <h2 id="plan-jour-j-title">Mes prochaines révisions</h2>
+        {% if revision_plan %}
+          <ol class="tcf-challenge-revision-list">
+            {% for step in revision_plan %}
+              <li>
+                <h3>{{ step.label }}</h3>
+                <p class="tcf-daily-note">{{ step.reason }}</p>
+                <p>{{ step.action }}</p>
+                {% if step.check %}<p class="tcf-daily-note"><strong>Pour te vérifier</strong> · {{ step.check }}</p>{% endif %}
+                <a class="pt-btn-ghost" href="{{ step.url }}">{{ step.link_label }}</a>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p>Pour entretenir tes acquis, prévois une dernière séance sur un sujet inédit.</p>
+          <a class="pt-btn-secondary" href="{% url 'preparation_tests:level_mock_exam' challenge.target_level %}?serie=immigration97">Passer un nouvel examen blanc</a>
+        {% endif %}
+        <p><a href="#bilan-jour-j">Revoir mes résultats avant/après</a></p>
+      </section>
+    {% elif priorities %}
       <section class="pt-card tcf-daily-card">
         <h2>Mes priorités après le diagnostic</h2>
         <ul>
