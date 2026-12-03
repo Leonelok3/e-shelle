@@ -59,6 +59,7 @@ from preparation_tests.services.canada_french_bank import LESSON_PREFIX
 from preparation_tests.services.feedback import build_smart_feedback
 from preparation_tests.services.recommendations import recommend_lessons
 from preparation_tests.services.level_engine import get_cefr_progress
+from preparation_tests.services.listening_material import available_listening, listening_instruction
 from preparation_tests.services.study_plan import (
     build_study_plan,
     adapt_study_plan,
@@ -282,21 +283,22 @@ def lesson_session(request, exam_code, section, lesson_id):
     
     user = request.user if request.user.is_authenticated else None
 
-    raw_exercises = CourseExercise.objects.filter(
+    raw_exercises = list(CourseExercise.objects.filter(
         lesson=lesson,
         is_active=True,
-    ).order_by("order")
+    ).select_related("audio", "lesson").order_by("order", "pk"))
 
     # Progression utilisateur sur cette leçon (None si anonyme)
     ulp = _ulp_first(user, lesson) if user else None
     progress_completed = ulp.completed_exercises if ulp else 0
-    progress_total = raw_exercises.count()
+    progress_total = len(raw_exercises)
     progress_percent = ulp.percent if ulp else 0
 
     # Premium : tous les utilisateurs connectés ont accès audio (à ajuster avec billing)
     is_premium = True
 
     # Structure attendue par le template : row.obj + row.can_audio
+    available_audio = {ex.pk for ex in available_listening(raw_exercises)} if section == "co" else set()
     previous_by_exercise = {}
     if user and section in ("ee", "eo"):
         model = EESubmission if section == "ee" else EOSubmission
@@ -314,6 +316,8 @@ def lesson_session(request, exam_code, section, lesson_id):
             else:
                 feedback["transcript"] = saved.transcript
         exercises.append({"obj": ex, "can_audio": is_premium, "last_feedback": feedback,
+                          "listening_instruction": listening_instruction(ex) if section == "co" else "",
+                          "audio_url": ex.audio_url if ex.pk in available_audio else "",
                           "last_text": saved.text if saved and section == "ee" else ""})
 
     context = {

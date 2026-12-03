@@ -33,13 +33,13 @@ class Immigration97CurriculumTests(TestCase):
         )
         call_command("import_immigration97_french", stdout=StringIO())
         self.assertFalse(lesson.exercises.exists())
-        self.assertIn("42 nouvelles leçons, 90 nouveaux exercices et 1 sujets existants", self.publish())
+        self.assertIn("60 nouvelles leçons, 164 nouveaux exercices et 1 sujets existants", self.publish())
         self.assertIn("0 nouvelles leçons, 0 nouveaux exercices et 0 sujets existants", self.publish())
         self.assertEqual(lesson.exercises.get().question_text, "Écrivez au centre.")
         self.assertTrue(lesson.exams.filter(pk=self.exam.pk).exists())
         curriculum = CourseExercise.objects.filter(lesson__slug__startswith=LESSON_PREFIX)
-        self.assertEqual(curriculum.count(), 90)
-        self.assertEqual(Asset.objects.count(), 6)
+        self.assertEqual(curriculum.count(), 164)
+        self.assertEqual(Asset.objects.count(), 18)
         for audio in Asset.objects.all():
             self.assertGreater(audio.file.size, 1000)
 
@@ -60,6 +60,9 @@ class Immigration97CurriculumTests(TestCase):
                 self.assertContains(response, exercise.question_text)
                 if skill == "co":
                     self.assertContains(response, exercise.audio_url)
+                    self.assertContains(response, "<audio src=", count=1)
+                    self.assertContains(response, "Afficher la transcription après mon écoute", count=1)
+                    self.assertContains(response, 'class="pt-listening-explanation" hidden', count=5)
                 if skill == "ce":
                     self.assertContains(response, exercise.document_text)
 
@@ -92,4 +95,5 @@ class Immigration97CurriculumTests(TestCase):
                 result = self.client.post(url, payload, **host)
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.context["score_global"], 100)
+            self.assertContains(result, "Réécouter les documents et lire les transcriptions")
             self.assertTrue(MockExamResult.objects.filter(user=self.user, level=level, score_global=100).exists())

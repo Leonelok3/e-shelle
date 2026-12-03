@@ -1,0 +1,16 @@
+{% if co_documents %}
+  <details class="pt-audio-transcript">
+    <summary>Réécouter les documents et lire les transcriptions</summary>
+    {% for document in co_documents %}
+      {% with exercise=document.exercise %}
+        <p><strong>{{ exercise.document_title|default:exercise.lesson.title }}</strong></p>
+        {% if document.audio_url %}
+          <audio src="{{ document.audio_url }}" controls preload="none" playsinline aria-label="{{ exercise.document_title|default:exercise.lesson.title }}"></audio>
+        {% endif %}
+        {% if exercise.listening_transcript %}
+          <p>{{ exercise.listening_transcript|linebreaksbr }}</p>
+        {% endif %}
+      {% endwith %}
+    {% endfor %}
+  </details>
+{% endif %}

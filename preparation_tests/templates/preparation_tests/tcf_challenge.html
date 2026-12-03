@@ -1,0 +1,107 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Objectif Jour J · TCF Canada | Immigration97{% endblock %}
+{% block body_class %}preparation-tests{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tcf-daily.css' %}?v=challenge-1">
+{% endblock %}
+{% block content %}
+<main class="tcf-daily-shell" data-tcf-challenge>
+  <a href="{% url 'preparation_tests:tcf_hub' %}" class="tcf-daily-back">← Préparation TCF</a>
+  <header class="tcf-daily-hero">
+    <span class="pt-badge">TCF Canada · Défi de 14 jours</span>
+    <h1>Objectif Jour J</h1>
+    {% if challenge %}
+      <p>{{ completed_days }} sur 14 jours terminés · Objectif {{ challenge.target_level }}</p>
+      {% if challenge.exam_date %}<p>Examen prévu le {{ challenge.exam_date|date:"j F Y" }}{% if days_to_exam > 0 %} · dans {{ days_to_exam }} jour{{ days_to_exam|pluralize }}{% endif %}</p>{% endif %}
+      <progress value="{{ completed_days }}" max="14" aria-label="Jours terminés">{{ completed_days }} sur 14</progress>
+    {% else %}
+      <p>Découvre quoi travailler aujourd’hui et écoute tes progrès dans 14 jours.</p>
+    {% endif %}
+  </header>
+
+  {% if not challenge %}
+    <section class="pt-card tcf-daily-card tcf-challenge-enroll">
+      <h2>Commencer le défi</h2>
+      <p>Le diagnostic et la première séance sont accessibles avec un compte gratuit.</p>
+      <ol>
+        <li><strong>Jour 1</strong> · Fais le point sur les quatre compétences.</li>
+        <li><strong>Jours 2 à 13</strong> · Refais le geste qui t’a manqué sur un nouveau sujet.</li>
+        <li><strong>Jour 14</strong> · Compare tes réponses sur des exercices similaires.</li>
+      </ol>
+      {% if request.user.is_authenticated %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="pt-btn-primary" type="submit">Lancer mon diagnostic</button>
+        </form>
+      {% else %}
+        {% url 'preparation_tests:tcf_challenge' as challenge_url %}
+        <a class="pt-btn-primary" href="{% url 'accounts:login' %}?next={{ challenge_url|urlencode }}">Me connecter pour commencer</a>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="pt-card tcf-daily-card">
+      <h2>{% if not day %}Défi terminé{% elif day == 1 %}Mon diagnostic{% elif day == 14 %}Mes épreuves finales{% else %}Ma séance du jour{% endif %}</h2>
+      {% if waiting %}
+        <p>Ta prochaine séance s’ouvrira à la date prévue. Tu peux déjà revoir tes réponses ci-dessous.</p>
+      {% elif day %}
+        <div class="pt-cta-group">
+          {% for task in tasks %}
+            {% if not task.done %}
+              <a class="pt-btn-primary" href="{% url 'preparation_tests:tcf_challenge_session' task.day task.skill %}">{{ task.label }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <a class="pt-btn-primary" href="#bilan-jour-j">Voir mon bilan avant/après</a>
+      {% endif %}
+    </section>
+    {% if priorities %}
+      <section class="pt-card tcf-daily-card">
+        <h2>Mes priorités après le diagnostic</h2>
+        <ul>
+          {% for priority in priorities %}
+            <li><strong>{{ priority.label }}</strong>{% if priority.focus %} · {{ priority.focus.action }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <section class="pt-card tcf-daily-card" id="bilan-jour-j">
+      <h2>Mon bilan avant/après</h2>
+      <p>Les deux séries utilisent les mêmes types de tâches, avec des sujets différents. Les résultats sont des repères d’entraînement.</p>
+      {% for row in comparison %}
+        <article class="tcf-daily-correction">
+          <h3>{{ row.label }}</h3>
+          <p>Diagnostic {% if row.before %}<strong>{{ row.before.0 }}/{{ row.before.1 }}</strong>{% else %}—{% endif %}
+            · Jour 14 {% if row.after %}<strong>{{ row.after.0 }}/{{ row.after.1 }}</strong>{% else %}—{% endif %}
+            {% if row.difference is not None %} · Écart {% if row.difference > 0 %}+{% endif %}{{ row.difference }}{% endif %}</p>
+          {% if row.first_focus %}<p><strong>Au départ</strong> · {{ row.first_focus.diagnosis }}{% if row.first_focus.evidence %} <q>{{ row.first_focus.evidence }}</q>{% endif %}</p>{% endif %}
+          {% if row.overtime %}<small>Une réponse a été rendue hors temps.</small>{% endif %}
+          {% if row.final_focus %}<p><strong>À travailler encore</strong> · {{ row.final_focus.action }}{% if row.final_focus.evidence %} <q>{{ row.final_focus.evidence }}</q>{% endif %}</p>
+          {% elif row.perfect_final %}<p>Toutes les réponses de la série finale sont correctes.</p>{% endif %}
+          {% if row.before_recording or row.after_recording %}
+            <div class="tcf-daily-document">
+              <p>Les enregistrements restent sur le navigateur et l’appareil utilisés pour la séance.</p>
+              {% if row.before_recording %}<p><strong>Oral du jour 1</strong></p>
+                <audio controls hidden aria-label="Oral du jour 1" data-tcf-recording-key="{{ row.before_recording }}"></audio>
+                <small data-tcf-recording-status>Enregistrement indisponible sur cet appareil.</small>{% endif %}
+              {% if row.after_recording %}<p><strong>Oral du jour 14</strong></p>
+                <audio controls hidden aria-label="Oral du jour 14" data-tcf-recording-key="{{ row.after_recording }}"></audio>
+                <small data-tcf-recording-status>Enregistrement indisponible sur cet appareil.</small>{% endif %}
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+      {% if completed_sessions %}<details><summary>Revoir mes réponses</summary>
+        <div class="pt-cta-group">
+          {% for task in completed_sessions %}
+            <a class="pt-btn-ghost" href="{% url 'preparation_tests:tcf_challenge_session' task.day task.skill %}">J{{ task.day }} · {{ task.label }}</a>
+          {% endfor %}
+        </div>
+      </details>{% endif %}
+    </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/tcf-daily.js' %}?v=challenge-1" defer></script>{% endblock %}

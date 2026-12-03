@@ -10,13 +10,7 @@ def spoken_text(value):
     return unicodedata.normalize("NFC", html.unescape(strip_tags(value))).strip()
 
 
-def listening_script(exercise):
-    """Only explicit documents or known legacy transcription markers are safe."""
-    if exercise.lesson.section != "co":
-        return ""
-    if exercise.document_text.strip():
-        return spoken_text(exercise.document_text)
-    instruction = (exercise.instruction or "").strip()
+def _legacy_transcript(instruction):
     for marker in ("Audio indisponible. Travaillez sur cette transcription :",
                    "Transcription :", "Transcription de l'audio :"):
         if instruction.startswith(marker):
@@ -25,6 +19,51 @@ def listening_script(exercise):
     if match:
         return spoken_text(match.group(1))
     return ""
+
+
+def listening_script(exercise):
+    """Only explicit documents or known legacy transcription markers are safe."""
+    if exercise.lesson.section != "co":
+        return ""
+    return spoken_text(exercise.document_text) or _legacy_transcript((exercise.instruction or "").strip())
+
+
+def listening_instruction(exercise):
+    instruction = (exercise.instruction or "").strip()
+    if _legacy_transcript(instruction) or spoken_text(instruction) == listening_script(exercise):
+        return ""
+    return instruction
+
+
+def available_listening(exercises):
+    """Return only exercises whose audio still exists and has content."""
+    available = []
+    checked = {}
+    for exercise in exercises:
+        audio = exercise.audio
+        if not audio or audio.kind != "audio" or not audio.file:
+            continue
+        name = audio.file.name
+        if name not in checked:
+            try:
+                checked[name] = audio.file.size > 0
+            except OSError:
+                checked[name] = False
+        if checked[name]:
+            available.append(exercise)
+    return available
+
+
+def listening_documents(exercises):
+    """One representative exercise per audio file or transcript for review."""
+    documents = {}
+    for exercise in exercises:
+        key = exercise.audio.file.name if exercise.audio and exercise.audio.file else exercise.listening_transcript
+        if key:
+            documents.setdefault(key, exercise)
+    playable = {exercise.pk for exercise in available_listening(documents.values())}
+    return [{"exercise": exercise, "audio_url": exercise.audio_url if exercise.pk in playable else ""}
+            for exercise in documents.values()]
 
 
 def text_flags(value):

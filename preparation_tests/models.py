@@ -567,6 +567,29 @@ class TCFDailyProgress(models.Model):
     def __str__(self):
         return f"TCF quotidien {self.day} · {self.skill.upper()} · {self.user}"
 
+class TCFChallenge(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    recording_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    started_on = models.DateField()
+    exam_date = models.DateField(blank=True, null=True)
+    target_level = models.CharField(max_length=2, choices=LEVEL_CHOICES)
+
+
+class TCFChallengeAttempt(models.Model):
+    challenge = models.ForeignKey(TCFChallenge, on_delete=models.CASCADE, related_name="attempts")
+    day = models.PositiveSmallIntegerField()
+    skill = models.CharField(max_length=2)
+    topic_index = models.PositiveSmallIntegerField()
+    started_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(blank=True, null=True)
+    state = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("challenge", "day", "skill"), name="uniq_tcf_challenge_day_skill"),
+        ]
+
+
 class EOSubmission(models.Model):
     """
     Enregistrement audio soumis par un étudiant pour un exercice EO.

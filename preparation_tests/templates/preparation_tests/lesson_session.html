@@ -14,7 +14,7 @@ audio, questions corrigées et entraînement progressif CECR avec {{ request.sit
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}?v=20260226">
+<link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}?v=listening-feedback-1">
 <link rel="stylesheet" href="{% static 'css/learning-coach.css' %}?v=20260919">
 {% endblock %}
 
@@ -336,20 +336,20 @@ audio, questions corrigées et entraînement progressif CECR avec {{ request.sit
 
         <header class="pt-exercise-header">
           <h3>Exercice {{ forloop.counter }}</h3>
-          {% if exercise.instruction %}
-            <p class="pt-exercise-instruction">{{ exercise.instruction }}</p>
+          {% if row.listening_instruction %}
+            <p class="pt-exercise-instruction">{{ row.listening_instruction }}</p>
           {% endif %}
         </header>
 
-        {# 🔒 AUDIO PREMIUM READY #}
-        {% if exercise.audio_url %}
+        {% ifchanged exercise.audio_id exercise.listening_transcript %}
+        {% if row.audio_url %}
           {% if row.can_audio %}
             <div class="pt-audio-box">
-              <audio controls preload="metadata" playsinline controlslist="nodownload">
-                <source src="{{ exercise.audio_url }}" type="audio/mpeg">
+              <audio src="{{ row.audio_url }}" controls preload="none" playsinline aria-label="{{ exercise.document_title|default:lesson.title }}">
                 Votre navigateur ne supporte pas l’audio.
               </audio>
             </div>
+            <p class="pt-card-meta">Ce document peut servir à plusieurs questions. Écoute-le avant de répondre.</p>
           {% else %}
             <div class="pt-audio-box pt-audio-box--missing">
               🔒 Audio Premium : <a href="{% url "billing:pricing" %}">débloquer</a>
@@ -370,6 +370,7 @@ audio, questions corrigées et entraînement progressif CECR avec {{ request.sit
             <p>{{ exercise.listening_transcript|linebreaksbr }}</p>
           </details>
         {% endif %}
+        {% endifchanged %}
 
         <p class="pt-exercise-question">{{ exercise.question_text }}</p>
 
@@ -415,6 +416,7 @@ audio, questions corrigées et entraînement progressif CECR avec {{ request.sit
           </div>
 
           <p class="pt-feedback" hidden></p>
+          {% if exercise.summary %}<p class="pt-listening-explanation" hidden>{{ exercise.summary|linebreaksbr }}</p>{% endif %}
           <button type="button" class="pt-btn-secondary pt-explain-answer" hidden>Comprendre ma réponse avec l'IA</button>
           <div class="learning-explanation" role="status" hidden></div>
         </form>
@@ -437,5 +439,5 @@ audio, questions corrigées et entraînement progressif CECR avec {{ request.sit
 {% block extra_js %}
 <script src="{% static 'js/immigration97-drafts.js' %}?v=20260920" defer></script>
 <script src="{% static 'js/learning-feedback.js' %}?v=20260919" defer></script>
-<script src="{% static 'js/preparation_tests.js' %}?v=20260919-coach" defer></script>
+<script src="{% static 'js/preparation_tests.js' %}?v=listening-feedback-1" defer></script>
 {% endblock %}

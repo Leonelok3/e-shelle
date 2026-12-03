@@ -2,6 +2,42 @@
 
 LESSON_PREFIX = "imm97-fr-"
 
+# One additional practice lesson per level. Listening uses a separate audio bank.
+EXTRA_PRACTICE = {
+    "A1": ("ce", ("a1-avis-club-sport", "Lire le programme d’un club",
+        "Lis d’abord les noms des activités, puis associe chacune à son jour et à son prix.",
+        "Club du quartier. Lundi : yoga à 18 h, 5 dollars. Mercredi : danse à 17 h, 8 dollars. Samedi : marche au parc à 10 h, gratuite. Rendez-vous devant le club. Pour la marche, apportez une bouteille d’eau.",
+        [
+            ("Quel jour a lieu la danse ?", "Mercredi", "Lundi", "Samedi", "Dimanche", "Le programme place la danse le mercredi."),
+            ("Quelle activité est gratuite ?", "La marche", "Le yoga", "La danse", "La natation", "La marche est indiquée comme gratuite."),
+            ("À quelle heure commence le yoga ?", "18 h", "17 h", "10 h", "8 h", "Le yoga est annoncé le lundi à 18 h."),
+            ("Combien coûte la danse ?", "8 dollars", "5 dollars", "10 dollars", "18 dollars", "Le prix de la danse et celui du yoga sont différents."),
+            ("Que faut-il apporter pour la marche ?", "Une bouteille d’eau", "Un tapis de yoga", "Un chèque", "Un repas chaud", "La dernière phrase donne le matériel demandé."),
+        ])),
+    "A2": ("ee", ("a2-courriel-rendezvous", "Demander un nouveau rendez-vous",
+        "Écris à ta bibliothèque pour déplacer l’entretien de mercredi. Explique ton empêchement, propose deux créneaux et demande une confirmation. Écris 45 à 65 mots.",
+        "Bonjour, j’ai un rendez-vous mercredi à 14 h pour visiter la bibliothèque, mais mon cours finit plus tard que prévu. Est-ce possible de venir jeudi matin ou vendredi après 15 h ? Je suis disponible aux deux créneaux. Pourriez-vous me confirmer l’heure qui vous convient ? Merci de votre aide.")),
+    "B1": ("eo", ("b1-expliquer-incident", "Expliquer un incident et proposer une solution",
+        "Tu as emprunté un projecteur pour une réunion, mais le câble manque. Explique ce que tu as déjà vérifié, demande une solution, puis propose un autre plan si elle est indisponible.",
+        "Présente le problème, précise le besoin et formule une demande. Si le service ne peut pas fournir un câble, propose de changer de salle ou d’emprunter un autre appareil.")),
+    "B2": ("ce", ("b2-reemploi-emballages", "Comparer deux analyses du réemploi",
+        "Repère les conditions qui limitent chaque argument. Cherche où les deux intervenantes pourraient être d’accord.",
+        "L’association locale propose des boîtes réutilisables chez les traiteurs. Pour Anna, le système réduira les déchets si les clients rapportent régulièrement les boîtes. Samira souligne qu’un circuit de transport trop long pourrait annuler une partie des bénéfices. Elle préconise de laver les boîtes près des points de collecte. Les deux demandent un essai limité à trois commerces et un bilan qui comptabilise les boîtes perdues et les trajets supplémentaires. Le comité se réunira après deux mois pour décider si l’essai s’étend.",
+        [
+            ("Sur quoi Anna fait-elle reposer le bénéfice ?", "Sur le retour régulier des boîtes", "Sur l’achat de boîtes différentes", "Sur la gratuité de tous les repas", "Sur le retrait des points de collecte", "Le bénéfice est lié au nombre de réutilisations."),
+            ("Quel risque Samira identifie-t-elle ?", "Des trajets trop longs", "Une hausse des inscriptions", "Un manque de boîtes neuves", "L’absence de clients", "Elle évoque des trajets qui peuvent réduire le bénéfice."),
+            ("Que propose Samira pour limiter ce risque ?", "Laver les boîtes près des lieux de collecte", "Acheter un véhicule par commerce", "Renoncer à laver les boîtes", "Centraliser le lavage loin des commerces", "La proximité réduit le transport supplémentaire."),
+            ("Quelle mesure est partagée ?", "Un essai dans trois commerces", "Une extension immédiate à toute la ville", "Le paiement d’une taxe par client", "L’interdiction du transport", "Les deux intervenantes demandent ce test limité."),
+            ("Qui décidera d’une éventuelle extension ?", "Le comité après le bilan", "Les clients à chaque achat", "Les traiteurs avant le premier essai", "L’association sans évaluation", "La décision est prévue à la réunion après deux mois."),
+        ])),
+    "C1": ("ee", ("c1-protocole-cours", "Rédiger un protocole d’évaluation",
+        "Un centre propose des enregistrements de cours. Certains enseignants anticipent une baisse de présence, d’autres une meilleure révision. Écris une note de 150 à 190 mots avec des critères d’évaluation et une règle de décision.",
+        "Le débat oppose deux effets qui peuvent coexister : certains apprenants peuvent moins assister au cours et néanmoins mieux réviser. Un essai de six semaines devrait donc mesurer séparément la présence, l’utilisation des enregistrements et la réussite à un exercice commun. Pour éviter d’attribuer au dispositif un écart déjà présent, comparons des groupes de niveau proche et notons leur assiduité initiale. Demandons également aux apprenants pourquoi ils consultent les vidéos, car une séance rattrapée n’a pas la même signification qu’une vidéo utilisée pour approfondir un point difficile. Les enregistrements seront publiés sur l’espace du cours pendant la durée de l’essai. Si les résultats s’améliorent sans recul marqué des échanges en classe, le dispositif pourra être étendu. Dans le cas contraire, testons la mise à disposition de courts extraits ciblés avant de généraliser. Le bilan devra préciser les limites de la comparaison et permettre aux enseignants de vérifier le résultat pour leur propre groupe.")),
+    "C2": ("eo", ("c2-absence-donnees", "Argumenter lorsque des données manquent",
+        "Une organisation souhaite supprimer une permanence au motif que les demandes déposées en ligne augmentent. Analyse ce que les données ne mesurent pas et défends une décision provisoire qui protège les usagers concernés.",
+        "Distingue report des demandes, abandon et préférence spontanée. Propose une mesure indépendante de l’usage du canal en ligne, puis une règle pour arrêter ou prolonger l’essai.")),
+}
+
 # Each question gives the answer first, then three distractors and feedback.
 # The importer shuffles the choices before saving them.
 LEVELS = {

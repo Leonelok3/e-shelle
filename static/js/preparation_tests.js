@@ -136,6 +136,8 @@
           : "❌ Mauvaise réponse. La bonne réponse était " + correctValue + ".";
       }
 
+      var listeningExplanation = form.querySelector(".pt-listening-explanation");
+      if (listeningExplanation) listeningExplanation.hidden = false;
       if (exerciseId) sendProgress(exerciseId, selectedValue, isCorrect);
       var explainButton = form.querySelector(".pt-explain-answer");
       if (explainButton) {

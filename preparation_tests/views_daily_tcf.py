@@ -196,24 +196,11 @@ def correct_daily_oral_audio(request):
     content_type = (audio_file.content_type or "").lower()
     if content_type and not content_type.startswith("audio/"):
         return JsonResponse({"ok": False, "error": "Le fichier sélectionné n'est pas reconnu comme un enregistrement audio."}, status=415)
-    suffix = ".ogg" if "ogg" in content_type else ".mp4" if "mp4" in content_type else ".wav" if "wav" in content_type else ".webm"
-    from ai_engine.services.eval_service import transcribe_audio
-    temp_path = None
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
-            temp_path = temp.name
-            for chunk in audio_file.chunks():
-                temp.write(chunk)
-        transcript = transcribe_audio(temp_path, language="fr").strip()[:12000]
+        transcript = transcribe_daily_audio(audio_file)
     except Exception as exc:
         logger.warning("tcf_daily_ai_failure stage=transcription skill=eo day=%s error=%s", daily["key"], type(exc).__name__)
         return JsonResponse({"ok": False, "error": "Transcription indisponible. Tu peux saisir toi-même la transcription de ton oral."}, status=503)
-    finally:
-        if temp_path:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                logger.warning("Impossible de supprimer le fichier audio temporaire TCF.")
     if not transcript:
         logger.warning("tcf_daily_ai_failure stage=empty_transcript skill=eo day=%s", daily["key"])
         return JsonResponse({"ok": False, "error": "Aucune transcription n'a pu être obtenue. Vérifie le son ou saisis ta transcription manuellement."}, status=503)
@@ -230,28 +217,35 @@ def correct_daily_oral_audio(request):
     return JsonResponse(payload, status=result.status_code)
 
 
+def transcribe_daily_audio(audio_file):
+    from ai_engine.services.eval_service import transcribe_audio
+
+    content_type = audio_file.content_type or ""
+    suffix = ".ogg" if "ogg" in content_type else ".mp4" if "mp4" in content_type else ".wav" if "wav" in content_type else ".webm"
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
+            temp_path = temp.name
+            for chunk in audio_file.chunks():
+                temp.write(chunk)
+        return transcribe_audio(temp_path, language="fr").strip()[:12000]
+    finally:
+        if temp_path:
+            try:
+                os.unlink(temp_path)
+            except OSError:
+                logger.warning("Impossible de supprimer le fichier audio temporaire TCF.")
+
+
 @ai_budget
 def _evaluate_daily(request, daily, state, text):
     return _evaluate_daily_core(request, daily, state, text)
 
 
 def _evaluate_daily_core(request, daily, state, text):
-    from .services.learning_coach import evaluate_production
     try:
-        expected_points = []
-        if daily["skill"] == "ee":
-            expected_points = [f"Respecter la limite de {daily['word_min']} à {daily['word_max']} mots.",
-                               "Traiter chacun des éléments demandés par la consigne."]
         level = _target_level(request.user, daily["skill"])
-        result = evaluate_production(text, daily["question"], daily["format_label"] + "\n" + daily.get("document", ""),
-                                     level, daily["skill"], context={"exam": "tcf", "target_level": level,
-                                                                    "expected_points": expected_points})
-        if daily["skill"] == "ee" and not daily["word_min"] <= state.get("word_count", len(text.split())) <= daily["word_max"]:
-            result.setdefault("coaching", {})["length_guidance"] = (
-                f"Ta réponse compte {state.get('word_count', len(text.split()))} mots ; la consigne en demande "
-                f"{daily['word_min']} à {daily['word_max']}. La correction reste disponible pour apprendre, "
-                "mais la note de respect du format est moins représentative tant que cette limite n'est pas respectée."
-            )
+        result = evaluate_daily_production(daily, text, level)
     except Exception as exc:
         logger.warning("tcf_daily_ai_failure stage=evaluation skill=%s day=%s error=%s", daily["skill"], daily["key"], type(exc).__name__)
         return JsonResponse({"ok": False, "error": "La correction IA est momentanément indisponible. Ta réponse est conservée ; tu peux réessayer."}, status=503)
@@ -259,3 +253,23 @@ def _evaluate_daily_core(request, daily, state, text):
     request.session[STATE_KEY] = state
     _save_progress(request.user, daily, state)
     return JsonResponse({"ok": True, "result": result})
+
+
+def evaluate_daily_production(daily, text, level):
+    from .services.learning_coach import evaluate_production
+
+    expected_points = []
+    if daily["skill"] == "ee":
+        expected_points = [f"Respecter la limite de {daily['word_min']} à {daily['word_max']} mots.",
+                           "Traiter chacun des éléments demandés par la consigne."]
+    result = evaluate_production(text, daily["question"], daily["format_label"] + "\n" + daily.get("document", ""),
+                                 level, daily["skill"], context={"exam": "tcf", "target_level": level,
+                                                                "expected_points": expected_points})
+    word_count = len(text.split())
+    if daily["skill"] == "ee" and not daily["word_min"] <= word_count <= daily["word_max"]:
+        result.setdefault("coaching", {})["length_guidance"] = (
+            f"Ta réponse compte {word_count} mots ; la consigne en demande "
+            f"{daily['word_min']} à {daily['word_max']}. La correction reste disponible pour apprendre, "
+            "mais la note de respect du format est moins représentative tant que cette limite n'est pas respectée."
+        )
+    return result

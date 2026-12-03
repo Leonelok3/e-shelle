@@ -1,13 +1,14 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}TCF Canada · Leçon et exercice du jour{% endblock %}
+{% block title %}TCF Canada · {% if challenge %}Objectif Jour J{% else %}Leçon et exercice du jour{% endif %}{% endblock %}
 {% block body_class %}preparation-tests{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}"><link rel="stylesheet" href="{% static 'css/tcf-daily.css' %}?v=20261023-1">{% endblock %}
 {% block content %}
-<main class="tcf-daily-shell" data-day="{{ daily.key }}">
-  <a href="{% url 'preparation_tests:tcf_hub' %}" class="tcf-daily-back">← Préparation TCF</a>
+<main class="tcf-daily-shell" data-day="{{ daily.key }}"{% if recording_key %} data-recording-key="{{ recording_key }}"{% endif %}>
+  {% if challenge %}<a href="{% url 'preparation_tests:tcf_challenge' %}" class="tcf-daily-back">← Mon parcours Objectif Jour J</a>
+  {% else %}<a href="{% url 'preparation_tests:tcf_hub' %}" class="tcf-daily-back">← Préparation TCF</a>{% endif %}
   <header class="tcf-daily-hero">
-    <span class="pt-badge">TCF Canada · {{ daily.date|date:"j F Y" }}</span>
-    <h1>Ton rendez-vous du jour</h1>
+    <span class="pt-badge">TCF Canada · {% if challenge %}Jour {{ challenge_day }} sur 14{% else %}{{ daily.date|date:"j F Y" }}{% endif %}</span>
+    <h1>{% if not challenge %}Ton rendez-vous du jour{% elif challenge_day == 1 %}Ton diagnostic{% elif challenge_day == 14 %}Ton bilan final{% else %}Ta séance ciblée{% endif %}</h1>
     <p>{{ daily.skill_label }} · {{ daily.topic }}</p>
     {% if completed_days %}<p class="tcf-daily-note">{{ completed_days }} séance{{ completed_days|pluralize }} terminée{{ completed_days|pluralize }} sur ce navigateur, parmi les 31 dernières dates conservées.</p>{% endif %}
     <div class="tcf-daily-tags"><span>{{ daily.duration_label }}</span><span>{{ daily.format_label }}</span></div>
@@ -16,9 +17,15 @@
   {% if error %}<p role="alert" class="tcf-daily-error">{{ error }}</p>{% endif %}
   {% if unsent_production %}<details open class="tcf-daily-card"><summary>Ta réponse non envoyée · copie-la avant de changer de séance</summary><textarea rows="8" readonly class="tcf-daily-textarea">{{ unsent_production }}</textarea></details>{% endif %}
   {% if not active and not submitted %}
-    <section class="pt-card tcf-daily-card"><p class="tcf-daily-kicker">1 · La leçon du jour</p><h2>{{ daily.lesson_title }}</h2>
+    <section class="pt-card tcf-daily-card">
+      {% if focus %}<aside class="tcf-daily-document"><strong>À retravailler dans cette séance</strong>
+        <p>{{ focus.diagnosis }}</p>{% if focus.evidence %}<blockquote>{{ focus.evidence }}</blockquote>{% endif %}
+        <p>{{ focus.action }}</p><p>{{ focus.drill }}</p>
+      </aside>{% endif %}
+      {% if not challenge or challenge_day != 1 and challenge_day != 14 %}<p class="tcf-daily-kicker">1 · La leçon du jour</p><h2>{{ daily.lesson_title }}</h2>
       <ol>{% for step in daily.lesson_steps %}<li>{{ step }}</li>{% endfor %}</ol>
       <p>Lis la méthode, puis commence : le chronomètre démarre et le corrigé reste masqué jusqu'à ta réponse.</p>
+      {% else %}<h2>Une épreuve courte de {{ daily.skill_label|lower }}</h2><p>Le chronomètre démarre quand tu commences. Le corrigé sera disponible après ta réponse.</p>{% endif %}
       {% if daily.skill == 'co' and not daily.audio_ready %}
         <p class="tcf-daily-error">L'audio du jour n'est pas encore prêt. La leçon reste disponible.</p>
         <a class="pt-btn-secondary" href="{% url 'preparation_tests:co_hub' %}">Autres entraînements d'écoute</a>
@@ -84,18 +91,27 @@
         {% endif %}
         <h3>Ma vérification avant correction</h3><ul><li>Ai-je répondu précisément au sujet ?</li><li>Mes idées sont-elles organisées et illustrées ?</li><li>Ai-je relu les accords, les temps et les mots répétés ?</li></ul>
         {% if request.user.is_authenticated %}
-          <button type="button" class="pt-btn-primary" id="daily-ai" data-url="{% url 'preparation_tests:tcf_daily_correction' %}">Recevoir ma correction IA</button>
-          <div id="daily-ai-feedback" role="status" class="tcf-daily-ai"></div>
-          {% if daily.skill == 'eo' %}<button type="button" class="pt-btn-secondary" id="daily-audio-ai" data-url="{% url 'preparation_tests:tcf_daily_audio_correction' %}">Transcrire et corriger mon enregistrement</button>{% endif %}
+          <button type="button" class="pt-btn-primary" id="daily-ai" data-url="{% if correction_url %}{{ correction_url }}{% else %}{% url 'preparation_tests:tcf_daily_correction' %}{% endif %}">Recevoir ma correction IA</button>
+          <div id="daily-ai-feedback" role="status" class="tcf-daily-ai">{% if challenge and attempt.coaching %}
+            <p>{{ attempt.coaching.feedback }}</p>
+            {% for priority in attempt.coaching.coaching.priorities %}
+              <p><strong>{{ priority.diagnosis }}</strong> · {{ priority.action }}</p>
+            {% endfor %}
+          {% endif %}</div>
+          {% if daily.skill == 'eo' %}<button type="button" class="pt-btn-secondary" id="daily-audio-ai" data-url="{% if correction_url %}{{ correction_url }}{% else %}{% url 'preparation_tests:tcf_daily_audio_correction' %}{% endif %}">Transcrire et corriger mon enregistrement</button>{% endif %}
         {% else %}<p><a href="{% url 'preparation_tests:learning_center' %}">Connecte-toi pour recevoir une correction IA</a>.</p>{% endif %}
         {% if daily.skill == 'eo' %}<p class="tcf-daily-note">L'IA corrige ta transcription. Elle n'évalue pas la prononciation ni la fluidité de l'enregistrement.</p>{% endif %}
       {% endif %}
-      <form method="post" class="tcf-daily-retry">{% csrf_token %}<input type="hidden" name="action" value="start"><input type="hidden" name="day" value="{{ daily.key }}"><button class="pt-btn-secondary" type="submit">Recommencer la séance</button></form>
-      <p>Reviens demain pour une autre compétence. Le cycle comprend 28 séances sur sept thèmes.</p>
+      {% if challenge %}
+        <p><a class="pt-btn-secondary" href="{% url 'preparation_tests:tcf_challenge' %}">Continuer mon parcours</a></p>
+      {% else %}
+        <form method="post" class="tcf-daily-retry">{% csrf_token %}<input type="hidden" name="action" value="start"><input type="hidden" name="day" value="{{ daily.key }}"><button class="pt-btn-secondary" type="submit">Recommencer la séance</button></form>
+        <p>Reviens demain pour une autre compétence. Le cycle comprend 28 séances sur sept thèmes.</p>
+      {% endif %}
     </section>
   {% endif %}
   <p><a class="pt-btn-secondary" href="{% url 'preparation_tests:exam_format_hub' 'tcf' %}">Passer un examen blanc complet</a></p>
   <footer class="tcf-daily-note">Sujets originaux d'entraînement, sans affiliation avec l'organisateur du TCF. <a href="{{ daily.source }}" target="_blank" rel="noopener">Consulter le format TCF Canada</a>.</footer>
 </main>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/tcf-daily.js' %}?v=20261023-1" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/tcf-daily.js' %}?v=challenge-1" defer></script>{% endblock %}

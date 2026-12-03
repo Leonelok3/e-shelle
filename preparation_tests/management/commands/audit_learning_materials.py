@@ -1,7 +1,7 @@
 """Read-only inventory of advanced training material. No AI calls or repairs."""
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from django.core.management.base import BaseCommand
 from django.db.models import Q, Prefetch
 from django.utils.html import strip_tags
@@ -30,6 +30,9 @@ class Command(BaseCommand):
         groups = {(level, skill): {'level': level, 'skill': skill, 'lessons': 0, 'exercises': 0,
             'separate_documents': 0, 'audio_references': 0} for level in levels for skill in ['ce', 'co', 'ee', 'eo']}
         issues = []
+        audio_by_level = defaultdict(set)
+        levels_by_audio = defaultdict(set)
+        audio_checks = {}
         for lesson in lessons:
             group = groups.get((lesson.level, lesson.section))
             if group is None:
@@ -83,12 +86,18 @@ class Command(BaseCommand):
                         flags['missing_audio_reference'] += 1
                     else:
                         group['audio_references'] += 1
+                        audio_by_level[lesson.level].add(asset.file.name)
+                        levels_by_audio[asset.file.name].add(lesson.level)
                         if options['check_audio_files']:
-                            try:
-                                if not asset.file.storage.exists(asset.file.name):
-                                    flags['audio_file_not_found'] += 1
-                            except Exception:
-                                flags['audio_storage_check_failed'] += 1
+                            if asset.file.name not in audio_checks:
+                                try:
+                                    audio_checks[asset.file.name] = "" if asset.file.size > 0 else "audio_file_empty"
+                                except FileNotFoundError:
+                                    audio_checks[asset.file.name] = "audio_file_not_found"
+                                except Exception:
+                                    audio_checks[asset.file.name] = "audio_storage_check_failed"
+                            if audio_checks[asset.file.name]:
+                                flags[audio_checks[asset.file.name]] += 1
             for key, values in [('repeated_questions', questions), ('repeated_documents', documents)]:
                 excess = sum(count - 1 for count in Counter(values).values() if count > 1)
                 if excess:
@@ -97,6 +106,8 @@ class Command(BaseCommand):
                 issues.append({'lesson': lesson.pk, 'level': lesson.level, 'skill': lesson.section,
                                'title': lesson.title, 'flags': dict(flags)})
         report = {'exam': exam, 'read_only': True, 'groups': list(groups.values()),
+                  'distinct_listening_files': {level: len(audio_by_level[level]) for level in levels},
+                  'listening_files_shared_across_levels': sum(len(group) > 1 for group in levels_by_audio.values()),
                   'missing_groups': [f'{level}/{skill}' for (level, skill), g in groups.items() if not g['lessons']],
                   'lessons_to_review': issues,
                   'limits': 'Presence and structure only; not pedagogical certification. Legacy instructions may contain valid documents. Audio existence does not validate playback or transcription. EE/EO need a real learner submission test.'}

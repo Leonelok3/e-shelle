@@ -11,7 +11,8 @@ from django.db.models import Count, Max, Q
 from django.utils.html import format_html, strip_tags
 
 from preparation_tests.models import Asset, CourseExercise, CourseLesson, Exam
-from preparation_tests.services.canada_french_bank import LESSON_PREFIX, LEVELS
+from preparation_tests.services.canada_french_bank import EXTRA_PRACTICE, LESSON_PREFIX, LEVELS
+from preparation_tests.services.canada_listening_bank import EXTRA_LISTENING
 from preparation_tests.services.listening_material import spoken_text
 
 
@@ -59,11 +60,26 @@ def _prepare_lesson(exam, level, skill, key, title, content):
     return lesson, created
 
 
+def _curriculum():
+    for level, material in LEVELS.items():
+        yield level, "co", material["co"]
+        yield level, "ce", material["ce"]
+        for document in EXTRA_LISTENING[level]:
+            yield level, "co", document
+        for skill in ("ee", "eo"):
+            for task in material[skill]:
+                yield level, skill, task
+        extra_skill, task = EXTRA_PRACTICE[level]
+        yield level, extra_skill, task
+
+
 def _publish_bank(exam):
     counts = Counter()
-    for level, material in LEVELS.items():
-        for skill in ("co", "ce"):
-            key, title, guidance, document, questions = material[skill]
+    for level, skill, material in _curriculum():
+        if skill in ("co", "ce"):
+            key, title, guidance, document, questions = material
+            if isinstance(document, tuple):
+                document = "\n".join(f"– {turn}" for turn in document) if len(document) > 1 else document[0]
             content = format_html("<h2>Comment s’entraîner</h2><p>{}</p>", guidance)
             lesson, created = _prepare_lesson(exam, level, skill, key, title, content)
             counts["lessons"] += created
@@ -85,17 +101,17 @@ def _publish_bank(exam):
                     exercise.save(update_fields=["audio"])
                 counts["exercises"] += created
 
-        for skill in ("ee", "eo"):
+        else:
             label = "Exemple de réponse" if skill == "ee" else "Aide pour préparer votre réponse"
-            for key, title, prompt, example in material[skill]:
-                content = format_html("<details><summary>{}</summary><p>{}</p></details>", label, example)
-                lesson, created = _prepare_lesson(exam, level, skill, key, title, content)
-                counts["lessons"] += created
-                _, created = CourseExercise.objects.get_or_create(
-                    lesson=lesson, order=1,
-                    defaults={"title": title, "question_text": prompt},
-                )
-                counts["exercises"] += created
+            key, title, prompt, example = material
+            content = format_html("<details><summary>{}</summary><p>{}</p></details>", label, example)
+            lesson, created = _prepare_lesson(exam, level, skill, key, title, content)
+            counts["lessons"] += created
+            _, created = CourseExercise.objects.get_or_create(
+                lesson=lesson, order=1,
+                defaults={"title": title, "question_text": prompt},
+            )
+            counts["exercises"] += created
     return counts
 
 
@@ -126,8 +142,10 @@ class Command(BaseCommand):
         if not options["apply"]:
             return
 
-        for material in LEVELS.values():
-            source = AUDIO_DIR / f"{material['co'][0]}.mp3"
+        for _, skill, material in _curriculum():
+            if skill != "co":
+                continue
+            source = AUDIO_DIR / f"{material[0]}.mp3"
             if not source.is_file() or not source.stat().st_size:
                 raise CommandError(f"Audio de la série absent ou vide : {source.name}")
 

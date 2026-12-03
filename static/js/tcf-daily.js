@@ -2,6 +2,7 @@
   "use strict";
   const shell = document.querySelector(".tcf-daily-shell");
   if (!shell) return;
+  const recordingKey = shell.dataset.recordingKey || "latest";
   const token = document.querySelector('[name="csrfmiddlewaretoken"]')?.value || "";
   const form = document.getElementById("daily-exam-form");
   const timer = document.getElementById("daily-timer");
@@ -36,16 +37,39 @@
     const db = await recordingDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction("recording", "readwrite");
-      tx.objectStore("recording").put({day: shell.dataset.day, blob}, "latest");
+      tx.objectStore("recording").put({day: shell.dataset.day, blob}, recordingKey);
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onerror = () => { db.close(); reject(tx.error); };
     });
   }
-  if (recordingPlayer) recordingDB().then(db => {
-    const request = db.transaction("recording", "readonly").objectStore("recording").get("latest");
-    request.onsuccess = () => { if (request.result?.day === shell.dataset.day) showRecording(request.result.blob); db.close(); };
-    request.onerror = () => db.close();
+  async function loadRecording(key) {
+    const db = await recordingDB();
+    try {
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction("recording", "readonly").objectStore("recording").get(key);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+  if (recordingPlayer) loadRecording(recordingKey).then(record => {
+    if (record?.day === shell.dataset.day && record.blob) showRecording(record.blob);
   }).catch(() => {});
+  for (const player of shell.querySelectorAll("[data-tcf-recording-key]")) {
+    loadRecording(player.dataset.tcfRecordingKey).then(record => {
+      if (!record?.blob) return;
+      const url = URL.createObjectURL(record.blob);
+      player.src = url;
+      player.hidden = false;
+      const status = player.nextElementSibling;
+      if (status?.hasAttribute("data-tcf-recording-status")) status.hidden = true;
+      window.addEventListener("pagehide", event => {
+        if (!event.persisted) URL.revokeObjectURL(url);
+      }, {once: true});
+    }).catch(() => {});
+  }
   if (text && count) text.addEventListener("input", () => {
     const words = text.value.trim() ? text.value.trim().split(/\s+/).length : 0;
     const within = words >= Number(count.dataset.min) && words <= Number(count.dataset.max);
@@ -163,13 +187,7 @@
     oralAi.disabled = true;
     feedback.textContent = "Transcription et correction de ton enregistrement en cours…";
     try {
-      const db = await recordingDB();
-      const record = await new Promise((resolve, reject) => {
-        const req = db.transaction("recording", "readonly").objectStore("recording").get("latest");
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
+      const record = await loadRecording(recordingKey);
       if (!record?.blob || record.day !== shell.dataset.day) throw new Error("recording");
       const payload = new FormData();
       payload.append("audio", record.blob, `tcf-${shell.dataset.day}.webm`);

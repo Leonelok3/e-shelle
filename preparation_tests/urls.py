@@ -1,9 +1,13 @@
 from django.urls import path
 from . import views, views_level_mock, views_mock_exam_format, views_learning, views_daily_tcf
+from . import views_tcf_challenge
 
 app_name = "preparation_tests"
 
 urlpatterns = [
+    path("fr/tcf/objectif-jour-j/", views_tcf_challenge.challenge_home, name="tcf_challenge"),
+    path("fr/tcf/objectif-jour-j/<int:day>/<str:skill>/", views_tcf_challenge.challenge_session, name="tcf_challenge_session"),
+    path("fr/tcf/objectif-jour-j/<int:day>/<str:skill>/correction/", views_tcf_challenge.challenge_correction, name="tcf_challenge_correction"),
     path("fr/tcf/du-jour/", views_daily_tcf.daily_tcf, name="tcf_daily"),
     path("api/tcf-du-jour/correction/", views_daily_tcf.correct_daily_production, name="tcf_daily_correction"),
     path("api/tcf-du-jour/correction-orale-audio/", views_daily_tcf.correct_daily_oral_audio, name="tcf_daily_audio_correction"),

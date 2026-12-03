@@ -33,6 +33,7 @@ required_assets = [
     "css/immigration97.css",
     "css/tcf-daily.css",
     "js/tcf-daily.js",
+    "js/preparation_tests.js",
     "img/immigration97-logo.png",
     "img/logo.png",
     "admin/css/base.css",

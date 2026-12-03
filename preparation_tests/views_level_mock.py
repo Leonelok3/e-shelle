@@ -25,6 +25,7 @@ from django.utils.timezone import localtime
 
 from .models import CourseLesson, CourseExercise, MockExamResult
 from .services.canada_french_bank import LESSON_PREFIX
+from .services.listening_material import available_listening, listening_documents
 
 # Niveaux CECR valides
 VALID_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -73,7 +74,11 @@ def _get_level_data(level: str, series=False) -> dict:
             .order_by("order", "pk")[:per_lesson]
         ]
 
-    co_exercises = pick("co", 1, 5)
+    co_groups = {}
+    candidates = _level_exercises(level, "co", series).select_related("lesson", "audio").order_by("order", "pk")
+    for exercise in available_listening(candidates):
+        co_groups.setdefault(exercise.lesson_id, []).append(exercise)
+    co_exercises = random.choice(list(co_groups.values()))[:5] if co_groups else []
     ce_exercises = pick("ce", 1, 5)
     eo_exercises = pick("eo", 2, 1)
     ee_exercises = pick("ee", 1, 1)
@@ -221,6 +226,7 @@ def level_mock_exam(request, level: str):
             "level": level,
             "next_level": next_level,
             "co_results": co_results,
+            "co_documents": listening_documents(co_exercises),
             "co_correct": co_correct,
             "co_total": len(co_exercises),
             "score_co": score_co,

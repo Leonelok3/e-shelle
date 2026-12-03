@@ -34,7 +34,7 @@ printf '%s\n' "$previous" >"$backup/release-commit.txt"
 app .venv/bin/python deploy/backup_studio_database.py "$backup"
 
 scratch=$(mktemp -d)
-trap 'rm -f -- "$scratch/tcf.html" "$scratch/audio.mp3"; rmdir -- "$scratch"' EXIT
+trap 'rm -f -- "$scratch/tcf.html" "$scratch/challenge.html" "$scratch/audio.mp3"; rmdir -- "$scratch"' EXIT
 
 rollback() {
     local status=$?
@@ -57,6 +57,10 @@ manage check
 manage migrate --noinput
 manage migrate --check
 manage import_immigration97_french --apply
+if ! manage check_tcf_daily; then
+    manage prepare_tcf_daily_audio
+    manage check_tcf_daily
+fi
 manage collectstatic --noinput
 bash deploy/restore_immigration97_static.sh
 app .venv/bin/python scripts/check_staticfiles.py
@@ -66,8 +70,14 @@ curl_args=(--fail --silent --show-error --compressed --max-time 15
     --retry 8 --retry-delay 2 --retry-max-time 65 --retry-all-errors)
 curl "${curl_args[@]}" -H 'Accept-Language: fr' "https://e-shelle.com/prep/fr/tcf/?release=$release" -o "$scratch/tcf.html"
 grep -Fq 'Examens blancs par niveau' "$scratch/tcf.html"
-curl "${curl_args[@]}" "https://e-shelle.com/media/assets/immigration97-fr/a1-bibliotheque.mp3?release=$release" -o "$scratch/audio.mp3"
-cmp preparation_tests/curriculum_audio/a1-bibliotheque.mp3 "$scratch/audio.mp3"
+grep -Fq '/prep/fr/tcf/objectif-jour-j/' "$scratch/tcf.html"
+curl "${curl_args[@]}" "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/?release=$release" -o "$scratch/challenge.html"
+grep -Fq 'data-tcf-challenge' "$scratch/challenge.html"
+for audio in preparation_tests/curriculum_audio/*.mp3; do
+    curl "${curl_args[@]}" "https://e-shelle.com/media/assets/immigration97-fr/${audio##*/}?release=$release" -o "$scratch/audio.mp3"
+    cmp -- "$audio" "$scratch/audio.mp3"
+    printf 'Audio vérifié : %s\n' "${audio##*/}"
+done
 systemctl is-active --quiet "$service"
 trap - ERR
 printf 'Version déployée %s\nSauvegarde %s\n' "$release" "$backup"

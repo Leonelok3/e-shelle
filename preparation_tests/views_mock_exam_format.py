@@ -30,6 +30,7 @@ from django.shortcuts import render
 from billing.decorators import subscription_required
 
 from .models import CourseLesson, CourseExercise, ExamFormatResult
+from .services.listening_material import available_listening, listening_documents
 
 # ─── CONFIGURATION OFFICIELLE PAR EXAMEN ──────────────────────────────────────
 
@@ -108,18 +109,57 @@ def _cfg_for_level(exam_code: str, level: str) -> dict:
     return cfg
 
 
+def _exercise_pool(section, level):
+    query = CourseExercise.objects.filter(
+        lesson__section=section, lesson__level=level,
+        lesson__is_published=True, is_active=True,
+    ).select_related("lesson", "audio")
+    if section == "co":
+        query = query.filter(audio__kind="audio", correct_option__in="ABCD").exclude(audio__file="")
+    return query
+
+
+def _sample_exercises(section, pools, allocation, count):
+    """Deduplicate questions while filling the requested level proportions."""
+    seen = set()
+    result = []
+    for level, quota in allocation + [(level, count) for level, _ in allocation]:
+        added = 0
+        for exercise in pools[level]:
+            if len(result) >= count or added >= quota:
+                break
+            key = exercise.pk
+            if section == "co":
+                key = (exercise.audio.file.name, " ".join(exercise.question_text.casefold().split()))
+            if key not in seen:
+                seen.add(key)
+                result.append(exercise)
+                added += 1
+    return result
+
+
+def _shuffled_pools(section, levels):
+    pools = {
+        level: list(_exercise_pool(section, level))
+        for level in levels
+    }
+    if section == "co":
+        available_ids = {exercise.pk for exercise in available_listening(
+            exercise for pool in pools.values() for exercise in pool
+        )}
+        pools = {
+            level: [exercise for exercise in pool if exercise.pk in available_ids]
+            for level, pool in pools.items()
+        }
+    for pool in pools.values():
+        random.shuffle(pool)
+    return pools
+
+
 def _pick_exercises(section: str, level: str, count: int) -> list:
-    """Pick `count` random active exercises from all lessons of this section/level."""
-    all_exs = list(
-        CourseExercise.objects.filter(
-            lesson__section=section,
-            lesson__level=level,
-            lesson__is_published=True,
-            is_active=True,
-        ).select_related("lesson")
+    return _sample_exercises(
+        section, _shuffled_pools(section, [level]), [(level, count)], count,
     )
-    random.shuffle(all_exs)
-    return all_exs[:count]
 
 
 _LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -136,34 +176,11 @@ def _pick_tcf_exercises(section: str, level: str, count: int) -> list:
     except ValueError:
         idx = 2  # défaut B1
 
-    lower_lv = _LEVEL_ORDER[idx - 1] if idx > 0 else level
-    upper_lv = _LEVEL_ORDER[idx + 1] if idx < len(_LEVEL_ORDER) - 1 else level
-
-    n_lower = round(count * 0.30)
-    n_upper = round(count * 0.30)
-    n_current = count - n_lower - n_upper
-
-    def _fetch(lv: str, n: int) -> list:
-        exs = list(
-            CourseExercise.objects.filter(
-                lesson__section=section,
-                lesson__level=lv,
-                lesson__is_published=True,
-                is_active=True,
-            ).select_related("lesson")
-        )
-        random.shuffle(exs)
-        return exs[:n]
-
-    lower_exs = _fetch(lower_lv, n_lower) if lower_lv != level else []
-    upper_exs = _fetch(upper_lv, n_upper) if upper_lv != level else []
-
-    # Overpick au niveau courant pour combler les manques
-    current_exs = _fetch(level, count)
-    picked_ids = {ex.id for ex in lower_exs + upper_exs}
-    current_fill = [ex for ex in current_exs if ex.id not in picked_ids]
-
-    result = lower_exs + upper_exs + current_fill[:n_current + (n_lower - len(lower_exs)) + (n_upper - len(upper_exs))]
+    neighbors = [lv for lv in _LEVEL_ORDER[max(0, idx - 1):idx + 2] if lv != _LEVEL_ORDER[idx]]
+    nearby_quota = round(count * 0.30)
+    allocation = [(_LEVEL_ORDER[idx], count - len(neighbors) * nearby_quota)]
+    allocation.extend((neighbor, nearby_quota) for neighbor in neighbors)
+    result = _sample_exercises(section, _shuffled_pools(section, [lv for lv, _ in allocation]), allocation, count)
     random.shuffle(result)
     return result[:count]
 
@@ -174,6 +191,13 @@ def _group_by_lesson(exercises: list) -> list:
     for ex in exercises:
         groups[ex.lesson].append(ex)
     return list(groups.items())
+
+
+def _group_by_audio(exercises):
+    groups = defaultdict(list)
+    for exercise in exercises:
+        groups[exercise.audio.file.name].append(exercise)
+    return [(group[0].lesson, group) for group in groups.values()]
 
 
 def _pick_eo_items(level: str, count: int) -> list:
@@ -253,10 +277,7 @@ def exam_format_hub(request, exam_code: str):
     cfg = EXAM_CONFIGS[exam_code]
     levels_data = []
     for lv in cfg["levels"]:
-        co_cnt = CourseExercise.objects.filter(
-            lesson__section="co", lesson__level=lv,
-            lesson__is_published=True, is_active=True,
-        ).count()
+        co_cnt = len(available_listening(_exercise_pool("co", lv)))
         ce_cnt = CourseExercise.objects.filter(
             lesson__section="ce", lesson__level=lv,
             lesson__is_published=True, is_active=True,
@@ -304,7 +325,7 @@ def exam_format_exam(request, exam_code: str, level: str):
         ce_ids = request.POST.getlist("ce_exercise_ids")
 
         co_exercises = list(
-            CourseExercise.objects.filter(id__in=co_ids).select_related("lesson")
+            CourseExercise.objects.filter(id__in=co_ids, lesson__section="co").select_related("lesson", "audio")
         )
         ce_exercises = list(
             CourseExercise.objects.filter(id__in=ce_ids).select_related("lesson")
@@ -394,6 +415,7 @@ def exam_format_exam(request, exam_code: str, level: str):
             "level": level,
             "cfg": cfg,
             "co_results": co_results,
+            "co_documents": listening_documents(co_exercises),
             "ce_results": ce_results,
             "co_correct": co_correct,
             "co_total": len(co_exercises),
@@ -412,7 +434,7 @@ def exam_format_exam(request, exam_code: str, level: str):
     else:
         co_exercises = _pick_exercises("co", level, cfg["co_count"])
         ce_exercises = _pick_exercises("ce", level, cfg["ce_count"])
-    co_groups = _group_by_lesson(co_exercises)
+    co_groups = _group_by_audio(co_exercises)
     ce_groups = _group_by_lesson(ce_exercises)
     eo_items = _pick_eo_items(level, cfg.get("eo_count", 1))
     ee_items = _pick_ee_items(level, cfg.get("ee_count", 1))

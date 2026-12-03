@@ -5,8 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 from django.core.management import call_command
 from django.test import TestCase, SimpleTestCase, override_settings
-from preparation_tests.models import Exam, CourseLesson, CourseExercise
-from preparation_tests.services.listening_material import spoken_text, listening_script, repair_encoding, repair_seed_text
+from preparation_tests.models import Asset, Exam, CourseLesson, CourseExercise
+from preparation_tests.services.listening_material import (
+    listening_instruction, listening_script, repair_encoding, repair_seed_text, spoken_text,
+)
 from ai_engine.services.tts_service import generate_audio
 
 
@@ -33,6 +35,28 @@ class ListeningTests(TestCase):
         self.exercise.document_text = ""
         self.exercise.instruction = "Audio indisponible. Travaillez sur cette transcription : À bientôt !"
         self.assertEqual(listening_script(self.exercise), "À bientôt !")
+        self.assertEqual(listening_instruction(self.exercise), "")
+        self.exercise.document_text = "À bientôt !"
+        self.assertEqual(listening_instruction(self.exercise), "")
+        self.exercise.instruction = "Écoutez et répondez."
+        self.assertEqual(listening_instruction(self.exercise), self.exercise.instruction)
+
+    def test_timed_exam_avoids_missing_recordings_and_duplicate_questions(self):
+        from preparation_tests.views_mock_exam_format import _group_by_audio, _pick_tcf_exercises
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            (Path(directory) / "valid.mp3").write_bytes(b"mock audio")
+            valid = Asset.objects.create(kind="audio", file="valid.mp3")
+            missing = Asset.objects.create(kind="audio", file="missing.mp3")
+            self.exercise.audio = valid
+            self.exercise.save()
+            neighbor = CourseLesson.objects.create(title="Écoute A2", slug="neighbor", section="co", level="A2")
+            for prompt, audio in ((self.exercise.question_text, valid), ("Quel lieu ?", valid), ("Combien ?", missing)):
+                CourseExercise.objects.create(lesson=neighbor, audio=audio, correct_option="A",
+                                              title=prompt, question_text=prompt)
+            result = _pick_tcf_exercises("co", "A1", 5)
+            self.assertCountEqual([ex.question_text for ex in result], ["Quand ?", "Quel lieu ?"])
+            self.assertEqual(len(_group_by_audio(result)), 1)
 
     def test_dry_run_preserves_existing_data(self):
         self.exercise.document_text = "Bonjour, je préfère venir jeudi."
