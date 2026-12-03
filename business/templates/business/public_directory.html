@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}{% else %}{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% endif %}{% if page.number > 1 %} · {% if LANGUAGE_CODE == 'en' %}Page{% else %}Page{% endif %} {{ page.number }}{% endif %} | E-Shelle{% endblock %}
+{% block title %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}{% else %}{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% if sector %} · {{ sector.label }}{% endif %}{% endif %}{% if page.number > 1 %} · Page {{ page.number }}{% endif %} | E-Shelle{% endblock %}
 {% block meta_description %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Browse offers published by{% else %}Découvrez les offres publiées par{% endif %} {{ business.display_name }}{% if business.city %} · {{ business.city }}{% endif %}.{% else %}{% if LANGUAGE_CODE == 'en' %}Find businesses, their services and catalogues on E-Shelle.{% else %}Trouvez des prestataires, leurs services et leurs catalogues sur E-Shelle.{% endif %}{% endif %}{% endblock %}
 {% block canonical_url %}{{ canonical }}{% endblock %}
 {% block og_url %}{{ canonical }}{% endblock %}
@@ -41,7 +41,7 @@
       {% endif %}
     {% else %}
       <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
-      <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}</h1>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% if sector %} · {{ sector.label }}{% endif %}</h1>
     {% endif %}
     <div class="es-provider-directory__grid">
       {% for entry in entries %}

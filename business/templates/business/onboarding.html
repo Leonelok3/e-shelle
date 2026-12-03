@@ -39,9 +39,10 @@
           </div>
           <div class="onboarding-field">
             <label for="business-module">{% if LANGUAGE_CODE == 'en' %}Activity type{% else %}Type d’activité{% endif %}</label>
-            <select id="business-module" name="module">
+            <select id="business-module" name="module" aria-describedby="business-module-help">
               {% for value,label in modules %}<option value="{{ value }}"{% if value == selected_module %} selected{% endif %}>{% if value == 'edu' %}{% if LANGUAGE_CODE == 'en' %}Education and tutoring{% else %}Éducation et soutien scolaire{% endif %}{% else %}{{ label }}{% endif %}</option>{% endfor %}
             </select>
+            <small id="business-module-help">{% if LANGUAGE_CODE == 'en' %}Your activity type determines where you manage your offers and where customers find your profile.{% else %}Ce choix détermine où tu ajoutes tes offres et dans quel annuaire les clients trouvent ta fiche.{% endif %}</small>
           </div>
           <div class="onboarding-field">
             <label for="business-name-en">{% if LANGUAGE_CODE == 'en' %}Business name in English (optional){% else %}Nom en anglais (facultatif){% endif %}</label>

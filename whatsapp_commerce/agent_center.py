@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from business.growth import weekly_business_summary, weekly_summary_text
+from business.sectors import inventory_url
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from salonhub.bookings.models import Appointment
 
@@ -143,10 +144,7 @@ def agent_center(request, business_id):
     estate = is_estate_agency(business)
     offers = (public_agency_properties(business) if estate else business.catalog_items.filter(is_active=True)).count()
     dashboard = reverse("whatsapp_commerce:business_dashboard", args=[business.pk])
-    inventory = (
-        reverse("immobilier:mes_biens", query={"agence": business.pk}) if estate
-        else reverse("business:catalog_manage", args=[business.pk])
-    )
+    inventory = inventory_url(business)
     agenda = bool(setup and setup.booking_service_id)
     payment = checkout_enabled(business.pk)
     steps = _setup_steps(

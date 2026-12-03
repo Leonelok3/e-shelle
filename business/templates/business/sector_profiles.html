@@ -1,0 +1,25 @@
+{% if profiles %}
+<section class="es-sector-profiles" aria-labelledby="sector-profiles-title">
+  <div class="container">
+    <h2 id="sector-profiles-title">{% if LANGUAGE_CODE == 'en' %}{{ sector.label }} business profiles{% elif sector.module == 'resto' %}Restaurants inscrits sur E-Shelle{% elif sector.module == 'immobilier' %}Agences immobilières{% else %}Prestataires · {{ sector.label }}{% endif %}</h2>
+    <div class="es-sector-profiles__grid">
+      {% for profile in profiles %}
+        <article>
+          <h3><a href="{{ profile.get_absolute_url }}">{{ profile.display_name }}</a></h3>
+          {% if profile.city %}<p>{{ profile.city }}{% if profile.district %} · {{ profile.district }}{% endif %}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    <a href="{{ sector_url }}">{% if LANGUAGE_CODE == 'en' %}View the full directory{% else %}Voir l’annuaire complet{% endif %} →</a>
+  </div>
+</section>
+<style>
+  .es-sector-profiles { padding: 2rem 1rem; background: #f1f6f2; color: #153628; }
+  .es-sector-profiles h2 { margin: 0 0 1rem; color: #153628; font-size: clamp(1.2rem, 3vw, 1.65rem); font-weight: 800; }
+  .es-sector-profiles__grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .75rem; margin-bottom: 1rem; }
+  .es-sector-profiles__grid article { min-width: 0; padding: .9rem; border: 1px solid #cedfd3; border-radius: .75rem; background: #fff; }
+  .es-sector-profiles h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .es-sector-profiles p { margin: .35rem 0 0; color: #476254; }
+  .es-sector-profiles a { color: #175d40; text-decoration: underline; text-underline-offset: .18em; }
+</style>
+{% endif %}

@@ -34,6 +34,25 @@ class RestaurantDirectoryTests(TestCase):
         Subscription.objects.create(restaurant=restaurant, expiry_date=timezone.localdate() + timedelta(days=5))
         return restaurant
 
+    def test_onboarding_opens_the_restaurant_menu_and_publishes_in_both_directories(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("business:onboarding"), {
+            "name": "Le menu de Douala", "module": "resto", "city": "Douala", "phone": "+237699000007",
+        })
+        profile = BusinessProfile.objects.get(name="Le menu de Douala")
+        menu = reverse("sector_catalog_manage", args=["resto", profile.pk])
+        self.assertRedirects(response, menu + "#catalog-add")
+        self.assertContains(self.client.get(menu), 'value="menu" selected')
+        response = self.client.post(menu, {"title": "Poulet grillé", "price_label": "3500 FCFA"})
+        self.assertRedirects(response, menu)
+        self.assertEqual(profile.catalog_items.get().item_type, BusinessCatalogItem.ItemType.MENU)
+        self.assertFalse(Restaurant.objects.filter(owner=self.owner).exists())
+        self.assertEqual(self.client.get(reverse("sector_catalog_manage", args=["gaz", profile.pk])).status_code, 404)
+        self.client.logout()
+        self.assertContains(self.client.get(self.url), "Poulet grillé")
+        self.assertContains(self.client.get(reverse("resto:restaurant_list")), profile.get_absolute_url())
+        self.assertEqual(self.client.get(menu).status_code, 302)
+
     def test_only_public_restaurants_appear_and_contact_uses_declared_number(self):
         visible = self.business("Table des Lumières", country="France", whatsapp="+33 612 345 678")
         self.business("Fiche privée unique", is_active=False)

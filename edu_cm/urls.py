@@ -813,6 +813,8 @@ def commercial_pdf_view(request):
     return response
 
 urlpatterns = [
+    path("<slug:sector>/prestataires/", business_public_directory.sector_provider_directory, name="sector_provider_directory"),
+    path("<slug:sector>/espace-pro/<int:business_id>/catalogue/", business_views.catalog_manage, name="sector_catalog_manage"),
     path("health/whatsapp", whatsapp_agent_views.whatsapp_health, name="whatsapp_health"),
     path("i18n/", include("django.conf.urls.i18n")),
     path("avatar/", avatar_redirect, name="avatar_redirect"),

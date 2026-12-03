@@ -83,6 +83,12 @@ done
 login_status=$(curl "${curl_args[@]}" -o /dev/null -w '%{http_code}' \
     "$origin/immobilier/mon-compte/publier/?release=$release")
 [[ $login_status == 302 ]] || { printf 'HTTP %s inattendu sur la page privée de publication.\n' "$login_status" >&2; false; }
+curl "${curl_args[@]}" -H 'Accept-Language: fr' \
+    "$origin/pressing/prestataires/?release=$release" -o "$scratch/page.html"
+grep -Fq 'Annuaire des prestataires · Pressing' "$scratch/page.html"
+curl "${curl_args[@]}" "$origin/resto/restaurants/?release=$release" -o /dev/null
+curl "${curl_args[@]}" "$origin/restaurants/?release=$release" -o /dev/null
+printf 'Annuaires par métier vérifiés.\n'
 systemctl is-active --quiet "$service"
 trap - ERR
 printf 'Version Immobilier déployée : %s\n' "$release"

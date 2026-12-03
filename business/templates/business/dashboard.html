@@ -1,4 +1,5 @@
 {% extends "dashboard/workspace.html" %}
+{% load business_sectors %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}My business - E-Shelle{% else %}Mon business - E-Shelle{% endif %}{% endblock %}
 
@@ -16,6 +17,8 @@
     </div>
 
     {% if current %}
+    {% sector_inventory current add=True as add_offer_url %}
+    {% sector_inventory current as inventory %}
     {% if businesses|length > 1 %}
     <form class="biz-filter" method="get" action="{% url 'dashboard:index' %}">
       <input type="hidden" name="espace" value="prestataire">
@@ -43,9 +46,9 @@
           <a class="btn btn-primary" href="{% url 'business:business_edit' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Add my WhatsApp number{% else %}Renseigner mon numéro WhatsApp{% endif %}</a>
         {% elif not active_product_count %}
           {% if is_agency %}
-          <a class="btn btn-primary" href="{% url 'immobilier:publier_bien' %}?agence={{ current.pk }}">{% if LANGUAGE_CODE == 'en' %}Publish a property{% else %}Publier un bien{% endif %}</a>
+          <a class="btn btn-primary" href="{{ add_offer_url }}">{% if LANGUAGE_CODE == 'en' %}Publish a property{% else %}Publier un bien{% endif %}</a>
           {% else %}
-          <a class="btn btn-primary" href="{% url 'business:catalog_manage' current.pk %}#catalog-add">{% if LANGUAGE_CODE == 'en' %}Add an offer{% else %}Ajouter une offre{% endif %}</a>
+          <a class="btn btn-primary" href="{{ add_offer_url }}">{% if current.module == 'resto' %}{% if LANGUAGE_CODE == 'en' %}Add a dish{% else %}Ajouter un plat{% endif %}{% elif LANGUAGE_CODE == 'en' %}Add an offer{% else %}Ajouter une offre{% endif %}</a>
           {% endif %}
         {% elif current.is_published %}
           <a class="btn btn-primary" href="{% url 'whatsapp_commerce:offer_report' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Share an offer{% else %}Partager une offre{% endif %}</a>
@@ -62,9 +65,9 @@
         <p>{% if is_agency %}{% if LANGUAGE_CODE == 'en' %}{{ active_product_count }} of {{ product_count }} properties available{% else %}{{ active_product_count }} bien{{ active_product_count|pluralize }} disponible{{ active_product_count|pluralize }} sur {{ product_count }}{% endif %}{% elif LANGUAGE_CODE == 'en' %}{{ active_product_count }} of {{ product_count }} offers active in your catalogue{% else %}{{ active_product_count }} offre{{ active_product_count|pluralize }} active{{ active_product_count|pluralize }} sur {{ product_count }}{% endif %}</p>
         <a href="{% url 'business:business_edit' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit profile{% else %}Modifier la fiche{% endif %}</a>
         {% if is_agency %}
-          <a href="{% url 'immobilier:mes_biens' %}?agence={{ current.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage properties{% else %}Gérer les biens{% endif %}</a>
+          <a href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage properties{% else %}Gérer les biens{% endif %}</a>
         {% else %}
-          <a href="{% url 'business:catalog_manage' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
+          <a href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
         {% endif %}
         {% if current.is_published and current.public_slug %}
           {% if is_agency %}

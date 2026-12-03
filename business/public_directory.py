@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django import forms
 from django.conf import settings
-from django.core.paginator import EmptyPage, Paginator
+from django.core.paginator import InvalidPage, Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,6 +16,7 @@ from whatsapp_commerce.catalog_messages import format_price
 from .models import BusinessCatalogItem, BusinessProfile
 from .product_seo import catalogue_price, catalogue_price_label, offer_path
 from .restaurant_directory import public_whatsapp_number
+from .sectors import SECTORS, public_sector_profiles, sector_directory_url
 
 
 def published_providers():
@@ -36,10 +37,10 @@ def catalogue_path(slug, page=1):
     return reverse("business_public_catalogue", args=[slug])
 
 
-def _render_directory(request, rows, page, path_for, business=None, order_url=""):
+def _render_directory(request, rows, page, path_for, business=None, order_url="", sector=None):
     try:
         listing = Paginator(rows, 24).page(page)
-    except EmptyPage as error:
+    except InvalidPage as error:
         raise Http404 from error
     entries = []
     for row in listing:
@@ -56,10 +57,11 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
                 "detail": " · ".join(part for part in (row.display_module, row.city, row.district) if part),
             })
     return render(request, "business/public_directory.html", {
-        "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(page),
+        "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
         "previous": path_for(listing.previous_page_number()) if listing.has_previous() else "",
         "next": path_for(listing.next_page_number()) if listing.has_next() else "",
         "order_url": order_url,
+        "sector": sector,
     })
 
 
@@ -68,6 +70,19 @@ def provider_directory(request, page=1):
     if page == 1 and request.resolver_match.url_name == "provider_directory_page":
         return redirect(directory_path(), permanent=True)
     return _render_directory(request, published_providers().order_by("-pk"), page, directory_path)
+
+
+@require_safe
+def sector_provider_directory(request, sector):
+    if sector not in SECTORS:
+        raise Http404
+    if sector == "resto":
+        return redirect(sector_directory_url(sector))
+    path = sector_directory_url(sector)
+    return _render_directory(
+        request, public_sector_profiles(sector).order_by("-pk"), request.GET.get("page", 1),
+        lambda page: f"{path}?page={page}" if page > 1 else path, sector=SECTORS[sector],
+    )
 
 
 @require_safe

@@ -8,7 +8,10 @@
     {% include "business/provider_nav.html" with provider_tab="catalogue" %}
     <div class="catalog-head">
       <div>
-        <h1>{% if LANGUAGE_CODE == 'en' %}{{ business.display_name }} catalogue{% else %}Catalogue de {{ business.name }}{% endif %}</h1>
+        <h1>{% if sector_label and business.module == 'resto' %}Menu · {{ business.display_name }}{% elif LANGUAGE_CODE == 'en' %}{{ business.display_name }} catalogue{% else %}Catalogue de {{ business.name }}{% endif %}</h1>
+        {% if sector_directory_url %}
+          <p><a href="{{ sector_directory_url }}">{{ sector_label }} · {% if LANGUAGE_CODE == 'en' %}View directory{% else %}Voir l’annuaire{% endif %}</a></p>
+        {% endif %}
         <p>{% if LANGUAGE_CODE == 'en' %}Add products, menu items or services to your public profile.{% else %}Ajoute ici les produits, menus ou services visibles sur la fiche publique.{% endif %}</p>
       </div>
       <div class="catalog-actions d-flex flex-wrap gap-2">
@@ -118,7 +121,7 @@
     <div class="catalog-grid">
       <form class="catalog-card" id="catalog-add" method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        <h2>{% if LANGUAGE_CODE == 'en' %}Add a product or service{% else %}Ajouter un produit/service{% endif %}</h2>
+        <h2>{% if sector_label and business.module == 'resto' %}{% if LANGUAGE_CODE == 'en' %}Add a dish{% else %}Ajouter un plat{% endif %}{% elif LANGUAGE_CODE == 'en' %}Add a product or service{% else %}Ajouter un produit/service{% endif %}</h2>
         <label>{% if LANGUAGE_CODE == 'en' %}Name *{% else %}Nom *{% endif %}</label>
         <input name="title" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
         <label for="catalog-title-en">Title (English)</label>
@@ -127,7 +130,7 @@
         <label>{% if LANGUAGE_CODE == 'en' %}Type{% else %}Type{% endif %}</label>
         <select name="item_type">
           {% for value, label in item_types %}
-            <option value="{{ value }}">{% if LANGUAGE_CODE == 'en' %}{% if value == 'product' %}Product{% elif value == 'service' %}Service{% elif value == 'menu' %}Menu{% elif value == 'delivery' %}Delivery{% elif value == 'offer' %}Offer{% else %}{{ label }}{% endif %}{% else %}{{ label }}{% endif %}</option>
+            <option value="{{ value }}"{% if value == default_item_type %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}{% if value == 'product' %}Product{% elif value == 'service' %}Service{% elif value == 'menu' %}Menu{% elif value == 'delivery' %}Delivery{% elif value == 'offer' %}Offer{% else %}{{ label }}{% endif %}{% else %}{{ label }}{% endif %}</option>
           {% endfor %}
         </select>
 

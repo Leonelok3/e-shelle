@@ -1,3 +1,5 @@
+{% load business_sectors %}
+{% sector_inventory business as inventory %}
 <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this business{% else %}Gérer cette activité{% endif %}">
   <a class="btn btn-outline-white" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">
     {% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}
@@ -8,7 +10,7 @@
   <a class="btn {% if provider_tab == 'profile' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:business_edit' business.pk %}"{% if provider_tab == 'profile' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Profile{% else %}Fiche{% endif %}
   </a>
-  <a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:catalog_manage' business.pk %}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>Catalogue</a>
+  <a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{{ inventory }}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>{% if business.module == 'immobilier' %}{% if LANGUAGE_CODE == 'en' %}Properties{% else %}Mes biens{% endif %}{% elif business.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>
   <a class="btn {% if provider_tab == 'share' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:offer_report' business.pk %}"{% if provider_tab == 'share' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}
   </a>

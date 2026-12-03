@@ -103,7 +103,7 @@ class WorkspaceTests(TestCase):
         self.client.force_login(owner)
         collection = self.client.get(self.dashboard, {"espace": "prestataire", "vue": "fiches"})
         self.assertContains(collection, reverse("immobilier:mes_biens", query={"agence": agency.pk}))
-        self.assertContains(collection, reverse("business:catalog_manage", args=[restaurant.pk]))
+        self.assertContains(collection, reverse("sector_catalog_manage", args=["resto", restaurant.pk]))
         self.assertNotContains(collection, reverse("business:catalog_manage", args=[agency.pk]))
         agency_dashboard = self.client.get(self.dashboard, {"espace": "prestataire", "business": agency.pk})
         self.assertContains(agency_dashboard, reverse("immobilier:publier_bien", query={"agence": agency.pk}))

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load es_home %}
+{% load es_home business_sectors %}
 {% load static %}
 
 {% block title %}{{ business.display_name }} — {{ business.display_module }}{% if business.city %}{% if LANGUAGE_CODE == 'en' %} in {% else %} à {% endif %}{{ business.city }}{% endif %} | E-Shelle{% endblock %}
@@ -94,7 +94,8 @@
         {% if is_agency %}
           <a class="btn btn-outline-white" href="{% url 'immobilier:mes_biens' %}?agence={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage properties{% else %}Gérer les biens{% endif %}</a>
         {% else %}
-          <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
+          {% sector_inventory business as inventory %}
+          <a class="btn btn-outline-white" href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
         {% endif %}
         <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>
       </nav>
@@ -237,7 +238,8 @@
               <a class="btn btn-primary" href="{% url 'immobilier:publier_bien' %}?agence={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Publish a property{% else %}Publier un bien{% endif %}</a>
             {% elif user.is_authenticated and business.owner == user %}
               <div style="margin-top:1rem">
-                <a href="{% url 'business:catalog_manage' business.id %}" style="display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 1.5rem;border-radius:10px;background:#7dec6c;color:#06120a;font-weight:900;text-decoration:none">{% if LANGUAGE_CODE == 'en' %}Add my first product{% else %}Ajouter mon premier produit{% endif %}</a>
+                {% sector_inventory business add=True as first_offer %}
+                <a href="{{ first_offer }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 1.5rem;border-radius:10px;background:#7dec6c;color:#06120a;font-weight:900;text-decoration:none">{% if LANGUAGE_CODE == 'en' %}Add my first product{% else %}Ajouter mon premier produit{% endif %}</a>
               </div>
             {% endif %}
           </div>

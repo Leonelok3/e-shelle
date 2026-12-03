@@ -288,6 +288,50 @@ class ProviderOnboardingPaymentTests(TestCase):
         self.assertFalse(BusinessProfile.objects.filter(name="Deuxieme boutique").exists())
         self.assertContains(response, "Le forfait Gratuit est limité à une fiche Business.")
 
+    def test_immobilier_onboarding_opens_scoped_publication_and_lists_only_public_agencies(self):
+        self.business.delete()
+        response = self.client.post(reverse("business:onboarding"), {
+            "name": "Agence du Centre", "module": "immobilier", "city": "Yaoundé", "phone": "+237699000005",
+        })
+        agency = BusinessProfile.objects.get(name="Agence du Centre")
+        publication = reverse("immobilier:publier_bien", query={"agence": agency.pk})
+        self.assertRedirects(response, publication)
+        unpublished = BusinessProfile.objects.create(
+            owner=self.owner, name="Agence masquée", module="immobilier", is_active=False,
+        )
+        self.client.logout()
+        for url in (reverse("immobilier:liste_biens"), reverse("sector_provider_directory", args=["immobilier"])):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, agency.get_absolute_url())
+                self.assertNotContains(response, unpublished.name)
+
+    def test_sector_catalogue_keeps_owner_and_sector_boundaries(self):
+        other = get_user_model().objects.create_user(username="sector-other")
+        profile = BusinessProfile.objects.create(owner=self.owner, name="Pressing Central", module="pressing")
+        foreign = BusinessProfile.objects.create(owner=other, name="Autre activité", module="pressing")
+        BusinessProfile.objects.create(owner=other, name="Pharmacie voisine", module="pharma")
+        catalogue = reverse("sector_catalog_manage", args=["pressing", profile.pk])
+        self.assertEqual(self.client.get(reverse("sector_catalog_manage", args=["pressing", foreign.pk])).status_code, 404)
+        self.assertRedirects(self.client.post(catalogue, {"title": "Nettoyage de costume", "item_type": "service"}), catalogue)
+        self.assertEqual(profile.catalog_items.get().title, "Nettoyage de costume")
+        self.client.logout()
+        directory = self.client.get(reverse("sector_provider_directory", args=["pressing"]))
+        self.assertContains(directory, profile.get_absolute_url())
+        self.assertNotContains(directory, "Pharmacie voisine")
+        self.assertContains(self.client.get(reverse("pressing:catalogue")), profile.get_absolute_url())
+
+    def test_education_provider_catalogue_uses_the_business_workspace(self):
+        self.business.delete()
+        response = self.client.post(reverse("business:onboarding"), {
+            "name": "Centre de soutien Horizon", "module": "edu", "phone": "+237699000006",
+        })
+        profile = BusinessProfile.objects.get(name="Centre de soutien Horizon")
+        catalogue = reverse("sector_catalog_manage", args=["centres-de-soutien", profile.pk])
+        self.assertRedirects(response, catalogue + "#catalog-add")
+        self.assertContains(self.client.get(catalogue), profile.name)
+        self.assertContains(self.client.get(reverse("education_landing")), profile.get_absolute_url())
+
     def test_special_offer_uses_server_defined_price_and_starts_mobile_money_checkout(self):
         with override_settings(CAMPAY_PUBLIC_BASE_URL="https://e-shelle.com"):
             with patch("payments.views.CampayClient") as campay_client:

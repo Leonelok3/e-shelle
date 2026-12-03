@@ -60,6 +60,7 @@ from .restaurant_directory import (
     public_whatsapp_number,
 )
 from .services import collect_business_items, create_tracking_event, record_event_hit
+from .sectors import SECTORS, SECTOR_BY_MODULE, inventory_url, sector_directory_url
 
 
 BUSINESS_KEY_PRICE_XAF = 9900
@@ -2444,11 +2445,13 @@ def onboarding(request):
             record_demo_completion(demo_ref, Action.ONBOARDING, module=business.module)
             messages.success(
                 request,
-                "Your profile is ready. Add your first offer from your business workspace."
+                "Your profile is ready. You can now add your first offer."
                 if request.LANGUAGE_CODE == "en"
-                else "Ta fiche est créée. Ajoute ta première offre depuis ton espace prestataire.",
+                else "Ta fiche est créée. Tu peux maintenant ajouter ta première offre.",
             )
             if not plan:
+                if business.module in SECTOR_BY_MODULE:
+                    return redirect(inventory_url(business, add=True))
                 return redirect(reverse("dashboard:index", query={"espace": "prestataire", "business": business.pk}))
             offer_url = reverse("provider_special_offer") + f"?business={business.pk}"
             offer_url += f"&plan={plan.code}"
@@ -2826,14 +2829,22 @@ def _positive_int_simple(value):
 
 
 @login_required
-def catalog_manage(request, business_id):
+def catalog_manage(request, business_id, sector=None):
     """Gestion rapide des produits/services visibles sur la fiche publique."""
-    business = get_object_or_404(BusinessProfile, pk=business_id, owner=request.user)
+    profiles = BusinessProfile.objects.filter(owner=request.user)
+    sector_config = SECTORS.get(sector)
+    if sector is not None:
+        if not sector_config or sector == "immobilier":
+            raise Http404
+        profiles = profiles.filter(module=sector_config.module, content_type__isnull=True, object_id__isnull=True)
+    business = get_object_or_404(profiles, pk=business_id)
+    catalog_url = inventory_url(business) if sector else reverse("business:catalog_manage", args=[business.pk])
+    default_item_type = BusinessCatalogItem.ItemType.MENU if sector == "resto" else BusinessCatalogItem.ItemType.PRODUCT
     business.check_expiry()
 
     if request.method == "POST":
         title = request.POST.get("title", "").strip()
-        item_type = request.POST.get("item_type", BusinessCatalogItem.ItemType.PRODUCT)
+        item_type = request.POST.get("item_type", default_item_type)
         description = request.POST.get("description", "").strip()
         title_en = request.POST.get("title_en", "").strip()
         description_en = request.POST.get("description_en", "").strip()
@@ -2847,7 +2858,7 @@ def catalog_manage(request, business_id):
         else:
             try:
                 with db_transaction.atomic():
-                    business = BusinessProfile.objects.select_for_update().get(pk=business.pk)
+                    business = get_object_or_404(profiles.select_for_update(), pk=business.pk)
                     business.check_expiry()
                     item_limit = business.catalog_item_limit
                     if (
@@ -2867,7 +2878,7 @@ def catalog_manage(request, business_id):
                             request,
                             limit_message,
                         )
-                        return redirect("business:catalog_manage", business_id=business.id)
+                        return redirect(catalog_url)
 
                     if not business.catalog_video_enabled:
                         video_url = ""
@@ -2877,7 +2888,7 @@ def catalog_manage(request, business_id):
                             messages.warning(request, video_warning)
 
                     if item_type not in dict(BusinessCatalogItem.ItemType.choices):
-                        item_type = BusinessCatalogItem.ItemType.PRODUCT
+                        item_type = default_item_type
                     item = BusinessCatalogItem.objects.create(
                         business=business,
                         item_type=item_type,
@@ -2903,13 +2914,15 @@ def catalog_manage(request, business_id):
                         extra_images = extra_images[:photo_limit]
                     for img in extra_images:
                         BusinessCatalogItemImage.objects.create(item=item, image=img)
+            except Http404:
+                raise
             except Exception as exc:
                 logger.exception("Erreur ajout catalogue business #%s", business.id)
                 messages.error(request, f"Impossible d'ajouter ce produit au catalogue : {exc}")
-                return redirect("business:catalog_manage", business_id=business.id)
+                return redirect(catalog_url)
 
-                messages.success(request, "Product/service added to your public profile." if request.LANGUAGE_CODE == "en" else "Produit/service ajoute sur la fiche publique.")
-            return redirect("business:catalog_manage", business_id=business.id)
+            messages.success(request, "Offer added to your profile." if request.LANGUAGE_CODE == "en" else "Offre ajoutée à ta fiche.")
+            return redirect(catalog_url)
 
     items = business.catalog_items.all()
     public_url = request.build_absolute_uri(business.get_absolute_url())
@@ -2921,6 +2934,9 @@ def catalog_manage(request, business_id):
             "items": items,
             "public_url": public_url,
             "item_types": BusinessCatalogItem.ItemType.choices,
+            "default_item_type": default_item_type,
+            "sector_label": sector_config.label if sector_config else "",
+            "sector_directory_url": sector_directory_url(sector) if sector else "",
             "cloudinary_cloud_name": settings.CLOUDINARY_CLOUD_NAME,
             "cloudinary_upload_preset": settings.CLOUDINARY_UPLOAD_PRESET,
         },
