@@ -183,6 +183,8 @@ if Vehicule:
 if Bien:
     @receiver(post_save, sender=Bien, dispatch_uid="business_sync_immo_bien")
     def sync_bien_business(sender, instance, **kwargs):
+        if instance.agence_id:
+            return
         ensure_business_for_object(
             instance,
             "immobilier",

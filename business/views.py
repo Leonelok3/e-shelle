@@ -2407,7 +2407,7 @@ def onboarding(request):
 
         if not name or not phone:
             messages.error(request, "Business name and phone number are required." if request.LANGUAGE_CODE == "en" else "Le nom du business et le telephone sont obligatoires.")
-        elif not plan and BusinessProfile.objects.filter(owner=request.user).exists():
+        elif not plan and _provider_profiles(request.user).exists():
             messages.error(
                 request,
                 "Le forfait Gratuit est limité à une fiche Business. "
@@ -2640,11 +2640,19 @@ def dashboard(request):
     return redirect_workspace(request, "prestataire")
 
 
+def _provider_profiles(owner):
+    return BusinessProfile.objects.filter(owner=owner).exclude(
+        module=BusinessProfile.Module.IMMOBILIER,
+        content_type__app_label="immobilier_cameroun",
+        content_type__model="bien",
+    )
+
+
 def render_provider_workspace(request, workspace):
     from hashlib import sha256
     from seo_agent.services import audit_business_profile
 
-    businesses = BusinessProfile.objects.filter(owner=request.user).order_by("-updated_at", "-pk")
+    businesses = _provider_profiles(request.user).order_by("-updated_at", "-pk")
     if request.GET.get("vue") == "fiches":
         page = Paginator(businesses, 18).get_page(request.GET.get("page"))
         for profile in page:
@@ -2654,7 +2662,18 @@ def render_provider_workspace(request, workspace):
     current_id = request.GET.get("business")
     if current_id and not _positive_int_simple(current_id):
         raise Http404
-    current = get_object_or_404(businesses, pk=int(current_id)) if current_id else businesses.first()
+    if current_id:
+        current = get_object_or_404(
+            BusinessProfile.objects.select_related("content_type"), pk=int(current_id), owner=request.user,
+        )
+        if (
+            current.module == BusinessProfile.Module.IMMOBILIER and current.content_type
+            and current.content_type.app_label == "immobilier_cameroun" and current.content_type.model == "bien"
+        ):
+            listing = get_object_or_404(Bien, pk=current.object_id, proprietaire=request.user)
+            return redirect("immobilier:modifier_bien", slug=listing.slug)
+    else:
+        current = businesses.first()
     days = _positive_int(request.GET.get("days"), 30)
     since = timezone.now() - timezone.timedelta(days=days)
     pending_requests = PaymentRequest.objects.filter(requested_by=request.user).select_related("business", "plan")[:8]

@@ -53,7 +53,7 @@ class BusinessProfileAdmin(admin.ModelAdmin):
     inlines = (BusinessCatalogItemInline,)
     list_display = (
         "name", "module", "public_slug", "plan", "subscription_expires_at",
-        "subscription_status", "days_left",
+        "subscription_status", "days_left", "publication_status",
         "boost_status", "ai_credits", "views_count", "whatsapp_clicks", "phone_clicks",
         "leads_count", "is_active", "is_verified", "whatsapp_contact", "paid_activation",
     )
@@ -132,6 +132,10 @@ class BusinessProfileAdmin(admin.ModelAdmin):
     @admin.display(description="Abonnement")
     def subscription_status(self, obj):
         return "Actif" if obj.subscription_active else "Expire/Gratuit"
+
+    @admin.display(description="Visibilité")
+    def publication_status(self, obj):
+        return "Publiée" if obj.is_published else "Non publiée"
 
     @admin.display(description="Boost")
     def boost_status(self, obj):

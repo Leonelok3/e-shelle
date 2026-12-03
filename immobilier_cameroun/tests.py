@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -64,6 +65,8 @@ class AgencyPublicationTests(TestCase):
             listing = Bien.objects.get(titre=data["titre"])
             self.assertEqual(listing.agence, agency)
             self.assertEqual(listing.statut, StatutBien.PUBLIE)
+            listing_profiles = BusinessProfile.objects.filter(content_type=ContentType.objects.get_for_model(Bien))
+            self.assertFalse(listing_profiles.filter(object_id=listing.pk).exists())
             primary = listing.photo_principale
             self.assertTrue(primary.est_photo_principale)
             self.assertNotContains(self.client.get(scoped_inventory), "Bien indépendant")
@@ -81,6 +84,23 @@ class AgencyPublicationTests(TestCase):
             self.assertContains(self.client.get(agency.get_absolute_url()), listing.titre)
             self.assertContains(self.client.get(reverse("immobilier:liste_biens"), {"q": "Bastos"}), listing.titre)
             self.assertContains(self.client.get(listing.get_absolute_url()), listing.titre)
+
+            self.client.force_login(owner)
+            independent = Bien.objects.get(titre="Bien indépendant 0")
+            legacy_profile = listing_profiles.get(object_id=independent.pk)
+            profiles = reverse("dashboard:index", query={"espace": "prestataire", "vue": "fiches"})
+            self.assertNotContains(self.client.get(profiles), independent.titre)
+            edit = reverse("immobilier:modifier_bien", args=[independent.slug])
+            self.assertRedirects(
+                self.client.get(reverse("dashboard:index", query={"espace": "prestataire", "business": legacy_profile.pk})),
+                edit,
+            )
+            response = self.client.post(edit, {**data, "titre": independent.titre, "agence": agency.pk})
+            self.assertRedirects(response, scoped_inventory)
+            independent.refresh_from_db()
+            self.assertEqual(independent.agence, agency)
+            self.assertEqual(independent.statut, StatutBien.PUBLIE)
+            self.assertContains(self.client.get(scoped_inventory), independent.titre)
 
 
 class WhatsAppImmoParserTests(TestCase):

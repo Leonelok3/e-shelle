@@ -301,6 +301,7 @@ def mes_biens(request):
         "profil": profil,
         "biens":  biens,
         "agence": agence,
+        "can_attach": bool(not agence and agency_profiles(request.user.pk).exists()),
     })
 
 
@@ -382,6 +383,7 @@ def modifier_bien(request, slug):
         return HttpResponseForbidden("Vous n'êtes pas autorisé à modifier ce bien.")
 
     if request.method == "POST":
+        previous_agency_id = bien.agence_id
         form    = BienForm(request.POST, instance=bien, user=request.user)
         formset = PhotoBienFormSet(request.POST, request.FILES, instance=bien)
 
@@ -396,6 +398,9 @@ def modifier_bien(request, slug):
                 photo.save()
             for deleted in formset.deleted_objects:
                 deleted.delete()
+            if bien.agence_id and bien.agence_id != previous_agency_id:
+                messages.success(request, f"Bien rattaché à {bien.agence.display_name}.")
+                return redirect(reverse("immobilier:mes_biens", query={"agence": bien.agence_id}))
             messages.success(request, "✅ Bien modifié avec succès.")
             return redirect("immobilier:mes_biens")
     else:

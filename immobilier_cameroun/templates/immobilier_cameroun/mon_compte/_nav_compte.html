@@ -7,12 +7,12 @@
       </a>
     </li>
     <li class="immo-nav-compte__item {% if request.resolver_match.url_name == 'mes_biens' %}immo-nav-compte__item--actif{% endif %}">
-      <a href="{% url 'immobilier:mes_biens' %}">
+      <a href="{% url 'immobilier:mes_biens' %}{% if agence %}?agence={{ agence.pk }}{% endif %}">
         <i class="fa-solid fa-house-user"></i> Mes biens
       </a>
     </li>
     <li class="immo-nav-compte__item {% if request.resolver_match.url_name == 'publier_bien' %}immo-nav-compte__item--actif{% endif %}">
-      <a href="{% url 'immobilier:publier_bien' %}">
+      <a href="{% url 'immobilier:publier_bien' %}{% if agence %}?agence={{ agence.pk }}{% endif %}">
         <i class="fa-solid fa-plus-circle"></i> Publier un bien
       </a>
     </li>

@@ -17,7 +17,7 @@
     <div class="col-lg-9">
 
       {% if agence %}
-        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ agence.pk }}">← Gérer la fiche {{ agence.display_name }}</a>
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ agence.pk }}" class="immo-inventory-link">← Gérer la fiche {{ agence.display_name }}</a>
       {% endif %}
       {% url 'immobilier:publier_bien' as publish_url %}
       <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
@@ -52,7 +52,7 @@
                     &nbsp;·&nbsp; {{ bien.prix_formate }}
                   </p>
                   <div class="immo-bien-row__badges">
-                    {% if bien.agence %}<span class="immo-badge">{{ bien.agence.name }}</span>{% endif %}
+                    <span class="immo-badge">{% if bien.agence %}{{ bien.agence.name }}{% else %}Annonce indépendante{% endif %}</span>
                     <span class="immo-badge immo-badge--{{ bien.statut|lower }}">
                       {{ bien.get_statut_display }}
                     </span>
@@ -74,9 +74,13 @@
                     <i class="fa-solid fa-eye"></i>
                   </a>
                   {% if bien.agence_id and bien.statut == 'PUBLIE' and bien.agence.is_published %}<a href="{% url 'adgen:create' %}?offer=bien-{{ bien.pk }}" class="immo-btn immo-btn--xs immo-btn--outline">Créer une vidéo</a>{% endif %}
-                  <a href="{% url 'immobilier:modifier_bien' slug=bien.slug %}" class="immo-btn immo-btn--xs immo-btn--primary ms-1" title="Modifier">
-                    <i class="fa-solid fa-pen"></i>
-                  </a>
+                  {% if can_attach and not bien.agence_id %}
+                    <a href="{% url 'immobilier:modifier_bien' slug=bien.slug %}#id_agence" class="immo-btn immo-btn--xs immo-btn--primary ms-1">Rattacher à une fiche</a>
+                  {% else %}
+                    <a href="{% url 'immobilier:modifier_bien' slug=bien.slug %}" class="immo-btn immo-btn--xs immo-btn--primary ms-1" title="Modifier">
+                      <i class="fa-solid fa-pen"></i>
+                    </a>
+                  {% endif %}
                   <form method="post" action="{% url 'immobilier:supprimer_bien' slug=bien.slug %}"
                         class="d-inline ms-1"
                         onsubmit="return confirm('Supprimer ce bien ? Cette action est irréversible.');">
@@ -93,11 +97,14 @@
       {% else %}
         <div class="immo-empty">
           <i class="fa-solid fa-house fa-3x"></i>
-          <h3>Vous n'avez pas encore de bien</h3>
+          <h3>{% if agence %}Aucun bien rattaché à cette fiche{% else %}Vous n’avez pas encore de bien{% endif %}</h3>
           <a href="{{ publish_url }}{% if agence %}?agence={{ agence.pk }}{% endif %}" class="immo-btn immo-btn--primary mt-3">
             Publier mon premier bien
           </a>
         </div>
+      {% endif %}
+      {% if agence %}
+        <a href="{% url 'immobilier:mes_biens' %}" class="immo-inventory-link d-inline-block mt-3">Voir tous mes biens pour rattacher une annonce existante</a>
       {% endif %}
 
     </div>
