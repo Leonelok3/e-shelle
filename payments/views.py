@@ -617,6 +617,15 @@ def campay_return(request):
         tx.refresh_from_db()
 
     provider_business_id = (tx.metadata or {}).get("provider_whatsapp_business_id")
+    is_immigration97_plan = (tx.metadata or {}).get("immigration97_app_key") == "prep"
+    immigration_payment = None
+    if is_immigration97_plan and request.user.is_authenticated and request.user.pk == tx.utilisateur_id:
+        from accounts.models import PaymentHistory
+
+        immigration_payment = PaymentHistory.objects.filter(
+            pk=(tx.metadata or {}).get("app_payment_history_id"),
+            user=request.user, method="campay", status="success", subscription__plan__app_key="prep",
+        ).select_related("subscription").first()
     if tx.whatsapp_draft_order_id and (tx.metadata or {}).get("source") == "whatsapp_confirmed":
         from whatsapp_commerce.checkout import checkout_url
 
@@ -640,9 +649,8 @@ def campay_return(request):
             if isinstance(provider_business_id, int)
             else ""
         ),
-        "is_immigration97_plan": (
-            (tx.metadata or {}).get("immigration97_app_key") == "prep"
-        ),
+        "is_immigration97_plan": is_immigration97_plan,
+        "immigration_payment": immigration_payment,
         "refresh_url": request.get_full_path(),
         "whatsapp_payment_url": payment_request_url(
             brand=getattr(request, "site_brand", "E-Shelle"),

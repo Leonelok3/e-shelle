@@ -12,7 +12,7 @@ Examen blanc {{ cfg.name|public_brand:request }} {{ level }} | {{ request.site_b
 
 {% block meta_description %}
 Examen blanc {{ cfg.name|public_brand:request }} niveau {{ level }} : {{ total_min }} min, CO + CE + EO + EE.
-Conditions réelles d'examen avec timing officiel.
+Entraînement chronométré avec un résultat pédagogique.
 {% endblock %}
 
 {% block extra_css %}
@@ -47,7 +47,7 @@ Conditions réelles d'examen avec timing officiel.
       margin-top:.75rem;
     ">
       🔄 <strong>Format adaptatif simulé</strong> —
-      Questions multi-niveaux (30% inf · 40% cible · 30% sup). Score 0–699.
+      Questions de plusieurs niveaux, selon les exercices disponibles. Résultat en pourcentage.
     </div>
     {% endif %}
 
@@ -98,22 +98,16 @@ Conditions réelles d'examen avec timing officiel.
               🎧 {{ lesson.title }}
             </p>
 
-            {# Audio unique pour toute la leçon — affiché une seule fois avant les questions #}
-            {% with lesson_audio=exercises.0.audio_url %}
-            {% if lesson_audio %}
-            <div class="pt-audio-wrap" style="margin:.75rem 0 1.25rem;">
-              <p style="font-size:.78rem; opacity:.55; margin-bottom:.4rem;">
-                🎧 Écoutez l'audio puis répondez aux {{ exercises|length }} question{{ exercises|length|pluralize }}
-              </p>
-              <audio controls src="{{ lesson_audio }}" preload="none"
-                     style="width:100%; border-radius:8px;">
-                Votre navigateur ne supporte pas l'audio.
-              </audio>
-            </div>
-            {% endif %}
-            {% endwith %}
-
             {% for ex in exercises %}
+            {% ifchanged ex.audio_id %}
+              {% if ex.audio_url %}
+              <div class="pt-audio-wrap" style="margin:.75rem 0 1.25rem;">
+                <audio controls src="{{ ex.audio_url }}" preload="none" style="width:100%; border-radius:8px;">
+                  Votre navigateur ne supporte pas l'audio.
+                </audio>
+              </div>
+              {% endif %}
+            {% endifchanged %}
             <div class="pt-card pt-card--question" style="margin-bottom:1rem;">
               <header class="pt-question-header">
                 <span class="pt-question-index">CO — Q{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
@@ -181,7 +175,7 @@ Conditions réelles d'examen avec timing officiel.
             </p>
 
             {# Texte de lecture (si disponible) #}
-            {% if lesson.content_html %}
+            {% if lesson.content_html and not exercises.0.document_text %}
             <div class="pt-passage" style="
               background:var(--pt-bg-card, rgba(255,255,255,.04));
               border-left:4px solid var(--pt-green-main, #2ecc71);
@@ -197,6 +191,9 @@ Conditions réelles d'examen avec timing officiel.
 
             {# Questions liées à ce texte #}
             {% for ex in exercises %}
+            {% ifchanged ex.document_title ex.document_text %}
+              {% include "preparation_tests/partials/reading_document.html" with exercise=ex %}
+            {% endifchanged %}
             <div class="pt-card pt-card--question" style="margin-bottom:1rem;">
               <header class="pt-question-header">
                 <span class="pt-question-index">CE — Q{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>

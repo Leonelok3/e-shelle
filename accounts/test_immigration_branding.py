@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import urlparse, parse_qs, unquote
-from django.test import SimpleTestCase, RequestFactory, override_settings
+from django.test import SimpleTestCase, TestCase, RequestFactory, override_settings
+from django.urls import reverse
+from django.utils.translation import override
 from django.core.mail import EmailMultiAlternatives, EmailMessage
 from django.contrib.auth.models import AnonymousUser
 from allauth.account.adapter import DefaultAccountAdapter
@@ -18,6 +20,41 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates",
               "APP_DIRS": True,
               "OPTIONS": {"context_processors": ["django.template.context_processors.request",
                          "django.contrib.auth.context_processors.auth"]}}]
+
+
+@override_settings(ALLOWED_HOSTS=["e-shelle.com", "immigration97.com"])
+class PublicBrandCopyTests(TestCase):
+    @override("fr")
+    def test_sign_in_shows_localized_security_label_on_both_domains(self):
+        for host in ("e-shelle.com", "immigration97.com"):
+            for language, label in (("fr", "Connexion sécurisée"), ("en", "Secure sign-in")):
+                with self.subTest(host=host, language=language):
+                    response = self.client.get(reverse("accounts:login"), secure=True,
+                                               HTTP_HOST=host, HTTP_ACCEPT_LANGUAGE=language)
+                    self.assertContains(response, label)
+                    self.assertNotContains(response, "Made in")
+                    self.assertNotContains(response, "🇨🇲")
+
+    @override("fr")
+    def test_english_home_links_to_company_details_without_showing_them(self):
+        response = self.client.get(reverse("home"), secure=True, HTTP_HOST="e-shelle.com",
+                                   HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Available online")
+        self.assertContains(response, 'href="/terms"')
+        self.assertNotContains(response, "Technical Office: Bafoussam")
+        self.assertNotContains(response, "Built in Cameroon")
+        terms = self.client.get(reverse("terms"), secure=True, HTTP_HOST="e-shelle.com")
+        self.assertContains(terms, "Bépanda, Douala")
+        self.assertContains(terms, "Bafoussam, Ouest")
+
+    @override("fr")
+    def test_canada_footer_links_to_its_legal_page(self):
+        response = self.client.get(reverse("canada_landing"), secure=True,
+                                   HTTP_HOST="immigration97.com")
+        self.assertContains(response, f'href="{reverse("cgu")}#article-7"')
+        self.assertNotContains(response, "Made with")
+        self.assertNotContains(response, "1837509733943082")
+
 
 class PublicIdentityTests(SimpleTestCase):
     def test_payment_link_has_correct_phone_and_cleans_stored_plan_labels(self):
@@ -36,12 +73,12 @@ class PublicIdentityTests(SimpleTestCase):
         self.assertIn("E-Shelle", unquote(link))
         self.assertEqual(public_text("E-Shelle"), "E-Shelle")
 
-    @override_settings(ROOT_URLCONF="accounts.test_brand_urls", TEMPLATES=TEMPLATES)
+    @override_settings(TEMPLATES=TEMPLATES)
     def test_legacy_upgrade_renders_clean_prep_offer_without_saving_plan(self):
         request = RequestFactory().get("/accounts/upgrade/?app=prep", HTTP_HOST="e-shelle.com")
         ImmigrationDomainMiddleware(lambda r: None)(request)
         request.user = CustomUser(username="learner", email="learner@example.com")
-        plan = AppPlan(app_key="prep", name="E-Shelle Français Premium", level="pro",
+        plan = AppPlan(pk=42, app_key="prep", name="E-Shelle Français Premium", level="pro",
                        price_xaf=9000, duration_days=30, is_active=True,
                        features=["Groupe WhatsApp E-Shelle"], description="Coach E-Shelle")
         with patch("accounts.views.AppPlan.objects.filter") as query, patch(

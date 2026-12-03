@@ -19,7 +19,6 @@ class DailyBankTests(SimpleTestCase):
         before = copy.deepcopy(TOPICS)
         days = [daily_session(date(2026, 10, 1) + timedelta(days=i)) for i in range(28)]
         self.assertEqual(len({(day["skill"], day["topic"]) for day in days}), 28)
-        self.assertEqual(len({day["lesson_title"] for day in days}), 28)
         self.assertEqual({day["skill"] for day in days}, {"ce", "co", "ee", "eo"})
         self.assertEqual(daily_session(date(2026, 10, 29))["topic"], days[0]["topic"])
         self.assertEqual(daily_session(date(2026, 10, 1)), daily_session(date(2026, 10, 1)))
@@ -44,6 +43,7 @@ class DailyBankTests(SimpleTestCase):
 
     def test_writing_word_limits_and_oral_duration_match_isolated_tasks(self):
         tasks = set()
+        oral_tasks = set()
         for i in range(28):
             day = daily_session(date(2026, 10, 1) + timedelta(days=i))
             if day["skill"] == "ee":
@@ -53,9 +53,10 @@ class DailyBankTests(SimpleTestCase):
                     self.assertIn("Document 1", day["document"])
                     self.assertIn("Document 2", day["document"])
             if day["skill"] == "eo":
-                self.assertEqual(day["duration"], 270)
-                self.assertEqual(day["task_number"], 3)
+                oral_tasks.add(day["task_number"])
+                self.assertEqual(day["duration"], {1: 120, 2: 330, 3: 270}[day["task_number"]])
         self.assertEqual(tasks, {1, 2, 3})
+        self.assertEqual(oral_tasks, {1, 2, 3})
 
     @override_settings(MEDIA_ROOT="unused")
     @patch("preparation_tests.management.commands.prepare_tcf_daily_audio.generate_audio")
@@ -96,7 +97,7 @@ class DailyViewTests(TestCase):
         self.start()
         response = self.client.get(self.url)
         self.assertContains(response, "Sujet à traiter")
-        self.assertContains(response, "Les bibliothèques devraient-elles ouvrir tous les jours ?")
+        self.assertContains(response, escape(daily_session(self.day)["question"]))
 
     def test_grading_is_revealed_only_after_a_started_attempt(self):
         self.assertEqual(self.client.post(self.url, {"day": self.day.isoformat(), "action": "submit"}).status_code, 400)

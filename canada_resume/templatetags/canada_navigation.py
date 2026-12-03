@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 register = template.Library()
 
 GROUPS = (
-    ('journey', _('Mon parcours'), (
+    ('journey', _('Mon projet Canada'), (
         ('immigration97:dashboard', _('Mon tableau de bord')),
         ('immigration97:assessment', _('Mon bilan de départ')),
         ('immigration97:onboarding', _('Mon objectif et mon rythme')),
@@ -31,7 +31,8 @@ GROUPS = (
         ('canada_resume:canada_resources', _('Guides et ressources')),
     )),
     ('opportunities', _('Opportunités'), (
-        ('jobs:canada_jobs', _('Offres d’emploi EIMT')),
+        ('jobs:canada_jobs', _('Offres d’emploi au Canada')),
+        ('immigration97:opportunities', _('Mes opportunités enregistrées')),
         ('jobs:canada_scholarships', _('Bourses d’études')),
         ('canada_resume:program_study', _('Guide des études')),
         ('canada_resume:program_visit', _('Préparer ma visite')),

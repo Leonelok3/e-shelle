@@ -1,0 +1,150 @@
+"""Audit and publish the original Immigration97 French practice material."""
+from collections import Counter
+from pathlib import Path
+from random import Random
+import re
+
+from django.core.files import File
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.db.models import Count, Max, Q
+from django.utils.html import format_html, strip_tags
+
+from preparation_tests.models import Asset, CourseExercise, CourseLesson, Exam
+from preparation_tests.services.canada_french_bank import LESSON_PREFIX, LEVELS
+from preparation_tests.services.listening_material import spoken_text
+
+
+AUDIO_DIR = Path(__file__).resolve().parents[2] / "curriculum_audio"
+SKILLS = ("co", "ce", "eo", "ee")
+LEGACY_INSTRUCTIONS = re.compile(
+    r"<div class=['\"](?P<skill>ee|eo)-instructions['\"]>\s*"
+    r"<strong>Consigne\s*:\s*</strong>(?P<text>.*?)</div>",
+    re.DOTALL,
+)
+
+
+def _legacy_task(lesson):
+    match = LEGACY_INSTRUCTIONS.search(lesson.content_html)
+    if match and match["skill"] == lesson.section:
+        return spoken_text(match["text"])
+    return ""
+
+
+def _prepare_audio(key):
+    source = AUDIO_DIR / f"{key}.mp3"
+    path = f"assets/immigration97-fr/{source.name}"
+    storage = Asset._meta.get_field("file").storage
+    if not storage.exists(path):
+        with source.open("rb") as stream:
+            path = storage.save(path, File(stream))
+    asset = Asset.objects.filter(kind="audio", lang="fr", file=path).first()
+    return asset or Asset.objects.create(kind="audio", lang="fr", file=path)
+
+
+def _prepare_lesson(exam, level, skill, key, title, content):
+    last_order = CourseLesson.objects.filter(locale="fr", level=level, section=skill).aggregate(
+        last=Max("order")
+    )["last"] or 0
+    lesson, created = CourseLesson.objects.get_or_create(
+        slug=f"{LESSON_PREFIX}{key}",
+        defaults={
+            "title": title, "locale": "fr", "level": level, "section": skill,
+            "content_html": content, "order": last_order + 1, "is_published": True,
+        },
+    )
+    if (lesson.locale, lesson.level, lesson.section) != ("fr", level, skill):
+        raise CommandError(f"Identifiant de leçon déjà utilisé : {lesson.slug}")
+    lesson.exams.add(exam)
+    return lesson, created
+
+
+def _publish_bank(exam):
+    counts = Counter()
+    for level, material in LEVELS.items():
+        for skill in ("co", "ce"):
+            key, title, guidance, document, questions = material[skill]
+            content = format_html("<h2>Comment s’entraîner</h2><p>{}</p>", guidance)
+            lesson, created = _prepare_lesson(exam, level, skill, key, title, content)
+            counts["lessons"] += created
+            audio = _prepare_audio(key) if skill == "co" else None
+            for order, (prompt, answer, *rest) in enumerate(questions, 1):
+                options, feedback = [answer, *rest[:-1]], rest[-1]
+                Random(f"{key}:{order}").shuffle(options)
+                exercise, created = CourseExercise.objects.get_or_create(
+                    lesson=lesson, order=order,
+                    defaults={
+                        "title": f"Question {order}", "question_text": prompt,
+                        "document_title": title, "document_text": document, "audio": audio,
+                        **{f"option_{letter}": option for letter, option in zip("abcd", options)},
+                        "correct_option": "ABCD"[options.index(answer)], "summary": feedback,
+                    },
+                )
+                if audio and exercise.audio_id is None:
+                    exercise.audio = audio
+                    exercise.save(update_fields=["audio"])
+                counts["exercises"] += created
+
+        for skill in ("ee", "eo"):
+            label = "Exemple de réponse" if skill == "ee" else "Aide pour préparer votre réponse"
+            for key, title, prompt, example in material[skill]:
+                content = format_html("<details><summary>{}</summary><p>{}</p></details>", label, example)
+                lesson, created = _prepare_lesson(exam, level, skill, key, title, content)
+                counts["lessons"] += created
+                _, created = CourseExercise.objects.get_or_create(
+                    lesson=lesson, order=1,
+                    defaults={"title": title, "question_text": prompt},
+                )
+                counts["exercises"] += created
+    return counts
+
+
+class Command(BaseCommand):
+    help = "Inventorie les contenus TCF du A1 au C2 et publie la série Immigration97 avec --apply."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true", help="Ajouter les contenus et les exercices manquants.")
+
+    def handle(self, *args, **options):
+        lessons = CourseLesson.objects.filter(
+            Q(exam__code__iexact="tcf") | Q(exams__code__iexact="tcf"),
+            is_published=True, locale="fr", level__in=LEVELS, section__in=SKILLS,
+        ).distinct()
+        inventory = {(level, skill): (0, 0) for level in LEVELS for skill in SKILLS}
+        for row in lessons.order_by().values("level", "section").annotate(
+            total_lessons=Count("pk", distinct=True),
+            total_exercises=Count("exercises", filter=Q(exercises__is_active=True), distinct=True),
+        ):
+            inventory[row["level"], row["section"]] = (row["total_lessons"], row["total_exercises"])
+        self.stdout.write("Niveau | CO | CE | EO | EE (leçons/exercices actifs)")
+        for level in LEVELS:
+            self.stdout.write(f"{level} | " + " | ".join(
+                f"{lesson_count}/{exercise_count}"
+                for lesson_count, exercise_count in (inventory[level, skill] for skill in SKILLS)
+            ))
+
+        if not options["apply"]:
+            return
+
+        for material in LEVELS.values():
+            source = AUDIO_DIR / f"{material['co'][0]}.mp3"
+            if not source.is_file() or not source.stat().st_size:
+                raise CommandError(f"Audio de la série absent ou vide : {source.name}")
+
+        with transaction.atomic():
+            exam = Exam.objects.select_for_update().filter(code__iexact="tcf").order_by("pk").first()
+            if exam is None:
+                exam, _ = Exam.objects.get_or_create(code="tcf", defaults={"name": "TCF Canada", "language": "fr"})
+            counts = _publish_bank(exam)
+            legacy_count = 0
+            legacy_lessons = list(lessons.filter(section__in=("eo", "ee"), exercises__isnull=True))
+            for lesson in legacy_lessons:
+                prompt = _legacy_task(lesson)
+                if prompt:
+                    CourseExercise.objects.create(lesson=lesson, title=strip_tags(lesson.title), question_text=prompt)
+                    lesson.exams.add(exam)
+                    legacy_count += 1
+        self.stdout.write(self.style.SUCCESS(
+            f"{counts['lessons']} nouvelles leçons, {counts['exercises']} nouveaux exercices "
+            f"et {legacy_count} sujets existants rendus interactifs."
+        ))

@@ -45,7 +45,7 @@ def role_redirect(request):
 def _envoyer_code_verification(user, code, request=None):
     """Envoie l'email de vérification avec le code à 6 chiffres."""
     brand = request_brand(request)
-    is_english = bool(request and request.LANGUAGE_CODE == "en")
+    is_english = bool(request and getattr(request, "LANGUAGE_CODE", "fr") == "en")
     sujet = f"[{brand}] Your verification code: {code}" if is_english else f"[{brand}] Votre code de vérification : {code}"
     corps_txt = (
         f"Hello {user.first_name or user.username},\n\nYour {brand} verification code is:\n\n  {code}\n\nThis code is valid for 15 minutes.\nIf you did not create an account, ignore this email.\n\n— The {brand} team"
@@ -386,6 +386,7 @@ def upgrade(request):
     Si aucun app_key fourni, affiche toutes les apps.
     """
     app_key = request.GET.get("app", "").strip()
+    english = getattr(request, "LANGUAGE_CODE", "fr") == "en"
     if getattr(request, "is_immigration97", False):
         app_key = "prep"
     if app_key == "allemand":
@@ -406,7 +407,7 @@ def upgrade(request):
         app_icon  = "🚀"
         app_color = "#6C3FE8"
 
-    if request.LANGUAGE_CODE == "en":
+    if english:
         app_label = APP_LABELS_EN.get(app_label, app_label)
 
     app_url = f"/{app_key}/" if app_key else "/"
@@ -424,19 +425,25 @@ def upgrade(request):
         if app_key == "adgen" and current_sub and (current_sub.plan.is_free or current_sub.status != "active"):
             current_sub = None
 
+    latest_prep_payment = None
+    if app_key == "prep" and getattr(request, "is_immigration97", False) and request.user.pk is not None:
+        latest_prep_payment = PaymentHistory.objects.filter(
+            user_id=request.user.pk, method="campay", subscription__plan__app_key="prep",
+        ).select_related("subscription__plan").first()
+
     # Grouper les plans par app si vue globale
     plans_by_app = {}
     for plan in plans_qs:
-        plan.public_name = public_text((plan.name_en or plan.name) if request.LANGUAGE_CODE == "en" else plan.name, request_brand(request))
-        plan.public_description = public_text((plan.description_en or plan.description) if request.LANGUAGE_CODE == "en" else plan.description, request_brand(request))
-        features = (plan.features_en or plan.features) if request.LANGUAGE_CODE == "en" else plan.features
+        plan.public_name = public_text((plan.name_en or plan.name) if english else plan.name, request_brand(request))
+        plan.public_description = public_text((plan.description_en or plan.description) if english else plan.description, request_brand(request))
+        features = (plan.features_en or plan.features) if english else plan.features
         plan.public_features = [public_text(feature, request_brand(request)) for feature in (features or [])]
         plan.whatsapp_payment_url = payment_request_url(
             brand=getattr(request, "site_brand", "E-Shelle"),
             service=f"{plan.get_app_key_display()} - {plan.name}",
             amount=plan.price_xaf_formatted,
             user=request.user,
-            details=(f"{plan.name_en or plan.name} plan for {plan.duration_days} days" if request.LANGUAGE_CODE == "en" else f"Plan {plan.get_level_display()} pour {plan.duration_days} jours"),
+            details=(f"{plan.name_en or plan.name} plan for {plan.duration_days} days" if english else f"Plan {plan.get_level_display()} pour {plan.duration_days} jours"),
         )
         if (
             getattr(request, "is_immigration97", False)
@@ -451,7 +458,7 @@ def upgrade(request):
         k = plan.app_key
         if k not in plans_by_app:
             plans_by_app[k] = {
-                "label": APP_LABELS_EN.get(plan.get_app_key_display(), plan.get_app_key_display()) if request.LANGUAGE_CODE == "en" else plan.get_app_key_display(),
+                "label": APP_LABELS_EN.get(plan.get_app_key_display(), plan.get_app_key_display()) if english else plan.get_app_key_display(),
                 "icon":  plan.app_icon,
                 "color": plan.app_color,
                 "plans": [],
@@ -468,6 +475,7 @@ def upgrade(request):
         "current_sub": current_sub,
         "next":        request.GET.get("next", ""),
         "app_url":     app_url,
+        "latest_prep_payment": latest_prep_payment,
     }
     return render(request, "accounts/upgrade.html", context)
 

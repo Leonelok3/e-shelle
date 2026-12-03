@@ -24,7 +24,7 @@ expression orale et écrite. Résultats instantanés avec {{ request.site_brand|
   <div class="container pt-fade-up">
 
     <span class="pt-badge pt-badge--exam">
-      🧪 Examen blanc
+      🧪 Examen blanc{% if series %} Immigration97{% endif %}
     </span>
 
     <h1 class="pt-title">
@@ -55,12 +55,8 @@ expression orale et écrite. Résultats instantanés avec {{ request.site_brand|
         <input type="hidden" name="ce_exercise_ids" value="{{ ex.id }}">
       {% endfor %}
       {% for item in eo_items %}
-        <input type="hidden" name="eo_lesson_ids" value="{{ item.lesson.id }}">
         <input type="hidden" name="eo_exercise_ids" value="{{ item.exercise.id }}">
       {% endfor %}
-      {% if ee_lesson %}
-        <input type="hidden" name="ee_lesson_id" value="{{ ee_lesson.id }}">
-      {% endif %}
       {% if ee_exercise %}
         <input type="hidden" name="ee_exercise_id" value="{{ ee_exercise.id }}">
       {% endif %}
@@ -85,14 +81,14 @@ expression orale et écrite. Résultats instantanés avec {{ request.site_brand|
               <span class="pt-badge" style="font-size:.75rem;">🎧 Audio</span>
             </header>
 
-            {% if ex.audio_url %}
+            {% ifchanged ex.audio_id %}{% if ex.audio_url %}
             <div class="pt-audio-wrap" style="margin:.75rem 0;">
               <audio controls src="{{ ex.audio_url }}" preload="none"
                      style="width:100%; border-radius:8px;">
                 Votre navigateur ne supporte pas l'audio.
               </audio>
             </div>
-            {% endif %}
+            {% endif %}{% endifchanged %}
 
             <p class="pt-question-text">{{ ex.question_text }}</p>
 
@@ -141,7 +137,7 @@ expression orale et écrite. Résultats instantanés avec {{ request.site_brand|
           {% endif %}
         </header>
 
-        {% if ce_lesson and ce_lesson.content_html %}
+        {% if ce_lesson.content_html and not ce_exercises.0.document_text %}
         <div class="pt-passage" style="
           background:var(--pt-bg-card,#f8f9fa);
           border-left:4px solid var(--pt-green-main,#2ecc71);
@@ -157,6 +153,9 @@ expression orale et écrite. Résultats instantanés avec {{ request.site_brand|
 
         {% if ce_exercises %}
           {% for ex in ce_exercises %}
+          {% ifchanged ex.document_title ex.document_text %}
+            {% include "preparation_tests/partials/reading_document.html" with exercise=ex %}
+          {% endifchanged %}
           <div class="pt-card pt-card--question" style="margin-bottom:1rem;">
 
             <header class="pt-question-header">

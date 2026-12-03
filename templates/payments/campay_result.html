@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home %}
 
 {% block title %}État du paiement CamPay — {{ request.site_brand|default:'E-Shelle' }}{% endblock %}
 
@@ -12,6 +13,8 @@
         <p class="section-subtitle">
           {% if is_provider_whatsapp_onboarding and provider_whatsapp_activated %}
             Votre paiement Mobile Money a été vérifié directement auprès de CamPay. Votre formule est active et vous pouvez continuer la connexion WhatsApp officielle Meta.
+          {% elif immigration_payment.subscription.is_active %}
+            Votre paiement est confirmé et votre accès Immigration97 Premium est actif.
           {% elif is_immigration97_plan %}
             Votre paiement du pass Immigration97 Premium est enregistré. L’équipe doit encore valider manuellement l’activation de votre accès.
           {% else %}
@@ -35,6 +38,8 @@
         <p class="section-subtitle">
           {% if is_provider_whatsapp_onboarding and provider_whatsapp_activated %}
             Votre paiement Mobile Money a été vérifié directement auprès de CamPay. Votre formule est active et vous pouvez continuer la connexion WhatsApp officielle Meta.
+          {% elif immigration_payment.subscription.is_active %}
+            Votre paiement est confirmé et votre accès Immigration97 Premium est actif.
           {% elif is_immigration97_plan %}
             Votre paiement est confirmé. L’accès au pass Immigration97 Premium reste soumis à la validation manuelle habituelle.
           {% else %}
@@ -77,9 +82,12 @@
         </div>
         <div>
           <dt style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase">Montant</dt>
-          <dd style="font-weight:700;margin-top:.2rem">{{ transaction.montant|floatformat:0 }} {{ transaction.devise }}</dd>
+          <dd style="font-weight:700;margin-top:.2rem">{% if is_immigration97_plan and transaction.devise == 'XAF' %}{{ transaction.montant|home_dual_price }}{% else %}{{ transaction.montant|floatformat:0 }} {{ transaction.devise }}{% endif %}</dd>
         </div>
       </dl>
+      {% if immigration_payment %}
+        <a href="{% url 'immigration97:payment_receipt' immigration_payment.pk %}" class="btn btn-outline" style="margin-top:1.5rem">Voir mon reçu Immigration97</a>
+      {% endif %}
       <a href="{% url 'payments:historique' %}" class="btn btn-outline" style="margin-top:1.5rem">
         Historique des paiements
       </a>

@@ -126,16 +126,20 @@ def _parse_deadline(deadline_str: str):
 
 
 def _fetch_guichet_detail_metadata(url: str) -> dict:
-    if "guichetemplois.gc.ca" not in (url or "").lower():
+    from jobs.canada_validation import international_recruitment_from_source, official_url
+
+    if not official_url(url):
         return {}
     headers = {
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "fr-CA,fr;q=0.9,en-CA;q=0.7,en;q=0.6",
         "User-Agent": "Mozilla/5.0 (compatible; EShelleCanadaJobs/1.0; +https://e-shelle.com)",
     }
-    response = requests.get(url, headers=headers, timeout=20, allow_redirects=True)
+    response = requests.get(url, headers=headers, timeout=20, allow_redirects=False)
     if response.status_code in [404, 410] or "jobpostingexpired" in response.url.lower():
         return {"is_active": False}
+    if response.status_code != 200 or not official_url(response.url):
+        return {}
 
     text = _clean_page_text(response.text)
     deadline = "Non précisé"
@@ -152,6 +156,7 @@ def _fetch_guichet_detail_metadata(url: str) -> dict:
         "is_active": True,
         "deadline": deadline,
         "source_posted_date": _parse_deadline(posted_label),
+        "international_recruitment": international_recruitment_from_source(text),
     }
 
 
@@ -299,14 +304,14 @@ def _parse_jobbank_search_text(text: str) -> list[dict]:
             continue
         seen_numbers.add(job_number)
         province_code = data["province"].upper()
-        lmia_text = data.get("lmia") or "LMIA requested"
+        lmia_text = data.get("lmia", "").lower()
         results.append(
             {
                 "title": data["title"].strip(" -"),
                 "company": data["company"].strip(" -"),
                 "city": data["city"].strip(" -"),
                 "province": PROVINCE_LABELS.get(province_code, province_code),
-                "lmia_status": "EIMT approuvée" if "approved" in lmia_text.lower() else "EIMT demandée",
+                "lmia_status": {"approved lmia": "EIMT approuvée", "lmia requested": "EIMT demandée"}.get(lmia_text, "Non précisé"),
                 "salary": data["salary"].strip(" -") or "Non précisé",
                 "deadline": "Non précisé",
                 "description": (
@@ -334,6 +339,8 @@ def _clean_jobbank_title(value: str) -> str:
 
 
 def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool, str]:
+    from jobs.canada_validation import check_offer, official_url, parse_deadline
+
     def limit(value: str, max_length: int) -> str:
         return (value or "").strip()[:max_length]
 
@@ -349,11 +356,9 @@ def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool
     if not title or not company or not url_apply:
         return False, False, f"champs obligatoires manquants : {job}"
 
-    url_lower = url_apply.lower()
-    if not ("guichetemplois.gc.ca" in url_lower or "jobbank.gc.ca" in url_lower):
+    if not official_url(url_apply):
         return False, False, f"URL non officielle : {url_apply}"
 
-    from jobs.canada_validation import check_offer, parse_deadline
     status, reason, source_deadline = check_offer(url_apply)
     if status != "active":
         return False, False, f"source non valide : {reason} ({url_apply})"
@@ -363,18 +368,19 @@ def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool
     if deadline_date and deadline_date < timezone.localdate():
         return False, False, f"date limite dépassée : {deadline}"
     source_posted_date = _parse_deadline(job.get("posted_date") or "")
-    if "guichetemplois.gc.ca" in url_lower:
-        try:
-            metadata = _fetch_guichet_detail_metadata(url_apply)
-            source_posted_date = metadata.get("source_posted_date") or source_posted_date
-        except requests.RequestException:
-            pass
+    source_metadata = {}
+    try:
+        source_metadata = _fetch_guichet_detail_metadata(url_apply)
+        source_posted_date = source_metadata.get("source_posted_date") or source_posted_date
+    except requests.RequestException:
+        pass
 
     allowed_status = (
         "eimt" in lmia_status.lower()
         or "lmia" in lmia_status.lower()
         or "francophone" in lmia_status.lower()
         or "exempt" in lmia_status.lower()
+        or lmia_status == "Non précisé"
     )
     if not allowed_status:
         return False, False, f"statut LMIA non autorisé : {lmia_status} - {title} ({company})"
@@ -389,6 +395,8 @@ def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool
                 "city": city,
                 "province": province,
                 "lmia_status": lmia_status,
+                **({"international_recruitment": source_metadata["international_recruitment"]}
+                   if "international_recruitment" in source_metadata else {}),
                 "salary": salary,
                 "deadline": deadline,
                 **({"source_posted_date": source_posted_date} if source_posted_date else {}),

@@ -1,6 +1,6 @@
 /**
  * E-SHELLE — JavaScript Utilitaires v2026
- * Plateforme SaaS Africaine — Made in Cameroon 🇨🇲
+ * Plateforme SaaS Africaine
  */
 
 'use strict';

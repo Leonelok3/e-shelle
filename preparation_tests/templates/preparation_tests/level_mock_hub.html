@@ -9,7 +9,7 @@ Examen blanc par niveau CECR – A1 à C2 | {{ request.site_brand|default:'E-She
 {% endblock %}
 
 {% block meta_description %}
-Passe un examen blanc calibré à ton niveau CECR (A1 à C2).
+Entraîne-toi avec des examens blancs par niveau (A1 à C2).
 Compréhension orale, compréhension écrite, expression orale et écrite.
 Résultats instantanés avec {{ request.site_brand|default:'E-Shelle' }}.
 {% endblock %}
@@ -29,13 +29,13 @@ Résultats instantanés avec {{ request.site_brand|default:'E-Shelle' }}.
     </span>
 
     <h1 class="pt-title">
-      Teste ton niveau<br>
+      Entraîne-toi par niveau<br>
       <span class="pt-gradient-primary">A1</span> →
       <span class="pt-gradient-primary">C2</span>
     </h1>
 
     <p class="pt-lead">
-      Choisis ton niveau CECR et passe un <strong>examen blanc complet</strong> :
+      Choisis un niveau pour travailler les quatre compétences :
       compréhension orale, compréhension écrite, expression orale et écrite.
       CO + CE sont <strong>auto-corrigés</strong> instantanément.
     </p>
@@ -56,9 +56,8 @@ Résultats instantanés avec {{ request.site_brand|default:'E-Shelle' }}.
     <header class="pt-section-header">
       <h2>📋 Choisir un niveau</h2>
       <p>
-        Chaque examen blanc est composé de leçons aléatoires adaptées à ton niveau.
-        <strong>CO + CE</strong> sont notés automatiquement —
-        <strong>EO + EE</strong> sont des sujets de pratique libre.
+        La série Immigration97 propose des exercices inédits. L’entraînement aléatoire pioche dans le catalogue.
+        <strong>Compréhension</strong> : correction automatique. <strong>Expression</strong> : sujets à pratiquer.
       </p>
     </header>
 
@@ -89,12 +88,17 @@ Résultats instantanés avec {{ request.site_brand|default:'E-Shelle' }}.
         </div>
 
         <div class="pt-cta-group">
+          {% if l.has_series %}
+          <a href="{% url 'preparation_tests:level_mock_exam' l.level %}?serie=immigration97" class="pt-btn-primary">
+            Examen blanc Immigration97 · {{ l.level }}
+          </a>
+          {% endif %}
           {% if l.has_mcq %}
           <a
             href="{% url "preparation_tests:level_mock_exam" l.level %}"
-            class="pt-btn-primary"
+            class="{% if l.has_series %}pt-btn-ghost{% else %}pt-btn-primary{% endif %}"
           >
-            ▶ Commencer le niveau {{ l.level }}
+            {% if l.has_series %}Entraînement aléatoire{% else %}▶ Commencer le niveau {{ l.level }}{% endif %}
           </a>
           {% else %}
           <span class="pt-btn-ghost" style="cursor:default; opacity:.6;">

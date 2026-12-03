@@ -13,6 +13,20 @@ def normalized(value):
     return re.sub(r"\s+", " ", value).lower().strip()
 
 
+def international_recruitment_from_source(text):
+    text = normalized(text)
+    if re.search(
+        r"other candidates,? with or without a valid canadian work permit"
+        r"|autres candidats,? avec ou sans (?:un )?permis de travail canadien valide",
+        text,
+    ):
+        return True
+    if re.search(r"(?:if you are not authorized to work in canada,? do not apply"
+                 r"|si vous n'?etes pas autorise a travailler au canada,? ne postulez pas)", text):
+        return False
+    return None
+
+
 def parse_deadline(value):
     text = normalized(value or "")
     # Require a complete date: never guess a missing year or ambiguous numeric date.

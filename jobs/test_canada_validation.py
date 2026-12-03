@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from jobs.canada_validation import check_offer, parse_deadline
+from jobs.canada_validation import check_offer, international_recruitment_from_source, parse_deadline
 from jobs.models import CanadaJobOffer
 
 URL = "https://www.jobbank.gc.ca/jobsearch/jobposting/123"
@@ -46,6 +46,12 @@ class SourceTests(SimpleTestCase):
         self.assertEqual(parse_deadline("5 février 2026").isoformat(), "2026-02-05")
         for value in ("05/09/2026", "septembre", "Non précisé", "2026-02-30"):
             self.assertIsNone(parse_deadline(value))
+
+    def test_international_opening_requires_explicit_source_evidence(self):
+        self.assertIsNone(international_recruitment_from_source("LMIA requested"))
+        self.assertTrue(international_recruitment_from_source("Other candidates, with or without a valid Canadian work permit"))
+        self.assertFalse(international_recruitment_from_source("If you are not authorized to work in Canada, do not apply."))
+        self.assertFalse(international_recruitment_from_source("Si vous n’êtes pas autorisé à travailler au Canada, ne postulez pas."))
 
     @patch("jobs.canada_validation.requests.get")
     def test_untrusted_hosts_not_requested(self, get):

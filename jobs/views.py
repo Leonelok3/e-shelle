@@ -115,6 +115,7 @@ def canada_jobs(request):
     q = request.GET.get("q", "").strip()
     province = request.GET.get("province", "").strip()
     city = request.GET.get("city", "").strip()
+    international = request.GET.get("international") == "1"
 
     if q:
         offres = offres.filter(
@@ -126,6 +127,8 @@ def canada_jobs(request):
         offres = offres.filter(province__icontains=province)
     if city:
         offres = offres.filter(city__icontains=city)
+    if international:
+        offres = offres.filter(international_recruitment=True)
 
     from jobs.canada_validation import parse_deadline
     from django.utils import timezone
@@ -139,6 +142,7 @@ def canada_jobs(request):
         "q": q,
         "province": province,
         "city": city,
+        "international": international,
         "provinces": provinces,
         "total_offers": len(offres),
         "has_premium": has_premium,

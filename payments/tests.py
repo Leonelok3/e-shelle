@@ -327,7 +327,7 @@ class CampayClientTests(TestCase):
             HTTP_HOST="immigration97.com",
         )
         self.assertEqual(upgrade.status_code, 200)
-        self.assertContains(upgrade, "CamPay — 2 500 FCFA")
+        self.assertContains(upgrade, "CamPay — ≈\xa03,81\xa0€ (2\u202f500\xa0F\xa0CFA)")
 
         with patch.object(
             CampayClient,
@@ -408,6 +408,14 @@ class CampayClientTests(TestCase):
         subscription.refresh_from_db()
         self.assertTrue(subscription.is_active)
         self.assertEqual(subscription.expires_at - subscription.started_at, timedelta(days=30))
+        receipt = reverse("immigration97:payment_receipt", args=[payment.pk])
+        response = self.client.get(receipt, HTTP_HOST="immigration97.com")
+        self.assertContains(response, "Reçu de paiement Immigration97")
+        self.assertContains(response, tx.reference)
+        self.assertContains(response, "≈\xa03,81\xa0€")
+        self.assertContains(response, "2\u202f500\xa0F\xa0CFA")
+        self.client.force_login(get_user_model().objects.create_user(username="outside-immigration-payment"))
+        self.assertEqual(self.client.get(receipt, HTTP_HOST="immigration97.com").status_code, 404)
     def test_failed_immigration97_payment_cancels_pending_access(self):
         user = get_user_model().objects.create_user(
             username="immigration-failed-buyer",

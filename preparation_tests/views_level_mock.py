@@ -18,11 +18,13 @@ import json
 import random
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import render
 from django.utils.timezone import localtime
 
 from .models import CourseLesson, CourseExercise, MockExamResult
+from .services.canada_french_bank import LESSON_PREFIX
 
 # Niveaux CECR valides
 VALID_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -43,64 +45,54 @@ def _estimate_cefr(score: int, level=None) -> str:
     return level if level in VALID_LEVELS else "—"
 
 
-def _get_level_data(level: str) -> dict:
+def _level_exercises(level, section, series=False):
+    exercises = CourseExercise.objects.filter(
+        lesson__section=section, lesson__level=level, lesson__is_published=True,
+        lesson__locale="fr", is_active=True,
+    )
+    if section == "co":
+        exercises = exercises.filter(audio__kind="audio").exclude(audio__file="")
+    if series:
+        exercises = exercises.filter(lesson__slug__startswith=LESSON_PREFIX)
+    return exercises
+
+
+def _get_level_data(level: str, series=False) -> dict:
     """
     Sélectionne aléatoirement les leçons et exercices pour un niveau donné.
     Retourne un dict utilisable dans GET et POST.
     """
-    def pick_lesson(section):
-        lessons = list(
-            CourseLesson.objects.filter(
-                section=section, level=level, is_published=True
-            )
-        )
-        return random.choice(lessons) if lessons else None
+    def pick(section, lessons_count, per_lesson):
+        exercises = _level_exercises(level, section, series)
+        lesson_ids = list(exercises.order_by().values_list("lesson_id", flat=True).distinct())
+        selected = random.sample(lesson_ids, min(lessons_count, len(lesson_ids)))
+        return [
+            exercise
+            for lesson_id in selected
+            for exercise in exercises.filter(lesson_id=lesson_id).select_related("lesson", "audio")
+            .order_by("order", "pk")[:per_lesson]
+        ]
 
-    co_lesson = pick_lesson("co")
-    ce_lesson = pick_lesson("ce")
-
-    co_exercises = list(
-        CourseExercise.objects.filter(
-            lesson=co_lesson, is_active=True
-        ).order_by("order")[:5]
-    ) if co_lesson else []
-
-    ce_exercises = list(
-        CourseExercise.objects.filter(
-            lesson=ce_lesson, is_active=True
-        ).order_by("order")[:5]
-    ) if ce_lesson else []
-
-    # EO : 2 sujets distincts
-    eo_qs = list(
-        CourseLesson.objects.filter(
-            section="eo", level=level, is_published=True
-        )
-    )
-    eo_lessons = random.sample(eo_qs, min(2, len(eo_qs)))
-
-    # EO exercises (1 par leçon — le sujet)
-    eo_items = []
-    for lesson in eo_lessons:
-        ex = lesson.exercises.filter(is_active=True).first()
-        if ex:
-            eo_items.append({"lesson": lesson, "exercise": ex})
-
-    # EE : 1 sujet
-    ee_lesson = pick_lesson("ee")
-    ee_exercise = None
-    if ee_lesson:
-        ee_exercise = ee_lesson.exercises.filter(is_active=True).first()
+    co_exercises = pick("co", 1, 5)
+    ce_exercises = pick("ce", 1, 5)
+    eo_exercises = pick("eo", 2, 1)
+    ee_exercises = pick("ee", 1, 1)
 
     return {
-        "co_lesson": co_lesson,
+        "co_lesson": co_exercises[0].lesson if co_exercises else None,
         "co_exercises": co_exercises,
-        "ce_lesson": ce_lesson,
+        "ce_lesson": ce_exercises[0].lesson if ce_exercises else None,
         "ce_exercises": ce_exercises,
-        "eo_items": eo_items,
-        "ee_lesson": ee_lesson,
-        "ee_exercise": ee_exercise,
+        "eo_items": [{"lesson": ex.lesson, "exercise": ex} for ex in eo_exercises],
+        "ee_lesson": ee_exercises[0].lesson if ee_exercises else None,
+        "ee_exercise": ee_exercises[0] if ee_exercises else None,
     }
+
+
+def _submitted_exercises(level, section, ids, limit, series):
+    valid_ids = [int(value) for value in ids[:limit] if value.isascii() and value.isdecimal() and len(value) < 19]
+    return list(_level_exercises(level, section, series).filter(pk__in=valid_ids)
+                .select_related("lesson", "audio").order_by("order", "pk"))
 
 
 # ============================================================
@@ -108,12 +100,19 @@ def _get_level_data(level: str) -> dict:
 # ============================================================
 @login_required
 def level_mock_hub(request):
+    counts = {}
+    lessons = CourseLesson.objects.filter(is_published=True, locale="fr", exercises__is_active=True)
+    for row in lessons.order_by().values("level", "section").annotate(
+        total=Count("pk", distinct=True),
+        series=Count("pk", filter=Q(slug__startswith=LESSON_PREFIX), distinct=True),
+    ):
+        counts[row["level"], row["section"]] = (row["total"], row["series"])
     levels_data = []
     for lv in VALID_LEVELS:
-        co_count = CourseLesson.objects.filter(section="co", level=lv, is_published=True).count()
-        ce_count = CourseLesson.objects.filter(section="ce", level=lv, is_published=True).count()
-        eo_count = CourseLesson.objects.filter(section="eo", level=lv, is_published=True).count()
-        ee_count = CourseLesson.objects.filter(section="ee", level=lv, is_published=True).count()
+        co_count, co_series = counts.get((lv, "co"), (0, 0))
+        ce_count, ce_series = counts.get((lv, "ce"), (0, 0))
+        eo_count, eo_series = counts.get((lv, "eo"), (0, 0))
+        ee_count, ee_series = counts.get((lv, "ee"), (0, 0))
         levels_data.append({
             "level": lv,
             "co_count": co_count,
@@ -121,6 +120,7 @@ def level_mock_hub(request):
             "eo_count": eo_count,
             "ee_count": ee_count,
             "has_mcq": co_count > 0 or ce_count > 0,
+            "has_series": bool(co_series and ce_series and eo_series >= 2 and ee_series),
         })
 
     return render(request, "preparation_tests/level_mock_hub.html", {
@@ -136,6 +136,7 @@ def level_mock_exam(request, level: str):
     level = level.upper()
     if level not in VALID_LEVELS:
         raise Http404(f"Niveau invalide : {level}")
+    series = request.GET.get("serie") == "immigration97"
 
     # Vérification abonnement pour les niveaux avancés (B1-C2)
     if level in ["B1", "B2", "C1", "C2"]:
@@ -153,8 +154,8 @@ def level_mock_exam(request, level: str):
         co_ids = request.POST.getlist("co_exercise_ids")
         ce_ids = request.POST.getlist("ce_exercise_ids")
 
-        co_exercises = list(CourseExercise.objects.filter(id__in=co_ids).order_by("order"))
-        ce_exercises = list(CourseExercise.objects.filter(id__in=ce_ids).order_by("order"))
+        co_exercises = _submitted_exercises(level, "co", co_ids, 5, series)
+        ce_exercises = _submitted_exercises(level, "ce", ce_ids, 5, series)
 
         # Correction CO
         co_results = []
@@ -195,7 +196,7 @@ def level_mock_exam(request, level: str):
         next_level = NEXT_LEVEL.get(level)
 
         # ── Sauvegarde du résultat ────────────────────────────
-        if request.user.is_authenticated:
+        if co_exercises or ce_exercises:
             MockExamResult.objects.create(
                 user=request.user,
                 level=level,
@@ -210,32 +211,11 @@ def level_mock_exam(request, level: str):
             )
 
         # EO/EE depuis les IDs cachés
-        eo_lesson_ids = request.POST.getlist("eo_lesson_ids")
         eo_exercise_ids = request.POST.getlist("eo_exercise_ids")
-        ee_lesson_id = request.POST.get("ee_lesson_id")
-        ee_exercise_id = request.POST.get("ee_exercise_id")
-
-        eo_items = []
-        for lid, eid in zip(eo_lesson_ids, eo_exercise_ids):
-            try:
-                lesson = CourseLesson.objects.get(id=lid)
-                exercise = CourseExercise.objects.get(id=eid)
-                eo_items.append({"lesson": lesson, "exercise": exercise})
-            except (CourseLesson.DoesNotExist, CourseExercise.DoesNotExist):
-                pass
-
-        ee_lesson = None
-        ee_exercise = None
-        if ee_lesson_id:
-            try:
-                ee_lesson = CourseLesson.objects.get(id=ee_lesson_id)
-            except CourseLesson.DoesNotExist:
-                pass
-        if ee_exercise_id:
-            try:
-                ee_exercise = CourseExercise.objects.get(id=ee_exercise_id)
-            except CourseExercise.DoesNotExist:
-                pass
+        ee_ids = request.POST.getlist("ee_exercise_id")
+        eo_exercises = _submitted_exercises(level, "eo", eo_exercise_ids, 2, series)
+        ee_exercises = _submitted_exercises(level, "ee", ee_ids, 1, series)
+        ee_exercise = ee_exercises[0] if ee_exercises else None
 
         return render(request, "preparation_tests/level_mock_results.html", {
             "level": level,
@@ -250,15 +230,19 @@ def level_mock_exam(request, level: str):
             "score_ce": score_ce,
             "score_global": score_global,
             "cefr_estimate": cefr_estimate,
-            "eo_items": eo_items,
-            "ee_lesson": ee_lesson,
+            "series": series,
+            "eo_items": [{"lesson": ex.lesson, "exercise": ex} for ex in eo_exercises],
+            "ee_lesson": ee_exercise.lesson if ee_exercise else None,
             "ee_exercise": ee_exercise,
         })
 
     # ── GET : afficher l'examen ──────────────────────────────
-    data = _get_level_data(level)
+    data = _get_level_data(level, series)
+    if series and not all(data[key] for key in ("co_exercises", "ce_exercises", "eo_items", "ee_exercise")):
+        raise Http404("Série Immigration97 indisponible pour ce niveau.")
     return render(request, "preparation_tests/level_mock_exam.html", {
         "level": level,
+        "series": series,
         **data,
     })
 

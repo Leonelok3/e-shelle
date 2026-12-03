@@ -25,7 +25,7 @@
   {# SEO dynamique #}
   <title>{% block title %}{{ request.site_brand|default:'E-Shelle' }} — {% if LANGUAGE_CODE == 'en' %}Experience at your service{% else %}L'expérience à votre service{% endif %}{% endblock %}</title>
   <meta name="description"
-    content="{% block meta_description %}{% if request.is_immigration97 %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with Immigration97.{% else %}Préparez votre français et votre projet Canada avec Immigration97.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle, an all-in-one African platform for online learning, digital commerce, AI web services and automation. Made in Cameroon.{% else %}E-Shelle, plateforme SaaS africaine tout-en-un : formation en ligne, boutique digitale, création web IA, automatisation. Made in Cameroun.{% endif %}{% endif %}{% endblock %}">
+    content="{% block meta_description %}{% if request.is_immigration97 %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with Immigration97.{% else %}Préparez votre français et votre projet Canada avec Immigration97.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle, an all-in-one African platform for online learning, digital commerce, AI web services and automation.{% else %}E-Shelle, plateforme SaaS africaine tout-en-un : formation en ligne, boutique digitale, création web IA, automatisation.{% endif %}{% endif %}{% endblock %}">
 
   {# Indexation & Canonical #}
   <link rel="canonical" href="{% block canonical_url %}{% if clean_canonical_url %}{{ clean_canonical_url }}{% elif request %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% else %}https://e-shelle.com/{% endif %}{% endblock %}">
@@ -1409,7 +1409,6 @@
         {# Bas du footer #}
         <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: #94a3b8;">
           <p>© {% now "Y" %} {% if request.is_immigration97 %}Immigration97{% else %}Canada Space &bull; E-Shelle{% endif %}. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
-          <p>Made with ❤️ &amp; IA in Cameroon 🇨🇲</p>
         </div>
       </div>
     </footer>
@@ -1469,7 +1468,6 @@
         {# Bas du footer #}
         <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: #94a3b8;">
           <p>© {% now "Y" %} DeutschSpace &bull; E-Shelle. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
-          <p>{% if LANGUAGE_CODE == 'en' %}Made with ❤️ &amp; AI in Cameroon 🇨🇲{% else %}Fait avec ❤️ &amp; IA au Cameroun 🇨🇲{% endif %}</p>
         </div>
       </div>
     </footer>
@@ -1571,24 +1569,22 @@
             <a href="https://www.tiktok.com/@eshelle.com" target="_blank" rel="noopener" aria-label="TikTok E-Shelle">Tk</a>
             <a href="https://www.linkedin.com/company/144596949/" target="_blank" rel="noopener" aria-label="LinkedIn E-Shelle">In</a>
           </div>
-          <p>{% if LANGUAGE_CODE == 'en' %}Headquarters: Bepanda, Douala, PO Box 4241 · Technical Office: Bafoussam{% else %}Siège : Bepanda, Douala, BP 4241 · Bureau : Bafoussam{% endif %} · <a href="https://e-shelle.com">e-shelle.com</a></p>
         </div>
       </div>
     </footer>
   {% endif %}
-  <footer class="eshelle-meta-legal" role="contentinfo" aria-label="{% translate "Informations légales E-Shelle" %}"
+  <footer class="eshelle-meta-legal" role="contentinfo" aria-label="{% translate "Informations juridiques" %}"
     style="padding:1.5rem 1rem;background:#061109;color:#cbd5e1;border-top:1px solid rgba(74,222,128,.18);font-size:.85rem;line-height:1.8">
     <div class="container" style="max-width:1200px;margin:auto">
-      <p style="margin:.2rem 0">© 2026 E-Shelle.com - SaaS E-commerce Platform for SMEs in Cameroon</p>
-      <p style="margin:.2rem 0">E-Shelle - Business ID: 1837509733943082</p>
-      <p style="margin:.2rem 0">{% translate "Siège Social: Bepanda, Douala, BP 4241, Littoral, Cameroun" %}</p>
-      <p style="margin:.2rem 0">{% translate "Bureau Technique: Bafoussam, Ouest, Cameroun" %}</p>
-      <p style="margin:.2rem 0">Tel: <a href="tel:+237680625082" style="color:inherit">+237 680 62 50 82</a> | Email: <a href="mailto:e.shelleltd@gmail.com" style="color:inherit">e.shelleltd@gmail.com</a> | Site: <a href="https://e-shelle.com" style="color:inherit">https://e-shelle.com</a></p>
-      <p style="margin:.2rem 0">{{META_TECH_PROVIDER_LABEL}}</p>
       <nav aria-label="{% translate "Informations juridiques" %}" style="margin-top:.5rem">
-        <a href="/privacy-policy" style="color:#9df58f">{% translate "Politique de confidentialité" %}</a> |
-        <a href="/terms" style="color:#9df58f">{% translate "Conditions d’utilisation" %}</a> |
-        <a href="/about" style="color:#9df58f">{% translate "À propos" %}</a>
+        {% if request.is_immigration97 %}
+        <a href="{% url 'cgu' %}#article-7" style="color:#9df58f">{% translate "Politique de confidentialité" %}</a> |
+        <a href="{% url 'cgu' %}" style="color:#9df58f">{% translate "Conditions d’utilisation" %}</a>
+        {% else %}
+        <a href="{% url 'privacy_policy' %}" style="color:#9df58f">{% translate "Politique de confidentialité" %}</a> |
+        <a href="{% url 'terms' %}" style="color:#9df58f">{% translate "Conditions d’utilisation" %}</a> |
+        <a href="{% url 'about_us' %}" style="color:#9df58f">{% translate "À propos" %}</a>
+        {% endif %}
       </nav>
     </div>
   </footer>

@@ -1,7 +1,23 @@
 {% extends "canada_resume/journey/base.html" %}
 {% block journey_content %}
-<div class="i97-intro"><span class="i97-kicker">Immigration97 · Mon parcours</span><h1>Votre prochaine étape commence ici.</h1><p>{{ journey.get_goal_display }} · {{ journey.get_exam_display }} · {{ journey.daily_minutes }} minutes par jour.</p>
+<div class="i97-intro"><h1>Mon projet Canada</h1><p>{{ journey.get_goal_display }} · {{ journey.get_exam_display }} · {{ journey.daily_minutes }} minutes par jour.{% if journey.target_date %} Prochaine échéance : <time datetime="{{ journey.target_date|date:'Y-m-d' }}">{{ journey.target_date|date:'j F Y' }}</time>.{% endif %}</p>
 <a href="{% url 'immigration97:onboarding' %}">Modifier mon objectif et mon rythme</a></div>
+{% if journey.goal != 'language' %}
+<section class="i97-card i97-card--dark i97-section">
+  <h2>Prochaine étape de mon projet</h2>
+  <p>{{ checklist_done }} sur {{ checklist|length }} étapes préparées.</p>
+  <div class="i97-actions">
+    {% if project_next %}<a class="i97-btn" href="{{ project_next.url }}">{{ project_next.title }} →</a>{% endif %}
+    <a href="{% url 'immigration97:dossier' %}">Suivre mon dossier →</a>
+  </div>
+</section>
+{% endif %}
+{% if reminders %}
+<section class="i97-card i97-section"><h2>Mes échéances des 7 prochains jours</h2>
+  <ul class="i97-list">{% for item in reminders|slice:":5" %}<li><time>{{ item.deadline|date:'j F' }}</time> <strong>{{ item.title }}</strong></li>{% endfor %}</ul>
+  <a href="{% url 'immigration97:opportunities' %}">Ouvrir mon suivi →</a>
+</section>
+{% endif %}
 <div class="i97-stats"><div><strong>{{ completed_lessons }}</strong><span>leçons terminées</span></div><div><strong>{{ active_days }}/7</strong><span>jours actifs cette semaine</span></div><div><strong>{{ exercise_count }}</strong><span>exercices travaillés</span></div></div>
 <div class="i97-grid i97-grid--two">
 <section class="i97-card i97-card--dark"><span class="i97-kicker">Ma séance d’aujourd’hui</span>
@@ -15,9 +31,30 @@
 <div class="i97-step"><span>3</span><div><strong>Corriger et réessayer</strong><p>Appliquez une priorité du coach dans une nouvelle réponse.</p></div></div>
 </section></div>
 {% if not journey.assessment %}<div class="i97-callout">Vous pouvez affiner votre point de départ. <a href="{% url 'immigration97:assessment' %}">Faire mon bilan en 5 minutes →</a></div>{% endif %}
+<section class="i97-section" aria-labelledby="i97-skills">
+  <h2 id="i97-skills">Ma progression par compétence · {{ journey.get_exam_display }}</h2>
+  <p class="i97-note">Résultats d’entraînement. Vous pouvez saisir les notes de votre attestation dans Mon dossier Canada.</p>
+  <div class="i97-grid">
+    {% for skill in skills %}
+    <article class="i97-card">
+      <h3>{{ skill.label }}</h3>
+      <p>{{ skill.completed }} sur {{ skill.worked }} exercices travaillés validés.{% if skill.daily %} {{ skill.daily }} séance{{ skill.daily|pluralize }} du jour terminée{{ skill.daily|pluralize }}.{% endif %}</p>
+      {% if skill.recent %}
+      <ul class="i97-list">{% for result in skill.recent %}<li>{{ result.created_at|date:"j M" }} · <a href="{{ result.url }}">{{ result.title }}</a> · {{ result.score }}/100</li>{% endfor %}</ul>
+      {% endif %}
+      {% if skill.mock_history %}
+      <ul class="i97-list">{% for result in skill.mock_history %}<li>Examen blanc du {{ result.date|date:"j M" }} · {{ result.percent }} %</li>{% endfor %}</ul>
+      {% endif %}
+      <a href="{{ skill.url }}">Travailler cette compétence →</a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="i97-actions"><a class="i97-btn i97-btn--light" href="{{ language_exam_url }}">Préparer un examen blanc</a><a href="{% url 'immigration97:dossier' %}#resultats-langue">Saisir mes résultats de test</a></div>
+</section>
 <div class="i97-grid i97-grid--equal"><section class="i97-card"><h2>Mes sept prochains jours</h2><p class="i97-note">Un programme conseillé, actualisé à partir de vos exercices. Vous avancez à votre rythme.</p>
 <ul class="i97-list">{% for item in schedule %}<li><time>{{ item.day|date:'l d/m' }} · {{ item.minutes }} min</time><strong>{{ item.title }}</strong><br>{% if item.lesson %}<a href="{{ item.url }}">{{ item.lesson.title }}</a>{% else %}<a href="{% url 'preparation_tests:ai_coach' %}">Préparer cette séance avec le coach</a>{% endif %}</li>{% endfor %}</ul></section>
 <div><section class="i97-card"><h2>À revoir pour progresser</h2><ul class="i97-list">{% for item in reviews %}<li><span class="i97-tag">{{ item.skill }}</span><br><a href="{{ item.url }}">{{ item.title }} →</a></li>{% empty %}<li>Après vos exercices, vos difficultés et les acquis à consolider apparaîtront ici.</li>{% endfor %}</ul><p><a href="{% url 'preparation_tests:learning_center' %}">Ouvrir mon carnet de corrections →</a></p></section>
 <section class="i97-card i97-section"><h2>Mon dossier avance aussi.</h2><p>{{ checklist_done }}/{{ checklist|length }} étapes de préparation cochées par vous.</p><a class="i97-btn i97-btn--light" href="{% url 'immigration97:dossier' %}">Ouvrir mon dossier</a></section>
+<section class="i97-card i97-section"><h2>Mes opportunités</h2><p>Retrouvez vos offres, bourses et événements enregistrés.</p><a href="{% url 'immigration97:opportunities' %}">Ouvrir mon suivi →</a></section>
 <section class="i97-card i97-section"><h3>Mon utilisation IA aujourd’hui</h3><p><strong>{{ usage.remaining }}</strong> demandes restantes sur {{ usage.limit }}.</p><p class="i97-note">Ce compteur suit les demandes aux assistants, y compris les tentatives échouées. Les leçons publiées et vos corrections enregistrées restent accessibles une fois la limite atteinte.</p></section></div></div>
 {% endblock %}

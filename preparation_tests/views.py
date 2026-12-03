@@ -17,6 +17,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Case, When
 from django.http import (
     Http404,
     FileResponse,
@@ -54,6 +55,7 @@ from .models import (
 # =========================================================
 # 🧠 SERVICES MÉTIER
 # =========================================================
+from preparation_tests.services.canada_french_bank import LESSON_PREFIX
 from preparation_tests.services.feedback import build_smart_feedback
 from preparation_tests.services.recommendations import recommend_lessons
 from preparation_tests.services.level_engine import get_cefr_progress
@@ -868,6 +870,13 @@ def coach_ai_pdf(request, report_id):
 # =========================================================
 # ✅ HUB CO / CE PAR NIVEAU
 # =========================================================
+def _lessons_by_level(section, level):
+    series_first = Case(When(slug__startswith=LESSON_PREFIX, then=0), default=1)
+    return CourseLesson.objects.filter(
+        section=section, level=level, is_published=True,
+    ).order_by(series_first, "order", "pk")
+
+
 @login_required
 def co_hub(request):
     user = request.user
@@ -905,9 +914,7 @@ def co_by_level(request, level):
     level = level.upper()
     user = request.user
 
-    lessons = CourseLesson.objects.filter(
-        section="co", level=level, is_published=True
-    ).order_by("order")
+    lessons = _lessons_by_level("co", level)
 
     try:
         cefr = get_cefr_progress(user=user, exam_code="CECR", skill="co")
@@ -963,9 +970,7 @@ def ce_by_level(request, level):
     level = level.upper()
     user = request.user
 
-    lessons = CourseLesson.objects.filter(
-        section="ce", level=level, is_published=True
-    ).order_by("order")
+    lessons = _lessons_by_level("ce", level)
 
     try:
         cefr = get_cefr_progress(user=user, exam_code="CECR", skill="ce")
@@ -1109,9 +1114,7 @@ def eo_by_level(request, level):
     level = level.upper()
     user = request.user
 
-    lessons = CourseLesson.objects.filter(
-        section="eo", level=level, is_published=True
-    ).order_by("order")
+    lessons = _lessons_by_level("eo", level)
 
     try:
         cefr = get_cefr_progress(user=user, exam_code="CECR", skill="eo")
@@ -1165,9 +1168,7 @@ def ee_by_level(request, level):
     level = level.upper()
     user = request.user
 
-    lessons = CourseLesson.objects.filter(
-        section="ee", level=level, is_published=True
-    ).order_by("order")
+    lessons = _lessons_by_level("ee", level)
 
     try:
         cefr = get_cefr_progress(user=user, exam_code="CECR", skill="ee")

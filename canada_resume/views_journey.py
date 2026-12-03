@@ -2,13 +2,15 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
-from django.views.decorators.http import require_POST, require_http_methods
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.views.decorators.cache import never_cache
 from .models import ImmigrationJourney, LearningDraft
-from .journey_forms import JourneyForm
-from .journey import dashboard_data, sync_preferences, CHECKLIST
+from .journey_forms import ExamResultsForm, JourneyForm
+from .journey import dashboard_data, sync_preferences, project_checklist
 from .assessment import QUESTIONS, score_answers
+from .opportunities import upcoming_opportunities
 
 
 @login_required
@@ -19,19 +21,25 @@ def onboarding(request):
     if request.method == 'POST' and form.is_valid():
         journey = form.save(commit=False)
         journey.user = request.user
-        journey.save()
+        if journey.pk:
+            journey.save(update_fields=[*form.fields, 'updated_at'])
+        else:
+            journey.save()
         sync_preferences(request, journey)
-        return redirect('immigration97:dashboard' if journey.assessment else 'immigration97:assessment')
+        return redirect('immigration97:dashboard' if journey.assessment or journey.goal != "language" else 'immigration97:assessment')
     return render(request, 'canada_resume/journey/onboarding.html', {'form': form, 'journey': journey})
 
 
 @login_required
+@never_cache
 def dashboard(request):
     journey = ImmigrationJourney.objects.filter(user=request.user).first()
     if not journey:
         return redirect('immigration97:onboarding')
     sync_preferences(request, journey)
-    return render(request, 'canada_resume/journey/dashboard.html', dashboard_data(request.user, journey))
+    return render(request, 'canada_resume/journey/dashboard.html', {
+        **dashboard_data(request.user, journey), "reminders": upcoming_opportunities(request.user),
+    })
 
 
 @login_required
@@ -69,11 +77,39 @@ def apply_assessment(request):
 
 
 @login_required
+@never_cache
 def dossier(request):
     journey = ImmigrationJourney.objects.filter(user=request.user).first()
     if not journey:
         return redirect('immigration97:onboarding')
-    return render(request, 'canada_resume/journey/dossier.html', dashboard_data(request.user, journey))
+    return _render_dossier(request, journey)
+
+
+def _render_dossier(request, journey, form=None):
+    initial = journey.exam_results.get(journey.exam, {})
+    return render(request, 'canada_resume/journey/dossier.html', {
+        **dashboard_data(request.user, journey),
+        "exam_results_form": form if form is not None else ExamResultsForm(initial=initial),
+        "exam_results_recorded": bool(initial),
+    })
+
+
+@login_required
+@never_cache
+@require_POST
+@transaction.atomic
+def save_exam_results(request):
+    journey = ImmigrationJourney.objects.select_for_update().filter(user=request.user).first()
+    if not journey:
+        return redirect("immigration97:onboarding")
+    form = ExamResultsForm(request.POST)
+    if request.POST.get("exam") != journey.exam:
+        form.add_error(None, "Le test sélectionné a changé. Actualisez la page avant de saisir les résultats.")
+    if not form.is_valid():
+        return _render_dossier(request, journey, form)
+    journey.exam_results[journey.exam] = {**form.cleaned_data, "date": form.cleaned_data["date"].isoformat()}
+    journey.save(update_fields=["exam_results", "updated_at"])
+    return redirect("immigration97:dossier")
 
 
 @login_required
@@ -82,10 +118,24 @@ def dossier(request):
 def checklist_update(request):
     journey = ImmigrationJourney.objects.select_for_update().filter(user=request.user).first()
     key = request.POST.get('task')
-    if journey and key in {row[0] for row in CHECKLIST}:
+    if journey and key in {row["key"] for row in project_checklist(journey) if not row["automatic"]}:
         journey.checklist[key] = request.POST.get('done') == '1'
         journey.save(update_fields=['checklist', 'updated_at'])
     return redirect('immigration97:dossier')
+
+
+@login_required
+@never_cache
+@require_GET
+def payment_receipt(request, pk):
+    from accounts.models import PaymentHistory
+
+    payment = get_object_or_404(
+        PaymentHistory.objects.select_related("subscription__plan"),
+        pk=pk, user=request.user, method="campay", status="success",
+        subscription__plan__app_key="prep",
+    )
+    return render(request, "canada_resume/journey/payment_receipt.html", {"payment": payment})
 
 
 @login_required

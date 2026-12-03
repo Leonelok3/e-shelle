@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static page_demos %}
 
-{% block title %}{% if LANGUAGE_CODE == 'en' %}About E-Shelle | Business tools built in Cameroon{% else %}À propos d’E-Shelle | Des outils pour les entreprises locales{% endif %}{% endblock %}
-{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}E-Shelle helps local businesses publish their offers, respond on WhatsApp and follow orders and appointments.{% else %}Découvrez E-Shelle, la plateforme conçue au Cameroun pour publier vos offres, répondre sur WhatsApp et suivre vos ventes et rendez-vous.{% endif %}{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}About E-Shelle | Digital tools for local businesses{% else %}À propos d’E-Shelle | Des outils pour les entreprises locales{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}E-Shelle helps local businesses publish their offers, respond on WhatsApp and follow orders and appointments.{% else %}Découvrez E-Shelle, la plateforme pour publier vos offres, répondre sur WhatsApp et suivre vos ventes et rendez-vous.{% endif %}{% endblock %}
 {% block og_title %}{% if LANGUAGE_CODE == 'en' %}About E-Shelle{% else %}À propos d’E-Shelle{% endif %}{% endblock %}
 {% block og_description %}{% if LANGUAGE_CODE == 'en' %}Business listings, commerce tools and WhatsApp AI agents in one place.{% else %}Fiches professionnelles, outils de vente et agents IA WhatsApp au service des entreprises locales.{% endif %}{% endblock %}
 {% block og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo.png' %}">{% endblock %}
@@ -18,7 +18,6 @@
   "url": "{{ request.scheme }}://{{ request.get_host }}/",
   "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo.png' %}",
   "description": "E-Shelle propose des fiches professionnelles, des outils de vente et des agents IA aux entreprises locales.",
-  "address": {"@type": "PostalAddress", "addressLocality": "Douala", "addressCountry": "CM"},
   "contactPoint": {
     "@type": "ContactPoint",
     "telephone": "+237680625082",
@@ -107,7 +106,7 @@
       <div>
         <p class="about-kicker">{% if LANGUAGE_CODE == 'en' %}About E‑Shelle{% else %}À propos d’E‑Shelle{% endif %}</p>
         <h1 id="about-title">{% if LANGUAGE_CODE == 'en' %}Digital tools for <span>local businesses</span>{% else %}Le numérique au service des <span>entreprises locales</span>{% endif %}</h1>
-        <p class="about-lead">{% if LANGUAGE_CODE == 'en' %}Built in Cameroon, E‑Shelle helps businesses publish their offers, answer customers on WhatsApp and follow orders or appointments from one place.{% else %}Conçu au Cameroun, E‑Shelle aide les entreprises à publier leurs offres, à répondre aux clients sur WhatsApp et à suivre leurs commandes ou leurs rendez-vous au même endroit.{% endif %}</p>
+        <p class="about-lead">{% if LANGUAGE_CODE == 'en' %}E‑Shelle helps businesses publish their offers, answer customers on WhatsApp and follow orders or appointments from one place.{% else %}E‑Shelle aide les entreprises à publier leurs offres, à répondre aux clients sur WhatsApp et à suivre leurs commandes ou leurs rendez-vous au même endroit.{% endif %}</p>
         <div class="about-actions">
           <a class="about-button about-button-primary" href="{% if user_has_business %}{% url 'business:dashboard' %}{% else %}{% url 'business:onboarding' %}{% endif %}">{% if user_has_business %}{% if LANGUAGE_CODE == 'en' %}Open my business dashboard{% else %}Ouvrir mon espace Business{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}{% endif %} <span aria-hidden="true">&nbsp;→</span></a>
           <a class="about-button about-button-secondary" href="{% url 'public_agents' %}">{% if LANGUAGE_CODE == 'en' %}Explore the AI agents{% else %}Découvrir les agents IA{% endif %}</a>
@@ -132,7 +131,7 @@
     <div class="about-wrap">
       <div class="about-intro">
         <div><p class="about-kicker">{% if LANGUAGE_CODE == 'en' %}Our mission{% else %}Notre mission{% endif %}</p><h2 id="about-mission-title">{% if LANGUAGE_CODE == 'en' %}Make local businesses easier to find and contact{% else %}Rendre les entreprises locales visibles et joignables{% endif %}</h2></div>
-        <p>{% if LANGUAGE_CODE == 'en' %}From Cameroon, we build around the daily needs of businesses in French-speaking Africa, from sharing a mobile catalogue to answering a customer on WhatsApp.{% else %}Depuis le Cameroun, nous partons des usages quotidiens des professionnels d’Afrique francophone, du partage d’un catalogue sur téléphone aux échanges avec leurs clients sur WhatsApp.{% endif %}</p>
+        <p>{% if LANGUAGE_CODE == 'en' %}We build around the daily needs of businesses in French-speaking Africa, from sharing a mobile catalogue to answering a customer on WhatsApp.{% else %}Nous partons des usages quotidiens des professionnels d’Afrique francophone, du partage d’un catalogue sur téléphone aux échanges avec leurs clients sur WhatsApp.{% endif %}</p>
       </div>
       <div class="about-grid">
         <article class="about-card"><h3>{% if LANGUAGE_CODE == 'en' %}Be found locally{% else %}Être trouvé près de chez soi{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Publish a listing with your city, contact details, prices and photos. Share the same link on your social channels.{% else %}Publiez une fiche avec votre ville, vos coordonnées, vos prix et vos photos. Partagez le même lien sur vos réseaux.{% endif %}</p></article>

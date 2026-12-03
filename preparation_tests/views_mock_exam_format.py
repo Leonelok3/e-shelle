@@ -177,7 +177,9 @@ def _group_by_lesson(exercises: list) -> list:
 
 
 def _pick_eo_items(level: str, count: int) -> list:
-    lessons = list(CourseLesson.objects.filter(section="eo", level=level, is_published=True))
+    lessons = list(CourseLesson.objects.filter(
+        section="eo", level=level, is_published=True, exercises__is_active=True,
+    ).distinct())
     random.shuffle(lessons)
     items = []
     for lesson in lessons[:count]:
@@ -188,7 +190,9 @@ def _pick_eo_items(level: str, count: int) -> list:
 
 
 def _pick_ee_items(level: str, count: int) -> list:
-    lessons = list(CourseLesson.objects.filter(section="ee", level=level, is_published=True))
+    lessons = list(CourseLesson.objects.filter(
+        section="ee", level=level, is_published=True, exercises__is_active=True,
+    ).distinct())
     random.shuffle(lessons)
     items = []
     for lesson in lessons[:count]:

@@ -17,8 +17,36 @@ class ImmigrationJourney(models.Model):
     daily_minutes = models.PositiveSmallIntegerField(default=20, choices=[(10, '10 minutes'), (20, '20 minutes'), (30, '30 minutes'), (45, '45 minutes')])
     assessment = models.JSONField(default=dict, blank=True)
     checklist = models.JSONField(default=dict, blank=True)
+    target_date = models.DateField(null=True, blank=True)
+    exam_results = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class SavedCanadaOpportunity(models.Model):
+    class Kind(models.TextChoices):
+        JOB = "job", "Emploi"
+        SCHOLARSHIP = "scholarship", "Bourse"
+        EVENT = "event", "Événement"
+
+    class Status(models.TextChoices):
+        SAVED = "saved", "À préparer"
+        APPLIED = "applied", "Candidature envoyée"
+        CLOSED = "closed", "Terminé"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=11, choices=Kind.choices)
+    source_id = models.PositiveBigIntegerField()
+    title = models.CharField(max_length=350)
+    source_url = models.URLField(max_length=500)
+    deadline = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.SAVED)
+    remind = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=("user", "kind", "source_id"), name="uniq_saved_canada_opportunity")]
 
 
 class ImmigrationAIUsage(models.Model):

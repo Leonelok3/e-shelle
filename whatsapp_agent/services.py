@@ -575,7 +575,7 @@ REGLES:
         ville = conversation.contact.ville or "Cameroun"
         groupe = conversation.contact.groupe or ""
 
-        prompt = f"""Tu es l'agent commercial IA d'E-Shelle, la plateforme camerounaise de marketplace, salons, livraisons et services digitaux.
+        prompt = f"""Tu es l'agent commercial IA d'E-Shelle, une plateforme de commerce, de salons, de livraisons et de services numériques.
 Fil recent avec {nom_prospect} ({ville}, source: {groupe or 'contact WhatsApp'}) :
 ---
 {historique_str}

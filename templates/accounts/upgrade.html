@@ -1,5 +1,6 @@
 
 {% load public_brand %}
+{% load es_home %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="scroll-smooth">
@@ -118,6 +119,23 @@
 
   <!-- Plans -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+    {% if request.is_immigration97 %}
+    <section class="max-w-3xl mx-auto mb-8 rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 class="text-xl font-bold">{% if LANGUAGE_CODE == 'en' %}Choose your preparation plan{% else %}Choisissez votre préparation{% endif %}</h2>
+      <p>{% if LANGUAGE_CODE == 'en' %}Start with the free daily TCF session. Compare each plan’s exams and correction features below.{% else %}Commencez avec la séance quotidienne gratuite. Comparez ensuite les examens blancs et les corrections incluses dans chaque formule.{% endif %}</p>
+      <p><a class="font-bold underline" href="{% url 'preparation_tests:tcf_daily' %}">{% if LANGUAGE_CODE == 'en' %}Try today’s TCF session{% else %}Essayer le TCF du jour{% endif %} →</a></p>
+      {% if latest_prep_payment %}
+        <div class="mt-4 rounded-xl bg-slate-100 p-4">
+          <p class="font-bold">CamPay · {{ latest_prep_payment.get_status_display }}</p>
+          <p>{{ latest_prep_payment.amount_xaf|home_dual_price }}</p>
+          {% if latest_prep_payment.status == 'success' %}
+            {% if latest_prep_payment.subscription.status == 'pending' %}<p>{% if LANGUAGE_CODE == 'en' %}Payment confirmed. The team is reviewing your access activation.{% else %}Paiement confirmé. L’équipe doit encore valider l’activation de votre accès.{% endif %}</p>{% endif %}
+            <a class="font-bold underline" href="{% url 'immigration97:payment_receipt' latest_prep_payment.pk %}">{% if LANGUAGE_CODE == 'en' %}View my receipt{% else %}Voir mon reçu{% endif %} →</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
 
     {% if app_key %}
     <!-- ── Vue par app unique ─────────────────────────────────── -->
@@ -126,7 +144,7 @@
       <div class="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center gap-4">
         <div class="text-2xl">✅</div>
         <div>
-          <div class="font-bold text-green-800">Abonnement actif : {% if request.is_immigration97 %}Immigration97 Premium{% else %}{{ current_sub.plan.name|public_brand:request }}{% endif %}</div>
+          <div class="font-bold text-green-800">Abonnement actif : {{ current_sub.plan.name|public_brand:request }}</div>
           <div class="text-sm text-green-600">
             {% if current_sub.days_remaining is not None %}
             {% if LANGUAGE_CODE == 'en' %}Expires in{% else %}Expire dans{% endif %} {{ current_sub.days_remaining }} {% if LANGUAGE_CODE == 'en' %}day{% if current_sub.days_remaining != 1 %}s{% endif %}{% else %}jour{{ current_sub.days_remaining|pluralize }}{% endif %}
@@ -174,7 +192,7 @@
           <div class="text-sm text-gray-400">{% if LANGUAGE_CODE == 'en' %}forever{% else %}pour toujours{% endif %}</div>
           {% else %}
           <div class="text-3xl font-black text-gray-900">
-            {{ plan.price_xaf_formatted }}
+            {% if request.is_immigration97 %}{{ plan.price_xaf|home_eur }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
           </div>
           <div class="text-sm text-gray-400">
             {% if plan.duration_days == 30 %}{% if LANGUAGE_CODE == 'en' %}/ month{% else %}/ mois{% endif %}
@@ -182,7 +200,9 @@
             {% elif plan.duration_days == 365 %}{% if LANGUAGE_CODE == 'en' %}/ year{% else %}/ an{% endif %}
             {% else %}/ {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}{% endif %}
           </div>
-          {% if plan.price_eur > 0 %}
+          {% if request.is_immigration97 %}
+          <div class="text-sm text-gray-600 mt-0.5">{% if LANGUAGE_CODE == 'en' %}Amount payable{% else %}Montant à régler{% endif %} · {{ plan.price_xaf|home_xaf }}</div>
+          {% elif plan.price_eur > 0 %}
           <div class="text-xs text-gray-300 mt-0.5">≈ {{ plan.price_eur }} EUR</div>
           {% endif %}
           {% endif %}
@@ -226,7 +246,7 @@
                     data-pending-label="{% if LANGUAGE_CODE == 'en' %}Connecting to CamPay…{% else %}Connexion à CamPay…{% endif %}"
                     class="w-full py-3 rounded-xl text-sm font-bold text-white transition hover:opacity-90"
                     style="background:{{ app_color }}">
-              CamPay — {{ plan.price_xaf_formatted }}
+              CamPay — {{ plan.price_xaf|home_dual_price }}
             </button>
           </form>
           {% endif %}
@@ -234,7 +254,7 @@
              target="_blank" rel="noopener noreferrer"
              class="w-full block py-3 rounded-xl text-sm font-bold text-center text-white transition hover:opacity-90"
              style="background:{{ app_color }}">
-            WhatsApp — {{ plan.price_xaf_formatted }}
+            WhatsApp — {% if request.is_immigration97 %}{{ plan.price_xaf|home_dual_price }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
           </a>
           {% endif %}
         {% else %}
@@ -333,7 +353,7 @@
   <footer class="border-t border-gray-100 bg-gray-50 py-6 text-center text-sm text-gray-400">
     <p>
       <a href="/" class="font-bold hover:underline" style="color:#1B6534">{{ request.site_brand|default:'E-Shelle' }}</a>
-      {% if request.is_immigration97 %}&mdash; {% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}&mdash; {% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %} &bull; Made in Cameroun 🇨🇲{% endif %}
+      {% if request.is_immigration97 %}&mdash; {% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}&mdash; {% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %}{% endif %}
     </p>
   </footer>
 
