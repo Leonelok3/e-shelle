@@ -14,7 +14,7 @@
 {% endif %}
 {% if reminders %}
 <section class="i97-card i97-section"><h2>Mes échéances des 7 prochains jours</h2>
-  <ul class="i97-list">{% for item in reminders|slice:":5" %}<li><time>{{ item.deadline|date:'j F' }}</time> <strong>{{ item.title }}</strong></li>{% endfor %}</ul>
+  <ul class="i97-list">{% for item in reminders|slice:":5" %}<li>{% if item.follow_up_on %}Relance le <time>{{ item.follow_up_on|date:'j F' }}</time>{% else %}<time>{{ item.deadline|date:'j F' }}</time>{% endif %} <strong>{{ item.title }}</strong></li>{% endfor %}</ul>
   <a href="{% url 'immigration97:opportunities' %}">Ouvrir mon suivi →</a>
 </section>
 {% endif %}

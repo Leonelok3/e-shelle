@@ -42,7 +42,7 @@
               </td>
               <td style="padding:.75rem 1rem;color:var(--text-secondary)">{{ tx.get_methode_display }}</td>
               <td style="padding:.75rem 1rem;text-align:right;font-family:var(--font-display);font-weight:700;color:var(--primary-light)">
-                {% if tx.metadata.immigration97_app_key == 'prep' and tx.devise == 'XAF' %}{{ tx.montant|home_dual_price }}{% else %}{{ tx.montant|floatformat:0 }} FCFA{% endif %}
+                {% if tx.devise == 'CAD' %}{{ tx.montant|floatformat:2 }} $ CA{% elif tx.metadata.immigration97_app_key == 'prep' and tx.devise == 'XAF' %}{{ tx.montant|home_dual_price }}{% else %}{{ tx.montant|floatformat:0 }} FCFA{% endif %}
               </td>
               <td style="padding:.75rem 1rem;text-align:center">
                 {% if tx.statut == "succes" %}

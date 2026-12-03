@@ -11,8 +11,8 @@
 {% for message in messages %}<p class="i97-callout" role="status">{{ message }}</p>{% endfor %}
 {% if reminders %}
 <aside class="i97-callout" aria-label="Échéances des sept prochains jours">
-  <strong>Échéances des sept prochains jours</strong>
-  <ul>{% for row in reminders %}<li><a href="#opportunite-{{ row.pk }}">{{ row.title }} · {{ row.deadline|date:'j F' }}</a></li>{% endfor %}</ul>
+  <strong>Échéances et relances</strong>
+  <ul>{% for row in reminders %}<li><a href="#opportunite-{{ row.pk }}">{{ row.title }} · {% if row.follow_up_on %}Relance le {{ row.follow_up_on|date:'j F' }}{% else %}{{ row.deadline|date:'j F' }}{% endif %}</a></li>{% endfor %}</ul>
 </aside>
 {% endif %}
 <div class="i97-grid i97-grid--two i97-section">
@@ -23,12 +23,19 @@
     <p>{% if row.deadline %}Date limite : <time datetime="{{ row.deadline|date:'Y-m-d' }}">{{ row.deadline|date:'j F Y' }}</time>{% if row.deadline < today %} · Échéance passée{% endif %}{% else %}Date limite à vérifier auprès de la source.{% endif %}</p>
     <div class="i97-actions">
       <a href="{{ row.source_url }}" target="_blank" rel="noopener noreferrer">Ouvrir la source ↗</a>
-      {% if row.kind == "job" and row.source_id in job_ids %}<a href="{% url 'canada_resume:generate_for_offer' row.source_id %}">Adapter mon CV et ma lettre</a>{% endif %}
+      {% if row.kind == "job" and row.source_id in job_ids %}
+        <a href="{% url 'canada_resume:generate_for_offer' row.source_id %}">Adapter mon CV et ma lettre</a>
+        <a href="{% url 'canada_resume:interview_simulation' %}?offer={{ row.source_id }}">Préparer l’entretien</a>
+      {% endif %}
     </div>
     <form class="i97-form" method="post" action="{% url 'immigration97:update_opportunity' row.pk %}">
       {% csrf_token %}
       <label for="status-{{ row.pk }}">Avancement</label>
-      <select id="status-{{ row.pk }}" name="status">{% for value, label in choices %}<option value="{{ value }}"{% if value == row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <select id="status-{{ row.pk }}" name="status">{% for value, label in choices %}{% if value != 'interview' or row.kind == 'job' %}<option value="{{ value }}"{% if value == row.status %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>
+      {% if row.kind == "job" %}
+        <label for="follow-up-{{ row.pk }}">Date de relance après candidature ou entretien</label>
+        <input type="date" id="follow-up-{{ row.pk }}" name="follow_up_on" value="{{ row.follow_up_on|date:'Y-m-d' }}">
+      {% endif %}
       {% if row.deadline %}<label><input type="checkbox" name="remind"{% if row.remind %} checked{% endif %}> Afficher un rappel dans Mon projet pendant les 7 jours qui précèdent l’échéance</label>{% endif %}
       <button class="i97-btn i97-btn--light" type="submit">Mettre à jour</button>
     </form>

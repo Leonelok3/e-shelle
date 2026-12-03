@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="{% static 'css/preparation_tests.css' %}?v=20260226">
 {% endblock %}
 
-{% block title %}Emplois au Canada – Recrutement à l'étranger (EIMT) | {{ request.site_brand|default:'E-Shelle' }}{% endblock %}
+{% block title %}Trouver un emploi au Canada | {{ request.site_brand|default:'E-Shelle' }}{% endblock %}
 
 {% block content %}
-<div style="max-width:1200px;margin:0 auto;padding:2rem 1rem 4rem;font-family:'Outfit',sans-serif;">
+<div class="i97" style="max-width:1200px;margin:0 auto;padding:2rem 1rem 4rem;font-family:'Outfit',sans-serif;">
 
   <!-- NAVIGATION TABS -->
 
@@ -22,15 +22,21 @@
       <span style="font-size:.78rem;font-weight:700;color:#E3000F;text-transform:uppercase;letter-spacing:.08em;">Opportunités Canada</span>
     </div>
     <h1 style="font-size:clamp(1.75rem, 5vw, 2.5rem);font-weight:800;color:#102B4E;margin:0 0 .5rem;">
-      💼 Offres d'Emploi Canada (EIMT / LMIA)
+      Trouver un emploi au Canada
     </h1>
     <p style="color:#64748b;font-size:1rem;max-width:650px;margin:0 auto;">
-      Comparez les offres et vérifiez auprès de la source quels candidats peuvent postuler. Le statut EIMT et l’ouverture à l’international sont affichés séparément.
+      Cherche par métier et par ville. Consulte l’annonce originale pour vérifier ses conditions et postuler.
     </p>
   </div>
+  <nav class="i97-actions" aria-label="Situation du candidat">
+    <a class="i97-btn{% if not canada_mode %} i97-btn--light{% endif %}" href="?mode=canada"{% if canada_mode %} aria-current="page"{% endif %}>Je suis déjà au Canada</a>
+    <a class="i97-btn{% if canada_mode %} i97-btn--light{% endif %}" href="?international=1">Offres ouvertes à l’international</a>
+    {% if user.is_authenticated %}<a href="{% url 'immigration97:opportunities' %}">Mes candidatures</a>{% endif %}
+  </nav>
 
   <!-- FILTRES -->
   <form method="get" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:1rem;padding:1.5rem;margin-bottom:2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.25rem;align-items:end;box-shadow:0 4px 20px rgba(0,0,0,0.03);">
+    {% if canada_mode %}<input type="hidden" name="mode" value="canada">{% endif %}
     <div>
       <label style="font-size:.75rem;font-weight:700;color:#102B4E;display:block;margin-bottom:.45rem;text-transform:uppercase;letter-spacing:.05em;">Recherche</label>
       <input type="text" name="q" value="{{ q }}" placeholder="Métier, entreprise..."
@@ -50,6 +56,41 @@
       <input type="text" name="city" value="{{ city }}" placeholder="Montréal, Toronto..."
         style="width:100%;padding:.65rem .95rem;border-radius:.6rem;border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;font-size:.9rem;outline:none;">
     </div>
+    <div class="i97-form">
+      <label for="jobs-radius">Rayon autour de la ville</label>
+      <select id="jobs-radius" name="radius">
+        <option value="">Ville seulement</option>
+        <option value="10"{% if radius == 10 %} selected{% endif %}>10 km</option>
+        <option value="25"{% if radius == 25 %} selected{% endif %}>25 km</option>
+        <option value="50"{% if radius == 50 %} selected{% endif %}>50 km</option>
+        <option value="100"{% if radius == 100 %} selected{% endif %}>100 km</option>
+      </select>
+    </div>
+    <div class="i97-form">
+      <label for="jobs-language">Langue indiquée dans l’offre</label>
+      <select id="jobs-language" name="language">
+        <option value="">Toutes les offres</option>
+        <option value="fr"{% if language == "fr" %} selected{% endif %}>Français</option>
+        <option value="en"{% if language == "en" %} selected{% endif %}>Anglais</option>
+        <option value="bi"{% if language == "bi" %} selected{% endif %}>Français et anglais</option>
+      </select>
+    </div>
+    <div class="i97-form">
+      <label for="jobs-recent">Date de publication</label>
+      <select id="jobs-recent" name="recent">
+        <option value="">Toutes les dates</option>
+        <option value="7"{% if recent == 7 %} selected{% endif %}>7 derniers jours</option>
+        <option value="30"{% if recent == 30 %} selected{% endif %}>30 derniers jours</option>
+      </select>
+    </div>
+    {% if canada_mode %}<div class="i97-form">
+      <label for="jobs-authorization">Autorisation de travailler au Canada</label>
+      <select id="jobs-authorization" name="authorization">
+        <option value="">Non renseignée</option>
+        <option value="yes"{% if authorization == "yes" %} selected{% endif %}>Oui</option>
+        <option value="no"{% if authorization == "no" %} selected{% endif %}>Non</option>
+      </select>
+    </div>{% endif %}
     <div>
       <label style="color:#102B4E"><input type="checkbox" name="international" value="1"{% if international %} checked{% endif %}> Ouverture à l’international confirmée par la source</label>
       <button type="submit" style="width:100%;padding:.75rem 1rem;background:#E3000F;color:#fff;border:none;border-radius:.6rem;font-weight:700;cursor:pointer;font-size:.9rem;transition:background-color .2s;text-transform:uppercase;letter-spacing:.05em;" onmouseover="this.style.backgroundColor='#b9000a'" onmouseout="this.style.backgroundColor='#E3000F'">
@@ -57,6 +98,10 @@
       </button>
     </div>
   </form>
+  {% if radius_unavailable %}<p class="i97-callout">Le rayon n’a pas pu être calculé. Indique une ville de la liste couverte et sa province. La recherche actuelle utilise le nom de ville saisi.</p>
+  {% elif radius %}<p class="i97-note">Distances approximatives entre centres-villes. <a href="https://www.geonames.org/" rel="noopener">Données GeoNames (CC BY 4.0)</a></p>{% endif %}
+  {% if canada_mode and authorization == "no" %}<p class="i97-callout">Vérifie les conditions de travail et de candidature de chaque annonce auprès de la source.</p>{% endif %}
+  <p class="i97-note"><a href="{{ job_bank_url }}" target="_blank" rel="noopener noreferrer">Élargir ma recherche sur le site officiel Job Bank ↗</a></p>
 
   <!-- GRILLE OFFRES -->
   {% if offres %}
@@ -65,7 +110,7 @@
       {% if user.is_authenticated %}<a href="{% url 'immigration97:opportunities' %}">Mes candidatures →</a>{% endif %}
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1.5rem;position:relative;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%, 340px),1fr));gap:1.5rem;position:relative;">
       {% for offer in offres %}
         <!-- Regular Card -->
         <div class="canada-offer-card" 
@@ -86,7 +131,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;">
               <span style="font-size:.82rem;background:#f1f5f9;color:#475569;padding:.2rem .6rem;border-radius:6px;font-weight:500;">
-                📍 {{ offer.city }}, {{ offer.province }}
+                📍 {{ offer.city }}, {{ offer.province }}{% if offer.distance is not None %} · {{ offer.distance }} km{% endif %}
               </span>
               {% if "approuvé" in offer.lmia_status.lower or "approuve" in offer.lmia_status.lower %}
                 <span style="font-size:.78rem;background:#dcfce7;color:#15803d;padding:.25rem .65rem;border-radius:6px;font-weight:700;border:1px solid #bbf7d0;display:inline-flex;align-items:center;gap:.25rem;" title="L'employeur détient une EIMT validée pour embaucher à l'étranger.">
@@ -123,6 +168,7 @@
             {{ offer.description }}
           </p>
           <p style="color:#475569;font-size:.85rem">{% if offer.international_recruitment == True %}Candidats internationaux acceptés d’après la source.{% elif offer.international_recruitment == False %}La source réserve la candidature aux personnes autorisées à travailler au Canada.{% else %}Ouverture aux candidats de l’étranger à vérifier sur la source.{% endif %}</p>
+          {% if offer.work_language %}<p style="color:#475569;font-size:.85rem">Langue demandée : {{ offer.get_work_language_display }}</p>{% endif %}
           {% include "jobs/partials/save_canada_opportunity.html" with kind="job" source=offer %}
 
           <div style="margin-top:auto;border-top:1px solid #f1f5f9;padding-top:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;">
@@ -131,7 +177,7 @@
               {% if offer.source_posted_date %}
                 {{ offer.source_posted_date|date:"d M Y" }}
               {% else %}
-                {{ offer.fetched_at|date:"d M Y" }}
+                date de publication non renseignée
               {% endif %}
             </span>
             <div style="display:flex;gap:.5rem;width:auto;">
@@ -139,7 +185,7 @@
                  style="background:rgba(227,0,15,0.08);color:#E3000F;border:1px solid rgba(227,0,15,0.2);text-decoration:none;font-weight:700;font-size:.82rem;padding:.55rem 1.1rem;border-radius:8px;transition:background-color .2s;"
                  onmouseover="this.style.backgroundColor='rgba(227,0,15,0.12)'"
                  onmouseout="this.style.backgroundColor='rgba(227,0,15,0.08)'">
-                Adapter mon CV 📄
+                Adapter mon CV à cette offre
               </a>
               <a href="{{ offer.url_apply }}" target="_blank" rel="noopener"
                  style="background:#102B4E;color:#fff;text-decoration:none;font-weight:700;font-size:.82rem;padding:.55rem 1.1rem;border-radius:8px;transition:background-color .2s;"

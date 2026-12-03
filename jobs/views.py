@@ -110,12 +110,29 @@ def publier(request):
 
 
 def canada_jobs(request):
+    from datetime import timedelta
+    from urllib.parse import urlencode
+    from django.utils import timezone
+    from jobs.canada_locations import PROVINCES, city_centre, distance_km, province_code
+    from jobs.canada_validation import parse_deadline
+
     has_premium = check_user_has_french_premium(request.user)
     offres = CanadaJobOffer.objects.filter(is_active=True).order_by("-source_posted_date", "-fetched_at")
-    q = request.GET.get("q", "").strip()
-    province = request.GET.get("province", "").strip()
-    city = request.GET.get("city", "").strip()
+    q = request.GET.get("q", "").strip()[:180]
+    province = request.GET.get("province", "").strip()[:100]
+    city = request.GET.get("city", "").strip()[:100]
+    mode = "canada" if request.GET.get("mode") == "canada" else ""
+    authorization = request.GET.get("authorization", "")
+    authorization = authorization if authorization in {"yes", "no"} else ""
+    radius = request.GET.get("radius", "")
+    radius = int(radius) if radius in {"10", "25", "50", "100"} else None
+    recent = request.GET.get("recent", "")
+    recent = int(recent) if recent in {"7", "30"} else None
+    language = request.GET.get("language", "")
+    language = language if language in {"en", "fr", "bi"} else ""
     international = request.GET.get("international") == "1"
+    today = timezone.localdate()
+    centre = city_centre(city, province) if radius else None
 
     if q:
         offres = offres.filter(
@@ -123,29 +140,55 @@ def canada_jobs(request):
             Q(company__icontains=q) |
             Q(description__icontains=q)
         )
-    if province:
-        offres = offres.filter(province__icontains=province)
-    if city:
+    if province and not centre:
+        code = province_code(province)
+        if code:
+            province_filter = Q()
+            for name in (code, *PROVINCES[code]):
+                province_filter |= Q(province__iexact=name)
+            offres = offres.filter(province_filter)
+        else:
+            offres = offres.filter(province__icontains=province)
+    if city and not centre:
         offres = offres.filter(city__icontains=city)
     if international:
         offres = offres.filter(international_recruitment=True)
+    if recent:
+        offres = offres.filter(source_posted_date__gte=today - timedelta(days=recent - 1))
+    if language:
+        offres = offres.filter(work_language=language)
 
-    from jobs.canada_validation import parse_deadline
-    from django.utils import timezone
-    today = timezone.localdate()
-    offres = [offer for offer in offres
-              if not (parse_deadline(offer.deadline) and parse_deadline(offer.deadline) < today)]
-    provinces = sorted({offer.province.strip() for offer in offres if offer.province.strip()})
+    results = []
+    for offer in offres:
+        deadline = parse_deadline(offer.deadline)
+        if deadline and deadline < today:
+            continue
+        if centre:
+            destination = city_centre(offer.city, offer.province)
+            if not destination:
+                continue
+            distance = distance_km(centre, destination)
+            if distance > radius:
+                continue
+            offer.distance = round(distance)
+        results.append(offer)
 
     context = {
-        "offres": offres,
+        "offres": results,
         "q": q,
         "province": province,
         "city": city,
         "international": international,
-        "provinces": provinces,
-        "total_offers": len(offres),
+        "provinces": sorted({names[0] for names in PROVINCES.values()} | ({province} if province else set())),
+        "total_offers": len(results),
         "has_premium": has_premium,
+        "canada_mode": bool(mode), "authorization": authorization,
+        "radius": radius, "radius_unavailable": bool(radius and not centre),
+        "recent": recent, "language": language,
+        "job_bank_url": "https://www.jobbank.gc.ca/jobsearch/jobsearch?" + urlencode({
+            "searchstring": q, "locationstring": ", ".join(filter(None, (city, province))), "sort": "D",
+            **({"distance": radius} if radius else {}),
+        }),
     }
     return render(request, "jobs/canada_jobs.html", context)
 

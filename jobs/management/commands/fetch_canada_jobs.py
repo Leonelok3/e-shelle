@@ -152,11 +152,29 @@ def _fetch_guichet_detail_metadata(url: str) -> dict:
     if posted_match:
         posted_label = posted_match.group(1).strip()
 
+    language_match = re.search(
+        r"\b(?:Langues?(?: de travail)?|Languages?)\s*(?:[:：]\s*)?(Français et anglais|Anglais et français|English and French|French and English|Français|Anglais|English|French)\b",
+        text, re.IGNORECASE,
+    )
+    language = ""
+    if language_match:
+        label = language_match.group(1).casefold()
+        language = {"anglais": "en", "english": "en", "français": "fr", "french": "fr"}.get(label, "bi")
+
+    description = ""
+    details = re.search(
+        r"\b(?:Tâches|Tasks)\s+(.+?)(?=\s+(?:Conditions de travail|Exigences|Avantages|Qui peut postuler|Work conditions|Benefits|Who can apply)\b|$)",
+        text, re.IGNORECASE,
+    )
+    if details:
+        description = details.group(1)[:2500]
     return {
         "is_active": True,
         "deadline": deadline,
         "source_posted_date": _parse_deadline(posted_label),
         "international_recruitment": international_recruitment_from_source(text),
+        **({"work_language": language} if language else {}),
+        **({"description": description} if description else {}),
     }
 
 
@@ -192,8 +210,9 @@ def _fetch_guichet_page(page: int, fskl: str) -> str:
     params = {
         "page": page,
         "sort": "D",
-        "fskl": fskl,
     }
+    if fskl:
+        params["fskl"] = fskl
     headers = {
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "fr-CA,fr;q=0.9,en-CA;q=0.7,en;q=0.6",
@@ -256,11 +275,7 @@ def _parse_guichet_html(html: str, lmia_status: str) -> list[dict]:
                 "lmia_status": lmia_status,
                 "salary": salary,
                 "deadline": "Non précisé",
-                "description": (
-                    f"Offre publiée sur le Guichet-Emplois avec {lmia_status}. "
-                    f"Le poste de {title} chez {company} est destiné aux candidats qui veulent postuler "
-                    "auprès d'un employeur canadien qui recrute des travailleurs étrangers."
-                ),
+                "description": f"Offre du Guichet-Emplois pour le poste de {title} chez {company}.",
                 "url_apply": url_apply,
                 "posted_date": posted_date,
             }
@@ -268,13 +283,14 @@ def _parse_guichet_html(html: str, lmia_status: str) -> list[dict]:
     return jobs
 
 
-def _fetch_jobbank_page(page: int) -> str:
+def _fetch_jobbank_page(page: int, *, local=False) -> str:
     params = {
-        "fsrc": "32",       # Temporary Foreign Workers
         "sort": "D",        # date posted first
         "page": page,
         "wbdisable": "true",
     }
+    if not local:
+        params["fsrc"] = "32"  # Temporary Foreign Workers
     headers = {
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "en-CA,en;q=0.9,fr-CA;q=0.8,fr;q=0.7",
@@ -314,11 +330,8 @@ def _parse_jobbank_search_text(text: str) -> list[dict]:
                 "lmia_status": {"approved lmia": "EIMT approuvée", "lmia requested": "EIMT demandée"}.get(lmia_text, "Non précisé"),
                 "salary": data["salary"].strip(" -") or "Non précisé",
                 "deadline": "Non précisé",
-                "description": (
-                    f"Cette offre Job Bank est publiée dans le volet Travailleurs étrangers temporaires. "
-                    f"Le poste de {data['title']} chez {data['company']} peut intéresser un candidat international "
-                    "qui prépare un projet professionnel au Canada avec EIMT/LMIA."
-                ),
+                "description": f"Offre de Job Bank pour le poste de {data['title']} chez {data['company']}.",
+                "posted_date": data["posted"],
                 "url_apply": JOBBANK_DETAIL_URL.format(job_number=job_number),
             }
         )
@@ -387,23 +400,25 @@ def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool
 
     ref_nr = _stable_ref_nr(company, title, city)
     try:
-        _, created = CanadaJobOffer.objects.update_or_create(
-            ref_nr=ref_nr,
-            defaults={
+        fields = {
                 "title": title,
                 "company": company,
                 "city": city,
                 "province": province,
-                "lmia_status": lmia_status,
                 **({"international_recruitment": source_metadata["international_recruitment"]}
                    if "international_recruitment" in source_metadata else {}),
                 "salary": salary,
                 "deadline": deadline,
                 **({"source_posted_date": source_posted_date} if source_posted_date else {}),
-                "description": (job.get("description") or "").strip(),
+                **({"work_language": source_metadata["work_language"]} if "work_language" in source_metadata else {}),
+                "description": (source_metadata.get("description") or job.get("description") or "").strip(),
                 "url_apply": url_apply,
                 "is_active": True,
-            },
+        }
+        if lmia_status != "Non précisé":
+            fields["lmia_status"] = lmia_status
+        _, created = CanadaJobOffer.objects.update_or_create(
+            ref_nr=ref_nr, defaults=fields,
         )
     except Exception as exc:
         return False, False, f"erreur base de données : {exc} - {title} ({company})"
@@ -411,28 +426,38 @@ def _import_job_offer(job: dict, *, verify_url: bool = True) -> tuple[bool, bool
 
 
 class Command(BaseCommand):
-    help = "Cherche et importe les nouvelles offres d'emploi d'employeurs canadiens qui recrutent à l'étranger (EIMT/LMIA)"
+    help = "Importe des offres canadiennes locales et des offres EIMT depuis Guichet-Emplois / Job Bank."
 
     def add_arguments(self, parser):
         parser.add_argument("--target", type=int, default=48, help="Nombre cible minimal d'offres actives à garder.")
         parser.add_argument("--pages", type=int, default=5, help="Nombre de pages Job Bank TFW à parcourir.")
         parser.add_argument("--skip-ai", action="store_true", help="Importer seulement depuis Job Bank, sans complément IA.")
+        parser.add_argument("--local-only", action="store_true", help="Importer seulement la recherche générale, sans complément IA.")
 
     def handle(self, *args, **options):
         target = max(1, options["target"])
         pages = max(1, options["pages"])
         from ai_engine.services.availability import offline_mode, available
-        skip_ai = options['skip_ai'] or offline_mode()
+        skip_ai = options['skip_ai'] or options["local_only"] or offline_mode()
 
         direct_created = 0
         direct_updated = 0
         direct_seen = 0
-        self.stdout.write("Lecture directe Guichet-Emplois - EIMT approuvée et demandée...")
-        for fskl, lmia_status in GUICHET_EIMT_FILTERS:
-            for page in range(1, pages + 1):
+        self.stdout.write("Lecture directe Guichet-Emplois - offres locales et EIMT...")
+        searches = [("", "Non précisé")] if options["local_only"] else [*GUICHET_EIMT_FILTERS, ("", "Non précisé")]
+        for fskl, lmia_status in searches:
+            for page in range(1, (pages if fskl else min(pages, 2)) + 1):
                 try:
-                    page_html = _fetch_guichet_page(page, fskl)
-                    page_jobs = _parse_guichet_html(page_html, lmia_status)
+                    if fskl:
+                        page_html = _fetch_guichet_page(page, fskl)
+                        page_jobs = _parse_guichet_html(page_html, lmia_status)
+                    else:
+                        try:
+                            page_jobs = _parse_jobbank_search_text(_fetch_jobbank_page(page, local=True))
+                        except requests.RequestException:
+                            page_jobs = []
+                        if not page_jobs:
+                            page_jobs = _parse_guichet_html(_fetch_guichet_page(page, fskl), lmia_status)
                     self.stdout.write(
                         f"Page Guichet-Emplois {lmia_status} {page}: {len(page_jobs)} offre(s) détectée(s)."
                     )
@@ -458,7 +483,8 @@ class Command(BaseCommand):
         if skip_ai:
             if not direct_seen:
                 raise CommandError('Aucune offre vérifiée pendant cette collecte. Catalogue existant conservé.')
-            self._cleanup_old_offers()
+            if not options["local_only"]:
+                self._cleanup_old_offers()
             self.stdout.write(self.style.SUCCESS("Importation Canada terminée depuis Guichet-Emplois."))
             return
 

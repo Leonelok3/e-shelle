@@ -21,6 +21,18 @@
   </div>
 
   <h1 style="font-size:1.75rem;font-weight:800;color:#102B4E;margin:0 0 1.5rem;">🎯 Candidature : {{ resume.offer_title }}</h1>
+  {% if application_message %}
+  <section class="pt-card" style="margin-bottom:1.5rem">
+    <h2>Message pour accompagner ta candidature</h2>
+    <label for="application-message">Relis et personnalise ce message avant l’envoi.</label>
+    <textarea id="application-message" rows="5" class="tcf-daily-textarea" style="display:block;width:100%;margin:.75rem 0">{{ application_message }}</textarea>
+    <div class="pt-cta-group">
+      {% if resume.offer.is_active %}<a class="pt-btn-primary" href="{{ resume.offer.url_apply }}" target="_blank" rel="noopener noreferrer">Postuler sur le site source</a>{% endif %}
+      <a class="pt-btn-secondary" href="{% url 'canada_resume:interview_simulation' %}?offer={{ resume.offer_id }}">Préparer l’entretien</a>
+      <a class="pt-btn-ghost" href="{% url 'immigration97:opportunities' %}">Suivre ma candidature</a>
+    </div>
+  </section>
+  {% endif %}
 
   <!-- PAYWALL / INFO ACCÈS -->
   {% if not is_pro %}
@@ -58,7 +70,9 @@
       <!-- APERÇU RENDER HTML (FORMAT PAGE CANADIENNE DÉCORÉ) -->
       <div class="cv-preview-container" style="background:#f8fafc; padding: 2.5rem 1rem; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);">
         <div style="background:#ffffff; border-top:8px solid #C8102E; box-shadow: 0 10px 30px rgba(16,43,78,0.06); border-radius: 4px; padding: 3rem 2.5rem; max-width: 800px; margin: 0 auto; min-height: 800px; font-family: 'Calibri', 'Arial', sans-serif; color: #1e293b;">
-          {{ resume.content_html|safe }}
+          <iframe title="Aperçu du CV canadien" sandbox
+                  style="width:100%;min-height:800px;border:0"
+                  srcdoc="<!doctype html><meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; style-src 'unsafe-inline'&quot;>{{ resume.content_html }}"></iframe>
         </div>
       </div>
     </div>

@@ -328,9 +328,13 @@ def mon_compte(request):
     # Stats rapides
     stats = {
         "total_subs":  len(active_subs),
-        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0),
+        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0 or s.plan.slug == "immigration97-cad-30"),
         "total_spent": total_spent,
     }
+    if getattr(request, "is_immigration97", False):
+        from django.db.models import Sum
+        from canada_resume.cad_pass import paid_passes
+        stats["cad_spent"] = paid_passes(user).aggregate(total=Sum("montant", default=0))["total"]
 
     # Édition profil (POST)
     if request.method == "POST" and "save_profile" in request.POST:
@@ -388,6 +392,10 @@ def upgrade(request):
     app_key = request.GET.get("app", "").strip()
     english = getattr(request, "LANGUAGE_CODE", "fr") == "en"
     if getattr(request, "is_immigration97", False):
+        if request.GET.get("currency") != "xaf":
+            from canada_resume.cad_pass import _configured
+            if _configured():
+                return redirect("immigration97:cad_pass")
         app_key = "prep"
     if app_key == "allemand":
         return redirect("germany_opportunities:premium_pricing")

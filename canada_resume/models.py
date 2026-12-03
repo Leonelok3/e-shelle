@@ -32,6 +32,7 @@ class SavedCanadaOpportunity(models.Model):
     class Status(models.TextChoices):
         SAVED = "saved", "À préparer"
         APPLIED = "applied", "Candidature envoyée"
+        INTERVIEW = "interview", "Entretien"
         CLOSED = "closed", "Terminé"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -40,8 +41,9 @@ class SavedCanadaOpportunity(models.Model):
     title = models.CharField(max_length=350)
     source_url = models.URLField(max_length=500)
     deadline = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=8, choices=Status.choices, default=Status.SAVED)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SAVED)
     remind = models.BooleanField(default=False)
+    follow_up_on = models.DateField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

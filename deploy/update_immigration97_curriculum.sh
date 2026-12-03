@@ -34,7 +34,7 @@ printf '%s\n' "$previous" >"$backup/release-commit.txt"
 app .venv/bin/python deploy/backup_studio_database.py "$backup"
 
 scratch=$(mktemp -d)
-trap 'rm -f -- "$scratch/tcf.html" "$scratch/challenge.html" "$scratch/audio.mp3"; rmdir -- "$scratch"' EXIT
+trap 'rm -f -- "$scratch/tcf.html" "$scratch/challenge.html" "$scratch/pass.html" "$scratch/jobs.html" "$scratch/audio.mp3"; rmdir -- "$scratch"' EXIT
 
 rollback() {
     local status=$?
@@ -73,6 +73,10 @@ grep -Fq 'Examens blancs par niveau' "$scratch/tcf.html"
 grep -Fq '/prep/fr/tcf/objectif-jour-j/' "$scratch/tcf.html"
 curl "${curl_args[@]}" "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/?release=$release" -o "$scratch/challenge.html"
 grep -Fq 'data-tcf-challenge' "$scratch/challenge.html"
+curl "${curl_args[@]}" -H 'Accept-Language: fr' "https://e-shelle.com/canada/pass/?release=$release" -o "$scratch/pass.html"
+grep -Fq 'Pass Immigration97' "$scratch/pass.html"
+curl "${curl_args[@]}" "https://e-shelle.com/jobs/canada/?mode=canada&release=$release" -o "$scratch/jobs.html"
+grep -Fq 'id="jobs-authorization"' "$scratch/jobs.html"
 pdf_status=$(curl "${curl_args[@]}" -o /dev/null -w '%{http_code}' \
     "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/bilan.pdf?release=$release")
 [[ "$pdf_status" == 302 ]] || { echo "Le bilan PDF doit demander une connexion (HTTP $pdf_status)." >&2; false; }
@@ -84,3 +88,10 @@ done
 systemctl is-active --quiet "$service"
 trap - ERR
 printf 'Version déployée %s\nSauvegarde %s\n' "$release" "$backup"
+
+if grep -Fq 'Le paiement par carte en dollars canadiens est momentanément indisponible.' "$scratch/pass.html"; then
+    echo "Pass CAD publié. L’encaissement par carte attend la configuration Stripe."
+fi
+if ! app timeout 150 .venv/bin/python manage.py fetch_canada_jobs --local-only --pages 1; then
+    echo "Actualisation des offres locales interrompue. Le catalogue et le lien Job Bank restent disponibles." >&2
+fi

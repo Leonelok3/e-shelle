@@ -1,9 +1,13 @@
 from django.urls import path
 from . import views_journey as views
-from . import opportunities
+from . import cad_pass, opportunities
 
 app_name = 'immigration97'
 urlpatterns = [
+    path('pass/', cad_pass.pricing, name='cad_pass'),
+    path('pass/payer/', cad_pass.checkout, name='cad_pass_checkout'),
+    path('pass/retour/', cad_pass.payment_return, name='cad_pass_return'),
+    path('pass/stripe/webhook/', cad_pass.webhook, name='cad_pass_webhook'),
     path('parcours/', views.dashboard, name='dashboard'),
     path('bienvenue/', views.onboarding, name='onboarding'),
     path('bilan/', views.assessment, name='assessment'),

@@ -174,6 +174,9 @@ class CanadaJobOffer(models.Model):
         help_text="EIMT approuvé, EIMT en cours, exempté ou non précisé"
     )
     international_recruitment = models.BooleanField(null=True, blank=True)
+    work_language = models.CharField(
+        max_length=2, blank=True, choices=[("fr", "Français"), ("en", "Anglais"), ("bi", "Français et anglais")],
+    )
     
     salary = models.CharField(max_length=100, blank=True)
     deadline = models.CharField(max_length=100, blank=True, help_text="Date limite pour postuler, si connue")
