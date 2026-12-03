@@ -1,332 +1,132 @@
 {% extends "immobilier_cameroun/base_immobilier.html" %}
-{% load static %}
 
-{% block title %}Publier un bien — E-Shelle Immo{% endblock %}
+{% block title %}{% if is_create %}Publier un bien{% else %}Modifier le bien{% endif %} — E-Shelle Immo{% endblock %}
 
 {% block breadcrumb_items %}
-  <li class="breadcrumb-item"><a href="{% url 'immobilier:mon_compte' %}">Mon compte</a></li>
-  <li class="breadcrumb-item active">Publier un bien</li>
+  <li class="breadcrumb-item"><a href="{% url 'immobilier:mes_biens' %}">Mes biens</a></li>
+  <li class="breadcrumb-item active">{% if is_create %}Publier un bien{% else %}Modifier le bien{% endif %}</li>
 {% endblock %}
 
 {% block immo_content %}
 <div class="immo-publication">
   <div class="immo-publication__inner">
     <header class="immo-publication__header">
+      {% url 'immobilier:mes_biens' as inventory_url %}
+      <a class="immo-publication__back" href="{{ inventory_url }}{% if agence %}?agence={{ agence.pk }}{% endif %}">← Mes biens</a>
+      <h1 class="immo-form-page__titre">{% if is_create %}Publier un bien{% else %}Modifier le bien{% endif %}</h1>
       {% if agence %}
-        <a class="immo-publication__back" href="{% url 'immobilier:mes_biens' %}?agence={{ agence.pk }}">← Mes biens · {{ agence.display_name }}</a>
-      {% else %}
-        <a class="immo-publication__back" href="{% url 'immobilier:mes_biens' %}">← Mes biens</a>
+        <p>{{ agence.display_name }}{% if agency_paid %} · {{ agence.get_plan_display }} actif{% endif %}</p>
+      {% elif profil and not profil.est_premium_actif %}
+        <p>Compte gratuit · {{ listing_limit }} biens actifs pour une publication indépendante</p>
       {% endif %}
-      <h1 class="immo-form-page__titre">
-        {% if is_create %}
-          Publier un bien
-        {% else %}
-          Modifier le bien
-        {% endif %}
-      </h1>
-      <p>Renseigne le type de bien, le prix, l’emplacement et les détails de ton annonce.</p>
     </header>
 
-      {% if agency_paid %}
-        <div class="immo-alert-quota">
-          Ce bien sera rattaché à <strong>{{ agence.display_name }}</strong> · {{ agence.get_plan_display }} actif.
-        </div>
-      {% elif profil and not profil.est_premium_actif %}
-        <div class="immo-alert-quota">
-          <i class="fa-solid fa-circle-info"></i>
-          Le quota Immobilier gratuit est de <strong>{{ listing_limit }} biens actifs</strong>. Il ne s’applique pas aux nouvelles annonces rattachées à une agence Business ou Premium active.
-          <a href="{% url 'immobilier:upgrade_premium' %}" class="alert-link">Immobilier Premium →</a>
+    <form method="post" enctype="multipart/form-data" id="form-publier-bien" novalidate>
+      {% csrf_token %}
+      {% if form.errors or formset.non_form_errors or formset.total_error_count %}
+        <div class="alert alert-danger" role="alert">
+          <p class="mb-0"><strong>Vérifie les champs signalés avant de continuer.</strong></p>
+          {{ form.non_field_errors }}
+          {{ formset.non_form_errors }}
         </div>
       {% endif %}
-
-      <form method="post" enctype="multipart/form-data" id="form-publier-bien" novalidate>
-        {% csrf_token %}
-
-        <!-- ── ONGLETS / ÉTAPES ─────────────────────────────────── -->
-        <nav class="immo-steps" aria-label="Étapes de publication">
-          <button type="button" class="immo-step active" aria-label="Étape 1 · Type">
-            <span class="immo-step__num">1</span>
-            <span class="immo-step__label">Type</span>
-          </button>
-          <button type="button" class="immo-step" aria-label="Étape 2 · Description">
-            <span class="immo-step__num">2</span>
-            <span class="immo-step__label">Description</span>
-          </button>
-          <button type="button" class="immo-step" aria-label="Étape 3 · Localisation">
-            <span class="immo-step__num">3</span>
-            <span class="immo-step__label">Localisation</span>
-          </button>
-          <button type="button" class="immo-step" aria-label="Étape 4 · Détails">
-            <span class="immo-step__num">4</span>
-            <span class="immo-step__label">Détails</span>
-          </button>
-          <button type="button" class="immo-step" aria-label="Étape 5 · Photos">
-            <span class="immo-step__num">5</span>
-            <span class="immo-step__label">Photos</span>
-          </button>
-        </nav>
-        <div class="immo-form-progress">
-          <p id="immo-progress-label" role="status">Étape 1 sur 5</p>
-          <progress max="5" value="1" aria-labelledby="immo-progress-label"></progress>
-        </div>
-
-        <!-- Erreurs globales -->
-        {% if form.is_bound and not form.is_valid or formset.is_bound and not formset.is_valid %}
-          <div class="alert alert-danger mt-3" role="alert">
-            {% for field in form %}
-              {% for error in field.errors %}
-                <p class="mb-0">{{ field.label }} · {{ error }}</p>
-              {% endfor %}
-            {% endfor %}
-            {{ form.non_field_errors }}
-            {{ formset.non_form_errors }}
-            {% for photo_form in formset %}{{ photo_form.errors }}{% endfor %}
+      {% if agence %}
+        {{ form.agence.as_hidden }}{{ form.agence.errors }}
+      {% endif %}
+      <div class="row g-3">
+        {% if not agence %}
+          <div class="col-12">
+            {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.agence label="Publier pour" %}
           </div>
         {% endif %}
-
-        <!-- ── ÉTAPE 1 : Type ──────────────────────────────────── -->
-        <div class="immo-step-panel active" data-panel="1">
-          <h2 class="immo-form-section__titre">Type de bien & transaction</h2>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.type_bien.id_for_label }}">Type de bien *</label>
-              {{ form.type_bien }}
-              {% if form.type_bien.errors %}<div class="immo-form-error">{{ form.type_bien.errors.0 }}</div>{% endif %}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.type_transaction.id_for_label }}">Type de transaction *</label>
-              {{ form.type_transaction }}
-              {% if form.type_transaction.errors %}<div class="immo-form-error">{{ form.type_transaction.errors.0 }}</div>{% endif %}
-            </div>
-          </div>
-          <div class="immo-step-nav mt-4">
-            <button type="button" class="immo-btn immo-btn--primary btn-next">Suivant →</button>
-          </div>
+        <div class="col-12">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.titre label="Titre de l’annonce" %}
         </div>
-
-        <!-- ── ÉTAPE 2 : Description & Prix ───────────────────── -->
-        <div class="immo-step-panel" data-panel="2">
-          <h2 class="immo-form-section__titre">Informations générales</h2>
-          <div class="immo-form-group">
-            <label for="{{ form.agence.id_for_label }}">{{ form.agence.label }}</label>
-            {{ form.agence }}{{ form.agence.errors }}
-            {% if not agence %}<small>Choisis la fiche qui doit présenter ce bien dans son catalogue et sur WhatsApp.</small>{% endif %}
-          </div>
-          <div class="mb-3">
-            <label class="form-label immo-form-label" for="{{ form.titre.id_for_label }}">Titre de l'annonce *</label>
-            {{ form.titre }}
-            {% if form.titre.errors %}<div class="immo-form-error">{{ form.titre.errors.0 }}</div>{% endif %}
-          </div>
-          <div class="mb-3">
-            <label class="form-label immo-form-label" for="{{ form.description.id_for_label }}">Description *</label>
-            {{ form.description }}
-            {% if form.description.errors %}<div class="immo-form-error">{{ form.description.errors.0 }}</div>{% endif %}
-          </div>
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label immo-form-label" for="{{ form.prix.id_for_label }}">Prix *</label>
-              {{ form.prix }}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label immo-form-label" for="{{ form.devise.id_for_label }}">Devise</label>
-              {{ form.devise }}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label immo-form-label" for="{{ form.periode_prix.id_for_label }}">Période</label>
-              {{ form.periode_prix }}
-            </div>
-          </div>
-          <div class="immo-step-nav mt-4">
-            <button type="button" class="immo-btn immo-btn--outline btn-prev">← Précédent</button>
-            <button type="button" class="immo-btn immo-btn--primary btn-next ms-2">Suivant →</button>
-          </div>
+        <div class="col-sm-6">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.type_bien label="Type de bien" %}
         </div>
-
-        <!-- ── ÉTAPE 3 : Localisation ──────────────────────────── -->
-        <div class="immo-step-panel" data-panel="3">
-          <h2 class="immo-form-section__titre">Localisation</h2>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.ville.id_for_label }}">Ville *</label>
-              {{ form.ville }}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.quartier.id_for_label }}">Quartier *</label>
-              {{ form.quartier }}
-            </div>
-            <div class="col-12">
-              <label class="form-label immo-form-label" for="{{ form.adresse_complete.id_for_label }}">Adresse complète</label>
-              {{ form.adresse_complete }}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.latitude.id_for_label }}">Latitude</label>
-              {{ form.latitude }}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.longitude.id_for_label }}">Longitude</label>
-              {{ form.longitude }}
-            </div>
-          </div>
-          <div class="immo-step-nav mt-4">
-            <button type="button" class="immo-btn immo-btn--outline btn-prev">← Précédent</button>
-            <button type="button" class="immo-btn immo-btn--primary btn-next ms-2">Suivant →</button>
-          </div>
+        <div class="col-sm-6">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.type_transaction label="Transaction" %}
         </div>
-
-        <!-- ── ÉTAPE 4 : Détails ───────────────────────────────── -->
-        <div class="immo-step-panel" data-panel="4">
-          <h2 class="immo-form-section__titre">Détails du bien</h2>
-          <div class="row g-3">
-            <div class="col-md-3">
-              <label class="form-label immo-form-label" for="{{ form.surface.id_for_label }}">Surface (m²)</label>
-              {{ form.surface }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label immo-form-label" for="{{ form.nombre_pieces.id_for_label }}">Pièces</label>
-              {{ form.nombre_pieces }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label immo-form-label" for="{{ form.nombre_chambres.id_for_label }}">Chambres</label>
-              {{ form.nombre_chambres }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label immo-form-label" for="{{ form.nombre_salles_bain.id_for_label }}">Salles de bain</label>
-              {{ form.nombre_salles_bain }}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.etage.id_for_label }}">Étage</label>
-              {{ form.etage }}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label immo-form-label" for="{{ form.date_disponibilite.id_for_label }}">Date de disponibilité</label>
-              {{ form.date_disponibilite }}
-            </div>
-          </div>
-
-          <!-- Équipements -->
-          <div class="mt-4">
-            <label class="form-label immo-form-label">Équipements & commodités</label>
-            <div class="immo-equipements-grid">
-              {{ form.equipements }}
-            </div>
-          </div>
-
-          <div class="immo-step-nav mt-4">
-            <button type="button" class="immo-btn immo-btn--outline btn-prev">← Précédent</button>
-            <button type="button" class="immo-btn immo-btn--primary btn-next ms-2">Suivant →</button>
-          </div>
+        <div class="col-sm-4">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.prix label="Prix" %}
         </div>
+        <div class="col-sm-4">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.devise label="Devise" %}
+        </div>
+        <div class="col-sm-4">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.periode_prix label="Période" %}
+        </div>
+        <div class="col-sm-6">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.ville label="Ville" %}
+        </div>
+        <div class="col-sm-6">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.quartier label="Quartier" %}
+        </div>
+        <div class="col-12">
+          {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.description label="Description" %}
+        </div>
+      </div>
 
-        <!-- ── ÉTAPE 5 : Photos ────────────────────────────────── -->
-        <div class="immo-step-panel" data-panel="5">
-          <h2 class="immo-form-section__titre">Photos (max 10)</h2>
-          <p class="immo-photo-help">Ajoute des photos du bien. La première servira de photo principale par défaut.</p>
-
-          {{ formset.management_form }}
-          <div id="photos-container">
-            {% for photo_form in formset %}
-              <div class="immo-photo-form mb-3 {% if photo_form.instance.pk %}has-photo{% endif %}">
-                {% if photo_form.instance.pk and photo_form.instance.image %}
-                  <div class="immo-photo-preview">
-                    <img src="{{ photo_form.instance.image.url }}" alt="Photo" class="immo-photo-preview__img">
-                  </div>
-                {% endif %}
-                <div class="row g-2 align-items-center">
-                  <div class="col-md-5">{{ photo_form.image }}</div>
-                  <div class="col-md-4">{{ photo_form.legende }}</div>
-                  <div class="col-md-2 text-center">
-                    <label class="form-check-label">
-                      {{ photo_form.est_photo_principale }} Principale
-                    </label>
-                  </div>
-                  <div class="col-md-1">
-                    {% if photo_form.instance.pk %}
-                      {{ photo_form.DELETE }}
-                    {% endif %}
-                  </div>
-                </div>
-                {{ photo_form.id }}
+      <fieldset class="immo-publication__photos">
+        <legend>Photos <span>facultatives</span></legend>
+        {{ formset.management_form }}
+        {% if is_create %}
+          {% if formset.forms.0 %}
+            {% include "immobilier_cameroun/partials/_publication_photo.html" with photo=formset.forms.0 number=1 %}
+          {% endif %}
+          {% if formset.forms.1 %}
+            <details class="immo-publication__more-photos"{% if formset.total_error_count %} open{% endif %}>
+              <summary>Ajouter d’autres photos</summary>
+              <div class="immo-publication__photo-grid">
+                {% for photo in formset.forms|slice:"1:" %}
+                  {% include "immobilier_cameroun/partials/_publication_photo.html" with number=forloop.counter|add:1 %}
+                {% endfor %}
               </div>
+            </details>
+          {% endif %}
+        {% else %}
+          <div class="immo-publication__photo-grid">
+            {% for photo in formset %}
+              {% include "immobilier_cameroun/partials/_publication_photo.html" with number=forloop.counter %}
             {% endfor %}
           </div>
+        {% endif %}
+      </fieldset>
 
-          <!-- SEO (collapse) -->
-          <div class="mt-4">
-            <button class="immo-btn immo-btn--outline immo-btn--sm" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#seo-section">
-              <i class="fa-solid fa-search"></i> Options SEO (avancé)
-            </button>
-            <div class="collapse mt-3" id="seo-section">
-              <div class="row g-3">
-                <div class="col-12">
-                  <label class="form-label immo-form-label" for="{{ form.meta_description.id_for_label }}">Meta description</label>
-                  {{ form.meta_description }}
-                </div>
-                <div class="col-12">
-                  <label class="form-label immo-form-label" for="{{ form.meta_keywords.id_for_label }}">Meta keywords</label>
-                  {{ form.meta_keywords }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="immo-step-nav mt-4">
-            <button type="button" class="immo-btn immo-btn--outline btn-prev">← Précédent</button>
-            <button type="submit" class="immo-btn immo-btn--primary ms-2">
-              <i class="fa-solid fa-paper-plane"></i>
-              {% if is_create %}Publier l’annonce{% else %}Enregistrer les modifications{% endif %}
-            </button>
+      <details class="immo-publication__details"{% if form.errors %} open{% endif %}>
+        <summary>Détails supplémentaires</summary>
+        <div class="row g-3">
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.surface label="Surface (m²)" %}</div>
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.nombre_pieces label="Pièces" %}</div>
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.nombre_chambres label="Chambres" %}</div>
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.nombre_salles_bain label="Salles de bain" %}</div>
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.etage label="Étage" %}</div>
+          <div class="col-sm-4">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.nombre_etages_immeuble label="Étages dans l’immeuble" %}</div>
+          <div class="col-sm-6">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.date_disponibilite label="Date de disponibilité" %}</div>
+          <div class="col-12">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.adresse_complete label="Adresse complète" %}</div>
+          <div class="col-sm-6">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.latitude label="Latitude" %}</div>
+          <div class="col-sm-6">{% include "immobilier_cameroun/partials/_publication_field.html" with field=form.longitude label="Longitude" %}</div>
+          <fieldset class="col-12">
+            <legend>Équipements</legend>
+            <div class="immo-equipements-grid">{{ form.equipements }}{{ form.equipements.errors }}</div>
+          </fieldset>
+          <div class="col-12">
+            <details{% if form.meta_description.errors or form.meta_keywords.errors %} open{% endif %}>
+              <summary>Référencement</summary>
+              {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.meta_description label="Description pour les moteurs de recherche" %}
+              {% include "immobilier_cameroun/partials/_publication_field.html" with field=form.meta_keywords label="Mots-clés" %}
+            </details>
           </div>
         </div>
+      </details>
 
-      </form>
+      <div class="immo-publication__actions">
+        <button type="submit" class="immo-btn immo-btn--primary">
+          {% if is_create %}Publier l’annonce{% else %}Enregistrer les modifications{% endif %}
+        </button>
+      </div>
+    </form>
   </div>
 </div>
-{% endblock %}
-
-{% block immo_extra_js %}
-<script>
-// Gestion navigation multi-étapes
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("form-publier-bien");
-  const steps = form.querySelectorAll(".immo-step");
-  const panels = Array.from(form.querySelectorAll(".immo-step-panel"));
-  const progress = form.querySelector("progress");
-  const progressLabel = document.getElementById("immo-progress-label");
-  let current   = 1;
-
-  function goTo(n, scroll = true) {
-    panels.forEach((panel, index) => { panel.hidden = index + 1 !== n; });
-    steps.forEach((step, index) => {
-      const stepNumber = index + 1;
-      step.classList.toggle("active", stepNumber === n);
-      step.classList.toggle("done", stepNumber < n);
-      if (stepNumber === n) step.setAttribute("aria-current", "step");
-      else step.removeAttribute("aria-current");
-    });
-    current = n;
-    progress.value = n;
-    progressLabel.textContent = `Étape ${n} sur ${panels.length}`;
-    if (scroll) {
-      const heading = panels[n - 1].querySelector("h2");
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      form.scrollIntoView({ block: "start" });
-    }
-  }
-
-  form.querySelectorAll(".btn-next").forEach(btn => {
-    btn.addEventListener("click", () => { if (current < panels.length) goTo(current + 1); });
-  });
-  form.querySelectorAll(".btn-prev").forEach(btn => {
-    btn.addEventListener("click", () => { if (current > 1) goTo(current - 1); });
-  });
-  steps.forEach((step, index) => {
-    step.addEventListener("click", () => goTo(index + 1));
-  });
-  const invalidPanel = panels.findIndex(panel => panel.querySelector("[aria-invalid='true'], .errorlist, .immo-form-error"));
-  goTo(invalidPanel < 0 ? 1 : invalidPanel + 1, false);
-  form.classList.add("immo-wizard-ready");
-});
-</script>
 {% endblock %}

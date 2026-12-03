@@ -1,0 +1,19 @@
+<div class="immo-photo-form">
+  {% if photo.instance.pk and photo.instance.image %}
+    <img src="{{ photo.instance.image.url }}" alt="Photo {{ number }}" class="immo-photo-preview__img">
+  {% endif %}
+  <label class="immo-form-label" for="{{ photo.image.id_for_label }}">Photo {{ number }}</label>
+  {{ photo.image }}{{ photo.image.errors }}
+  {{ photo.id }}{{ photo.id.errors }}
+  {{ photo.non_field_errors }}
+  <details{% if photo.legende.errors or photo.DELETE.errors or photo.est_photo_principale.errors %} open{% endif %}>
+    <summary>Options de la photo</summary>
+    {% include "immobilier_cameroun/partials/_publication_field.html" with field=photo.legende label="Légende" %}
+    <label class="form-check-label">{{ photo.est_photo_principale }} Photo principale</label>
+    {{ photo.est_photo_principale.errors }}
+    {% if photo.instance.pk %}
+      <label class="form-check-label">{{ photo.DELETE }} Supprimer cette photo</label>
+      {{ photo.DELETE.errors }}
+    {% endif %}
+  </details>
+</div>
