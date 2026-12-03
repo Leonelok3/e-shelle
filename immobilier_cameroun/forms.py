@@ -153,12 +153,11 @@ class BienForm(forms.ModelForm):
 class PhotoBienForm(forms.ModelForm):
     class Meta:
         model  = PhotoBien
-        fields = ["image", "legende", "est_photo_principale", "ordre"]
+        fields = ["image", "legende", "est_photo_principale"]
         widgets = {
             "image":   forms.FileInput(attrs={"class": "form-control", "accept": "image/*"}),
             "legende": forms.TextInput(attrs={"class": "form-control", "placeholder": "Légende optionnelle"}),
             "est_photo_principale": forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            "ordre":   forms.NumberInput(attrs={"class": "form-control", "min": 0}),
         }
 
     def clean_image(self):

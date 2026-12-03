@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponseForbidden
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -388,6 +388,10 @@ def modifier_bien(request, slug):
         if form.is_valid() and formset.is_valid():
             form.save()
             photos_sauvegardees = formset.save(commit=False)
+            if formset.new_objects:
+                last_order = bien.photos.aggregate(last=Max("ordre", default=-1))["last"]
+                for order, photo in enumerate(formset.new_objects, start=last_order + 1):
+                    photo.ordre = order
             for photo in photos_sauvegardees:
                 photo.save()
             for deleted in formset.deleted_objects:

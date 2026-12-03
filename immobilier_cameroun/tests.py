@@ -1,9 +1,13 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
+from PIL import Image
 
 from business.models import BusinessProfile
 
@@ -49,13 +53,34 @@ class AgencyPublicationTests(TestCase):
         self.assertContains(self.client.post(scoped_publish, data), "quota Immobilier gratuit")
         agency.activate_plan(BusinessProfile.Plan.BUSINESS)
         self.assertContains(self.client.post(publish, data), "quota Immobilier gratuit")
-        response = self.client.post(scoped_publish, {**data, "agence": foreign.pk})
-        self.assertRedirects(response, scoped_inventory)
-        listing = Bien.objects.get(titre=data["titre"])
-        self.assertEqual(listing.agence, agency)
-        self.assertEqual(listing.statut, StatutBien.PUBLIE)
-        self.assertNotContains(self.client.get(scoped_inventory), "Bien indépendant")
-        self.assertContains(self.client.get(agency.get_absolute_url()), listing.titre)
+        picture = BytesIO()
+        Image.new("RGB", (48, 48), "forestgreen").save(picture, format="PNG")
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            response = self.client.post(scoped_publish, {
+                **data, "agence": foreign.pk, f"{photo_prefix}-TOTAL_FORMS": 1,
+                f"{photo_prefix}-0-image": SimpleUploadedFile("studio.png", picture.getvalue(), "image/png"),
+            })
+            self.assertRedirects(response, scoped_inventory)
+            listing = Bien.objects.get(titre=data["titre"])
+            self.assertEqual(listing.agence, agency)
+            self.assertEqual(listing.statut, StatutBien.PUBLIE)
+            primary = listing.photo_principale
+            self.assertTrue(primary.est_photo_principale)
+            self.assertNotContains(self.client.get(scoped_inventory), "Bien indépendant")
+            edit = reverse("immobilier:modifier_bien", args=[listing.slug])
+            response = self.client.post(edit, {
+                **data, "agence": agency.pk, f"{photo_prefix}-TOTAL_FORMS": 2,
+                f"{photo_prefix}-INITIAL_FORMS": 1, f"{photo_prefix}-0-id": primary.pk,
+                f"{photo_prefix}-0-est_photo_principale": "on",
+                f"{photo_prefix}-1-image": SimpleUploadedFile("studio-2.png", picture.getvalue(), "image/png"),
+            })
+            self.assertRedirects(response, reverse("immobilier:mes_biens"))
+            self.assertEqual(list(listing.photos.values_list("ordre", flat=True)), [0, 1])
+            self.assertEqual(listing.photo_principale.pk, primary.pk)
+            self.client.logout()
+            self.assertContains(self.client.get(agency.get_absolute_url()), listing.titre)
+            self.assertContains(self.client.get(reverse("immobilier:liste_biens"), {"q": "Bastos"}), listing.titre)
+            self.assertContains(self.client.get(listing.get_absolute_url()), listing.titre)
 
 
 class WhatsAppImmoParserTests(TestCase):
