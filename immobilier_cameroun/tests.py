@@ -5,9 +5,57 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
 
+from business.models import BusinessProfile
+
+from .forms import MAX_BIENS, PhotoBienFormSet
 from .models import Bien, StatutBien
 from .models_whatsapp_draft import WhatsappImmoDraft
 from .services.whatsapp_parser import improve_description, parse_immo_text
+
+
+class AgencyPublicationTests(TestCase):
+    def test_paid_agency_publication_preserves_scope_and_independent_quota(self):
+        users = get_user_model().objects
+        owner = users.create_user(username="agency-owner")
+        other = users.create_user(username="other-agency-owner")
+        agency = BusinessProfile.objects.create(owner=owner, module="immobilier", name="Agence Business")
+        foreign = BusinessProfile.objects.create(owner=other, module="immobilier", name="Agence privée")
+        agency.activate_plan(BusinessProfile.Plan.BUSINESS)
+        for index in range(MAX_BIENS):
+            Bien.objects.create(
+                titre=f"Bien indépendant {index}", proprietaire=owner, ville="Yaoundé",
+                quartier="Bastos", prix=100000, statut=StatutBien.PUBLIE,
+            )
+        self.client.force_login(owner)
+        publish = reverse("immobilier:publier_bien")
+        scoped_publish = reverse("immobilier:publier_bien", query={"agence": agency.pk})
+        scoped_inventory = reverse("immobilier:mes_biens", query={"agence": agency.pk})
+        self.assertContains(self.client.get(scoped_publish), "Business actif")
+        self.assertEqual(self.client.get(publish, {"agence": foreign.pk}).status_code, 404)
+        self.assertEqual(self.client.get(reverse("immobilier:mes_biens"), {"agence": foreign.pk}).status_code, 404)
+
+        photo_prefix = PhotoBienFormSet().prefix
+        data = {
+            "titre": "Appartement de démonstration",
+            "description": "Appartement lumineux et spacieux, proche des commerces et transports.",
+            "type_bien": "APPARTEMENT_NON_MEUBLE", "type_transaction": "LOCATION",
+            "prix": 100000, "devise": "XAF", "periode_prix": "PAR_MOIS",
+            "ville": "Yaoundé", "quartier": "Bastos", "nombre_pieces": 2,
+            "nombre_chambres": 1, "nombre_salles_bain": 1,
+            f"{photo_prefix}-TOTAL_FORMS": 0, f"{photo_prefix}-INITIAL_FORMS": 0,
+        }
+        agency.subscription_expires_at = timezone.now()
+        agency.save(update_fields=["subscription_expires_at"])
+        self.assertContains(self.client.post(scoped_publish, data), "quota Immobilier gratuit")
+        agency.activate_plan(BusinessProfile.Plan.BUSINESS)
+        self.assertContains(self.client.post(publish, data), "quota Immobilier gratuit")
+        response = self.client.post(scoped_publish, {**data, "agence": foreign.pk})
+        self.assertRedirects(response, scoped_inventory)
+        listing = Bien.objects.get(titre=data["titre"])
+        self.assertEqual(listing.agence, agency)
+        self.assertEqual(listing.statut, StatutBien.PUBLIE)
+        self.assertNotContains(self.client.get(scoped_inventory), "Bien indépendant")
+        self.assertContains(self.client.get(agency.get_absolute_url()), listing.titre)
 
 
 class WhatsAppImmoParserTests(TestCase):

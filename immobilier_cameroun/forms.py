@@ -5,7 +5,7 @@ Formulaires : publication de bien, profil, visite, soumission, signalement, rech
 from django import forms
 from django.forms import inlineformset_factory
 from django.conf import settings
-from .agency import agency_profiles
+from .agency import agency_has_paid_plan, agency_profiles
 
 from .models import (
     Bien, PhotoBien, EquipementBien, ProfilImmo,
@@ -77,12 +77,15 @@ class BienForm(forms.ModelForm):
             "meta_keywords":    forms.TextInput(attrs={"class": "form-control"}),
         }
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, agency=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
         owner_id = self.instance.proprietaire_id or getattr(user, "pk", None)
         self.fields["agence"].queryset = agency_profiles(owner_id)
         self.fields["agence"].empty_label = "Annonce indépendante"
+        if agency:
+            self.initial["agence"] = agency.pk
+            self.fields["agence"].disabled = True
 
         # Pré-remplir les équipements si on modifie un bien existant
         if self.instance.pk:
@@ -117,18 +120,17 @@ class BienForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
 
-        # Vérification quota biens gratuits (seulement à la création)
-        if self.user and not self.instance.pk:
-            try:
-                profil = self.user.profil_immo
-                if not profil.est_premium_actif and profil.nb_biens_actifs >= MAX_BIENS:
-                    raise forms.ValidationError(
-                        f"Compte Gratuit : vous ne pouvez pas avoir plus de {MAX_BIENS} biens actifs. "
-                        "Passez en Premium pour publier des biens illimités."
-                    )
-            except Exception as e:
-                if "ValidationError" in type(e).__name__:
-                    raise
+        profil = getattr(self.user, "profil_immo", None)
+        if (
+            not self.instance.pk and profil and not profil.est_premium_actif
+            and "agence" in cleaned and not agency_has_paid_plan(cleaned["agence"])
+            and profil.nb_biens_actifs >= MAX_BIENS
+        ):
+            raise forms.ValidationError(
+                f"Le quota Immobilier gratuit de {MAX_BIENS} biens actifs est atteint. "
+                "Choisissez une agence avec une formule Business ou Premium active, "
+                "ou activez Immobilier Premium."
+            )
         return cleaned
 
     def save(self, commit=True):

@@ -28,6 +28,14 @@ def agency_profiles(owner_id):
     )
 
 
+def agency_has_paid_plan(agency):
+    return bool(
+        agency and agency.is_active and agency.subscription_active
+        and not agency.is_trial
+        and agency.plan in (BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM)
+    )
+
+
 def public_agency_properties(agence=None):
     listings = Bien.objects.filter(
         statut=StatutBien.PUBLIE,

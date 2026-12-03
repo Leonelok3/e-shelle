@@ -26,6 +26,8 @@ from billing.affiliates import (
     get_or_create_affiliate_profile,
 )
 from core.whatsapp import payment_request_url, whatsapp_url as build_whatsapp_url
+from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
+from immobilier_cameroun.models import Bien
 
 from .models import (
     AppCommission,
@@ -728,6 +730,7 @@ def public_profile(request, public_slug):
         {
             "business": business,
             "source_object": source_object,
+            "is_agency": is_estate_agency(business),
             "source_url": source_url,
             "items": items,
             "has_public_catalogue": has_public_catalogue,
@@ -2644,6 +2647,8 @@ def render_provider_workspace(request, workspace):
     businesses = BusinessProfile.objects.filter(owner=request.user).order_by("-updated_at", "-pk")
     if request.GET.get("vue") == "fiches":
         page = Paginator(businesses, 18).get_page(request.GET.get("page"))
+        for profile in page:
+            profile.is_agency = profile.is_active and is_estate_agency(profile)
         return render(request, "business/provider_profiles.html", {**workspace, "page": page})
 
     current_id = request.GET.get("business")
@@ -2668,8 +2673,10 @@ def render_provider_workspace(request, workspace):
     whatsapp_status = "Non disponible"
     can_manage_whatsapp = False
     visibility = None
+    is_agency = False
     if current:
         current.check_expiry()
+        is_agency = current.is_active and is_estate_agency(current)
         if current.plan == BusinessProfile.Plan.FREE and current.free_visibility_expires_at:
             plan_days_remaining = max(
                 0,
@@ -2685,11 +2692,15 @@ def render_provider_workspace(request, workspace):
             BusinessProfile.Plan.BUSINESS: 20,
             BusinessProfile.Plan.PREMIUM: 50,
         }.get(current.plan, 0)
-        catalogue_counts = current.catalog_items.aggregate(
-            total=Count("pk"), active=Count("pk", filter=Q(is_active=True)),
-        )
-        product_count = catalogue_counts["total"]
-        active_product_count = catalogue_counts["active"]
+        if is_agency:
+            product_count = Bien.objects.filter(agence=current, proprietaire=request.user).count()
+            active_product_count = public_agency_properties(current).count()
+        else:
+            catalogue_counts = current.catalog_items.aggregate(
+                total=Count("pk"), active=Count("pk", filter=Q(is_active=True)),
+            )
+            product_count = catalogue_counts["total"]
+            active_product_count = catalogue_counts["active"]
         item_limit = current.catalog_item_limit
         product_limit_display = str(item_limit) if item_limit is not None else "Illimité"
         from whatsapp_commerce.entitlements import whatsapp_entitlements
@@ -2742,6 +2753,7 @@ def render_provider_workspace(request, workspace):
             **workspace,
             "businesses": businesses,
             "current": current,
+            "is_agency": is_agency,
             "pending_requests": pending_requests,
             "plans": ProviderPlan.objects.filter(is_active=True).order_by("order"),
             "recent_events": recent_events,

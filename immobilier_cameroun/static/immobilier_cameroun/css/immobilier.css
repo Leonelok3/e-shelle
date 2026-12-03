@@ -898,10 +898,11 @@
 }
 .immo-step {
   display: flex; align-items: center; gap: 8px;
+  border: 0; background: transparent;
   cursor: pointer; padding: 8px 18px;
   border-radius: var(--immo-radius-xs);
   font-size: 13px; font-weight: 600;
-  color: var(--immo-gris-400); transition: all var(--immo-transition);
+  color: var(--immo-gris-800); transition: all var(--immo-transition);
 }
 .immo-step.active {
   color: var(--immo-blanc);
@@ -918,8 +919,9 @@
 .immo-step.active .immo-step__num { background: rgba(255,255,255,0.25); color: #fff; }
 .immo-step.done   .immo-step__num { background: var(--immo-vert); color: #fff; }
 
-.immo-step-panel { display: none; }
-.immo-step-panel.active { display: block; }
+#form-publier-bien { scroll-margin-top: 7rem; }
+#form-publier-bien:not(.immo-wizard-ready) :is(.immo-steps, .btn-next, .btn-prev) { display: none; }
+#form-publier-bien .immo-step-panel[hidden] { display: none; }
 .immo-form-section__titre {
   font-family: 'Playfair Display', serif;
   font-size: 17px; font-weight: 700;

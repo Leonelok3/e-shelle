@@ -20,7 +20,7 @@
           {% if profile.logo %}<img src="{{ profile.logo.url }}" alt="" width="48" height="48" loading="lazy">{% endif %}
           <div>
             <h2>{{ profile.display_name }}</h2>
-            <p>{{ profile.display_module }}{% if profile.city %} · {{ profile.city }}{% endif %}</p>
+            <p>{{ profile.display_module }}{% if profile.city %} · {{ profile.city }}{% endif %}{% if profile.subscription_active %} · {{ profile.get_plan_display }}{% endif %}</p>
           </div>
         </div>
         <p class="provider-profile-status{% if profile.is_published %} provider-profile-status--live{% endif %}">
@@ -32,7 +32,11 @@
         </p>
         <div class="provider-profile-links">
           <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ profile.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage profile{% else %}Gérer la fiche{% endif %}</a>
-          <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' profile.pk %}">Catalogue</a>
+          {% if profile.is_agency %}
+            <a class="btn btn-outline-white" href="{% url 'immobilier:mes_biens' %}?agence={{ profile.pk }}">{% if LANGUAGE_CODE == 'en' %}Properties{% else %}Mes biens{% endif %}</a>
+          {% else %}
+            <a class="btn btn-outline-white" href="{% url 'business:catalog_manage' profile.pk %}">Catalogue</a>
+          {% endif %}
           {% if profile.is_published and profile.public_slug %}
             <a href="{{ profile.get_absolute_url }}">{% if LANGUAGE_CODE == 'en' %}View public profile{% else %}Voir la fiche publique{% endif %}</a>
           {% endif %}

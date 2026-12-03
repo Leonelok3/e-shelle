@@ -16,9 +16,13 @@
     </div>
     <div class="col-lg-9">
 
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="immo-page-titre">Mes biens</h1>
-        <a href="{% url 'immobilier:publier_bien' %}" class="immo-btn immo-btn--primary">
+      {% if agence %}
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ agence.pk }}">← Gérer la fiche {{ agence.display_name }}</a>
+      {% endif %}
+      {% url 'immobilier:publier_bien' as publish_url %}
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+        <h1 class="immo-page-titre">Mes biens{% if agence %} · {{ agence.display_name }}{% endif %}</h1>
+        <a href="{{ publish_url }}{% if agence %}?agence={{ agence.pk }}{% endif %}" class="immo-btn immo-btn--primary">
           <i class="fa-solid fa-plus"></i> Nouveau bien
         </a>
       </div>
@@ -90,7 +94,7 @@
         <div class="immo-empty">
           <i class="fa-solid fa-house fa-3x"></i>
           <h3>Vous n'avez pas encore de bien</h3>
-          <a href="{% url 'immobilier:publier_bien' %}" class="immo-btn immo-btn--primary mt-3">
+          <a href="{{ publish_url }}{% if agence %}?agence={{ agence.pk }}{% endif %}" class="immo-btn immo-btn--primary mt-3">
             Publier mon premier bien
           </a>
         </div>

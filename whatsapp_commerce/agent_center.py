@@ -143,7 +143,10 @@ def agent_center(request, business_id):
     estate = is_estate_agency(business)
     offers = (public_agency_properties(business) if estate else business.catalog_items.filter(is_active=True)).count()
     dashboard = reverse("whatsapp_commerce:business_dashboard", args=[business.pk])
-    inventory = reverse("immobilier:mes_biens") if estate else reverse("business:catalog_manage", args=[business.pk])
+    inventory = (
+        reverse("immobilier:mes_biens", query={"agence": business.pk}) if estate
+        else reverse("business:catalog_manage", args=[business.pk])
+    )
     agenda = bool(setup and setup.booking_service_id)
     payment = checkout_enabled(business.pk)
     steps = _setup_steps(

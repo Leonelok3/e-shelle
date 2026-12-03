@@ -9,23 +9,33 @@
 {% endblock %}
 
 {% block immo_content %}
-<div class="container py-4">
-  <div class="row justify-content-center">
-    <div class="col-lg-10">
-
+<div class="immo-publication">
+  <div class="immo-publication__inner">
+    <header class="immo-publication__header">
+      {% if agence %}
+        <a class="immo-publication__back" href="{% url 'immobilier:mes_biens' %}?agence={{ agence.pk }}">← Mes biens · {{ agence.display_name }}</a>
+      {% else %}
+        <a class="immo-publication__back" href="{% url 'immobilier:mes_biens' %}">← Mes biens</a>
+      {% endif %}
       <h1 class="immo-form-page__titre">
         {% if is_create %}
-          <i class="fa-solid fa-plus-circle"></i> Publier un bien
+          Publier un bien
         {% else %}
-          <i class="fa-solid fa-pen"></i> Modifier le bien
+          Modifier le bien
         {% endif %}
       </h1>
+      <p>Renseigne le type de bien, le prix, l’emplacement et les détails de ton annonce.</p>
+    </header>
 
-      {% if profil and not profil.est_premium_actif %}
-        <div class="alert alert-info immo-alert-quota">
+      {% if agency_paid %}
+        <div class="immo-alert-quota">
+          Ce bien sera rattaché à <strong>{{ agence.display_name }}</strong> · {{ agence.get_plan_display }} actif.
+        </div>
+      {% elif profil and not profil.est_premium_actif %}
+        <div class="immo-alert-quota">
           <i class="fa-solid fa-circle-info"></i>
-          Compte Gratuit — vous pouvez publier jusqu'à <strong>3 biens actifs</strong>.
-          <a href="{% url 'immobilier:upgrade_premium' %}" class="alert-link">Passer Premium →</a>
+          Le quota Immobilier gratuit est de <strong>{{ listing_limit }} biens actifs</strong>. Il ne s’applique pas aux nouvelles annonces rattachées à une agence Business ou Premium active.
+          <a href="{% url 'immobilier:upgrade_premium' %}" class="alert-link">Immobilier Premium →</a>
         </div>
       {% endif %}
 
@@ -33,35 +43,44 @@
         {% csrf_token %}
 
         <!-- ── ONGLETS / ÉTAPES ─────────────────────────────────── -->
-        <div class="immo-steps" id="immo-steps">
-          <div class="immo-step active" data-step="1">
+        <nav class="immo-steps" aria-label="Étapes de publication">
+          <button type="button" class="immo-step active" aria-label="Étape 1 · Type">
             <span class="immo-step__num">1</span>
             <span class="immo-step__label">Type</span>
-          </div>
-          <div class="immo-step" data-step="2">
+          </button>
+          <button type="button" class="immo-step" aria-label="Étape 2 · Description">
             <span class="immo-step__num">2</span>
             <span class="immo-step__label">Description</span>
-          </div>
-          <div class="immo-step" data-step="3">
+          </button>
+          <button type="button" class="immo-step" aria-label="Étape 3 · Localisation">
             <span class="immo-step__num">3</span>
             <span class="immo-step__label">Localisation</span>
-          </div>
-          <div class="immo-step" data-step="4">
+          </button>
+          <button type="button" class="immo-step" aria-label="Étape 4 · Détails">
             <span class="immo-step__num">4</span>
             <span class="immo-step__label">Détails</span>
-          </div>
-          <div class="immo-step" data-step="5">
+          </button>
+          <button type="button" class="immo-step" aria-label="Étape 5 · Photos">
             <span class="immo-step__num">5</span>
             <span class="immo-step__label">Photos</span>
-          </div>
+          </button>
+        </nav>
+        <div class="immo-form-progress">
+          <p id="immo-progress-label" role="status">Étape 1 sur 5</p>
+          <progress max="5" value="1" aria-labelledby="immo-progress-label"></progress>
         </div>
 
         <!-- Erreurs globales -->
-        {% if form.non_field_errors %}
-          <div class="alert alert-danger mt-3">
-            {% for error in form.non_field_errors %}
-              <p class="mb-0">{{ error }}</p>
+        {% if form.is_bound and not form.is_valid or formset.is_bound and not formset.is_valid %}
+          <div class="alert alert-danger mt-3" role="alert">
+            {% for field in form %}
+              {% for error in field.errors %}
+                <p class="mb-0">{{ field.label }} · {{ error }}</p>
+              {% endfor %}
             {% endfor %}
+            {{ form.non_field_errors }}
+            {{ formset.non_form_errors }}
+            {% for photo_form in formset %}{{ photo_form.errors }}{% endfor %}
           </div>
         {% endif %}
 
@@ -70,12 +89,12 @@
           <h2 class="immo-form-section__titre">Type de bien & transaction</h2>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Type de bien *</label>
+              <label class="form-label immo-form-label" for="{{ form.type_bien.id_for_label }}">Type de bien *</label>
               {{ form.type_bien }}
               {% if form.type_bien.errors %}<div class="immo-form-error">{{ form.type_bien.errors.0 }}</div>{% endif %}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Type de transaction *</label>
+              <label class="form-label immo-form-label" for="{{ form.type_transaction.id_for_label }}">Type de transaction *</label>
               {{ form.type_transaction }}
               {% if form.type_transaction.errors %}<div class="immo-form-error">{{ form.type_transaction.errors.0 }}</div>{% endif %}
             </div>
@@ -91,29 +110,29 @@
           <div class="immo-form-group">
             <label for="{{ form.agence.id_for_label }}">{{ form.agence.label }}</label>
             {{ form.agence }}{{ form.agence.errors }}
-            <small>Choisis la fiche qui doit présenter ce bien dans son catalogue et sur WhatsApp.</small>
+            {% if not agence %}<small>Choisis la fiche qui doit présenter ce bien dans son catalogue et sur WhatsApp.</small>{% endif %}
           </div>
           <div class="mb-3">
-            <label class="form-label immo-form-label">Titre de l'annonce *</label>
+            <label class="form-label immo-form-label" for="{{ form.titre.id_for_label }}">Titre de l'annonce *</label>
             {{ form.titre }}
             {% if form.titre.errors %}<div class="immo-form-error">{{ form.titre.errors.0 }}</div>{% endif %}
           </div>
           <div class="mb-3">
-            <label class="form-label immo-form-label">Description *</label>
+            <label class="form-label immo-form-label" for="{{ form.description.id_for_label }}">Description *</label>
             {{ form.description }}
             {% if form.description.errors %}<div class="immo-form-error">{{ form.description.errors.0 }}</div>{% endif %}
           </div>
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label immo-form-label">Prix *</label>
+              <label class="form-label immo-form-label" for="{{ form.prix.id_for_label }}">Prix *</label>
               {{ form.prix }}
             </div>
             <div class="col-md-4">
-              <label class="form-label immo-form-label">Devise</label>
+              <label class="form-label immo-form-label" for="{{ form.devise.id_for_label }}">Devise</label>
               {{ form.devise }}
             </div>
             <div class="col-md-4">
-              <label class="form-label immo-form-label">Période</label>
+              <label class="form-label immo-form-label" for="{{ form.periode_prix.id_for_label }}">Période</label>
               {{ form.periode_prix }}
             </div>
           </div>
@@ -128,23 +147,23 @@
           <h2 class="immo-form-section__titre">Localisation</h2>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Ville *</label>
+              <label class="form-label immo-form-label" for="{{ form.ville.id_for_label }}">Ville *</label>
               {{ form.ville }}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Quartier *</label>
+              <label class="form-label immo-form-label" for="{{ form.quartier.id_for_label }}">Quartier *</label>
               {{ form.quartier }}
             </div>
             <div class="col-12">
-              <label class="form-label immo-form-label">Adresse complète</label>
+              <label class="form-label immo-form-label" for="{{ form.adresse_complete.id_for_label }}">Adresse complète</label>
               {{ form.adresse_complete }}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Latitude</label>
+              <label class="form-label immo-form-label" for="{{ form.latitude.id_for_label }}">Latitude</label>
               {{ form.latitude }}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Longitude</label>
+              <label class="form-label immo-form-label" for="{{ form.longitude.id_for_label }}">Longitude</label>
               {{ form.longitude }}
             </div>
           </div>
@@ -159,27 +178,27 @@
           <h2 class="immo-form-section__titre">Détails du bien</h2>
           <div class="row g-3">
             <div class="col-md-3">
-              <label class="form-label immo-form-label">Surface (m²)</label>
+              <label class="form-label immo-form-label" for="{{ form.surface.id_for_label }}">Surface (m²)</label>
               {{ form.surface }}
             </div>
             <div class="col-md-3">
-              <label class="form-label immo-form-label">Pièces</label>
+              <label class="form-label immo-form-label" for="{{ form.nombre_pieces.id_for_label }}">Pièces</label>
               {{ form.nombre_pieces }}
             </div>
             <div class="col-md-3">
-              <label class="form-label immo-form-label">Chambres</label>
+              <label class="form-label immo-form-label" for="{{ form.nombre_chambres.id_for_label }}">Chambres</label>
               {{ form.nombre_chambres }}
             </div>
             <div class="col-md-3">
-              <label class="form-label immo-form-label">Salles de bain</label>
+              <label class="form-label immo-form-label" for="{{ form.nombre_salles_bain.id_for_label }}">Salles de bain</label>
               {{ form.nombre_salles_bain }}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Étage</label>
+              <label class="form-label immo-form-label" for="{{ form.etage.id_for_label }}">Étage</label>
               {{ form.etage }}
             </div>
             <div class="col-md-6">
-              <label class="form-label immo-form-label">Date de disponibilité</label>
+              <label class="form-label immo-form-label" for="{{ form.date_disponibilite.id_for_label }}">Date de disponibilité</label>
               {{ form.date_disponibilite }}
             </div>
           </div>
@@ -201,7 +220,7 @@
         <!-- ── ÉTAPE 5 : Photos ────────────────────────────────── -->
         <div class="immo-step-panel" data-panel="5">
           <h2 class="immo-form-section__titre">Photos (max 10)</h2>
-          <p class="text-muted">Ajoutez au moins 1 photo. La 1ère sera la photo principale.</p>
+          <p class="immo-photo-help">Ajoute des photos du bien. La première servira de photo principale par défaut.</p>
 
           {{ formset.management_form }}
           <div id="photos-container">
@@ -240,11 +259,11 @@
             <div class="collapse mt-3" id="seo-section">
               <div class="row g-3">
                 <div class="col-12">
-                  <label class="form-label immo-form-label">Meta description</label>
+                  <label class="form-label immo-form-label" for="{{ form.meta_description.id_for_label }}">Meta description</label>
                   {{ form.meta_description }}
                 </div>
                 <div class="col-12">
-                  <label class="form-label immo-form-label">Meta keywords</label>
+                  <label class="form-label immo-form-label" for="{{ form.meta_keywords.id_for_label }}">Meta keywords</label>
                   {{ form.meta_keywords }}
                 </div>
               </div>
@@ -255,13 +274,12 @@
             <button type="button" class="immo-btn immo-btn--outline btn-prev">← Précédent</button>
             <button type="submit" class="immo-btn immo-btn--primary ms-2">
               <i class="fa-solid fa-paper-plane"></i>
-              {% if is_create %}Soumettre l'annonce{% else %}Enregistrer les modifications{% endif %}
+              {% if is_create %}Publier l’annonce{% else %}Enregistrer les modifications{% endif %}
             </button>
           </div>
         </div>
 
       </form>
-    </div>
   </div>
 </div>
 {% endblock %}
@@ -270,33 +288,45 @@
 <script>
 // Gestion navigation multi-étapes
 document.addEventListener("DOMContentLoaded", () => {
-  const steps   = document.querySelectorAll(".immo-step");
-  const panels  = document.querySelectorAll(".immo-step-panel");
+  const form = document.getElementById("form-publier-bien");
+  const steps = form.querySelectorAll(".immo-step");
+  const panels = Array.from(form.querySelectorAll(".immo-step-panel"));
+  const progress = form.querySelector("progress");
+  const progressLabel = document.getElementById("immo-progress-label");
   let current   = 1;
 
-  function goTo(n) {
-    panels.forEach(p => p.classList.remove("active"));
-    steps.forEach(s => s.classList.remove("active", "done"));
-    const target = document.querySelector(`[data-panel="${n}"]`);
-    if (target) target.classList.add("active");
-    steps.forEach(s => {
-      const sn = parseInt(s.dataset.step);
-      if (sn === n)  s.classList.add("active");
-      if (sn < n)    s.classList.add("done");
+  function goTo(n, scroll = true) {
+    panels.forEach((panel, index) => { panel.hidden = index + 1 !== n; });
+    steps.forEach((step, index) => {
+      const stepNumber = index + 1;
+      step.classList.toggle("active", stepNumber === n);
+      step.classList.toggle("done", stepNumber < n);
+      if (stepNumber === n) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
     });
     current = n;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    progress.value = n;
+    progressLabel.textContent = `Étape ${n} sur ${panels.length}`;
+    if (scroll) {
+      const heading = panels[n - 1].querySelector("h2");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      form.scrollIntoView({ block: "start" });
+    }
   }
 
-  document.querySelectorAll(".btn-next").forEach(btn => {
-    btn.addEventListener("click", () => { if (current < 5) goTo(current + 1); });
+  form.querySelectorAll(".btn-next").forEach(btn => {
+    btn.addEventListener("click", () => { if (current < panels.length) goTo(current + 1); });
   });
-  document.querySelectorAll(".btn-prev").forEach(btn => {
+  form.querySelectorAll(".btn-prev").forEach(btn => {
     btn.addEventListener("click", () => { if (current > 1) goTo(current - 1); });
   });
-  steps.forEach(s => {
-    s.addEventListener("click", () => goTo(parseInt(s.dataset.step)));
+  steps.forEach((step, index) => {
+    step.addEventListener("click", () => goTo(index + 1));
   });
+  const invalidPanel = panels.findIndex(panel => panel.querySelector("[aria-invalid='true'], .errorlist, .immo-form-error"));
+  goTo(invalidPanel < 0 ? 1 : invalidPanel + 1, false);
+  form.classList.add("immo-wizard-ready");
 });
 </script>
 {% endblock %}

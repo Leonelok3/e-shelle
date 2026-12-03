@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponseForbidden
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from django.conf import settings
@@ -23,7 +24,7 @@ from .forms import (
     SignalementForm, RechercheForm,
 )
 from .utils import calculer_stats_bien
-from .agency import agency_whatsapp_url, public_agency_properties
+from .agency import agency_has_paid_plan, agency_profiles, agency_whatsapp_url, public_agency_properties
 
 BIENS_PAR_PAGE = 12
 MAX_BIENS_GRATUIT = getattr(settings, "IMMOBILIER_MAX_BIENS_GRATUIT", 3)
@@ -293,9 +294,13 @@ def mon_compte(request):
 def mes_biens(request):
     profil = _get_or_create_profil(request.user)
     biens  = Bien.objects.filter(proprietaire=request.user).select_related("agence").prefetch_related("photos").order_by("-created_at")
+    agence = _publication_agency(request)
+    if agence:
+        biens = biens.filter(agence=agence)
     return render(request, "immobilier_cameroun/mon_compte/mes_biens.html", {
         "profil": profil,
         "biens":  biens,
+        "agence": agence,
     })
 
 
@@ -303,12 +308,21 @@ def mes_biens(request):
 # PUBLIER UN BIEN
 # ─────────────────────────────────────────────────────────────────
 
+def _publication_agency(request):
+    agency_id = request.GET.get("agence", "")
+    if not agency_id:
+        return None
+    valid_id = len(agency_id) <= 18 and agency_id.isascii() and agency_id.isdecimal()
+    return get_object_or_404(agency_profiles(request.user.pk), pk=agency_id if valid_id else None)
+
+
 @login_required
 def publier_bien(request):
     profil = _get_or_create_profil(request.user)
+    agence = _publication_agency(request)
 
     if request.method == "POST":
-        form    = BienForm(request.POST, user=request.user)
+        form    = BienForm(request.POST, user=request.user, agency=agence)
         formset = PhotoBienFormSet(request.POST, request.FILES)
 
         if form.is_valid() and formset.is_valid():
@@ -338,11 +352,11 @@ def publier_bien(request):
 
             messages.success(request, "🎉 Votre bien est en ligne !")
 
+            if bien.agence_id:
+                return redirect(reverse("immobilier:mes_biens", query={"agence": bien.agence_id}))
             return redirect("immobilier:mes_biens")
     else:
-        agence_id = request.GET.get("agence", "")
-        initial = {"agence": agence_id} if agence_id.isascii() and agence_id.isdecimal() and len(agence_id) <= 18 else {}
-        form    = BienForm(user=request.user, initial=initial)
+        form    = BienForm(user=request.user, agency=agence)
         formset = PhotoBienFormSet()
 
     return render(request, "immobilier_cameroun/mon_compte/publier_bien.html", {
@@ -350,6 +364,9 @@ def publier_bien(request):
         "formset": formset,
         "profil":  profil,
         "is_create": True,
+        "agence": agence,
+        "agency_paid": agency_has_paid_plan(agence),
+        "listing_limit": MAX_BIENS_GRATUIT,
     })
 
 

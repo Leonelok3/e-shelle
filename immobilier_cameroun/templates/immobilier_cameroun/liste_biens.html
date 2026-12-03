@@ -43,11 +43,15 @@
   .immo-catalogue-page .immo-results-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:0 0 18px}
   .immo-catalogue-page .immo-results-heading h2{margin:0;color:#10271a;font-size:clamp(1.4rem,3vw,2rem);font-weight:900;letter-spacing:-.035em}
   .immo-catalogue-page .immo-results-heading p{margin:5px 0 0;color:#5c6b60}
-  .immo-catalogue-page .immo-grid{gap:22px}
+  .immo-catalogue-page .immo-results-layout{display:grid;grid-template-columns:minmax(15rem,.78fr) minmax(0,2.5fr);align-items:start;gap:clamp(1rem,3vw,1.8rem)}
+  .immo-catalogue-page .immo-hero-catalogue--search-only{grid-template-columns:1fr}
+  .immo-catalogue-page .immo-hero-catalogue--search-only .immo-hero-catalogue__copy{max-width:50rem}
+  .immo-catalogue-page .immo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:22px}
   .immo-catalogue-page .immo-card{border:1px solid #dce8df;border-radius:18px;box-shadow:0 9px 24px #10251b0d}
   .immo-catalogue-page .immo-card:hover{transform:translateY(-4px);box-shadow:0 18px 38px #10251b1a}
   @media(max-width:900px){.immo-catalogue-page .immo-hero-catalogue{grid-template-columns:1fr minmax(245px,.75fr);gap:22px;padding:30px}.immo-catalogue-page .immo-hero-catalogue__search{grid-template-columns:1fr 1fr}.immo-catalogue-page .immo-hero-catalogue__search .immo-btn{grid-column:1/-1}.immo-catalogue-page .immo-featured-photo{height:190px}}
   @media(max-width:680px){.immo-catalogue-page{padding-top:16px}.immo-catalogue-page .immo-hero-catalogue{grid-template-columns:1fr;padding:25px 19px;border-radius:22px}.immo-catalogue-page .immo-hero-catalogue__titre{font-size:clamp(2.35rem,11vw,3.3rem)}.immo-catalogue-page .immo-hero-catalogue__search{grid-template-columns:1fr}.immo-catalogue-page .immo-hero-catalogue__search .immo-btn{grid-column:auto}.immo-catalogue-page .immo-hero-catalogue__visual{min-height:0;margin-top:4px}.immo-catalogue-page .immo-featured-preview{max-width:430px;transform:none}.immo-catalogue-page .immo-featured-photo{height:220px}.immo-catalogue-page .immo-transaction-links a{flex:1 1 calc(50% - 10px);justify-content:center}.immo-catalogue-page .immo-results-heading{align-items:start;flex-direction:column}.immo-catalogue-page .immo-grid{grid-template-columns:1fr;gap:16px}}
+  @media(max-width:760px){.immo-catalogue-page .immo-results-layout{grid-template-columns:minmax(0,1fr)}}
 </style>
 {% endblock %}
 
@@ -60,7 +64,7 @@
 <div class="container">
 
   <!-- Hero bandeau -->
-  <div class="immo-hero-catalogue">
+  <div class="immo-hero-catalogue{% if not coups_de_coeur and not page_obj.object_list %} immo-hero-catalogue--search-only{% endif %}">
     <div class="immo-hero-catalogue__copy">
       <span class="immo-hero-kicker">Location · vente · colocation</span>
       <h1 class="immo-hero-catalogue__titre">Trouve ton prochain chez-toi au Cameroun</h1>
@@ -81,6 +85,7 @@
       <div class="immo-hero-actions"><a href="#annonces" class="immo-hero-publish"><i class="fa-solid fa-arrow-down"></i> Explorer les annonces</a><a href="{% url 'immobilier:publier_bien' %}" class="immo-hero-publish"><i class="fa-solid fa-plus"></i> Publier un bien</a></div>
     </div>
 
+    {% if coups_de_coeur or page_obj.object_list %}
     <div class="immo-hero-catalogue__visual" aria-label="Annonce immobilière mise en avant">
       {% if coups_de_coeur %}
         {% with preview=coups_de_coeur.0 %}
@@ -106,18 +111,21 @@
           </a>
         </article>
         {% endwith %}
-      {% else %}
-        <div class="immo-featured-preview"><div class="immo-featured-photo"><div class="immo-featured-placeholder"><i class="fa-solid fa-house"></i></div><span class="immo-featured-label">Catalogue E-Shelle Immo</span></div><div class="immo-featured-details"><small>Location · Vente · Colocation</small><h2>Les annonces disponibles s’afficheront ici</h2></div></div>
       {% endif %}
     </div>
+    {% endif %}
   </div>
 
-  <nav class="immo-transaction-links" aria-label="Explorer par transaction"><a href="{% url 'immobilier:liste_biens' %}?type_transaction=LOCATION">🔑 Locations</a><a href="{% url 'immobilier:liste_biens' %}?type_transaction=VENTE">🏡 Biens à vendre</a><a href="{% url 'immobilier:liste_biens' %}?type_transaction=COLOCATION">🤝 Colocations</a><a href="{% url 'immobilier:publier_bien' %}">＋ Publier une annonce</a></nav>
+  <nav class="immo-transaction-links" aria-label="Explorer par transaction">
+    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=LOCATION#annonces">Locations</a>
+    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=VENTE#annonces">Biens à vendre</a>
+    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=COLOCATION#annonces">Colocations</a>
+  </nav>
 
-  <div class="row g-4" id="annonces">
+  <div class="immo-results-layout" id="annonces">
 
     <!-- Sidebar filtres -->
-    <div class="col-lg-3">
+    <div>
       {% include "immobilier_cameroun/partials/_filtres.html" with form=form %}
 
       <!-- Coups de cœur -->
@@ -154,9 +162,9 @@
     </div>
 
     <!-- Grille des biens -->
-    <div class="col-lg-9">
+    <div>
 
-      <div class="immo-results-heading"><div><h2>Les biens disponibles</h2><p>{{ nb_resultats }} résultat{{ nb_resultats|pluralize }} · Consulte les détails et contacte l’annonceur.</p></div></div>
+      <div class="immo-results-heading"><div><h2>Les biens disponibles</h2><p>{{ nb_resultats }} résultat{{ nb_resultats|pluralize }}</p></div></div>
 
       {% if page_obj.object_list %}
         <div class="immo-grid">
@@ -199,11 +207,15 @@
       {% else %}
         <div class="immo-empty">
           <i class="fa-solid fa-house-circle-xmark fa-3x"></i>
-          <h3>Aucun bien trouvé</h3>
-          <p>Modifiez vos critères de recherche ou revenez plus tard.</p>
-          <a href="{% url 'immobilier:liste_biens' %}" class="immo-btn immo-btn--primary">
-            Voir tous les biens
-          </a>
+          {% if form.has_changed %}
+            <h3>Aucun bien ne correspond à tes critères</h3>
+            <p>Élargis la recherche ou réinitialise les filtres.</p>
+            <a href="{% url 'immobilier:liste_biens' %}#annonces" class="immo-btn immo-btn--primary">Réinitialiser les filtres</a>
+          {% else %}
+            <h3>Aucun bien publié pour le moment</h3>
+            <p>Tu as un bien à louer ou à vendre ? Publie ton annonce.</p>
+            <a href="{% url 'immobilier:publier_bien' %}" class="immo-btn immo-btn--primary">Publier un bien</a>
+          {% endif %}
         </div>
       {% endif %}
     </div>

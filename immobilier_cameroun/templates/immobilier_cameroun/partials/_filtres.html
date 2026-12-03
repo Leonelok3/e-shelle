@@ -3,58 +3,60 @@
   <h2 class="immo-filtres__titre">
     <i class="fa-solid fa-sliders"></i> Filtrer
   </h2>
-  <form method="get" action="{% url 'immobilier:liste_biens' %}" id="form-filtres">
+  <form method="get" action="{% url 'immobilier:liste_biens' %}#annonces" id="form-filtres">
 
     <!-- Recherche texte -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Recherche</label>
+      <label class="immo-filtres__label" for="{{ form.q.id_for_label }}">Recherche</label>
       {{ form.q }}
     </div>
 
     <!-- Type de transaction -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Transaction</label>
+      <label class="immo-filtres__label" for="{{ form.type_transaction.id_for_label }}">Transaction</label>
       {{ form.type_transaction }}
     </div>
 
     <!-- Type de bien -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Type de bien</label>
+      <label class="immo-filtres__label" for="{{ form.type_bien.id_for_label }}">Type de bien</label>
       {{ form.type_bien }}
     </div>
 
     <!-- Ville -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Ville</label>
+      <label class="immo-filtres__label" for="{{ form.ville.id_for_label }}">Ville</label>
       {{ form.ville }}
     </div>
 
     <!-- Prix -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Budget (XAF)</label>
+      <span class="immo-filtres__label">Budget (XAF)</span>
       <div class="immo-filtres__range">
+        <label class="visually-hidden" for="{{ form.prix_min.id_for_label }}">Budget minimum</label>
         {{ form.prix_min }}
-        <span>—</span>
+        <span aria-hidden="true">–</span>
+        <label class="visually-hidden" for="{{ form.prix_max.id_for_label }}">Budget maximum</label>
         {{ form.prix_max }}
       </div>
     </div>
 
     <!-- Chambres -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Chambres (min)</label>
+      <label class="immo-filtres__label" for="{{ form.chambres_min.id_for_label }}">Chambres (min)</label>
       {{ form.chambres_min }}
     </div>
 
     <!-- Tri -->
     <div class="immo-filtres__groupe">
-      <label class="immo-filtres__label">Trier par</label>
+      <label class="immo-filtres__label" for="{{ form.tri.id_for_label }}">Trier par</label>
       {{ form.tri }}
     </div>
 
     <button type="submit" class="immo-btn immo-btn--primary immo-btn--full mt-3">
       <i class="fa-solid fa-magnifying-glass"></i> Rechercher
     </button>
-    <a href="{% url 'immobilier:liste_biens' %}" class="immo-btn immo-btn--outline immo-btn--full mt-2">
+    <a href="{% url 'immobilier:liste_biens' %}#annonces" class="immo-btn immo-btn--outline immo-btn--full mt-2">
       <i class="fa-solid fa-rotate-left"></i> Réinitialiser
     </a>
   </form>

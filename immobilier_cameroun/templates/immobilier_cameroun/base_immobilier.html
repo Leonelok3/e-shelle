@@ -14,7 +14,8 @@
 
 {% block extra_css %}
   <!-- Immobilier custom CSS -->
-  <link rel="stylesheet" href="{% static 'immobilier_cameroun/css/immobilier.css' %}">
+  <link rel="stylesheet" href="{% static 'immobilier_cameroun/css/immobilier.css' %}?v=2">
+  {% include "immobilier_cameroun/partials/_page_styles.html" %}
   {% block immo_extra_css %}{% endblock %}
 {% endblock %}
 
@@ -71,5 +72,14 @@
   <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
   <!-- Immobilier JS -->
   <script src="{% static 'immobilier_cameroun/js/immobilier.js' %}"></script>
+  <script>
+    const immoNavbar = document.getElementById("main-navbar");
+    if (immoNavbar && "ResizeObserver" in window) {
+      const immoBreadcrumb = document.querySelector(".immo-breadcrumb");
+      new ResizeObserver(() => {
+        immoBreadcrumb.style.setProperty("--immo-navbar-offset", `${immoNavbar.offsetHeight}px`);
+      }).observe(immoNavbar);
+    }
+  </script>
   {% block immo_extra_js %}{% endblock %}
 {% endblock %}

@@ -93,6 +93,21 @@ class WorkspaceTests(TestCase):
         self.assertContains(self.client.get(self.dashboard), "vue=fiches")
         self.assertContains(self.client.get(reverse("business:catalog_manage", args=[live.pk])), "vue=fiches")
 
+    def test_agency_and_restaurant_have_distinct_inventory_links(self):
+        owner = self.users.create_user(username="multi-sector-owner")
+        agency = BusinessProfile.objects.create(
+            owner=owner, name="Agence", module=BusinessProfile.Module.IMMOBILIER, whatsapp="+237699111111",
+        )
+        restaurant = BusinessProfile.objects.create(owner=owner, name="Restaurant", module=BusinessProfile.Module.RESTO)
+        agency.activate_plan(BusinessProfile.Plan.BUSINESS)
+        self.client.force_login(owner)
+        collection = self.client.get(self.dashboard, {"espace": "prestataire", "vue": "fiches"})
+        self.assertContains(collection, reverse("immobilier:mes_biens", query={"agence": agency.pk}))
+        self.assertContains(collection, reverse("business:catalog_manage", args=[restaurant.pk]))
+        self.assertNotContains(collection, reverse("business:catalog_manage", args=[agency.pk]))
+        agency_dashboard = self.client.get(self.dashboard, {"espace": "prestataire", "business": agency.pk})
+        self.assertContains(agency_dashboard, reverse("immobilier:publier_bien", query={"agence": agency.pk}))
+
     def test_teacher_and_partner_open_their_default_workspaces(self):
         user = self.users.create_user(username="teacher", role=Role.TEACHER)
         self.client.force_login(user)

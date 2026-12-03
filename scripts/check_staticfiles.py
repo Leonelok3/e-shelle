@@ -34,6 +34,8 @@ required_assets = [
     "css/tcf-daily.css",
     "js/tcf-daily.js",
     "js/preparation_tests.js",
+    "immobilier_cameroun/css/immobilier.css",
+    "immobilier_cameroun/js/immobilier.js",
     "img/immigration97-logo.png",
     "img/logo.png",
     "admin/css/base.css",
