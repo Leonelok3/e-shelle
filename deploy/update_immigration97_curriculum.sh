@@ -58,6 +58,7 @@ manage migrate --noinput
 manage migrate --check
 manage import_immigration97_french --apply
 manage collectstatic --noinput
+bash deploy/restore_immigration97_static.sh
 app .venv/bin/python scripts/check_staticfiles.py
 systemctl restart "$service"
 
