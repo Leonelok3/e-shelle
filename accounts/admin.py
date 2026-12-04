@@ -98,7 +98,7 @@ class AppSubscriptionAdmin(admin.ModelAdmin):
     readonly_fields = ("started_at",)
     actions = ("activate_paid_immigration97_subscriptions",)
 
-    @admin.action(description="Activer les pass Immigration97 payés en attente")
+    @admin.action(description="Activer les pass E-Shelle Canada payés en attente")
     def activate_paid_immigration97_subscriptions(self, request, queryset):
         subscriptions = queryset.filter(
             status="pending",
@@ -126,7 +126,7 @@ class AppSubscriptionAdmin(admin.ModelAdmin):
             activated += 1
         self.message_user(
             request,
-            f"{activated} pass Immigration97 activé(s).",
+            f"{activated} pass E-Shelle Canada activé(s).",
             level=messages.SUCCESS if activated else messages.WARNING,
         )
 

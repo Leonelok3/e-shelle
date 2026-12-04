@@ -15,10 +15,10 @@ from .services.daily_tcf_bank import TOPICS
 from .services.tcf_challenge import comparison, practice_material
 
 
-@override_settings(ALLOWED_HOSTS=["immigration97.com"])
+@override_settings(ALLOWED_HOSTS=["e-shelle.com"])
 class TCFChallengeTests(TestCase):
     def setUp(self):
-        self.host = {"secure": True, "HTTP_HOST": "immigration97.com"}
+        self.host = {"secure": True, "HTTP_HOST": "e-shelle.com"}
         self.home = reverse("preparation_tests:tcf_challenge")
         self.report_url = reverse("preparation_tests:tcf_challenge_report")
         self.today = timezone.localdate()
@@ -107,7 +107,7 @@ class TCFChallengeTests(TestCase):
         report = self.client.get(self.report_url, **self.host)
         self.assertEqual(report.status_code, 200)
         self.assertEqual(report["Content-Type"], "application/pdf")
-        self.assertIn("immigration97-bilan-objectif-jour-j.pdf", report["Content-Disposition"])
+        self.assertIn("eshelle-canada-bilan-objectif-jour-j.pdf", report["Content-Disposition"])
         self.assertIn("no-store", report["Cache-Control"])
         self.assertTrue(b"".join(report.streaming_content).startswith(b"%PDF-"))
         other = get_user_model().objects.create_user(username="another-report-reader")

@@ -917,7 +917,7 @@ def solutions(request):
         {
             "title": "Je veux immigrer ou travailler à l'étranger",
             "tag": "Immigration",
-            "desc": "Canada Space (EIMT, CV canadien), Deutsch Space (Ausbildung, Goethe) et Italia Space (Nulla Osta) avec coach IA dédié.",
+            "desc": "E-Shelle Canada (EIMT, CV canadien), Deutsch Space (Ausbildung, Goethe) et Italia Space (Nulla Osta) avec coach IA dédié.",
             "url": "/immigration/",
             "cta": "Voir Immigration",
             "accent": "#ef4444",
@@ -935,7 +935,7 @@ def solutions(request):
     immigration_apps = [
         {
             "icon": "🍁",
-            "name": "Canada Space",
+            "name": "E-Shelle Canada",
             "desc": "Offres EIMT/LMIA, calcul CRS, CV canadien ATS et coach IA d'entretien.",
             "url": "/canada/",
             "accent": "#e8433d",
@@ -963,7 +963,7 @@ def solutions(request):
             ("I manage a savings group or association", "Association", "Njangi Digital tracks members, contributions, loans, shared funds and PDF reports.", "Explore Njangi"),
             ("I collect payments in the field", "Microfinance", "Tchaslucpay tracks collectors, customers, deposits, withdrawals, PDF receipts and balances.", "Explore collections"),
             ("I need a reliable tradesperson", "Home services", "Find plumbers, electricians, masons, tilers, painters and carpenters near you.", "Find a tradesperson"),
-            ("I want to move or work abroad", "Immigration", "Canada Space, Deutsch Space and Italia Space offer dedicated AI support for study, work and relocation.", "Explore immigration"),
+            ("I want to move or work abroad", "Immigration", "E-Shelle Canada, Deutsch Space and Italia Space offer dedicated AI support for study, work and relocation.", "Explore immigration"),
         ]
         for item, translated in zip(solutions_grid, solution_translations):
             item.update(dict(zip(("title", "tag", "desc", "cta"), translated)))

@@ -2,7 +2,7 @@ from django.urls import path
 from . import views_journey as views
 from . import cad_pass, opportunities
 
-app_name = 'immigration97'
+app_name = 'canada_journey'
 urlpatterns = [
     path('pass/', cad_pass.pricing, name='cad_pass'),
     path('pass/payer/', cad_pass.checkout, name='cad_pass_checkout'),

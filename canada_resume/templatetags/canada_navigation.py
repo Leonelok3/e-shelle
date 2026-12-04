@@ -7,9 +7,9 @@ register = template.Library()
 
 GROUPS = (
     ('journey', _('Mon projet Canada'), (
-        ('immigration97:dashboard', _('Mon tableau de bord')),
-        ('immigration97:assessment', _('Mon bilan de départ')),
-        ('immigration97:onboarding', _('Mon objectif et mon rythme')),
+        ('canada_journey:dashboard', _('Mon tableau de bord')),
+        ('canada_journey:assessment', _('Mon bilan de départ')),
+        ('canada_journey:onboarding', _('Mon objectif et mon rythme')),
     )),
     ('learn', _('Apprendre avec l’IA'), (
         ('preparation_tests:learning_center', _('Mon entraînement IA')),
@@ -24,7 +24,7 @@ GROUPS = (
         ('canada_resume:interview_simulation', _('Simulation d’entretien')),
     )),
     ('project', _('Mon dossier Canada'), (
-        ('immigration97:dossier', _('Mes étapes de préparation')),
+        ('canada_journey:dossier', _('Mes étapes de préparation')),
         ('canada_resume:dashboard', _('Mon CV et ma lettre')),
         ('canada_resume:diagnostic', _('Ma feuille de route')),
         ('canada_resume:manage_projects', _('Mon portfolio')),
@@ -32,7 +32,7 @@ GROUPS = (
     )),
     ('opportunities', _('Opportunités'), (
         ('jobs:canada_jobs', _('Offres d’emploi au Canada')),
-        ('immigration97:opportunities', _('Mes opportunités enregistrées')),
+        ('canada_journey:opportunities', _('Mes opportunités enregistrées')),
         ('jobs:canada_scholarships', _('Bourses d’études')),
         ('canada_resume:program_study', _('Guide des études')),
         ('canada_resume:program_visit', _('Préparer ma visite')),
@@ -60,8 +60,8 @@ def canada_navigation(context):
     match = getattr(request, 'resolver_match', None)
     name = getattr(match, 'view_name', '')
     namespace = getattr(match, 'namespace', '')
-    enabled = (getattr(request, 'is_immigration97', False)
-               or name == 'canada_landing' or namespace in ('canada_resume', 'immigration97')
+    enabled = (getattr(request, 'is_canada_space', False)
+               or name == 'canada_landing' or namespace in ('canada_resume', 'canada_journey')
                or namespace == 'preparation_tests'
                or name in {route for _, _, links in GROUPS for route, _ in links})
     if not enabled:

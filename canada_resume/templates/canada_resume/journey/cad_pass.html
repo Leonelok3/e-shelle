@@ -1,9 +1,9 @@
 {% extends "canada_resume/journey/base.html" %}
-{% block title %}Pass Immigration97 · Dollars canadiens{% endblock %}
+{% block title %}Pass E-Shelle Canada · Dollars canadiens{% endblock %}
 {% block journey_content %}
 <div class="i97-grid i97-grid--two">
   <section class="i97-card">
-    <h1>Pass Immigration97</h1>
+    <h1>Pass E-Shelle Canada</h1>
     <p><strong>{{ price|floatformat:2 }} $ CA</strong> pour 30 jours. Paiement unique, sans renouvellement automatique.</p>
     {% if price < regular %}<p>Prix de lancement pour ton premier pass jusqu’au {{ intro_deadline|date:"j F Y" }}. Tarif habituel : {{ regular|floatformat:2 }} $ CA.</p>{% endif %}
     {% for message in messages %}<p class="i97-callout" role="status">{{ message }}</p>{% endfor %}
@@ -11,11 +11,11 @@
     {% if not checkout_available %}
       <p>Le paiement par carte en dollars canadiens est momentanément indisponible.</p>
     {% elif user.is_authenticated %}
-      <form method="post" action="{% url 'immigration97:cad_pass_checkout' %}">
+      <form method="post" action="{% url 'canada_journey:cad_pass_checkout' %}">
         {% csrf_token %}<button class="i97-btn" type="submit">Payer {{ price|floatformat:2 }} $ CA par carte</button>
       </form>
     {% else %}
-      {% url 'immigration97:cad_pass' as pricing_url %}
+      {% url 'canada_journey:cad_pass' as pricing_url %}
       <a class="i97-btn" href="{% url 'accounts:login' %}?next={{ pricing_url|urlencode }}">Me connecter pour commander</a>
     {% endif %}
   </section>

@@ -5,7 +5,7 @@
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="scroll-smooth">
 <head>
-  {% if request.is_immigration97 %}<link rel="icon" href="{% static 'img/immigration97-logo.png' %}">{% endif %}
+  {% if request.is_canada_space %}<link rel="icon" href="{% static 'img/logo.png' %}">{% endif %}
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% if LANGUAGE_CODE == 'en' %}My account{% else %}Mon Compte{% endif %} — {{ request.site_brand|default:'E-Shelle' }}</title>
@@ -118,10 +118,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
       <a href="/" class="flex items-center gap-2.5 flex-shrink-0">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm"
-             style="background:linear-gradient(135deg,#1B6534,#2d9a55)">{% if request.is_immigration97 %}I97{% else %}E{% endif %}</div>
+             style="background:linear-gradient(135deg,#1B6534,#2d9a55)">E</div>
         <div class="leading-none">
           <span class="font-black text-gray-900 text-lg">{{ request.site_brand|default:'E-Shelle' }}</span>
-          <div class="text-xs text-gray-400 font-medium -mt-0.5">{% if request.is_immigration97 %}Mon parcours Canada{% else %}Plateforme SaaS{% endif %}</div>
+          <div class="text-xs text-gray-400 font-medium -mt-0.5">{% if request.is_canada_space %}Mon parcours Canada{% else %}Plateforme SaaS{% endif %}</div>
         </div>
       </a>
       <div class="hidden md:flex items-center gap-1 ml-4">
@@ -194,9 +194,9 @@
           </div>
           <div class="glass px-4 py-3 text-center">
             <div class="text-2xl font-black text-green-300">
-              {% if request.is_immigration97 %}<a href="{% url 'immigration97:cad_pass' %}">{{ stats.cad_spent|floatformat:2 }} $ CA</a>{% elif stats.total_spent > 0 %}{{ stats.total_spent|floatformat:0 }}{% else %}0{% endif %}
+              {% if request.is_canada_space %}<a href="{% url 'canada_journey:cad_pass' %}">{{ stats.cad_spent|floatformat:2 }} $ CA</a>{% elif stats.total_spent > 0 %}{{ stats.total_spent|floatformat:0 }}{% else %}0{% endif %}
             </div>
-            <div class="text-white/60 text-xs mt-0.5">{% if request.is_immigration97 %}{% if LANGUAGE_CODE == 'en' %}Spent in CAD{% else %}Dépensé en CAD{% endif %}{% if stats.total_spent %} · {{ stats.total_spent|home_xaf }}{% endif %}{% elif LANGUAGE_CODE == 'en' %}XAF spent{% else %}FCFA dépensés{% endif %}</div>
+            <div class="text-white/60 text-xs mt-0.5">{% if request.is_canada_space %}{% if LANGUAGE_CODE == 'en' %}Spent in CAD{% else %}Dépensé en CAD{% endif %}{% if stats.total_spent %} · {{ stats.total_spent|home_xaf }}{% endif %}{% elif LANGUAGE_CODE == 'en' %}XAF spent{% else %}FCFA dépensés{% endif %}</div>
           </div>
         </div>
       </div>
@@ -349,7 +349,7 @@
                 {% endif %}
               </td>
               <td class="px-4 py-3.5 text-xs font-semibold hidden md:table-cell">
-                {% if sub.plan.slug == 'immigration97-cad-30' %}<a href="{% url 'immigration97:cad_pass' %}">Voir mon paiement en CAD</a>{% elif request.is_immigration97 %}{{ sub.plan.price_xaf|home_dual_price }}{% else %}{{ sub.plan.price_xaf_formatted }}{% endif %}
+                {% if sub.plan.slug == 'eshelle-canada-cad-30' %}<a href="{% url 'canada_journey:cad_pass' %}">Voir mon paiement en CAD</a>{% elif request.is_canada_space %}{{ sub.plan.price_xaf|home_dual_price }}{% else %}{{ sub.plan.price_xaf_formatted }}{% endif %}
               </td>
               <td class="px-5 py-3.5 text-right">
                 {% if sub.is_active and sub.plan.price_xaf > 0 %}
@@ -448,7 +448,7 @@
                 <div class="text-xs text-gray-400 font-mono">{{ p.reference|truncatechars:24 }}</div>
               </td>
               <td class="px-4 py-3.5 text-gray-500 text-xs hidden sm:table-cell">{{ p.public_method|default:p.get_method_display }}</td>
-              <td class="px-4 py-3.5 font-bold text-gray-800">{% if request.is_immigration97 %}{{ p.amount_xaf|home_dual_price }}{% else %}{{ p.amount_formatted }}{% endif %}</td>
+              <td class="px-4 py-3.5 font-bold text-gray-800">{% if request.is_canada_space %}{{ p.amount_xaf|home_dual_price }}{% else %}{{ p.amount_formatted }}{% endif %}</td>
               <td class="px-4 py-3.5 text-center">
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full
                   {% if p.status == 'success' %}badge-active
@@ -646,7 +646,7 @@
   <footer class="border-t border-gray-100 bg-white mt-16 py-6 text-center text-sm text-gray-400">
     <p>
       <span class="font-bold" style="color:var(--brand-primary)">{{ request.site_brand|default:'E-Shelle' }}</span>
-      &mdash; {% if request.is_immigration97 %}{% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %}{% endif %}
+      &mdash; {% if request.is_canada_space %}{% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %}{% endif %}
     </p>
   </footer>
 

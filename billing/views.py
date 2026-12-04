@@ -358,8 +358,8 @@ def initiate_payment(request, transaction_id):
 @login_required
 def reload_wallet(request):
     form = WalletReloadForm(request.POST or None)
-    if getattr(request, "is_immigration97", False):
-        form.fields["note"].widget.attrs["placeholder"] = "Ex : Recharge pour accès Premium Immigration97"
+    if getattr(request, "is_canada_space", False):
+        form.fields["note"].widget.attrs["placeholder"] = "Ex : Recharge pour accès Premium E-Shelle Canada"
     wallet = None
 
     if request.method == "POST":
@@ -445,7 +445,7 @@ def render_receipt_pdf(receipt: Receipt, response: HttpResponse, brand="E-Shelle
     p.setFont("Helvetica-Bold", 18)
     p.drawString(x, y, brand)
     p.setFont("Helvetica", 10)
-    p.drawString(x, y - 18, "Préparation linguistique et parcours Canada — immigration97.com" if brand == "Immigration97" else "Plateforme digitale et IA — www.e-shelle.com")
+    p.drawString(x, y - 18, "Préparation linguistique et parcours Canada — e-shelle.com" if brand == "E-Shelle Canada" else "Plateforme digitale et IA — www.e-shelle.com")
 
     y -= 60
     p.setFont("Helvetica-Bold", 14)
@@ -476,7 +476,7 @@ def render_receipt_pdf(receipt: Receipt, response: HttpResponse, brand="E-Shelle
 
     p.setFont("Helvetica", 9)
     p.drawString(x, 55, f"Ce reçu est généré automatiquement par {brand}.")
-    p.drawString(x, 40, "WhatsApp : +237 693 649 944" if brand == "Immigration97" else "e.shelleltd@gmail.com")
+    p.drawString(x, 40, "WhatsApp : +237 693 649 944" if brand == "E-Shelle Canada" else "e.shelleltd@gmail.com")
 
     p.showPage()
     p.save()

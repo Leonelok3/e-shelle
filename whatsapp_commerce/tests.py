@@ -431,7 +431,7 @@ class BusinessWhatsAppTests(TestCase):
 			{
 				"id": "654321",
 				"display_phone_number": "+237 693 64 99 44",
-				"verified_name": "Immigration97",
+				"verified_name": "E-Shelle Canada",
 				"status": "CONNECTED",
 				"quality_rating": "GREEN",
 				"whatsapp_business_manager_messaging_limit": "250",
@@ -452,7 +452,7 @@ class BusinessWhatsAppTests(TestCase):
 		self.assertEqual(connection.status, BusinessWhatsAppConnection.Status.ACTIVE)
 		self.assertTrue(connection.phone_registered)
 		self.assertTrue(connection.webhook_subscribed)
-		self.assertEqual(connection.meta_verified_name, "Immigration97")
+		self.assertEqual(connection.meta_verified_name, "E-Shelle Canada")
 		self.assertEqual(connection.display_phone_number, "+237 693 64 99 44")
 		self.assertEqual(connection.meta_messaging_limit, "250")
 		self.assertEqual(connection.get_access_token(), "existing-waba-token")
@@ -463,7 +463,7 @@ class BusinessWhatsAppTests(TestCase):
 		dashboard = self.client.get(
 			reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk])
 		)
-		self.assertContains(dashboard, "Connecté : Immigration97 +237 693 64 99 44 (250/24h)")
+		self.assertContains(dashboard, "Connecté : E-Shelle Canada +237 693 64 99 44 (250/24h)")
 		self.assertEqual(meta_request.call_count, 3)
 		self.assertEqual(meta_request.call_args_list[0].args[:2], ("GET", "654321"))
 		self.assertEqual(meta_request.call_args_list[1].args[:2], ("GET", "1415282143385478/phone_numbers"))

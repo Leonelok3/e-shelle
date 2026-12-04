@@ -12,7 +12,7 @@ from .services.canada_french_bank import LESSON_PREFIX, LEVELS
 from .views_level_mock import _get_level_data
 
 
-@override_settings(ALLOWED_HOSTS=["immigration97.com"])
+@override_settings(ALLOWED_HOSTS=["e-shelle.com"])
 class Immigration97CurriculumTests(TestCase):
     def setUp(self):
         self.media = self.enterContext(TemporaryDirectory())
@@ -43,9 +43,23 @@ class Immigration97CurriculumTests(TestCase):
         for audio in Asset.objects.all():
             self.assertGreater(audio.file.size, 1000)
 
+        exercise = curriculum.filter(audio__isnull=False).first()
+        audio = exercise.audio
+        new_path = audio.file.name
+        audio.file.delete(save=False)
+        audio.file = new_path.replace("assets/eshelle-canada-fr/", "assets/immigration97-fr/")
+        audio.save(update_fields=["file"])
+        call_command("import_immigration97_french", rebrand_audio=True, stdout=StringIO())
+        audio.refresh_from_db()
+        exercise.refresh_from_db()
+        self.assertEqual(audio.file.name, new_path)
+        self.assertGreater(audio.file.size, 1000)
+        self.assertEqual(exercise.audio_id, audio.pk)
+        self.assertEqual(Asset.objects.count(), 18)
+
     def test_new_lessons_open_from_the_existing_course_lists(self):
         self.publish()
-        host = {"HTTP_HOST": "immigration97.com", "secure": True}
+        host = {"HTTP_HOST": "e-shelle.com", "secure": True}
         for skill in ("co", "ce", "eo", "ee"):
             with self.subTest(skill=skill):
                 url = reverse(f"preparation_tests:{skill}_by_level", args=["A1"])
@@ -76,9 +90,9 @@ class Immigration97CurriculumTests(TestCase):
                 self.assertEqual(len(data["eo_items"]), 2)
                 self.assertIsNotNone(data["ee_exercise"])
 
-        host = {"HTTP_HOST": "immigration97.com", "secure": True}
+        host = {"HTTP_HOST": "e-shelle.com", "secure": True}
         hub = self.client.get(reverse("preparation_tests:level_mock_hub"), **host)
-        self.assertContains(hub, "?serie=immigration97", count=6)
+        self.assertContains(hub, "?serie=canada", count=6)
         for level in ("A1", "C2"):
             url = reverse("preparation_tests:level_mock_exam", args=[level]) + "?serie=immigration97"
             with patch("preparation_tests.views.check_user_has_french_premium", return_value=True):

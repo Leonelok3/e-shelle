@@ -13,6 +13,9 @@
 <section class="es-workspace-block" aria-labelledby="admin-actions">
   <h2 id="admin-actions">À traiter et gérer</h2>
   <div class="es-workspace-actions">
+    <a class="es-workspace-action" href="{% url 'admin_guide' %}">
+      <strong>Guide administrateur</strong><small>Paiements, abonnements et publication</small>
+    </a>
     {% if perms.business.view_paymentrequest or perms.business.change_paymentrequest %}
     <a class="es-workspace-action" href="{% url 'admin:business_paymentrequest_changelist' %}?status__exact=pending">
       <strong>Validations prestataires</strong><small>{{ pending_provider_payments }} en attente</small>

@@ -112,7 +112,7 @@ INSTALLED_APPS = [
     # MathCM — Mathématiques secondaire MINESEC
     "math_cm.apps.MathCmConfig",
 
-    # Cours de langues (immigration97)
+    # Cours de langues E-Shelle Canada
     "EnglishPrepApp.apps.EnglishprepappConfig",
     "GermanPrepApp.apps.GermanprepappConfig",
     "italian_courses.apps.ItalianCoursesConfig",
@@ -768,11 +768,10 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     }
     DEFAULT_FILE_STORAGE = "cloudinary_storage.storage.MediaCloudinaryStorage"
 
-# Shared per-account daily allowance for Immigration97 AI requests.
+# Shared per-account daily allowance for E-Shelle Canada AI requests.
 IMMIGRATION97_DAILY_AI_LIMIT = int(os.getenv("IMMIGRATION97_DAILY_AI_LIMIT", "20"))
 IMMIGRATION97_STRIPE_SECRET_KEY = os.getenv("IMMIGRATION97_STRIPE_SECRET_KEY", "")
 IMMIGRATION97_STRIPE_WEBHOOK_SECRET = os.getenv("IMMIGRATION97_STRIPE_WEBHOOK_SECRET", "")
 IMMIGRATION97_INTRO_UNTIL = os.getenv("IMMIGRATION97_INTRO_UNTIL", "2026-12-31")
 
 # Dedicated sender, when configured and authorized by the mail provider.
-IMMIGRATION97_DEFAULT_FROM_EMAIL = os.getenv("IMMIGRATION97_DEFAULT_FROM_EMAIL", "")

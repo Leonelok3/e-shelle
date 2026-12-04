@@ -14,7 +14,7 @@ from .models import (
     AppKey, APP_ICONS, APP_COLORS,
 )
 from core.whatsapp import payment_request_url
-from core.branding import public_text, request_brand
+from core.branding import CANADA_BRAND, canada_from_email, public_text, request_brand
 
 
 APP_LABELS_EN = {
@@ -84,10 +84,9 @@ def _envoyer_code_verification(user, code, request=None):
     </div>
     """
     import logging
-    from email.utils import parseaddr, formataddr
     sender = settings.DEFAULT_FROM_EMAIL
-    if brand == "Immigration97":
-        sender = getattr(settings, "IMMIGRATION97_DEFAULT_FROM_EMAIL", "") or formataddr((brand, parseaddr(sender)[1]))
+    if brand == CANADA_BRAND:
+        sender = canada_from_email(sender)
     try:
         send_mail(
             subject=sujet,
@@ -276,7 +275,7 @@ def mon_compte(request):
         .order_by("-started_at")
     )
 
-    if getattr(request, "is_immigration97", False):
+    if getattr(request, "is_canada_space", False):
         all_subs = all_subs.filter(plan__app_key="prep")
 
     # Abonnements actifs par app_key
@@ -288,7 +287,7 @@ def mon_compte(request):
 
     # Historique paiements — total dépensé AVANT le slice
     payments_qs = PaymentHistory.objects.filter(user=user).select_related("subscription__plan")
-    if getattr(request, "is_immigration97", False):
+    if getattr(request, "is_canada_space", False):
         payments_qs = payments_qs.filter(subscription__plan__app_key="prep")
     total_spent = sum(
         payments_qs.filter(status="success").values_list("amount_xaf", flat=True)
@@ -298,7 +297,7 @@ def mon_compte(request):
     # Apps disponibles avec leur état
     apps_info = []
     for key, label in AppKey.choices:
-        if getattr(request, "is_immigration97", False) and key != "prep":
+        if getattr(request, "is_canada_space", False) and key != "prep":
             continue
         sub = active_subs.get(key)
         
@@ -328,10 +327,10 @@ def mon_compte(request):
     # Stats rapides
     stats = {
         "total_subs":  len(active_subs),
-        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0 or s.plan.slug == "immigration97-cad-30"),
+        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0 or s.plan.slug == "eshelle-canada-cad-30"),
         "total_spent": total_spent,
     }
-    if getattr(request, "is_immigration97", False):
+    if getattr(request, "is_canada_space", False):
         from django.db.models import Sum
         from canada_resume.cad_pass import paid_passes
         stats["cad_spent"] = paid_passes(user).aggregate(total=Sum("montant", default=0))["total"]
@@ -391,11 +390,11 @@ def upgrade(request):
     """
     app_key = request.GET.get("app", "").strip()
     english = getattr(request, "LANGUAGE_CODE", "fr") == "en"
-    if getattr(request, "is_immigration97", False):
+    if getattr(request, "is_canada_space", False):
         if request.GET.get("currency") != "xaf":
             from canada_resume.cad_pass import _configured
             if _configured():
-                return redirect("immigration97:cad_pass")
+                return redirect("canada_journey:cad_pass")
         app_key = "prep"
     if app_key == "allemand":
         return redirect("germany_opportunities:premium_pricing")
@@ -434,7 +433,7 @@ def upgrade(request):
             current_sub = None
 
     latest_prep_payment = None
-    if app_key == "prep" and getattr(request, "is_immigration97", False) and request.user.pk is not None:
+    if app_key == "prep" and getattr(request, "is_canada_space", False) and request.user.pk is not None:
         latest_prep_payment = PaymentHistory.objects.filter(
             user_id=request.user.pk, method="campay", subscription__plan__app_key="prep",
         ).select_related("subscription__plan").first()
@@ -454,7 +453,7 @@ def upgrade(request):
             details=(f"{plan.name_en or plan.name} plan for {plan.duration_days} days" if english else f"Plan {plan.get_level_display()} pour {plan.duration_days} jours"),
         )
         if (
-            getattr(request, "is_immigration97", False)
+            getattr(request, "is_canada_space", False)
             and plan.app_key == "prep"
             and not plan.is_free
             and plan.price_xaf > 0

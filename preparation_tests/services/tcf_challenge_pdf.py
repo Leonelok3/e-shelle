@@ -15,11 +15,11 @@ def build_challenge_pdf(challenge, comparison_rows, revision_plan):
     styles["Heading1"].textColor = colors.HexColor("#182b40")
     styles["Heading2"].textColor = colors.HexColor("#962c26")
     doc = SimpleDocTemplate(
-        buffer, pagesize=A4, title="Immigration97 — Bilan Objectif Jour J",
-        author="Immigration97", leftMargin=42, rightMargin=42, topMargin=42, bottomMargin=42,
+        buffer, pagesize=A4, title="E-Shelle Canada — Bilan Objectif Jour J",
+        author="E-Shelle Canada", leftMargin=42, rightMargin=42, topMargin=42, bottomMargin=42,
     )
     story = [
-        Paragraph("Immigration97 · TCF Canada", styles["Normal"]),
+        Paragraph("E-Shelle Canada · TCF Canada", styles["Normal"]),
         Paragraph("Mon bilan Objectif Jour J", styles["Heading1"]),
         Paragraph(f"Défi de 14 jours terminé · Niveau visé pour les corrections : {escape(challenge.target_level)}", styles["Normal"]),
     ]
@@ -57,7 +57,7 @@ def build_challenge_pdf(challenge, comparison_rows, revision_plan):
     if not revision_plan:
         story.append(Paragraph("Pour entretenir tes acquis, prévois une dernière séance sur un sujet inédit.", styles["BodyText"]))
     story.append(Spacer(1, 10))
-    story.append(Paragraph("Immigration97 · Bilan pédagogique de préparation au TCF Canada", styles["Normal"]))
+    story.append(Paragraph("E-Shelle Canada · Bilan pédagogique de préparation au TCF Canada", styles["Normal"]))
     doc.build(story)
     buffer.seek(0)
     return buffer

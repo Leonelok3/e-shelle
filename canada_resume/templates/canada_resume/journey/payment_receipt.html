@@ -1,8 +1,8 @@
 {% extends "canada_resume/journey/base.html" %}
 {% load es_home %}
-{% block title %}Reçu de paiement · Immigration97{% endblock %}
+{% block title %}Reçu de paiement · E-Shelle Canada{% endblock %}
 {% block journey_content %}
-<h1>Reçu de paiement Immigration97</h1>
+<h1>Reçu de paiement E-Shelle Canada</h1>
 <article class="i97-card">
   <dl>
     <dt>Référence</dt><dd>{{ payment.reference }}</dd>
@@ -12,6 +12,6 @@
     <dt>Demande de paiement créée le</dt><dd>{{ payment.created_at|date:"j F Y" }}</dd>
     <dt>Accès</dt><dd>{{ payment.subscription.get_status_display }}{% if payment.subscription.expires_at %} · fin d’accès le {{ payment.subscription.expires_at|date:"j F Y" }}{% endif %}</dd>
   </dl>
-  <a href="{% url 'immigration97:dashboard' %}">Retour à Mon projet Canada</a>
+  <a href="{% url 'canada_journey:dashboard' %}">Retour à Mon projet Canada</a>
 </article>
 {% endblock %}

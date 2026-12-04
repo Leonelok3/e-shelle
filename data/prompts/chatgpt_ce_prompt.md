@@ -1,5 +1,5 @@
 # Prompt ChatGPT — Génération leçons CE (Compréhension Écrite)
-# Immigration97 — Format JSON d'import direct
+# E-Shelle Canada — Format JSON d'import direct
 
 ---
 

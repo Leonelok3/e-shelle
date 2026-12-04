@@ -2,7 +2,7 @@
 {% load static %}
 {% load socialaccount %}
 
-{% block title %}S'inscrire — {% if request.is_immigration97 %}Immigration97{% else %}E-Shelle{% endif %}{% endblock %}
+{% block title %}S'inscrire — {% if request.is_canada_space %}E-Shelle Canada{% else %}E-Shelle{% endif %}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block navbar %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -15,8 +15,8 @@
     <canvas id="particles-canvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
     <div style="position:relative;z-index:2;text-align:center">
       <a href="/" style="display:inline-flex;align-items:center;gap:.75rem;font-family:var(--font-display);font-size:1.75rem;font-weight:800;color:var(--text-primary);text-decoration:none;margin-bottom:2.5rem">
-        {% if request.is_immigration97 %}
-        <img src="{% static 'img/immigration97-logo.png' %}" alt="Immigration97" style="width:280px;max-width:100%;height:auto;background:white;padding:12px;border-radius:8px">
+        {% if request.is_canada_space %}
+        <img src="{% static 'img/logo.png' %}" alt="E-Shelle Canada" style="width:280px;max-width:100%;height:auto;background:white;padding:12px;border-radius:8px">
         {% else %}
         <svg viewBox="0 0 40 40" width="44" height="44" fill="none">
           <rect width="40" height="40" rx="10" fill="#0D1F0D"/>
@@ -60,7 +60,7 @@
 
       <h1 style="font-family:var(--font-display);font-size:1.75rem;font-weight:800;margin-bottom:.35rem">{% if LANGUAGE_CODE == 'en' %}Create your account{% else %}Créer mon compte{% endif %}</h1>
       <p style="color:var(--text-secondary);margin-bottom:1.75rem;font-size:.9rem">
-        {% if LANGUAGE_CODE == 'en' %}{% if request.is_immigration97 %}Start your preparation and Canada pathway with Immigration97.{% else %}Join entrepreneurs across Africa on E-Shelle{% endif %}{% else %}{% if request.is_immigration97 %}Commencez votre préparation et votre parcours Canada avec Immigration97.{% else %}Rejoins 500+ entrepreneurs africains sur E-Shelle{% endif %}{% endif %}
+        {% if LANGUAGE_CODE == 'en' %}{% if request.is_canada_space %}Start your preparation and Canada pathway with E-Shelle Canada.{% else %}Join entrepreneurs across Africa on E-Shelle{% endif %}{% else %}{% if request.is_canada_space %}Commencez votre préparation et votre parcours Canada avec E-Shelle Canada.{% else %}Rejoins 500+ entrepreneurs africains sur E-Shelle{% endif %}{% endif %}
       </p>
 
       {# ── Boutons sociaux ── #}

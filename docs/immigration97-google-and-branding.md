@@ -1,10 +1,12 @@
-# Immigration97 : Google et identite publique
+> Archive des anciens réglages. Consultez [E-Shelle Canada](eshelle-canada-branding.md) pour la configuration actuelle.
+
+# E-Shelle Canada : Google et identite publique
 
 ## Deploiement du 1 octobre 2026
 
 Sauvegarde identite : /root/immigration97-identity-20261001-095605.
 Les titres, textes et pieds de page Canada/preparation/opportunites utilisent
-Immigration97 sur le domaine dedie. L'espace compte et la page des offres sont
+E-Shelle Canada sur le domaine dedie. L'espace compte et la page des offres sont
 limites au module prep sur ce domaine. Les valeurs par defaut restent E-Shelle
 sur les autres domaines. Les liens WhatsApp generes pour les offres utilisent
 la marque du domaine, sans envoi automatique de message.
@@ -32,8 +34,8 @@ modification DNS ou Nginx. Ne pas faire passer la connexion par e-shelle.com.
 ## Identite Google completement distincte
 
 Le nom de l'ecran de consentement depend du projet Google, pas du domaine
-de la requete. Pour une identite Immigration97 independante, creer un projet
-Google Auth Platform dedie, avec marque Immigration97, domaine autorise
+de la requete. Pour une identite E-Shelle Canada independante, creer un projet
+Google Auth Platform dedie, avec marque E-Shelle Canada, domaine autorise
 immigration97.com, accueil et liens de confidentialite/conditions exacts.
 Configurer l'audience et la publication selon les exigences Google ; un projet
 en mode test ne permet pas la connexion de tous les visiteurs.
@@ -45,7 +47,7 @@ le .env du VPS (ne pas transmettre de secret dans le chat) :
     IMMIGRATION97_GOOGLE_CLIENT_SECRET=...
 
 Le SocialAccountAdapter selectionne ces identifiants uniquement sur
-Immigration97 ; les identifiants E-Shelle restent inchanges. Le service systemd
+E-Shelle Canada ; les identifiants E-Shelle restent inchanges. Le service systemd
 charge aussi le .env : verifier les valeurs effectives et recharger/redemarrer
 de facon controlee apres configuration.
 

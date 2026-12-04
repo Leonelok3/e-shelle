@@ -2,7 +2,7 @@
 from urllib.parse import quote
 
 from django.conf import settings
-from core.branding import IMMIGRATION97_PHONE, public_text
+from core.branding import CANADA_BRAND, CANADA_PHONE, public_text
 
 
 DEFAULT_SUPPORT_NUMBER = "237680625082"
@@ -47,4 +47,4 @@ def payment_request_url(*, service: str, amount=None, user=None, details: str = 
         f"{details_line}"
         "\nMerci de me confirmer le bon plan et de m'envoyer mon code d'acces apres validation."
     )
-    return whatsapp_url(message, number=IMMIGRATION97_PHONE if brand == "Immigration97" else None)
+    return whatsapp_url(message, number=CANADA_PHONE if brand == CANADA_BRAND else None)

@@ -22,16 +22,16 @@ class JourneyTests(TestCase):
         return ImmigrationJourney.objects.create(user=self.user)
 
     def test_onboarding_persists_and_dashboard_renders(self):
-        response = self.client.post(reverse('immigration97:onboarding'), {
+        response = self.client.post(reverse('canada_journey:onboarding'), {
             'goal': 'language', 'exam': 'tcf', 'working_level': 'A2',
             'target_level': 'B2', 'daily_minutes': 20})
-        self.assertRedirects(response, reverse('immigration97:assessment'))
+        self.assertRedirects(response, reverse('canada_journey:assessment'))
         self.assertEqual(ImmigrationJourney.objects.get(user=self.user).daily_minutes, 20)
-        self.assertEqual(self.client.get(reverse('immigration97:dashboard')).status_code, 200)
-        self.assertEqual(self.client.get(reverse('immigration97:dossier')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('canada_journey:dashboard')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('canada_journey:dossier')).status_code, 200)
 
     def test_invalid_target_does_not_create_profile(self):
-        self.client.post(reverse('immigration97:onboarding'), {
+        self.client.post(reverse('canada_journey:onboarding'), {
             'goal': 'language', 'exam': 'tcf', 'working_level': 'B2',
             'target_level': 'A1', 'daily_minutes': 20})
         self.assertFalse(ImmigrationJourney.objects.exists())
@@ -44,7 +44,7 @@ class JourneyTests(TestCase):
         UserExerciseProgress.objects.create(user=self.user, lesson=lesson, exercise=exercise, attempts=1, is_completed=True)
         ExamFormatResult.objects.create(user=self.user, exam_code="tef", level="A2", co_total=10, co_pct=70)
         ExamFormatResult.objects.create(user=self.user, exam_code="tcf", level="A2", co_total=10, co_pct=90)
-        response = self.client.get(reverse("immigration97:dashboard"))
+        response = self.client.get(reverse("canada_journey:dashboard"))
         self.assertContains(response, "Ma progression par compétence")
         self.assertEqual(response.context["skills"][1]["completed"], 1)
         self.assertEqual([attempt["percent"] for attempt in response.context["skills"][1]["mock_history"]], [70])
@@ -52,10 +52,10 @@ class JourneyTests(TestCase):
         self.assertEqual(language["url"], reverse("preparation_tests:tef_hub"))
         self.assertFalse(language["done"])
         result_form = {"exam": "tef", "date": timezone.localdate().isoformat(), "co": 250, "ce": 300, "eo": 400, "ee": 350}
-        self.assertRedirects(self.client.post(reverse("immigration97:save_exam_results"), result_form), reverse("immigration97:dossier"))
+        self.assertRedirects(self.client.post(reverse("canada_journey:save_exam_results"), result_form), reverse("canada_journey:dossier"))
         journey.refresh_from_db()
         self.assertEqual(journey.exam_results["tef"]["co"], 250)
-        self.client.post(reverse("immigration97:save_exam_results"), {**result_form, "exam": "tcf", "co": 999})
+        self.client.post(reverse("canada_journey:save_exam_results"), {**result_form, "exam": "tcf", "co": 999})
         journey.refresh_from_db()
         self.assertEqual(journey.exam_results["tef"]["co"], 250)
 
@@ -72,39 +72,39 @@ class JourneyTests(TestCase):
         scholarship = CanadaScholarship.objects.create(ref_nr="bourse", title="Ma bourse", provider="École", url_apply=link)
         event = CanadaVisitorOpportunity.objects.create(ref_nr="evenement", title="Mon événement", organizer="Hôte", url_apply=link)
         for kind, source in [("job", job), ("scholarship", scholarship), ("event", event)]:
-            save = reverse("immigration97:save_opportunity", args=[kind, source.pk])
+            save = reverse("canada_journey:save_opportunity", args=[kind, source.pk])
             self.assertEqual(self.client.post(save).status_code, 302)
         self.assertEqual(SavedCanadaOpportunity.objects.count(), 3)
         row = SavedCanadaOpportunity.objects.get(kind="job")
-        update = reverse("immigration97:update_opportunity", args=[row.pk])
+        update = reverse("canada_journey:update_opportunity", args=[row.pk])
         self.client.post(update, {"status": "saved", "remind": "on"})
-        self.client.post(reverse("immigration97:save_opportunity", args=["job", job.pk]))
-        self.assertContains(self.client.get(reverse("immigration97:dashboard")), "Offre à suivre")
-        self.assertContains(self.client.get(reverse("immigration97:opportunities")), reverse("canada_resume:generate_for_offer", args=[job.pk]))
+        self.client.post(reverse("canada_journey:save_opportunity", args=["job", job.pk]))
+        self.assertContains(self.client.get(reverse("canada_journey:dashboard")), "Offre à suivre")
+        self.assertContains(self.client.get(reverse("canada_journey:opportunities")), reverse("canada_resume:generate_for_offer", args=[job.pk]))
         self.client.post(update, {"status": "applied", "remind": "on"})
-        self.assertNotContains(self.client.get(reverse("immigration97:dashboard")), "Offre à suivre")
+        self.assertNotContains(self.client.get(reverse("canada_journey:dashboard")), "Offre à suivre")
         self.client.force_login(self.other)
         self.assertEqual(self.client.post(update, {"status": "closed"}).status_code, 404)
-        self.assertNotContains(self.client.get(reverse("immigration97:opportunities")), job.title)
+        self.assertNotContains(self.client.get(reverse("canada_journey:opportunities")), job.title)
 
     def test_assessment_is_scored_on_server_and_applied_separately(self):
         journey = self.create_journey()
         answers = {key: str(correct) for key, _, _, correct, _ in QUESTIONS}
         answers['suggested_level'] = 'C2'
-        response = self.client.post(reverse('immigration97:assessment'), answers)
+        response = self.client.post(reverse('canada_journey:assessment'), answers)
         self.assertEqual(response.status_code, 200)
         journey.refresh_from_db()
         self.assertEqual(journey.assessment['suggested_level'], 'B2')
         self.assertEqual(journey.working_level, 'A2')
-        self.client.post(reverse('immigration97:apply_assessment'))
+        self.client.post(reverse('canada_journey:apply_assessment'))
         journey.refresh_from_db()
         self.assertEqual(journey.working_level, 'B2')
 
     def test_checklist_is_private_and_rejects_unknown_tasks(self):
         journey = self.create_journey()
         other = ImmigrationJourney.objects.create(user=self.other)
-        self.client.post(reverse('immigration97:checklist_update'), {'task': 'cv', 'done': '1'})
-        self.client.post(reverse('immigration97:checklist_update'), {'task': 'unexpected', 'done': '1'})
+        self.client.post(reverse('canada_journey:checklist_update'), {'task': 'cv', 'done': '1'})
+        self.client.post(reverse('canada_journey:checklist_update'), {'task': 'unexpected', 'done': '1'})
         journey.refresh_from_db()
         other.refresh_from_db()
         self.assertEqual(journey.checklist, {'cv': True})
@@ -115,7 +115,7 @@ class JourneyTests(TestCase):
         lesson = CourseLesson.objects.create(exam=exam, section='ee', level='A2',
             title='Writing', slug='writing', is_published=True)
         exercise = CourseExercise.objects.create(lesson=lesson, title='Essay', is_active=True)
-        url = reverse('immigration97:draft', args=[exercise.pk])
+        url = reverse('canada_journey:draft', args=[exercise.pk])
         response = self.client.post(url, json.dumps({'text': 'Mon brouillon'}), content_type='application/json')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(url).json()['text'], 'Mon brouillon')
@@ -141,4 +141,4 @@ class JourneyTests(TestCase):
         from django.test import Client
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
-        self.assertEqual(client.post(reverse('immigration97:checklist_update'), {'task': 'cv'}).status_code, 403)
+        self.assertEqual(client.post(reverse('canada_journey:checklist_update'), {'task': 'cv'}).status_code, 403)

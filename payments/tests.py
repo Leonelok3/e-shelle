@@ -301,7 +301,7 @@ class CampayClientTests(TestCase):
         self.assertContains(response, "Continuer via WhatsApp")
 
     @override_settings(
-        ALLOWED_HOSTS=["testserver", "immigration97.com"],
+        ALLOWED_HOSTS=["testserver", "e-shelle.com"],
         CAMPAY_MODE="sandbox",
         CAMPAY_TOKEN="sandbox-token",
     )
@@ -324,7 +324,7 @@ class CampayClientTests(TestCase):
 
         upgrade = self.client.get(
             reverse("accounts:upgrade") + "?app=prep",
-            HTTP_HOST="immigration97.com",
+            HTTP_HOST="e-shelle.com",
         )
         self.assertEqual(upgrade.status_code, 200)
         self.assertContains(upgrade, "CamPay — ≈\xa03,81\xa0€ (2\u202f500\xa0F\xa0CFA)")
@@ -339,7 +339,7 @@ class CampayClientTests(TestCase):
                     "payments:campay_immigration_plan",
                     kwargs={"plan_id": plan.pk},
                 ),
-                HTTP_HOST="immigration97.com",
+                HTTP_HOST="e-shelle.com",
             )
 
         self.assertRedirects(
@@ -348,7 +348,7 @@ class CampayClientTests(TestCase):
             fetch_redirect_response=False,
         )
         self.assertIn(
-            "https://immigration97.com/payments/campay/return/",
+            "https://e-shelle.com/payments/campay/return/",
             create_payment_link.call_args.kwargs["redirect_url"],
         )
         tx = Transaction.objects.get(utilisateur=user, methode="campay")
@@ -366,7 +366,7 @@ class CampayClientTests(TestCase):
                     "payments:campay_immigration_plan",
                     kwargs={"plan_id": plan.pk},
                 ),
-                HTTP_HOST="immigration97.com",
+                HTTP_HOST="e-shelle.com",
             )
         self.assertRedirects(
             retry,
@@ -408,14 +408,14 @@ class CampayClientTests(TestCase):
         subscription.refresh_from_db()
         self.assertTrue(subscription.is_active)
         self.assertEqual(subscription.expires_at - subscription.started_at, timedelta(days=30))
-        receipt = reverse("immigration97:payment_receipt", args=[payment.pk])
-        response = self.client.get(receipt, HTTP_HOST="immigration97.com")
-        self.assertContains(response, "Reçu de paiement Immigration97")
+        receipt = reverse("canada_journey:payment_receipt", args=[payment.pk])
+        response = self.client.get(receipt, HTTP_HOST="e-shelle.com")
+        self.assertContains(response, "Reçu de paiement E-Shelle Canada")
         self.assertContains(response, tx.reference)
         self.assertContains(response, "≈\xa03,81\xa0€")
         self.assertContains(response, "2\u202f500\xa0F\xa0CFA")
         self.client.force_login(get_user_model().objects.create_user(username="outside-immigration-payment"))
-        self.assertEqual(self.client.get(receipt, HTTP_HOST="immigration97.com").status_code, 404)
+        self.assertEqual(self.client.get(receipt, HTTP_HOST="e-shelle.com").status_code, 404)
     def test_failed_immigration97_payment_cancels_pending_access(self):
         user = get_user_model().objects.create_user(
             username="immigration-failed-buyer",
@@ -443,7 +443,7 @@ class CampayClientTests(TestCase):
                     "payments:campay_immigration_plan",
                     kwargs={"plan_id": plan.pk},
                 ),
-                HTTP_HOST="immigration97.com",
+                HTTP_HOST="e-shelle.com",
             )
 
         tx = Transaction.objects.get(utilisateur=user, methode="campay")
@@ -467,7 +467,7 @@ class CampayClientTests(TestCase):
         self.assertFalse(subscription.is_active)
 
     @override_settings(
-        ALLOWED_HOSTS=["testserver", "immigration97.com"],
+        ALLOWED_HOSTS=["testserver", "e-shelle.com"],
         CAMPAY_MODE="sandbox",
         CAMPAY_TOKEN="sandbox-token",
     )
@@ -498,7 +498,7 @@ class CampayClientTests(TestCase):
                     "payments:campay_immigration_plan",
                     kwargs={"plan_id": plan.pk},
                 ),
-                HTTP_HOST="immigration97.com",
+                HTTP_HOST="e-shelle.com",
             )
 
         self.assertRedirects(
@@ -506,7 +506,7 @@ class CampayClientTests(TestCase):
             reverse("accounts:upgrade") + "?app=prep",
             fetch_redirect_response=False,
         )
-        page = self.client.get(response.url, HTTP_HOST="immigration97.com")
+        page = self.client.get(response.url, HTTP_HOST="e-shelle.com")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "CamPay n’a pas pu démarrer le paiement")
         self.assertContains(page, "Connexion à CamPay…")

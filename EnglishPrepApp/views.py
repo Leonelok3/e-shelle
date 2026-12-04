@@ -182,7 +182,7 @@ def english_profile(request):
 
     # ---------- Prompt pré-rempli pour le coach IA ----------
     coach_preset = (
-        "Analyse mon profil d'anglais sur Immigration97 et propose-moi un plan concret :\n"
+        "Analyse mon profil d'anglais sur E-Shelle Canada et propose-moi un plan concret :\n"
         f"- Niveau actuel: {profile.level}\n"
         f"- XP: {profile.xp}\n"
         f"- Meilleur score: {profile.best_score:.1f} %\n"
@@ -740,7 +740,7 @@ def _build_ai_coach_messages(user, user_message, history=None, profile=None, las
         )
 
     system_prompt = (
-        "Tu es un coach d'anglais personnalisé pour la plateforme Immigration97. "
+        "Tu es un coach d'anglais personnalisé pour la plateforme E-Shelle Canada. "
         "Tu parles à un utilisateur francophone qui prépare des tests d'anglais "
         "(IELTS, TOEFL, TOEIC ou tests généraux) pour l'immigration, les études ou le travail. "
         "Tu expliques de façon claire, bienveillante, concrète, avec beaucoup d'exemples simples. "

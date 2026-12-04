@@ -22,7 +22,7 @@ with sync_playwright() as playwright:
             request.fulfill(body='<input id="csrf-token" value="test" data-authenticated="1" data-draft-url="/brouillon/0/"><div data-exercise-id="12"><textarea class="pt-ee-textarea"></textarea></div>', content_type='text/html')
     page.route('**/*', route)
     page.goto('http://immigration97.local/')
-    page.add_script_tag(path=str(ROOT / 'static/js/immigration97-drafts.js'))
+    page.add_script_tag(path=str(ROOT / 'static/js/eshelle-canada-drafts.js'))
     page.wait_for_function("document.querySelector('textarea').value === 'Mon brouillon enregistré.'")
     page.locator('textarea').fill('Ma nouvelle réponse.')
     page.wait_for_function("document.querySelector('.i97-draft-status').textContent.includes('enregistré dans')")

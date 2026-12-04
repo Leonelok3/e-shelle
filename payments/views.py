@@ -169,7 +169,7 @@ def initier(request, commande_id):
     )
     
     from core.whatsapp import whatsapp_url
-    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_immigration97", False) else None)
+    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_canada_space", False) else None)
     return _render_payment_choice(
         request,
         title=f"Commande {commande.reference}",
@@ -217,7 +217,7 @@ def _reuse_existing_campay_checkout(request, fallback_url, *, amount, **lookup):
 def _start_campay_checkout(request, transaction_obj, *, description, fallback_url):
     configured_base = getattr(settings, "CAMPAY_PUBLIC_BASE_URL", "")
     if (transaction_obj.metadata or {}).get("immigration97_app_key") == "prep":
-        base_url = "https://immigration97.com"
+        base_url = "https://e-shelle.com"
     elif configured_base:
         base_url = configured_base
     elif request.is_secure():
@@ -472,7 +472,7 @@ def payer_immigration_plan_campay(request, plan_id):
             method="campay",
             reference=tx.reference,
             status="pending",
-            description=f"CamPay — Immigration97 Premium — {plan.name} ({plan.duration_days} jours)",
+            description=f"CamPay — E-Shelle Canada Premium — {plan.name} ({plan.duration_days} jours)",
         )
         metadata = dict(tx.metadata or {})
         metadata["app_payment_history_id"] = payment.pk
@@ -483,7 +483,7 @@ def payer_immigration_plan_campay(request, plan_id):
     return _start_campay_checkout(
         request,
         tx,
-        description=f"Immigration97 Premium - {plan.name}",
+        description=f"E-Shelle Canada Premium - {plan.name}",
         fallback_url=fallback_url,
     )
 
@@ -617,9 +617,9 @@ def campay_return(request):
         tx.refresh_from_db()
 
     provider_business_id = (tx.metadata or {}).get("provider_whatsapp_business_id")
-    is_immigration97_plan = (tx.metadata or {}).get("immigration97_app_key") == "prep"
+    is_canada_plan = (tx.metadata or {}).get("immigration97_app_key") == "prep"
     immigration_payment = None
-    if is_immigration97_plan and request.user.is_authenticated and request.user.pk == tx.utilisateur_id:
+    if is_canada_plan and request.user.is_authenticated and request.user.pk == tx.utilisateur_id:
         from accounts.models import PaymentHistory
 
         immigration_payment = PaymentHistory.objects.filter(
@@ -649,7 +649,7 @@ def campay_return(request):
             if isinstance(provider_business_id, int)
             else ""
         ),
-        "is_immigration97_plan": is_immigration97_plan,
+        "is_canada_plan": is_canada_plan,
         "immigration_payment": immigration_payment,
         "refresh_url": request.get_full_path(),
         "whatsapp_payment_url": payment_request_url(
@@ -673,7 +673,7 @@ def _campay_transaction_label(transaction_obj):
         from accounts.models import AppPlan
 
         plan = AppPlan.objects.filter(pk=app_plan_id).first()
-        return f"Validation du pass Immigration97 Premium {plan.name}" if plan else "Validation du pass Immigration97 Premium"
+        return f"Validation du pass E-Shelle Canada Premium {plan.name}" if plan else "Validation du pass E-Shelle Canada Premium"
     plan_name = metadata.get("plan_nom", "Premium")
     return f"Validation pack {plan_name}"
 
@@ -703,7 +703,7 @@ def payer_formation(request, formation_id):
     )
 
     from core.whatsapp import whatsapp_url
-    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_immigration97", False) else None)
+    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_canada_space", False) else None)
     return _render_payment_choice(
         request,
         title=formation.titre,
@@ -788,7 +788,7 @@ def payer_premium(request, module, plan_slug):
     )
 
     from core.whatsapp import whatsapp_url
-    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_immigration97", False) else None)
+    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_canada_space", False) else None)
     return _render_payment_choice(
         request,
         title=f"{module_label} — Pack {plan['nom']}",
@@ -900,7 +900,7 @@ def booster_annonce(request, annonce_id, type_boost):
     )
 
     from core.whatsapp import whatsapp_url
-    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_immigration97", False) else None)
+    whatsapp_payment_url = whatsapp_url(message, number="237693649944" if getattr(request, "is_canada_space", False) else None)
 
     messages.success(request, "Redirection vers WhatsApp pour finaliser le boost de votre annonce...")
     return redirect(whatsapp_payment_url)

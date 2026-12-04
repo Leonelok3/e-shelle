@@ -6,7 +6,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         audio_path = generate_audio(
-            "Ceci est un test officiel du moteur audio en production pour Immigration97.",
+            "Ceci est un test officiel du moteur audio en production pour E-Shelle Canada.",
             "fr"
         )
         self.stdout.write(self.style.SUCCESS(f"AUDIO GÉNÉRÉ : {audio_path}"))

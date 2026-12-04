@@ -25,10 +25,10 @@ if destination != expected or Path(settings.STATIC_ROOT).resolve() != expected:
 call_command(Command(), interactive=False, verbosity=1)
 
 assets = [
-    'img/immigration97-logo.png',
-    'css/immigration97.css',
+    'img/logo.png',
+    'css/eshelle-canada.css',
     'css/canada-navigation.css',
-    'js/immigration97-drafts.js',
+    'js/eshelle-canada-drafts.js',
     'js/preparation_tests.js',
     'js/learning-feedback.js',
 ]

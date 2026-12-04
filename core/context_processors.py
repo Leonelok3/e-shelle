@@ -60,9 +60,7 @@ def seo_canonical_context(request):
         path = "/b/" + path[len("/business/@"):]
 
     host = request.get_host()
-    if getattr(request, "is_immigration97", False) or host.startswith("immigration97"):
-        domain = "https://immigration97.com"
-    elif host in ("localhost", "127.0.0.1") or host.startswith("localhost:"):
+    if host in ("localhost", "127.0.0.1") or host.startswith("localhost:"):
         scheme = request.scheme or "http"
         domain = f"{scheme}://{host}"
     else:

@@ -949,7 +949,7 @@ def german_profile(request):
 
     # ---------- Prompt pré-rempli pour le coach IA allemand ----------
     coach_preset = (
-        "Analyse mon profil d'allemand sur Immigration97 et propose-moi un plan concret :\n"
+        "Analyse mon profil d'allemand sur E-Shelle Canada et propose-moi un plan concret :\n"
         f"- Niveau actuel: {profile.level}\n"
         f"- XP: {profile.xp}\n"
         f"- Meilleur score: {profile.best_score:.1f} %\n"
@@ -1076,7 +1076,7 @@ def german_ai_coach_page(request):
     # Si aucun preset envoyé, on peut pré-remplir avec quelque chose d’utile
     if not preset:
         preset = (
-            "Je prépare les examens d’allemand sur Immigration97 (Goethe, telc, TestDaF, DSH).\n"
+            "Je prépare les examens d’allemand sur E-Shelle Canada (Goethe, telc, TestDaF, DSH).\n"
             "Voici mon profil :\n"
             f"- Niveau interne: {profile.level}\n"
             f"- XP: {profile.xp}\n"
@@ -1168,7 +1168,7 @@ def german_ai_coach_api(request):
         )
 
     system_prompt = (
-        "Tu es un coach d'allemand personnalisé pour la plateforme Immigration97. "
+        "Tu es un coach d'allemand personnalisé pour la plateforme E-Shelle Canada. "
         "Tu parles à un utilisateur francophone qui prépare des tests d'allemand officiels "
         "(Goethe, telc, TestDaF, DSH, tests d'intégration) pour l'immigration, les études ou le travail en Allemagne. "
         "Tu expliques de façon claire, bienveillante, concrète, avec beaucoup d'exemples simples. "

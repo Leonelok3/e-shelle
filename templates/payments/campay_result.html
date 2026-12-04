@@ -14,9 +14,9 @@
           {% if is_provider_whatsapp_onboarding and provider_whatsapp_activated %}
             Votre paiement Mobile Money a été vérifié directement auprès de CamPay. Votre formule est active et vous pouvez continuer la connexion WhatsApp officielle Meta.
           {% elif immigration_payment.subscription.is_active %}
-            Votre paiement est confirmé et votre accès Immigration97 Premium est actif.
-          {% elif is_immigration97_plan %}
-            Votre paiement du pass Immigration97 Premium est enregistré. L’équipe doit encore valider manuellement l’activation de votre accès.
+            Votre paiement est confirmé et votre accès E-Shelle Canada Premium est actif.
+          {% elif is_canada_plan %}
+            Votre paiement du pass E-Shelle Canada Premium est enregistré. L’équipe doit encore valider manuellement l’activation de votre accès.
           {% else %}
             La référence de paiement est enregistrée. L’équipe E-Shelle doit encore
             valider manuellement la commande ou l’activation via WhatsApp.
@@ -39,9 +39,9 @@
           {% if is_provider_whatsapp_onboarding and provider_whatsapp_activated %}
             Votre paiement Mobile Money a été vérifié directement auprès de CamPay. Votre formule est active et vous pouvez continuer la connexion WhatsApp officielle Meta.
           {% elif immigration_payment.subscription.is_active %}
-            Votre paiement est confirmé et votre accès Immigration97 Premium est actif.
-          {% elif is_immigration97_plan %}
-            Votre paiement est confirmé. L’accès au pass Immigration97 Premium reste soumis à la validation manuelle habituelle.
+            Votre paiement est confirmé et votre accès E-Shelle Canada Premium est actif.
+          {% elif is_canada_plan %}
+            Votre paiement est confirmé. L’accès au pass E-Shelle Canada Premium reste soumis à la validation manuelle habituelle.
           {% else %}
             Votre paiement est confirmé. La commande ou l’accès est soumis à la validation manuelle habituelle.
           {% endif %}
@@ -82,11 +82,11 @@
         </div>
         <div>
           <dt style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase">Montant</dt>
-          <dd style="font-weight:700;margin-top:.2rem">{% if is_immigration97_plan and transaction.devise == 'XAF' %}{{ transaction.montant|home_dual_price }}{% else %}{{ transaction.montant|floatformat:0 }} {{ transaction.devise }}{% endif %}</dd>
+          <dd style="font-weight:700;margin-top:.2rem">{% if is_canada_plan and transaction.devise == 'XAF' %}{{ transaction.montant|home_dual_price }}{% else %}{{ transaction.montant|floatformat:0 }} {{ transaction.devise }}{% endif %}</dd>
         </div>
       </dl>
       {% if immigration_payment %}
-        <a href="{% url 'immigration97:payment_receipt' immigration_payment.pk %}" class="btn btn-outline" style="margin-top:1.5rem">Voir mon reçu Immigration97</a>
+        <a href="{% url 'canada_journey:payment_receipt' immigration_payment.pk %}" class="btn btn-outline" style="margin-top:1.5rem">Voir mon reçu E-Shelle Canada</a>
       {% endif %}
       <a href="{% url 'payments:historique' %}" class="btn btn-outline" style="margin-top:1.5rem">
         Historique des paiements

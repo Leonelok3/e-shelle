@@ -14,7 +14,7 @@ def generate_coach_ai_pdf(report):
     width, height = A4
 
     c.setFont("Helvetica-Bold", 18)
-    c.drawCentredString(width / 2, height - 50, "Rapport Coach IA – Immigration97")
+    c.drawCentredString(width / 2, height - 50, "Rapport Coach IA – E-Shelle Canada")
 
     c.setFont("Helvetica", 12)
     y = height - 100
@@ -33,7 +33,7 @@ def generate_coach_ai_pdf(report):
     y -= 25
 
     for k, v in report.data.items():
-        c.drawString(60, y, f"- {k} : {public_text(v, "Immigration97")}")
+        c.drawString(60, y, f"- {k} : {public_text(v, "E-Shelle Canada")}")
         y -= 18
         if y < 80:
             c.showPage()

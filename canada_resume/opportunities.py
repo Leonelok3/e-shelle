@@ -73,7 +73,7 @@ def save_opportunity(request, kind, source_id):
         messages.error(request, "Le lien de cette annonce est indisponible.")
     else:
         messages.success(request, "Opportunité enregistrée dans votre suivi.")
-    return redirect("immigration97:opportunities")
+    return redirect("canada_journey:opportunities")
 
 
 @login_required
@@ -91,7 +91,7 @@ def update_opportunity(request, pk):
                     follow_up = None
                 if raw_date and follow_up is None:
                     messages.error(request, "La date de relance est invalide.")
-                    return redirect("immigration97:opportunities")
+                    return redirect("canada_journey:opportunities")
                 row.follow_up_on = follow_up
         else:
             row.follow_up_on = None
@@ -99,4 +99,4 @@ def update_opportunity(request, pk):
         row.remind = request.POST.get("remind") == "on" and row.deadline is not None
         row.save(update_fields=["status", "remind", "follow_up_on", "updated_at"])
         messages.success(request, "Votre suivi a été mis à jour.")
-    return redirect("immigration97:opportunities")
+    return redirect("canada_journey:opportunities")

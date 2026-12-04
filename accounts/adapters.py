@@ -18,17 +18,14 @@ class AccountAdapter(DefaultAccountAdapter):
     def render_mail(self, template_prefix, email, context, headers=None):
         message = super().render_mail(template_prefix, email, context, headers=headers)
         request = context.get("request") or self.request
-        if getattr(request, "is_immigration97", False):
-            from core.branding import public_text
-            from django.conf import settings
-            from email.utils import parseaddr, formataddr
-            message.subject = public_text(message.subject, "Immigration97")
-            message.body = public_text(message.body, "Immigration97")
+        if getattr(request, "is_canada_space", False):
+            from core.branding import canada_from_email, public_text
+            message.subject = public_text(message.subject, "E-Shelle Canada")
+            message.body = public_text(message.body, "E-Shelle Canada")
             if hasattr(message, "alternatives"):
-                message.alternatives = [(public_text(body, "Immigration97"), kind)
+                message.alternatives = [(public_text(body, "E-Shelle Canada"), kind)
                                         for body, kind in message.alternatives]
-            message.from_email = getattr(settings, "IMMIGRATION97_DEFAULT_FROM_EMAIL", "") or formataddr(
-                ("Immigration97", parseaddr(message.from_email)[1]))
+            message.from_email = canada_from_email(message.from_email)
         return message
 
     def get_login_redirect_url(self, request):
@@ -42,17 +39,16 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
     """Adaptateur pour les connexions sociales (Google, Facebook)."""
 
     def get_app(self, request, provider, client_id=None):
-        # A separate Google project lets Immigration97 own its consent branding.
-        # Never replace the shared E-Shelle credentials globally.
+        # Finish callbacks that were started on the former host before the move.
         from django.conf import settings
         dedicated_id = getattr(settings, "IMMIGRATION97_GOOGLE_CLIENT_ID", "")
         dedicated_secret = getattr(settings, "IMMIGRATION97_GOOGLE_CLIENT_SECRET", "")
-        if (getattr(request, "is_immigration97", False) and provider == "google"
+        if (getattr(request, "is_legacy_canada_host", False) and provider == "google"
                 and dedicated_id and dedicated_secret):
             from allauth.socialaccount.models import SocialApp
             if client_id and client_id != dedicated_id:
                 raise SocialApp.DoesNotExist()
-            return SocialApp(provider="google", name="Immigration97",
+            return SocialApp(provider="google", name="E-Shelle Canada",
                              client_id=dedicated_id, secret=dedicated_secret)
         return super().get_app(request, provider, client_id=client_id)
 

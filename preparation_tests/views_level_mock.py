@@ -141,7 +141,7 @@ def level_mock_exam(request, level: str):
     level = level.upper()
     if level not in VALID_LEVELS:
         raise Http404(f"Niveau invalide : {level}")
-    series = request.GET.get("serie") == "immigration97"
+    series = request.GET.get("serie") in {"canada", "immigration97"}
 
     # Vérification abonnement pour les niveaux avancés (B1-C2)
     if level in ["B1", "B2", "C1", "C2"]:
@@ -245,7 +245,7 @@ def level_mock_exam(request, level: str):
     # ── GET : afficher l'examen ──────────────────────────────
     data = _get_level_data(level, series)
     if series and not all(data[key] for key in ("co_exercises", "ce_exercises", "eo_items", "ee_exercise")):
-        raise Http404("Série Immigration97 indisponible pour ce niveau.")
+        raise Http404("Série E-Shelle Canada indisponible pour ce niveau.")
     return render(request, "preparation_tests/level_mock_exam.html", {
         "level": level,
         "series": series,

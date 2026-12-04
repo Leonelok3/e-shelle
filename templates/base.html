@@ -25,7 +25,7 @@
   {# SEO dynamique #}
   <title>{% block title %}{{ request.site_brand|default:'E-Shelle' }} — {% if LANGUAGE_CODE == 'en' %}Experience at your service{% else %}L'expérience à votre service{% endif %}{% endblock %}</title>
   <meta name="description"
-    content="{% block meta_description %}{% if request.is_immigration97 %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with Immigration97.{% else %}Préparez votre français et votre projet Canada avec Immigration97.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle, an all-in-one African platform for online learning, digital commerce, AI web services and automation.{% else %}E-Shelle, plateforme SaaS africaine tout-en-un : formation en ligne, boutique digitale, création web IA, automatisation.{% endif %}{% endif %}{% endblock %}">
+    content="{% block meta_description %}{% if request.is_canada_space %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with E-Shelle Canada.{% else %}Préparez votre français et votre projet Canada avec E-Shelle Canada.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle, an all-in-one African platform for online learning, digital commerce, AI web services and automation.{% else %}E-Shelle, plateforme SaaS africaine tout-en-un : formation en ligne, boutique digitale, création web IA, automatisation.{% endif %}{% endif %}{% endblock %}">
 
   {# Indexation & Canonical #}
   <link rel="canonical" href="{% block canonical_url %}{% if clean_canonical_url %}{{ clean_canonical_url }}{% elif request %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% else %}https://e-shelle.com/{% endif %}{% endblock %}">
@@ -39,14 +39,14 @@
   <meta property="og:site_name" content="{{ request.site_brand|default:'E-Shelle' }}">
   <meta property="og:title" content="{% block og_title %}{{ request.site_brand|default:'E-Shelle' }}{% endblock %}">
   <meta property="og:description"
-    content="{% block og_description %}{% if request.is_immigration97 %}Préparation TCF et TEF, apprentissage et parcours Canada.{% else %}Plateforme SaaS africaine tout-en-un{% endif %}{% endblock %}">
+    content="{% block og_description %}{% if request.is_canada_space %}Préparation TCF et TEF, apprentissage et parcours Canada.{% else %}Plateforme SaaS africaine tout-en-un{% endif %}{% endblock %}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{% block og_url %}{% if request.is_immigration97 %}https://immigration97.com{{ request.path }}{% else %}https://e-shelle.com{{ request.path }}{% endif %}{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}https://e-shelle.com{{ request.path }}{% endblock %}">
   <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}fr_FR{% endif %}">
   {% block og_image %}<meta property="og:image" content="https://e-shelle.com{% static 'img/logo.png' %}">{% endblock %}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{% block twitter_title %}{{ request.site_brand|default:'E-Shelle' }}{% endblock %}">
-  <meta name="twitter:description" content="{% block twitter_description %}{% if request.is_immigration97 %}Préparation TCF et TEF, apprentissage et parcours Canada.{% else %}Plateforme SaaS africaine tout-en-un{% endif %}{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{% if request.is_canada_space %}Préparation TCF et TEF, apprentissage et parcours Canada.{% else %}Plateforme SaaS africaine tout-en-un{% endif %}{% endblock %}">
   {% block twitter_image %}<meta name="twitter:image" content="https://e-shelle.com{% static 'img/logo.png' %}">{% endblock %}
 
   {# Google Fonts : Syne + Inter + JetBrains Mono #}
@@ -70,7 +70,7 @@
   {# CSS spécifique à l'app — écrase le design system #}
   <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=demo-covers">
   {% block extra_css %}{% endblock %}
-  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=20261023-bilingual"><link rel="stylesheet" href="{% static 'css/immigration97.css' %}?v=20260921-logo-navy">{% endif %}
+  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=20261023-bilingual"><link rel="stylesheet" href="{% static 'css/eshelle-canada.css' %}?v=20260921-logo-navy">{% endif %}
 
   {% if "/allemand/" in request.path or "/allemagne/" in request.path or "/lebenslauf/" in request.path %}
   <style>
@@ -490,8 +490,8 @@
 
   {# Favicon SVG inline #}
   {% if canada_menu.enabled %}
-  <link rel="icon" type="image/png" href="{% static 'img/immigration97-logo.png' %}?v=20261001">
-  <link rel="apple-touch-icon" href="{% static 'img/immigration97-logo.png' %}?v=20261001">
+  <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}?v=20261001">
+  <link rel="apple-touch-icon" href="{% static 'img/logo.png' %}?v=20261001">
   {% else %}
   <link rel="icon" href="{% static 'img/logo.png' %}">
   {% endif %}
@@ -1019,7 +1019,7 @@
       {# Boutons d'action #}
       <div class="navbar-actions">
 
-        <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="btn btn-accent btn-sm" style="font-weight:800;">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
+        <a href="{% if request.is_canada_space %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="btn btn-accent btn-sm" style="font-weight:800;">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
 
         {# Sélecteur de langue FR / EN #}
         {% include "partials/language_switcher.html" %}
@@ -1090,7 +1090,7 @@
         {% include "partials/sector_navigation.html" %}
         {% include "partials/video_studio_links.html" %}
         <a href="{% url 'social_studio:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'social_studio' and current == 'index' %} aria-current="page"{% endif %}>Studio Social</a>
-        <a href="{% if request.is_immigration97 %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
+        <a href="{% if request.is_canada_space %}{% url 'germany_opportunities:premium_pricing' %}{% else %}{% url 'tarifs' %}#merchant-plans-title{% endif %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Pricing{% else %}Tarifs{% endif %}</a>
         <a href="{% url 'boutique:index' %}" class="nav-link"{% if request.resolver_match.namespace == 'boutique' and current == 'index' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Digital Store{% else %}Boutique digitale{% endif %}</a>
         <a href="{% url 'formations:catalogue' %}" class="nav-link"{% if request.resolver_match.namespace == 'formations' and current == 'catalogue' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Courses{% else %}Formations{% endif %}</a>
         <a href="/services/contact/" class="nav-link">Contact</a>
@@ -1365,7 +1365,7 @@
           {# Logo / Brand #}
           <div class="footer-col">
             <div class="footer-brand" style="margin-bottom: 1.5rem;">
-              <a class="canada-footer-logo" href="{% url 'canada_landing' %}"><img src="{% static 'img/immigration97-logo.png' %}" alt="{% if LANGUAGE_CODE == 'en' %}Immigration97 — Prepare, learn, settle{% else %}Immigration97 — Préparer, apprendre, s’installer{% endif %}" width="2170" height="725" loading="lazy"></a>
+              <a class="canada-footer-logo" href="{% url 'canada_landing' %}"><img src="{% static 'img/logo.png' %}" alt="" width="40" height="40" loading="lazy"><span>E-Shelle Canada</span></a>
             </div>
             <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; max-width: 280px; margin-bottom: 1.5rem;">
               {% if LANGUAGE_CODE == 'en' %}Your immigration pathway to Canada simplified from A to Z with complete independence and autonomy.{% else %}Votre parcours d'immigration vers le Canada simplifié de A à Z en toute indépendance et autonomie.{% endif %}
@@ -1398,10 +1398,10 @@
           <div class="footer-col">
             <h4 style="color: #ffffff; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 1.25rem;">{% if LANGUAGE_CODE == 'en' %}Support &amp; Contact{% else %}Assistance &amp; Contact{% endif %}</h4>
             <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem;">
-              <li><a href="https://wa.me/{% if request.is_immigration97 %}237693649944{% else %}237680625082{% endif %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}💬 WhatsApp Support{% else %}💬 Assistance WhatsApp{% endif %}</a></li>
+              <li><a href="https://wa.me/{% if request.is_canada_space %}237693649944{% else %}237680625082{% endif %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}💬 WhatsApp Support{% else %}💬 Assistance WhatsApp{% endif %}</a></li>
               <li><a href="{% url 'canada_resume:canada_resources' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}📚 Guides &amp; Resources{% else %}📚 Guides &amp; Ressources{% endif %}</a></li>
-{% if not request.is_immigration97 %}              <li><a href="{% url 'cgu' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}🔒 Legal notice &amp; terms{% else %}🔒 Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
-              <li><a href="/" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}{% if request.is_immigration97 %}🏠 Immigration97 Home{% else %}🏠 Back to E-Shelle Portal{% endif %}{% else %}{% if request.is_immigration97 %}🏠 Accueil Immigration97{% else %}🏠 Retour Portail E-Shelle{% endif %}{% endif %}</a></li>
+{% if not request.is_canada_space %}              <li><a href="{% url 'cgu' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}🔒 Legal notice &amp; terms{% else %}🔒 Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
+              <li><a href="{% url 'canada_landing' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#D80621'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}🏠 E-Shelle Canada Home{% else %}🏠 Accueil E-Shelle Canada{% endif %}</a></li>
             </ul>
           </div>
 
@@ -1409,7 +1409,7 @@
 
         {# Bas du footer #}
         <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: #94a3b8;">
-          <p>© {% now "Y" %} {% if request.is_immigration97 %}Immigration97{% else %}Canada Space &bull; E-Shelle{% endif %}. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
+          <p>© {% now "Y" %} E-Shelle Canada. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
         </div>
       </div>
     </footer>
@@ -1458,9 +1458,9 @@
           <div class="footer-col">
             <h4 style="color: #ffffff; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 1.25rem;">Support &amp; Contact</h4>
             <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem;">
-              <li><a href="https://wa.me/{% if request.is_immigration97 %}237693649944{% else %}237680625082{% endif %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}💬 WhatsApp Support{% else %}💬 Assistance WhatsApp{% endif %}</a></li>
-{% if not request.is_immigration97 %}              <li><a href="{% url 'cgu' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}🔒 Legal notice &amp; terms{% else %}🔒 Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
-              <li><a href="/" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}{% if request.is_immigration97 %}🏠 Immigration97 Home{% else %}🏠 Back to E-Shelle Portal{% endif %}{% else %}{% if request.is_immigration97 %}🏠 Accueil Immigration97{% else %}🏠 Retour Portail E-Shelle{% endif %}{% endif %}</a></li>
+              <li><a href="https://wa.me/{% if request.is_canada_space %}237693649944{% else %}237680625082{% endif %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}💬 WhatsApp Support{% else %}💬 Assistance WhatsApp{% endif %}</a></li>
+{% if not request.is_canada_space %}              <li><a href="{% url 'cgu' %}" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}🔒 Legal notice &amp; terms{% else %}🔒 Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
+              <li><a href="/" style="color: #cbd5e1; text-decoration: none; font-size: 0.9rem; transition: color 0.2s;" onmouseover="this.style.color='#e0a800'" onmouseout="this.style.color='#cbd5e1'">{% if LANGUAGE_CODE == 'en' %}{% if request.is_canada_space %}🏠 E-Shelle Canada Home{% else %}🏠 Back to E-Shelle Portal{% endif %}{% else %}{% if request.is_canada_space %}🏠 Accueil E-Shelle Canada{% else %}🏠 Retour Portail E-Shelle{% endif %}{% endif %}</a></li>
             </ul>
           </div>
 
@@ -1554,8 +1554,8 @@
             <ul>
               <li><a href="/services/contact/">{% if LANGUAGE_CODE == 'en' %}Contact{% else %}Contact{% endif %}</a></li>
               <li><a href="mailto:e.shelleltd@gmail.com">e.shelleltd@gmail.com</a></li>
-              <li><a href="https://wa.me/{% if request.is_immigration97 %}237693649944{% else %}237680625082{% endif %}">{% if LANGUAGE_CODE == 'en' %}Direct WhatsApp{% else %}WhatsApp direct{% endif %}</a></li>
-{% if not request.is_immigration97 %}              <li><a href="{% url 'cgu' %}">{% if LANGUAGE_CODE == 'en' %}Legal notice &amp; terms{% else %}Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
+              <li><a href="https://wa.me/{% if request.is_canada_space %}237693649944{% else %}237680625082{% endif %}">{% if LANGUAGE_CODE == 'en' %}Direct WhatsApp{% else %}WhatsApp direct{% endif %}</a></li>
+{% if not request.is_canada_space %}              <li><a href="{% url 'cgu' %}">{% if LANGUAGE_CODE == 'en' %}Legal notice &amp; terms{% else %}Mentions légales &amp; CGU{% endif %}</a></li>{% endif %}
               <li><a href="{% url 'cgu' %}#article-7">{% if LANGUAGE_CODE == 'en' %}Privacy{% else %}Confidentialité{% endif %}</a></li>
             </ul>
           </div>
@@ -1563,13 +1563,7 @@
 
         <div class="footer-premium-bottom">
           <p>© {% now "Y" %} E-Shelle. {% if LANGUAGE_CODE == 'en' %}All rights reserved.{% else %}Tous droits réservés.{% endif %}</p>
-          <div class="footer-premium-social" aria-label="{% translate "Réseaux sociaux E-Shelle" %}">
-            <a href="https://www.facebook.com/profile.php?id=61592929354034" target="_blank" rel="noopener" aria-label="Facebook E-Shelle">Fb</a>
-            <a href="https://www.instagram.com/e.shelleltd/" target="_blank" rel="noopener" aria-label="Instagram E-Shelle">Ig</a>
-            <a href="https://www.youtube.com/@e-shellecom" target="_blank" rel="noopener" aria-label="YouTube E-Shelle">Yt</a>
-            <a href="https://www.tiktok.com/@eshelle.com" target="_blank" rel="noopener" aria-label="TikTok E-Shelle">Tk</a>
-            <a href="https://www.linkedin.com/company/144596949/" target="_blank" rel="noopener" aria-label="LinkedIn E-Shelle">In</a>
-          </div>
+          {% include "partials/footer_social_links.html" %}
         </div>
       </div>
     </footer>
@@ -1578,7 +1572,7 @@
     style="padding:1.5rem 1rem;background:#061109;color:#cbd5e1;border-top:1px solid rgba(74,222,128,.18);font-size:.85rem;line-height:1.8">
     <div class="container" style="max-width:1200px;margin:auto">
       <nav aria-label="{% translate "Informations juridiques" %}" style="margin-top:.5rem">
-        {% if request.is_immigration97 %}
+        {% if request.is_canada_space %}
         <a href="{% url 'cgu' %}#article-7" style="color:#9df58f">{% translate "Politique de confidentialité" %}</a> |
         <a href="{% url 'cgu' %}" style="color:#9df58f">{% translate "Conditions d’utilisation" %}</a>
         {% else %}
@@ -1594,7 +1588,7 @@
 
 
   {% if canada_menu.enabled %}
-    <a class="canada-whatsapp" href="https://wa.me/237693649944" target="_blank" rel="noopener noreferrer" aria-label="{% if LANGUAGE_CODE == 'en' %}Contact Immigration97 on WhatsApp at +237 693 649 944{% else %}Contacter Immigration97 sur WhatsApp au +237 693 649 944{% endif %}">
+    <a class="canada-whatsapp" href="https://wa.me/237693649944" target="_blank" rel="noopener noreferrer" aria-label="{% if LANGUAGE_CODE == 'en' %}Contact E-Shelle Canada on WhatsApp at +237 693 649 944{% else %}Contacter E-Shelle Canada sur WhatsApp au +237 693 649 944{% endif %}">
       <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.8L3 21l1.7-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 7c0 5 4 9 9 9l1-3-3-1-1 1c-1.5-.7-2.3-1.5-3-3l1-1-1-3Z"/></svg>
       <span>WhatsApp</span>
     </a>

@@ -12,14 +12,14 @@ CV_STEP = ("cv", "Préparer mon CV et ma lettre", "canada_resume:dashboard")
 SOURCES_STEP = ("official", "Vérifier les exigences sur le site officiel", "canada_resume:canada_resources")
 EDUCATION_STEP = ("education", "Rassembler mes diplômes et justificatifs", "canada_resume:manage_education")
 GOAL_STEPS = {
-    "language": [LANGUAGE_STEP, ("placement", "Faire mon bilan de départ", "immigration97:assessment"),
+    "language": [LANGUAGE_STEP, ("placement", "Faire mon bilan de départ", "canada_journey:assessment"),
                  ("practice", "M’entraîner dans les quatre compétences", "preparation_tests:learning_center"), CV_STEP],
     "work": [CV_STEP, ("jobs", "Repérer des offres ouvertes aux candidats de l’étranger", "jobs:canada_jobs"),
-             ("applications", "Suivre mes candidatures", "immigration97:opportunities"), SOURCES_STEP],
+             ("applications", "Suivre mes candidatures", "canada_journey:opportunities"), SOURCES_STEP],
     "study": [("study_program", "Vérifier les démarches pour étudier", "canada_resume:program_study"),
               ("scholarships", "Repérer mes programmes et bourses", "jobs:canada_scholarships"),
               EDUCATION_STEP,
-              ("applications", "Suivre mes demandes", "immigration97:opportunities")],
+              ("applications", "Suivre mes demandes", "canada_journey:opportunities")],
     "settle": [("program", "Comparer les voies de résidence permanente", "canada_resume:programs_hub"),
                ("quebec", "Consulter le parcours Québec si je le vise", "canada_resume:program_arrima"),
                LANGUAGE_STEP, EDUCATION_STEP,

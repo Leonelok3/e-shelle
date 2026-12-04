@@ -47,7 +47,7 @@ class CanadaEmploymentTests(TestCase):
         self.assertContains(response, "I would like to apply")
         row = SavedCanadaOpportunity.objects.get(user=self.user, source_id=self.offer.pk)
         follow_up = timezone.localdate() + timedelta(days=1)
-        update = reverse("immigration97:update_opportunity", args=[row.pk])
+        update = reverse("canada_journey:update_opportunity", args=[row.pk])
         self.client.post(update, {"status": "interview", "follow_up_on": follow_up.isoformat()}, **self.host)
         row.refresh_from_db()
         self.assertEqual(row.status, "interview")

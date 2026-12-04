@@ -85,7 +85,7 @@ def render_receipt_pdf(receipt, response: HttpResponse, brand="E-Shelle") -> Non
 
     logo_path = None
     try:
-        logo_path = settings.BASE_DIR / "static" / "img" / ("immigration97-logo.png" if brand == "Immigration97" else "logo.png")
+        logo_path = settings.BASE_DIR / "static" / "img" / "logo.png"
     except Exception:
         logo_path = None
 
@@ -117,8 +117,8 @@ def render_receipt_pdf(receipt, response: HttpResponse, brand="E-Shelle") -> Non
 
     p.setFont("Helvetica", 10)
     p.setFillColor(GREY_TEXT)
-    p.drawString(text_x, title_y - 6.5 * mm, f"Plateforme digitale et IA — {'immigration97.com' if brand == 'Immigration97' else WEBSITE}")
-    p.drawString(text_x, title_y - 12.5 * mm, f"WhatsApp : {'+237 693 649 944' if brand == 'Immigration97' else WHATSAPP_NUMBER}")
+    p.drawString(text_x, title_y - 6.5 * mm, f"Plateforme digitale et IA — {'e-shelle.com' if brand == 'E-Shelle Canada' else WEBSITE}")
+    p.drawString(text_x, title_y - 12.5 * mm, f"WhatsApp : {'+237 693 649 944' if brand == 'E-Shelle Canada' else WHATSAPP_NUMBER}")
 
     # Bande de séparation sous header (trait vert plein)
     p.setFillColor(BRAND_GREEN)
@@ -222,7 +222,7 @@ def render_receipt_pdf(receipt, response: HttpResponse, brand="E-Shelle") -> Non
     p.setFont("Helvetica", 9)
     p.setFillColor(GREY_TEXT)
     p.drawString(left, 18 * mm, f"Ce reçu est généré automatiquement par {brand}.")
-    p.drawString(left, 12 * mm, f"Support : {'immigration97.com' if brand == 'Immigration97' else SUPPORT_EMAIL}  |  WhatsApp : {'+237 693 649 944' if brand == 'Immigration97' else WHATSAPP_NUMBER}")
+    p.drawString(left, 12 * mm, f"Support : {'e-shelle.com' if brand == 'E-Shelle Canada' else SUPPORT_EMAIL}  |  WhatsApp : {'+237 693 649 944' if brand == 'E-Shelle Canada' else WHATSAPP_NUMBER}")
 
     p.setFillColor(BRAND_GREEN)
     p.rect(0, 0, width, 6 * mm, stroke=0, fill=1)

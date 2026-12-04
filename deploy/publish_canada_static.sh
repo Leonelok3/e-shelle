@@ -11,11 +11,12 @@ cd "$app_dir"
 assets=(
     css/preparation_tests.css
     css/canada-navigation.css
-    css/immigration97.css
+    css/eshelle-canada.css
     css/tcf-daily.css
     js/tcf-daily.js
     js/preparation_tests.js
-    img/immigration97-logo.png
+    js/eshelle-canada-drafts.js
+    img/logo.png
 )
 for asset in "${assets[@]}"; do
     [[ -s "static/$asset" ]] || { printf 'Fichier source absent ou vide : %s\n' "$asset" >&2; exit 1; }
@@ -33,7 +34,7 @@ origin=${1:-https://e-shelle.com}
 check_id=$(date +%s)
 for asset in "${assets[@]}"; do
     if ! curl --fail --silent --show-error --compressed --max-time 15 --retry 2 --retry-delay 1 \
-        "${origin%/}/static/$asset?immigration97-static=$check_id" | cmp -s -- "static/$asset" -; then
+        "${origin%/}/static/$asset?canada-static=$check_id" | cmp -s -- "static/$asset" -; then
         printf 'Fichier absent ou différent à l’adresse publique : %s\n' "$asset" >&2
         exit 1
     fi

@@ -1,0 +1,96 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin-guide.css' %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Administration</a> &rsaquo; Guide administrateur</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-guide">
+  <p class="admin-guide-intro">Retrouvez les écrans de gestion et les étapes à suivre pour traiter un paiement, gérer une fiche ou publier un visuel. Chaque écran applique les permissions de votre compte.</p>
+  <nav class="admin-guide-nav" aria-label="Sommaire du guide">
+    <a href="#paiements">Paiements prestataires</a>
+    <a href="#abonnements">Abonnements</a>
+    <a href="#accueil">Carrousel de l’accueil</a>
+    <a href="#catalogue">Fiches et catalogues</a>
+  </nav>
+
+  <section class="admin-guide-section" id="paiements" aria-labelledby="paiements-titre">
+    <h2 id="paiements-titre">Paiements prestataires</h2>
+    <article>
+      <h3>Confirmer un paiement et activer Business ou Premium</h3>
+      <ol>
+        <li>Vérifiez l’encaissement dans l’historique Orange Money, MTN MoMo ou du moyen utilisé. Comparez le montant reçu avec celui de la demande.</li>
+        <li>Ouvrez la demande en attente. Vérifiez la fiche et la formule, puis renseignez le moyen de paiement et la référence d’encaissement. Enregistrez.</li>
+        <li>Dans la liste des demandes, cochez la demande concernée. Choisissez <strong>Confirmer le paiement vérifié et activer l’abonnement</strong>, puis cliquez sur <strong>Exécuter</strong>.</li>
+        <li>Vérifiez le statut <strong>Confirmé</strong> et, dans les fiches, la formule, la date d’expiration et la colonne <strong>Visibilité</strong>.</li>
+      </ol>
+      <a class="admin-guide-link" href="{% url 'admin:business_paymentrequest_changelist' %}?status__exact=pending">Ouvrir les demandes en attente</a>
+      <a class="admin-guide-link" href="{% url 'admin:business_paymentrequest_changelist' %}">Voir toutes les demandes</a>
+    </article>
+    <article>
+      <h3>Enregistrer un paiement reçu sans demande</h3>
+      <p>Dans la liste des fiches, repérez le prestataire et cliquez sur <strong>Enregistrer un paiement</strong> dans la colonne <strong>Abonnement payé</strong>. La fiche et son propriétaire sont préremplis. Sélectionnez la formule et saisissez le montant reçu, le moyen utilisé et la référence. Enregistrez, puis confirmez la demande depuis la liste comme ci-dessus.</p>
+      <a class="admin-guide-link" href="{% url 'admin:business_businessprofile_changelist' %}">Ouvrir les fiches professionnelles</a>
+    </article>
+  </section>
+
+  <section class="admin-guide-section" id="abonnements" aria-labelledby="abonnements-titre">
+    <h2 id="abonnements-titre">Abonnements et visibilité</h2>
+    <article>
+      <h3>Accorder un abonnement pour un test ou un geste commercial</h3>
+      <p>Dans la liste des fiches, cochez la fiche concernée et choisissez <strong>Accorder Business 30 jours hors encaissement</strong> ou <strong>Accorder Premium 30 jours hors encaissement</strong>. Cliquez sur <strong>Exécuter</strong>, puis vérifiez la formule et la date d’expiration. Cette action convient aussi à un pilote avec une vraie fiche offerte.</p>
+      <a class="admin-guide-link" href="{% url 'admin:business_businessprofile_changelist' %}">Gérer les formules des fiches</a>
+    </article>
+    <article>
+      <h3>Mettre fin à un abonnement de fiche professionnelle</h3>
+      <ol>
+        <li>Ouvrez la fiche et repérez <strong>Abonnement et performance</strong>. Pour arrêter la formule payante maintenant, saisissez une date et une heure d’expiration déjà passées, puis enregistrez.</li>
+        <li>Le système peut ensuite basculer la fiche en formule gratuite avec une nouvelle période de visibilité de 14 jours. Si le client demande aussi le retrait de la fiche publique, décochez <strong>Is active</strong> dans les informations générales et enregistrez.</li>
+        <li>Vérifiez la colonne <strong>Abonnement</strong> et, en cas de retrait, la colonne <strong>Visibilité</strong>. Le paiement confirmé reste dans l’historique. Tout remboursement se traite séparément.</li>
+      </ol>
+      <a class="admin-guide-link" href="{% url 'admin:business_businessprofile_changelist' %}">Ouvrir les fiches et abonnements</a>
+    </article>
+    <article>
+      <h3>Annuler un abonnement d’application</h3>
+      <p>Pour un pass E-Shelle Canada ou un autre abonnement d’application, recherchez l’utilisateur et vérifiez la colonne <strong>Plan</strong>. Dans l’abonnement concerné, choisissez <strong>Annulé</strong>, décochez <strong>Auto renew</strong> si la case est cochée, puis enregistrez.</p>
+      <a class="admin-guide-link" href="{% url 'admin:accounts_appsubscription_changelist' %}">Ouvrir les abonnements d’application</a>
+    </article>
+  </section>
+
+  <section class="admin-guide-section" id="accueil" aria-labelledby="accueil-titre">
+    <h2 id="accueil-titre">Carrousel de l’accueil</h2>
+    <article>
+      <h3>Ajouter une photo au slider principal</h3>
+      <ol>
+        <li>Créez un <strong>Slide publicitaire accueil</strong>. Saisissez le titre, choisissez <strong>Image / flyer</strong> et importez une image WebP, JPEG ou PNG de 5 Mo maximum. Le format recommandé est de 1 200 × 1 500 px.</li>
+        <li>Renseignez un lien et le libellé du bouton si le visuel doit mener vers une fiche, une offre ou une autre page.</li>
+        <li>Dans <strong>Publication</strong>, cochez <strong>Is active</strong> et <strong>Afficher dans l’en-tête de l’accueil</strong>. Les numéros d’ordre les plus petits passent en premier. Laissez les dates vides pour une diffusion immédiate sans date de fin.</li>
+        <li>Enregistrez et vérifiez le visuel ainsi que son bouton sur l’accueil, sur mobile et sur ordinateur.</li>
+      </ol>
+      <p>Pour remplacer une photo, modifiez le slide existant. Pour retirer un slide, décochez <strong>Is active</strong> et enregistrez.</p>
+      <a class="admin-guide-link" href="{% url 'admin:business_homeadslide_add' %}">Ajouter un slide</a>
+      <a class="admin-guide-link" href="{% url 'admin:business_homeadslide_changelist' %}">Gérer les slides</a>
+      <a class="admin-guide-link" href="{% url 'home' %}">Vérifier sur l’accueil</a>
+    </article>
+  </section>
+
+  <section class="admin-guide-section" id="catalogue" aria-labelledby="catalogue-titre">
+    <h2 id="catalogue-titre">Fiches et catalogues</h2>
+    <article>
+      <h3>Vérifier la fiche publique d’un prestataire</h3>
+      <p>Recherchez la fiche par son nom. Vérifiez le propriétaire, le secteur, la ville et le numéro WhatsApp. Après publication, ouvrez le lien public de la fiche en navigation privée et testez le bouton de contact.</p>
+      <a class="admin-guide-link" href="{% url 'admin:business_businessprofile_changelist' %}">Rechercher une fiche</a>
+    </article>
+    <article>
+      <h3>Corriger un produit, un service ou un plat</h3>
+      <p>Ouvrez l’article et vérifiez la fiche à laquelle il est rattaché, son prix, son ordre et son statut actif. Pour retirer un article de la vitrine, désactivez-le et enregistrez.</p>
+      <a class="admin-guide-link" href="{% url 'admin:business_businesscatalogitem_changelist' %}">Gérer les articles du catalogue</a>
+    </article>
+  </section>
+</div>
+{% endblock %}

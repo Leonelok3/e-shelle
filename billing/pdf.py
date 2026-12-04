@@ -31,8 +31,8 @@ def build_receipt_pdf(receipt, brand="E-Shelle") -> bytes:
     phone = "+237 680625082"
     address = "Ecosystème digital et IA — Douala, Makepe"
 
-    if brand == "Immigration97":
-        site, email, phone = "immigration97.com", "WhatsApp", "+237 693 649 944"
+    if brand == "E-Shelle Canada":
+        site, email, phone = "e-shelle.com", "WhatsApp", "+237 693 649 944"
         address = "Préparation linguistique et parcours Canada"
     # ==== HEADER ====
     top = height - 20 * mm
@@ -41,7 +41,7 @@ def build_receipt_pdf(receipt, brand="E-Shelle") -> bytes:
     # Mets ton logo ici: static/images/logo.png
     logo_path = None
     try:
-        logo_path = settings.BASE_DIR / "static" / "img" / "immigration97-logo.png" if brand == "Immigration97" else settings.BASE_DIR / "static" / "images" / "logo.png"
+        logo_path = settings.BASE_DIR / "static" / "img" / "logo.png"
         c.drawImage(ImageReader(str(logo_path)), 20 * mm, top - 18 * mm, width=35 * mm, height=18 * mm, mask="auto")
     except Exception:
         pass
@@ -136,7 +136,7 @@ def build_receipt_pdf(receipt, brand="E-Shelle") -> bytes:
 
     c.setFont("Helvetica", 8)
     c.drawString(20 * mm, 22 * mm, f"Ce reçu confirme un paiement lié à un service {brand}.")
-    c.drawString(20 * mm, 18 * mm, "Pour toute réclamation : +237 693 649 944 • immigration97.com" if brand == "Immigration97" else "Pour toute réclamation : e.shelleltd@gmail.com • e-shelle.com")
+    c.drawString(20 * mm, 18 * mm, "Pour toute réclamation : +237 693 649 944 • e-shelle.com" if brand == "E-Shelle Canada" else "Pour toute réclamation : e.shelleltd@gmail.com • e-shelle.com")
 
     c.showPage()
     c.save()

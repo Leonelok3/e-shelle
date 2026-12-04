@@ -78,7 +78,7 @@ def generate_cefr_certificate(*, user, exam_code, level, public_id):
     c.drawString(width - 7 * cm, 2.5 * cm, "Signature officielle")
 
     # 🔐 QR CODE (LIEN PUBLIC)
-    verify_url = f"https://immigration97.com/certificates/verify/{public_id}"
+    verify_url = f"https://e-shelle.com/certificates/verify/{public_id}"
     qr = qrcode.make(verify_url)
 
     qr_path = os.path.join(output_dir, f"{public_id}.png")

@@ -23,8 +23,8 @@ PAGES = (
     ('home', 'canada_landing', 'canada/landing.html'),
     ('cv', 'canada_resume:dashboard', 'canada_resume/dashboard.html'),
     ('tcf', 'preparation_tests:tcf_hub', 'preparation_tests/fr_tcf_hub.html'),
-    ('onboarding', 'immigration97:onboarding', 'canada_resume/journey/onboarding.html'),
-    ('journey', 'immigration97:dashboard', 'canada_resume/journey/dashboard.html'),
+    ('onboarding', 'canada_journey:onboarding', 'canada_resume/journey/onboarding.html'),
+    ('journey', 'canada_journey:dashboard', 'canada_resume/journey/dashboard.html'),
 )
 
 

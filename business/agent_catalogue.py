@@ -115,7 +115,7 @@ GROUPS = (
         Entry(gettext_noop("Coach IA de français"), gettext_noop("Échangez avec le coach du module de préparation aux examens de français."), "preparation_tests:ai_coach", "account"),
         Entry(gettext_noop("Mon coach · TCF et TEF"), gettext_noop("Travaillez vos compétences et retrouvez les explications dans le parcours guidé."), "preparation_tests:learning_center", "account"),
         Entry(gettext_noop("TCF du jour"), gettext_noop("Entraînez-vous sur les épreuves quotidiennes proposées dans E-Shelle."), "preparation_tests:tcf_daily"),
-        Entry(gettext_noop("Immigration97 · Espace Canada"), gettext_noop("Explorez les ressources et parcours de préparation à un projet Canada."), "canada_landing"),
+        Entry(gettext_noop("E-Shelle Canada"), gettext_noop("Explorez les ressources et parcours de préparation à un projet Canada."), "canada_landing"),
         Entry(gettext_noop("Coach immigration Canada"), gettext_noop("Préparez votre projet avec l’assistant du parcours Canada."), "canada_resume:immigration_coach", "account"),
         Entry(gettext_noop("CV Canada"), gettext_noop("Préparez votre profil et générez vos documents de candidature."), "canada_resume:dashboard", "account"),
         Entry(gettext_noop("Simulateur d’entretien Canada"), gettext_noop("Entraînez-vous à répondre aux questions d’entretien du parcours Canada."), "canada_resume:interview_simulation", "account"),

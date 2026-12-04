@@ -24,9 +24,9 @@ class CanadaPassTests(TestCase):
         self.user = get_user_model().objects.create_user(username="cad-client")
         self.client.force_login(self.user)
         self.host = {"secure": True, "HTTP_HOST": "e-shelle.com"}
-        self.webhook = reverse("immigration97:cad_pass_webhook")
-        self.checkout = reverse("immigration97:cad_pass_checkout")
-        self.pricing = reverse("immigration97:cad_pass")
+        self.webhook = reverse("canada_journey:cad_pass_webhook")
+        self.checkout = reverse("canada_journey:cad_pass_checkout")
+        self.pricing = reverse("canada_journey:cad_pass")
 
     def event(self, session, sign=True):
         body = json.dumps({"type": "checkout.session.completed", "object": "event", "data": {"object": session}})
@@ -68,3 +68,18 @@ class CanadaPassTests(TestCase):
         self.assertFalse(self.client.get(self.pricing, **self.host).context["checkout_available"])
         self.assertEqual(self.client.post(self.checkout, **self.host).status_code, 302)
         self.assertFalse(Transaction.objects.exists())
+
+    def test_order_from_before_the_rename_can_still_activate_the_pass(self):
+        order = Transaction.objects.create(
+            utilisateur=self.user, type_tx="abonnement", methode="carte", statut="en_attente",
+            devise="CAD", montant=Decimal("9.99"), ref_operateur="cs_test_legacy",
+            metadata={"product": "immigration97-cad-30"},
+        )
+        session = {
+            "id": order.ref_operateur, "mode": "payment", "currency": "cad",
+            "status": "complete", "payment_status": "paid", "amount_total": 999,
+            "client_reference_id": order.reference,
+            "metadata": {"product": "immigration97-cad-30", "reference": order.reference},
+        }
+        self.assertEqual(self.event(session).status_code, 200)
+        self.assertEqual(AppSubscription.objects.get(user=self.user).plan.slug, PASS)

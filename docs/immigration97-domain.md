@@ -1,4 +1,6 @@
-# Domaine Immigration97 : preparation et mise en service
+> Archive des anciens réglages. Consultez [E-Shelle Canada](eshelle-canada-branding.md) pour la configuration actuelle.
+
+# Domaine E-Shelle Canada : preparation et mise en service
 
 Statut au 1 octobre 2026 09:30 UTC : DEPLOYE sur le VPS. DNS @ et www
 pointent sur 162.35.112.26. Certificat Let's Encrypt dedie obtenu pour les deux
@@ -22,7 +24,7 @@ eshelle:www-data, mode 600, pour permettre la lecture par Django.
 ## Comportement prepare
 
 - immigration97.com/ ouvre /canada/ sur le meme domaine.
-- /canada/, /prep/ et /jobs/canada/ restent sur Immigration97.
+- /canada/, /prep/ et /jobs/canada/ restent sur E-Shelle Canada.
 - Comptes, facturation, paiements, ressources et pages legales restent accessibles.
 - Les autres applications renvoient vers le meme chemin sur e-shelle.com.
   Les POST hors perimetre sont refuses plutot que de transferer leur contenu.

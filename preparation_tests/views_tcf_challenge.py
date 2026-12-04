@@ -105,7 +105,7 @@ def challenge_report(request):
     from .services.tcf_challenge_pdf import build_challenge_pdf
 
     document = build_challenge_pdf(challenge, comparison(challenge, attempts), final_revision_plan(attempts))
-    return FileResponse(document, as_attachment=True, filename="immigration97-bilan-objectif-jour-j.pdf")
+    return FileResponse(document, as_attachment=True, filename="eshelle-canada-bilan-objectif-jour-j.pdf")
 
 
 def _dashboard_tasks(day, attempts):

@@ -1,4 +1,4 @@
-"""One-time CAD checkout for the Immigration97 pass."""
+"""One-time CAD checkout for the E-Shelle Canada pass."""
 from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import urlsplit
@@ -20,13 +20,14 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.models import AppPlan, AppSubscription
 from payments.models import Transaction
 
-PASS = "immigration97-cad-30"
+PASS = "eshelle-canada-cad-30"
+PASS_PRODUCTS = {PASS, "immigration97-cad-30"}
 REGULAR = Decimal("14.99")
 INTRO = Decimal("9.99")
 
 
 def _orders():
-    return Transaction.objects.filter(methode="carte", devise="CAD", metadata__product=PASS)
+    return Transaction.objects.filter(methode="carte", devise="CAD", metadata__product__in=PASS_PRODUCTS)
 
 
 def paid_passes(user):
@@ -72,7 +73,8 @@ def _stripe_session(session_id):
 
 @transaction.atomic
 def _accept(session):
-    if session.get("metadata", {}).get("product") != PASS:
+    product = session.get("metadata", {}).get("product")
+    if product not in PASS_PRODUCTS:
         return False
     reference = session.get("client_reference_id")
     order = _orders().filter(reference=reference).first()
@@ -82,6 +84,7 @@ def _accept(session):
     order = _orders().select_for_update().get(pk=order.pk)
     if (
         session.get("currency") != "cad" or session.get("mode") != "payment"
+        or product != order.metadata.get("product")
         or session.get("metadata", {}).get("reference") != order.reference
         or not session.get("id") or (order.ref_operateur and order.ref_operateur != session["id"])
     ):
@@ -97,7 +100,7 @@ def _accept(session):
         return False
 
     plan, _ = AppPlan.objects.get_or_create(slug=PASS, defaults={
-        "app_key": "prep", "name": "Pass Immigration97 · 30 jours",
+        "app_key": "prep", "name": "Pass E-Shelle Canada · 30 jours",
         "level": "pro", "duration_days": 30, "is_active": False,
     })
     now = timezone.now()
@@ -118,7 +121,7 @@ def _accept(session):
 def checkout(request):
     if not _configured():
         messages.error(request, "Le paiement par carte en dollars canadiens est momentanément indisponible.")
-        return redirect("immigration97:cad_pass")
+        return redirect("canada_journey:cad_pass")
     import stripe
 
     try:
@@ -142,17 +145,17 @@ def checkout(request):
         if order.payment_link:
             return redirect(order.payment_link)
         origin = order.metadata["origin"]
-        return_url = origin + reverse("immigration97:cad_pass_return")
+        return_url = origin + reverse("canada_journey:cad_pass_return")
         session = stripe.checkout.Session.create(
             api_key=settings.IMMIGRATION97_STRIPE_SECRET_KEY, idempotency_key=order.reference,
             mode="payment", payment_method_types=["card"], adaptive_pricing={"enabled": False},
             client_reference_id=order.reference,
-            metadata={"product": PASS, "reference": order.reference},
+            metadata={"product": order.metadata["product"], "reference": order.reference},
             line_items=[{"quantity": 1, "price_data": {"currency": "cad",
                         "unit_amount": int(order.montant * 100),
-                        "product_data": {"name": "Immigration97 · Pass 30 jours"}}}],
+                        "product_data": {"name": "E-Shelle Canada · Pass 30 jours"}}}],
             success_url=f"{return_url}?session_id={{CHECKOUT_SESSION_ID}}",
-            cancel_url=origin + reverse("immigration97:cad_pass"),
+            cancel_url=origin + reverse("canada_journey:cad_pass"),
         )
         url = urlsplit(session.url or "")
         if url.scheme != "https" or url.netloc != "checkout.stripe.com":
@@ -161,7 +164,7 @@ def checkout(request):
         return redirect(session.url)
     except stripe.StripeError:
         messages.error(request, "Le paiement est indisponible. Réessaie dans quelques instants.")
-        return redirect("immigration97:cad_pass")
+        return redirect("canada_journey:cad_pass")
 
 
 @login_required
@@ -178,10 +181,10 @@ def payment_return(request):
             pass
     order.refresh_from_db()
     if order.statut == "succes":
-        messages.success(request, "Ton pass Immigration97 est actif.")
+        messages.success(request, "Ton pass E-Shelle Canada est actif.")
     else:
         messages.info(request, "La confirmation du paiement est en cours.")
-    return redirect("immigration97:cad_pass")
+    return redirect("canada_journey:cad_pass")
 
 
 @csrf_exempt
@@ -198,6 +201,6 @@ def webhook(request):
         return HttpResponseBadRequest()
     if event.type in {"checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired"}:
         session = event.data.object
-        if session.get("metadata", {}).get("product") == PASS and not _accept(session):
+        if session.get("metadata", {}).get("product") in PASS_PRODUCTS and not _accept(session):
             return HttpResponseBadRequest()
     return HttpResponse(status=200)

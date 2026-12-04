@@ -26,7 +26,7 @@ def onboarding(request):
         else:
             journey.save()
         sync_preferences(request, journey)
-        return redirect('immigration97:dashboard' if journey.assessment or journey.goal != "language" else 'immigration97:assessment')
+        return redirect('canada_journey:dashboard' if journey.assessment or journey.goal != "language" else 'canada_journey:assessment')
     return render(request, 'canada_resume/journey/onboarding.html', {'form': form, 'journey': journey})
 
 
@@ -35,7 +35,7 @@ def onboarding(request):
 def dashboard(request):
     journey = ImmigrationJourney.objects.filter(user=request.user).first()
     if not journey:
-        return redirect('immigration97:onboarding')
+        return redirect('canada_journey:onboarding')
     sync_preferences(request, journey)
     return render(request, 'canada_resume/journey/dashboard.html', {
         **dashboard_data(request.user, journey), "reminders": upcoming_opportunities(request.user),
@@ -47,7 +47,7 @@ def dashboard(request):
 def assessment(request):
     journey = ImmigrationJourney.objects.filter(user=request.user).first()
     if not journey:
-        return redirect('immigration97:onboarding')
+        return redirect('canada_journey:onboarding')
     error, result = '', None
     if request.method == 'POST':
         try:
@@ -73,7 +73,7 @@ def apply_assessment(request):
             journey.target_level = journey.working_level
         journey.save(update_fields=['working_level', 'target_level', 'updated_at'])
         sync_preferences(request, journey)
-    return redirect('immigration97:dashboard')
+    return redirect('canada_journey:dashboard')
 
 
 @login_required
@@ -81,7 +81,7 @@ def apply_assessment(request):
 def dossier(request):
     journey = ImmigrationJourney.objects.filter(user=request.user).first()
     if not journey:
-        return redirect('immigration97:onboarding')
+        return redirect('canada_journey:onboarding')
     return _render_dossier(request, journey)
 
 
@@ -101,7 +101,7 @@ def _render_dossier(request, journey, form=None):
 def save_exam_results(request):
     journey = ImmigrationJourney.objects.select_for_update().filter(user=request.user).first()
     if not journey:
-        return redirect("immigration97:onboarding")
+        return redirect("canada_journey:onboarding")
     form = ExamResultsForm(request.POST)
     if request.POST.get("exam") != journey.exam:
         form.add_error(None, "Le test sélectionné a changé. Actualisez la page avant de saisir les résultats.")
@@ -109,7 +109,7 @@ def save_exam_results(request):
         return _render_dossier(request, journey, form)
     journey.exam_results[journey.exam] = {**form.cleaned_data, "date": form.cleaned_data["date"].isoformat()}
     journey.save(update_fields=["exam_results", "updated_at"])
-    return redirect("immigration97:dossier")
+    return redirect("canada_journey:dossier")
 
 
 @login_required
@@ -121,7 +121,7 @@ def checklist_update(request):
     if journey and key in {row["key"] for row in project_checklist(journey) if not row["automatic"]}:
         journey.checklist[key] = request.POST.get('done') == '1'
         journey.save(update_fields=['checklist', 'updated_at'])
-    return redirect('immigration97:dossier')
+    return redirect('canada_journey:dossier')
 
 
 @login_required

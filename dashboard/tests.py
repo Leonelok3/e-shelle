@@ -36,6 +36,7 @@ class WorkspaceTests(TestCase):
         response = self.client.get(self.dashboard)
         self.assertContains(response, 'data-workspace="administration"')
         self.assertContains(response, reverse("admin:business_homeadslide_changelist"))
+        self.assertContains(response, reverse("admin_guide"))
         self.assertEqual(response.context["revenus"], 6000)
 
     def test_provider_and_partner_share_the_same_workspace(self):

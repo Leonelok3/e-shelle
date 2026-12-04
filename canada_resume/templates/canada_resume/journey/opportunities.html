@@ -1,12 +1,12 @@
 {% extends "canada_resume/journey/base.html" %}
-{% block title %}Mes opportunités Canada · Immigration97{% endblock %}
+{% block title %}Mes opportunités Canada · E-Shelle Canada{% endblock %}
 {% block journey_content %}
 <h1>Mes opportunités Canada</h1>
 <div class="i97-actions">
   <a href="{% url 'jobs:canada_jobs' %}">Emplois</a>
   <a href="{% url 'jobs:canada_scholarships' %}">Bourses</a>
   <a href="{% url 'jobs:canada_visitor_opps' %}">Événements</a>
-  <a href="{% url 'immigration97:dashboard' %}">Mon projet Canada</a>
+  <a href="{% url 'canada_journey:dashboard' %}">Mon projet Canada</a>
 </div>
 {% for message in messages %}<p class="i97-callout" role="status">{{ message }}</p>{% endfor %}
 {% if reminders %}
@@ -28,7 +28,7 @@
         <a href="{% url 'canada_resume:interview_simulation' %}?offer={{ row.source_id }}">Préparer l’entretien</a>
       {% endif %}
     </div>
-    <form class="i97-form" method="post" action="{% url 'immigration97:update_opportunity' row.pk %}">
+    <form class="i97-form" method="post" action="{% url 'canada_journey:update_opportunity' row.pk %}">
       {% csrf_token %}
       <label for="status-{{ row.pk }}">Avancement</label>
       <select id="status-{{ row.pk }}" name="status">{% for value, label in choices %}{% if value != 'interview' or row.kind == 'job' %}<option value="{{ value }}"{% if value == row.status %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>

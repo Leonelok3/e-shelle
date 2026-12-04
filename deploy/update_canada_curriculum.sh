@@ -28,7 +28,7 @@ repo merge-base --is-ancestor "$previous" "$release"
 systemctl is-active --quiet "$service"
 
 mkdir -p /home/eshelle/backups
-backup=$(mktemp -d /home/eshelle/backups/immigration97-release.XXXXXXXX)
+backup=$(mktemp -d /home/eshelle/backups/canada-release.XXXXXXXX)
 chown "$app_user" "$backup"
 printf '%s\n' "$previous" >"$backup/release-commit.txt"
 app .venv/bin/python deploy/backup_studio_database.py "$backup"
@@ -62,7 +62,7 @@ if ! manage check_tcf_daily; then
     manage check_tcf_daily
 fi
 manage collectstatic --noinput
-bash deploy/restore_immigration97_static.sh
+bash deploy/publish_canada_static.sh
 app .venv/bin/python scripts/check_staticfiles.py
 systemctl restart "$service"
 
@@ -74,14 +74,14 @@ grep -Fq '/prep/fr/tcf/objectif-jour-j/' "$scratch/tcf.html"
 curl "${curl_args[@]}" "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/?release=$release" -o "$scratch/challenge.html"
 grep -Fq 'data-tcf-challenge' "$scratch/challenge.html"
 curl "${curl_args[@]}" -H 'Accept-Language: fr' "https://e-shelle.com/canada/pass/?release=$release" -o "$scratch/pass.html"
-grep -Fq 'Pass Immigration97' "$scratch/pass.html"
+grep -Fq 'E-Shelle Canada' "$scratch/pass.html"
 curl "${curl_args[@]}" "https://e-shelle.com/jobs/canada/?mode=canada&release=$release" -o "$scratch/jobs.html"
 grep -Fq 'id="jobs-authorization"' "$scratch/jobs.html"
 pdf_status=$(curl "${curl_args[@]}" -o /dev/null -w '%{http_code}' \
     "https://e-shelle.com/prep/fr/tcf/objectif-jour-j/bilan.pdf?release=$release")
 [[ "$pdf_status" == 302 ]] || { echo "Le bilan PDF doit demander une connexion (HTTP $pdf_status)." >&2; false; }
 for audio in preparation_tests/curriculum_audio/*.mp3; do
-    curl "${curl_args[@]}" "https://e-shelle.com/media/assets/immigration97-fr/${audio##*/}?release=$release" -o "$scratch/audio.mp3"
+    curl "${curl_args[@]}" "https://e-shelle.com/media/assets/eshelle-canada-fr/${audio##*/}?release=$release" -o "$scratch/audio.mp3"
     cmp -- "$audio" "$scratch/audio.mp3"
     printf 'Audio vérifié : %s\n' "${audio##*/}"
 done

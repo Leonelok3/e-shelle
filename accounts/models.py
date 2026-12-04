@@ -15,7 +15,7 @@ class AppKey(models.TextChoices):
     NJANGI     = "njangi",     "Njangi Digital"
     EDU        = "edu",        "EduCam Pro"
     ALLEMAND   = "allemand",   "E-Shelle Allemand (Ausbildung & Goethe)"
-    FRANCAIS   = "prep",       "Préparation Français (TEF/TCF)"
+    FRANCAIS   = "prep",       "E-Shelle Canada · Préparation TEF/TCF"
     FORMATIONS = "formations", "Formations"
     BOUTIQUE   = "boutique",   "Boutique"
     AGRO       = "agro",       "E-Shelle Agro"

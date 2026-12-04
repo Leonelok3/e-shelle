@@ -12,6 +12,7 @@ from business import public_directory as business_public_directory
 from business.agent_catalogue import public_agent_catalogue
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
+from dashboard.admin_guide import admin_guide
 from seo_agent import views as seo_views
 from whatsapp_agent import views as whatsapp_agent_views
 from whatsapp_commerce import views as whatsapp_commerce_views
@@ -810,6 +811,8 @@ def commercial_pdf_view(request):
     pdf.save()
     return response
 
+admin.site.index_template = "admin/eshelle_index.html"
+
 urlpatterns = [
     path("<slug:sector>/prestataires/", business_public_directory.sector_provider_directory, name="sector_provider_directory"),
     path("<slug:sector>/espace-pro/<int:business_id>/catalogue/", business_views.catalog_manage, name="sector_catalog_manage"),
@@ -817,6 +820,7 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("avatar/", avatar_redirect, name="avatar_redirect"),
     path("e-shelle-commercial.pdf", commercial_pdf_view, name="commercial_pdf"),
+    path("admin/guide/", admin.site.admin_view(admin_guide), name="admin_guide"),
     path("admin/", admin.site.urls),
 
     # Authentification (vues custom E-Shelle)

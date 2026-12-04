@@ -5,7 +5,7 @@
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="scroll-smooth">
 <head>
-  {% if request.is_immigration97 %}<link rel="icon" href="{% static 'img/immigration97-logo.png' %}">{% endif %}
+  {% if request.is_canada_space %}<link rel="icon" href="{% static 'img/logo.png' %}">{% endif %}
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% if app_key %}{{ app_icon }} {{ app_label }} — {% if LANGUAGE_CODE == 'en' %}Plans{% else %}Offres{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Plans{% else %}Nos offres{% endif %} {{ request.site_brand|default:'E-Shelle' }}{% endif %}</title>
@@ -42,8 +42,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
       <a href="/" class="flex items-center gap-2.5 flex-shrink-0">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm"
-             style="background:linear-gradient(135deg,#1B6534,#2d9a55)">{% if request.is_immigration97 %}I97{% else %}E{% endif %}</div>
-        <span class="font-black text-gray-900 text-lg">{% if request.is_immigration97 %}Immigration97{% else %}E<span style="color:#1B6534">-Shelle</span>{% endif %}</span>
+             style="background:linear-gradient(135deg,#1B6534,#2d9a55)">{% if request.is_canada_space %}I97{% else %}E{% endif %}</div>
+        <span class="font-black text-gray-900 text-lg">{% if request.is_canada_space %}E-Shelle Canada{% else %}E<span style="color:#1B6534">-Shelle</span>{% endif %}</span>
       </a>
       <div class="ml-auto flex items-center gap-3">
         <span class="language-fixed" aria-label="Langue du site : français">FR</span>
@@ -119,8 +119,8 @@
 
   <!-- Plans -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-    {% if request.is_immigration97 %}
-      <p class="mb-4"><a href="{% url 'immigration97:cad_pass' %}" class="font-bold underline">Voir le pass en dollars canadiens</a></p>
+    {% if request.is_canada_space %}
+      <p class="mb-4"><a href="{% url 'canada_journey:cad_pass' %}" class="font-bold underline">Voir le pass en dollars canadiens</a></p>
     <section class="max-w-3xl mx-auto mb-8 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 class="text-xl font-bold">{% if LANGUAGE_CODE == 'en' %}Choose your preparation plan{% else %}Choisissez votre préparation{% endif %}</h2>
       <p>{% if LANGUAGE_CODE == 'en' %}Start with the free daily TCF session. Compare each plan’s exams and correction features below.{% else %}Commencez avec la séance quotidienne gratuite. Comparez ensuite les examens blancs et les corrections incluses dans chaque formule.{% endif %}</p>
@@ -131,7 +131,7 @@
           <p>{{ latest_prep_payment.amount_xaf|home_dual_price }}</p>
           {% if latest_prep_payment.status == 'success' %}
             {% if latest_prep_payment.subscription.status == 'pending' %}<p>{% if LANGUAGE_CODE == 'en' %}Payment confirmed. The team is reviewing your access activation.{% else %}Paiement confirmé. L’équipe doit encore valider l’activation de votre accès.{% endif %}</p>{% endif %}
-            <a class="font-bold underline" href="{% url 'immigration97:payment_receipt' latest_prep_payment.pk %}">{% if LANGUAGE_CODE == 'en' %}View my receipt{% else %}Voir mon reçu{% endif %} →</a>
+            <a class="font-bold underline" href="{% url 'canada_journey:payment_receipt' latest_prep_payment.pk %}">{% if LANGUAGE_CODE == 'en' %}View my receipt{% else %}Voir mon reçu{% endif %} →</a>
           {% endif %}
         </div>
       {% endif %}
@@ -193,7 +193,7 @@
           <div class="text-sm text-gray-400">{% if LANGUAGE_CODE == 'en' %}forever{% else %}pour toujours{% endif %}</div>
           {% else %}
           <div class="text-3xl font-black text-gray-900">
-            {% if request.is_immigration97 %}{{ plan.price_xaf|home_eur }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
+            {% if request.is_canada_space %}{{ plan.price_xaf|home_eur }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
           </div>
           <div class="text-sm text-gray-400">
             {% if plan.duration_days == 30 %}{% if LANGUAGE_CODE == 'en' %}/ month{% else %}/ mois{% endif %}
@@ -201,7 +201,7 @@
             {% elif plan.duration_days == 365 %}{% if LANGUAGE_CODE == 'en' %}/ year{% else %}/ an{% endif %}
             {% else %}/ {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}{% endif %}
           </div>
-          {% if request.is_immigration97 %}
+          {% if request.is_canada_space %}
           <div class="text-sm text-gray-600 mt-0.5">{% if LANGUAGE_CODE == 'en' %}Amount payable{% else %}Montant à régler{% endif %} · {{ plan.price_xaf|home_xaf }}</div>
           {% elif plan.price_eur > 0 %}
           <div class="text-xs text-gray-300 mt-0.5">≈ {{ plan.price_eur }} EUR</div>
@@ -240,7 +240,7 @@
             {% if LANGUAGE_CODE == 'en' %}Free access{% else %}Accès libre{% endif %}
           </div>
           {% else %}
-          {% if request.is_immigration97 and plan.campay_payment_url %}
+          {% if request.is_canada_space and plan.campay_payment_url %}
           <form method="post" action="{{ plan.campay_payment_url }}" class="campay-checkout-form mb-2">
             {% csrf_token %}
             <button type="submit"
@@ -255,7 +255,7 @@
              target="_blank" rel="noopener noreferrer"
              class="w-full block py-3 rounded-xl text-sm font-bold text-center text-white transition hover:opacity-90"
              style="background:{{ app_color }}">
-            WhatsApp — {% if request.is_immigration97 %}{{ plan.price_xaf|home_dual_price }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
+            WhatsApp — {% if request.is_canada_space %}{{ plan.price_xaf|home_dual_price }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
           </a>
           {% endif %}
         {% else %}
@@ -340,7 +340,7 @@
     <p class="text-gray-500 text-sm mb-4">
       {% if LANGUAGE_CODE == 'en' %}Our team replies on WhatsApp within 2 hours.{% else %}Nos équipes répondent en moins de 2 heures via WhatsApp.{% endif %}
     </p>
-    <a href="https://wa.me/{% if request.is_immigration97 %}237693649944{% else %}237680625082{% endif %}?text=Bonjour, j'ai besoin d'aide pour choisir un abonnement {{ request.site_brand|default:'E-Shelle' }}."
+    <a href="https://wa.me/{% if request.is_canada_space %}237693649944{% else %}237680625082{% endif %}?text=Bonjour, j'ai besoin d'aide pour choisir un abonnement {{ request.site_brand|default:'E-Shelle' }}."
        target="_blank" rel="noopener noreferrer"
        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white text-sm shadow-sm hover:opacity-90 transition"
        style="background:#25D366">
@@ -354,7 +354,7 @@
   <footer class="border-t border-gray-100 bg-gray-50 py-6 text-center text-sm text-gray-400">
     <p>
       <a href="/" class="font-bold hover:underline" style="color:#1B6534">{{ request.site_brand|default:'E-Shelle' }}</a>
-      {% if request.is_immigration97 %}&mdash; {% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}&mdash; {% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %}{% endif %}
+      {% if request.is_canada_space %}&mdash; {% if LANGUAGE_CODE == 'en' %}Language preparation and Canada pathway{% else %}Préparation linguistique et parcours Canada{% endif %}{% else %}&mdash; {% if LANGUAGE_CODE == 'en' %}African SaaS platform{% else %}Plateforme SaaS africaine{% endif %}{% endif %}
     </p>
   </footer>
 

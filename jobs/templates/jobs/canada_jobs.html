@@ -31,7 +31,7 @@
   <nav class="i97-actions" aria-label="Situation du candidat">
     <a class="i97-btn{% if not canada_mode %} i97-btn--light{% endif %}" href="?mode=canada"{% if canada_mode %} aria-current="page"{% endif %}>Je suis déjà au Canada</a>
     <a class="i97-btn{% if canada_mode %} i97-btn--light{% endif %}" href="?international=1">Offres ouvertes à l’international</a>
-    {% if user.is_authenticated %}<a href="{% url 'immigration97:opportunities' %}">Mes candidatures</a>{% endif %}
+    {% if user.is_authenticated %}<a href="{% url 'canada_journey:opportunities' %}">Mes candidatures</a>{% endif %}
   </nav>
 
   <!-- FILTRES -->
@@ -107,7 +107,7 @@
   {% if offres %}
     <div style="font-size:.92rem;color:#64748b;margin-bottom:1.25rem;font-weight:500;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;">
       <span><strong>{{ total_offers }}</strong> offre{{ total_offers|pluralize }} active{{ total_offers|pluralize }}.</span>
-      {% if user.is_authenticated %}<a href="{% url 'immigration97:opportunities' %}">Mes candidatures →</a>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'canada_journey:opportunities' %}">Mes candidatures →</a>{% endif %}
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%, 340px),1fr));gap:1.5rem;position:relative;">
