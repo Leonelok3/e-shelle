@@ -85,13 +85,18 @@
   <section class="sales-card">
     <h2>{% translate "Tester ta fiche avec les familles" %}</h2>
     <p>{% translate "Commence avec la formule gratuite et jusqu’à cinq offres. Publie une matière, partage son lien et vérifie que les demandes arrivent sur le numéro du centre." %}</p>
-    <p>{% if LANGUAGE_CODE == 'en' %}Presence — Pro at{% else %}Présence — Pro, à{% endif %} <strong>{{ prices.pro|home_dual_price }} {% translate "pour 30 jours" %}</strong>, {% translate "permet de garder une fiche active et d’ajouter d’autres programmes." %}</p>
+    <p><a href="{% url 'business:onboarding' %}?module=edu&amp;plan=free">{% translate "Découvrir gratuitement pendant 14 jours" %}</a></p>
   </section>
   <section class="sales-card">
     <h2>{% translate "Répondre et suivre les inscriptions" %}</h2>
-    <p>{% if LANGUAGE_CODE == 'en' %}Growth — Business at{% else %}Croissance — Business, à{% endif %} <strong>{{ prices.business|home_dual_price }} {% translate "pour 30 jours" %}</strong>, {% translate "permet de demander la connexion WhatsApp Business et de configurer l’agent selon les conditions Meta et les crédits de la formule." %}</p>
+    <p><strong>Business · {{ prices.business|xaf_with_eur }} {% translate "pour 30 jours" %}</strong>. {% translate "Connecte WhatsApp Business et configure l’agent pour les questions sur les inscriptions, selon les conditions Meta." %}</p>
     <p>{% translate "Le parent peut confirmer une demande pour le premier mois. Le centre valide la place et les modalités de paiement. Chaque renouvellement se décide avec la famille." %}</p>
-    <a class="sales-cta" href="{% url 'business:onboarding' %}?module=edu&amp;plan=business">{% translate "Choisir Croissance — Business" %}</a>
+    <a class="sales-cta" href="{% url 'business:onboarding' %}?module=edu&amp;plan=business">{% translate "Choisir Business" %}</a>
+  </section>
+  <section class="sales-card">
+    <h2>Premium</h2>
+    <p><strong>{{ prices.premium|xaf_with_eur }} {% translate "pour 30 jours" %}</strong>. {% translate "Catalogue sans plafond d’articles, 50 crédits IA et 15 jours de mise en avant." %}</p>
+    <a class="sales-cta" href="{% url 'business:onboarding' %}?module=edu&amp;plan=premium">{% translate "Choisir Premium" %}</a>
   </section>
 </div>
 <p class="sales-note">{% translate "Équivalents en euros indicatifs. Les montants en F CFA servent au règlement." %}</p>

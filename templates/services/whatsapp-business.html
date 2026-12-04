@@ -490,7 +490,7 @@
   .wa-business-feature:nth-child(5) strong::before { content: "✅ "; }
   .wa-business-feature:nth-child(6) strong::before { content: "🎯 "; }
 
-  .wa-business-plans { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .wa-business-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .wa-business-plan { padding: 1.35rem; border-color: #dce9e0; border-radius: 19px; box-shadow: 0 10px 26px rgba(19, 57, 34, .07); }
   .wa-business-plan--featured { border: 2px solid #0e7a4f; background: linear-gradient(180deg, #effaf2, #fff 45%); box-shadow: 0 16px 34px rgba(14, 122, 79, .15); transform: translateY(-5px); }
   .wa-business-plan h3 { font-size: 1.12rem; line-height: 1.3; }
@@ -562,7 +562,8 @@
           <li>Vous repartez avec les bonnes pratiques sur le consentement, les modèles et la qualité des messages.</li>
         </ul>
         <div class="wa-business-budget">
-          <p><strong>Votre budget de départ est transparent :</strong> pour utiliser la connexion dans E-Shelle, le plan Présence — Pro est requis, à {{ 5000|home_dual_price }} par 30 jours. Prévoyez donc au minimum {{ 30000|home_dual_price }} le premier mois : {{ 25000|home_dual_price }} de mise en service + {{ 5000|home_dual_price }} de plan. Les frais d’utilisation WhatsApp facturés par Meta sont en supplément.</p>
+          {% home_prices as prices %}
+          <p>Avec l’accompagnement à la mise en service, les 30 premiers jours coûtent <strong>{{ prices.business|add:25000|xaf_with_eur }}</strong> avec Business. Ce total inclut {{ 25000|home_xaf }} de mise en service et {{ prices.business|home_xaf }} d’abonnement. Les éventuels frais Meta sont facturés séparément.</p>
           <p>La mise en service intervient après vérification de votre éligibilité et de la disponibilité de la configuration Meta. Elle n’inclut pas les frais Meta, la vérification d’entreprise Meta, ni la rédaction ou l’approbation garantie de modèles.</p>
         </div>
         <a class="wa-business-cta" href="{% url 'whatsapp_commerce:provider_referral_click' %}" target="_blank" rel="noopener noreferrer">Parler à un conseiller et vérifier mon éligibilité <span aria-hidden="true">→</span></a>
@@ -603,19 +604,11 @@
     <section class="wa-business-section" aria-labelledby="wa-pricing-title">
       <h2 id="wa-pricing-title" class="wa-business-section-heading">Tarifs des fiches <span class="wa-business-gradient">Business</span></h2>
       <p class="wa-business-section-intro">Choisissez le niveau adapté à votre catalogue. Les limites sont indiquées clairement ; « sans plafond déclaré » ne signifie pas une capacité illimitée.</p>
+      {% home_prices as prices %}
       <div class="wa-business-plans">
-        <article class="wa-business-plan">
-          <h3>Présence — Pro</h3>
-          <p class="wa-business-plan-price">{{ 5000|home_dual_price }} <small>/ 30 jours</small></p>
-          <ul>
-            <li>Jusqu'à 20 articles</li>
-            <li>2 photos supplémentaires par article</li>
-            <li>1 WABA par fiche</li>
-          </ul>
-        </article>
         <article class="wa-business-plan wa-business-plan--featured">
-          <h3>Croissance — Business</h3>
-          <p class="wa-business-plan-price">{{ 15000|home_dual_price }} <small>/ 30 jours</small></p>
+          <h3>Business</h3>
+          <p class="wa-business-plan-price">{{ prices.business|home_xaf }} <small>{{ prices.business|home_eur }} / 30 jours</small></p>
           <ul>
             <li>Jusqu'à 50 articles</li>
             <li>4 photos supplémentaires par article</li>
@@ -625,19 +618,15 @@
         </article>
         <article class="wa-business-plan">
           <h3>Premium</h3>
-          <p class="wa-business-plan-price">{{ 30000|home_dual_price }} <small>/ 30 jours</small></p>
+          <p class="wa-business-plan-price">{{ prices.premium|home_xaf }} <small>{{ prices.premium|home_eur }} / 30 jours</small></p>
           <ul>
             <li>Catalogue Business sans plafond déclaré dans le code</li>
             <li>7 photos supplémentaires par article</li>
             <li>1 WABA par fiche</li>
           </ul>
         </article>
-        <article class="wa-business-plan">
-          <h3>Multi-activité — sur devis</h3>
-          <p class="wa-business-plan-price">Devis personnalisé</p>
-          <p>Le périmètre et le prix sont définis après analyse des modules requis. L’activation est manuelle; aucun forfait multi-modules standard n’est inclus dans les abonnements ci-dessus.</p>
-        </article>
       </div>
+      <p>Pour plusieurs activités, demandez un devis adapté à vos besoins.</p>
 
       <aside class="wa-business-note" aria-label="Conditions WhatsApp Business et Meta">
         <strong>Important :</strong> passer à l’API officielle ne garantit pas qu’un numéro ou un compte ne sera jamais limité ou suspendu. Le respect des règles Meta, le consentement des contacts, la qualité des messages et l’usage des modèles requis réduisent les risques sans les supprimer. E-Shelle ne vend pas de service de contournement de blocage. Les frais de messagerie applicables sont facturés séparément par Meta. La connexion et la synchronisation du catalogue dépendent de la configuration, des droits et de l’approbation Meta. Aucun envoi de masse n'est proposé par ce CRM.

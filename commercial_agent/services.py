@@ -11,7 +11,7 @@ from .models import CampagneProspection, ProspectBusiness, RelanceProspect, Scri
 
 
 def active_plan_price(plan):
-    return ProviderPlan.objects.filter(code=plan, plan_level=plan, is_active=True).values_list(
+    return ProviderPlan.for_sale().filter(code=plan, plan_level=plan).values_list(
         "monthly_price_xaf", flat=True,
     ).first()
 
@@ -64,15 +64,14 @@ class CommercialAgentService:
     def recommend_plan(cls, prospect: ProspectBusiness) -> str:
         if prospect.score >= 75:
             return "premium"
-        if prospect.score >= 50:
-            return "business"
-        return "pro"
+        return "business"
 
     @classmethod
     def refresh_prospect(cls, prospect: ProspectBusiness):
         prospect.score = cls.score_prospect(prospect)
-        prospect.plan_recommande = cls.recommend_plan(prospect)
-        prospect.montant_potentiel_xaf = active_plan_price(prospect.plan_recommande) or 0
+        if prospect.statut != ProspectBusiness.Statut.PAYE:
+            prospect.plan_recommande = cls.recommend_plan(prospect)
+            prospect.montant_potentiel_xaf = active_plan_price(prospect.plan_recommande) or 0
         if not prospect.prochain_contact and prospect.statut in {
             ProspectBusiness.Statut.NOUVEAU,
             ProspectBusiness.Statut.QUALIFIE,
@@ -201,7 +200,9 @@ class CommercialAgentService:
         """Genere un message commercial court. Utilise les fournisseurs configurés, sinon le message de secours."""
 
         pitch = MODULE_PITCHES.get(prospect.module, "recevoir plus de clients via E-Shelle")
-        plan = prospect.plan_recommande or cls.recommend_plan(prospect)
+        plan = prospect.plan_recommande
+        if plan not in {"business", "premium"}:
+            plan = cls.recommend_plan(prospect)
         prix = active_plan_price(plan)
         offer = f"Le forfait {plan.title()} est à {prix:,} FCFA pour sa période d’abonnement. " if prix is not None else ""
         fallback = (

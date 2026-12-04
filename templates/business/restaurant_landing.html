@@ -64,7 +64,7 @@
   .restaurant-disclosure[open] summary{margin-bottom:.8rem}
   .restaurant-disclosure .es-restaurant-demo-player,.restaurant-disclosure .es-page-demo{margin-inline:auto}
   .restaurant-pricing-period{margin:0 0 .8rem;color:#43594b;font-size:.9rem}
-  .restaurant-plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .restaurant-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
   .restaurant-plan strong{color:#184f34;font-size:1.08rem}
   .restaurant-plan--business{border-color:#84b99a;background:#e6f3e8}
   .restaurant-plan a{align-self:start;margin-top:auto;padding-top:.25rem;color:#1c6242;font-weight:750;text-underline-offset:.18em}
@@ -114,27 +114,18 @@
   <h2 id="restaurant-formules-title">{% if LANGUAGE_CODE == 'en' %}Choose a plan for your restaurant{% else %}Choisis une formule pour ton restaurant{% endif %}</h2>
   <p class="restaurant-pricing-period">{% if LANGUAGE_CODE == 'en' %}Paid plans are priced per profile for 30 days.{% else %}Tarifs des formules payantes par fiche, pour 30 jours.{% endif %}</p>
   <div class="restaurant-plans">
-    <article class="restaurant-plan">
-      <h3>{% translate "Gratuit" %}</h3><strong>{{ prices.free|home_xaf }}</strong>
-      <p>{% if LANGUAGE_CODE == 'en' %}Publish up to 5 offers for 14 days.{% else %}Publie jusqu’à 5 offres pendant 14 jours.{% endif %}</p>
-      <a href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Start for free{% else %}Commencer gratuitement{% endif %}</a>
-    </article>
-    <article class="restaurant-plan">
-      <h3>Pro</h3><strong>{{ prices.pro|home_dual_price }}</strong>
-      <p>{% if LANGUAGE_CODE == 'en' %}Expand your menu to 20 offers.{% else %}Élargis ta carte à 20 offres.{% endif %}</p>
-      <a href="{% url 'business:provider_plans' %}">{% if LANGUAGE_CODE == 'en' %}Explore Pro{% else %}Découvrir Pro{% endif %}</a>
-    </article>
     <article class="restaurant-plan restaurant-plan--business">
-      <h3>Business</h3><strong>{{ prices.business|home_dual_price }}</strong>
+      <h3>Business</h3><strong>{{ prices.business|home_xaf }}</strong> <small>{{ prices.business|home_eur }}</small>
       <p>{% if LANGUAGE_CODE == 'en' %}Up to 50 offers. Connect the WhatsApp agent once your setup is approved.{% else %}Jusqu’à 50 offres. Connecte l’agent WhatsApp une fois la configuration validée.{% endif %}</p>
       <a href="#offre-lancement-restaurant">{% if LANGUAGE_CODE == 'en' %}See what Business includes{% else %}Voir ce qui est inclus{% endif %}</a>
     </article>
     <article class="restaurant-plan">
-      <h3>Premium</h3><strong>{{ prices.premium|home_dual_price }}</strong>
+      <h3>Premium</h3><strong>{{ prices.premium|home_xaf }}</strong> <small>{{ prices.premium|home_eur }}</small>
       <p>{% if LANGUAGE_CODE == 'en' %}An unlimited catalogue for a larger menu.{% else %}Un catalogue illimité pour une carte plus fournie.{% endif %}</p>
       <a href="{% url 'business:provider_plans' %}">{% if LANGUAGE_CODE == 'en' %}Explore Premium{% else %}Découvrir Premium{% endif %}</a>
     </article>
   </div>
+  <p><a href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Start with 14 days of free visibility{% else %}Découvrir gratuitement pendant 14 jours{% endif %}</a></p>
 </section>
 
 {% include "partials/es_home/restaurant_launch.html" only %}

@@ -1,12 +1,12 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 from django import template
-from django.utils.translation import gettext as _
+from django.utils.translation import get_language, gettext as _
 
 register = template.Library()
 
 XAF_PER_EURO = Decimal("655.957")
-PLAN_PRICES = {"free": 0, "pro": 5000, "business": 15000, "premium": 30000}
+PLAN_PRICES = {"free": 0, "business": 15000, "premium": 30000}
 
 
 @register.filter
@@ -32,6 +32,11 @@ def home_dual_price(xaf):
 
 
 @register.filter
+def xaf_with_eur(xaf):
+    return f"{home_xaf(xaf)} ({home_eur(xaf)})"
+
+
+@register.filter
 def catalogue_dual_price(label):
     from business.education import MONTHLY_SUFFIX
     from business.product_seo import catalogue_price
@@ -52,7 +57,15 @@ def home_prices():
 @register.simple_tag
 def home_faq():
     def price(plan):
-        return home_dual_price(PLAN_PRICES[plan])
+        return xaf_with_eur(PLAN_PRICES[plan])
+
+    pricing = (
+        "A free listing is visible for 14 days. Business costs %(business)s and Premium costs "
+        "%(premium)s per listing for 30 days. Meta messaging fees are billed separately."
+        if get_language() == "en"
+        else "Une fiche gratuite reste visible 14 jours. Business coûte %(business)s et Premium "
+        "%(premium)s par fiche pour 30 jours. Les frais de messagerie Meta sont facturés séparément."
+    )
 
     return (
         (
@@ -62,11 +75,7 @@ def home_faq():
         ),
         (
             _("Combien coûte une fiche E-Shelle ?"),
-            _("La fiche gratuite coûte %(free)s et reste visible 14 jours. "
-            "Pour 30 jours et par fiche, "
-            "Présence Pro coûte %(pro)s, Croissance Business %(business)s "
-            "et Premium %(premium)s. Les frais de messagerie facturés par Meta sont en plus.")
-            % {name: price(name) for name in PLAN_PRICES},
+            pricing % {name: price(name) for name in ("business", "premium")},
         ),
         (
             _("Puis-je arrêter après 30 jours ?"),

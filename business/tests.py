@@ -143,7 +143,7 @@ class ProviderPlanEntitlementTests(TestCase):
         self.assertEqual(BusinessCatalogItem.objects.filter(business=self.business).count(), 5)
         self.assertContains(
             response,
-            "Passe à Présence — Pro / Croissance pour ajouter plus de produits.",
+            "Passe à Business ou Premium pour ajouter plus de produits.",
         )
 
     def test_provider_plan_payment_uses_configured_ai_credits_once(self):
@@ -218,10 +218,10 @@ class ProviderOnboardingPaymentTests(TestCase):
             password="test-password",
         )
         self.plan = ProviderPlan.objects.create(
-            code="provider-pro",
-            name="Pro",
-            plan_level=BusinessProfile.Plan.PRO,
-            monthly_price_xaf=3000,
+            code="business",
+            name="Business",
+            plan_level=BusinessProfile.Plan.BUSINESS,
+            monthly_price_xaf=15000,
             duration_days=30,
             is_active=True,
         )
@@ -360,7 +360,7 @@ class ProviderOnboardingPaymentTests(TestCase):
             type_tx="abonnement",
             metadata__product_type="provider_whatsapp_onboarding",
         )
-        self.assertEqual(payment.montant, 3000)
+        self.assertEqual(payment.montant, 15000)
         self.assertEqual(payment.statut, "en_attente")
         self.assertEqual(
             payment.metadata["provider_whatsapp_business_id"],
@@ -374,7 +374,7 @@ class ProviderOnboardingPaymentTests(TestCase):
             campay_client.return_value.create_payment_link.call_args.kwargs[
                 "description"
             ],
-            f"E-Shelle Pro — {self.business.name}",
+            f"E-Shelle Business — {self.business.name}",
         )
 
     def test_special_offer_provides_manual_whatsapp_payment_option(self):
@@ -410,7 +410,7 @@ class ProviderOnboardingPaymentTests(TestCase):
         message = parse_qs(parsed_url.query)["text"][0]
         self.assertIn(self.business.name, message)
         self.assertIn(self.plan.name, message)
-        self.assertIn("3 000 FCFA", message)
+        self.assertIn("15 000 FCFA", message)
         self.assertIn(f"#{payment_request.pk}", message)
         self.assertIn("sans code", message)
 
@@ -517,7 +517,7 @@ class ProviderOnboardingPaymentTests(TestCase):
         response = self.client.get(reverse("tarifs"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(
+        self.assertNotContains(
             response,
             f'href="{reverse("provider_special_offer")}?business={self.business.pk}&amp;plan=pro"',
         )
@@ -529,3 +529,59 @@ class ProviderOnboardingPaymentTests(TestCase):
             response,
             f'href="{reverse("provider_special_offer")}?business={self.business.pk}&amp;plan=premium"',
         )
+
+    def test_public_price_pages_show_two_plans_and_keep_free_discovery(self):
+        ProviderPlan.objects.create(code="premium", name="Premium", plan_level="premium", monthly_price_xaf=30000)
+        ProviderPlan.objects.create(code="pro", name="Présence — Pro", plan_level="pro", monthly_price_xaf=5000)
+        self.client.logout()
+        for route in ("home", "tarifs", "business:provider_plans", "restaurant_landing", "education_landing",
+                      "services:whatsapp-business", "immobilier:offres_agences"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route), headers={"Accept-Language": "fr"})
+                self.assertContains(response, "15\u202f000\u00a0F\u00a0CFA")
+                self.assertContains(response, "30\u202f000\u00a0F\u00a0CFA")
+                self.assertNotContains(response, "Présence — Pro")
+                self.assertNotContains(response, "plan=pro")
+        page = self.client.get(reverse("tarifs"))
+        self.assertContains(page, '<article class="plan-card', count=2)
+        self.assertContains(page, "plan=free")
+        whatsapp = self.client.get(reverse("services:whatsapp-business"))
+        self.assertContains(whatsapp, "40\u202f000\u00a0F\u00a0CFA")
+
+    @override_settings(CAMPAY_MODE="sandbox")
+    def test_pro_is_retired_from_new_sales_but_existing_payment_can_complete(self):
+        from payments.models import Transaction
+        from business.growth import renewal_plan
+
+        legacy = ProviderPlan.objects.create(
+            code="pro", name="Ancienne formule Pro", plan_level=BusinessProfile.Plan.PRO,
+            monthly_price_xaf=5000, duration_days=30, included_ai_credits=5,
+        )
+        self.business.activate_plan(BusinessProfile.Plan.PRO, 15)
+        expiry = self.business.subscription_expires_at
+        checkout = reverse("provider_special_offer", query={"business": self.business.pk})
+        self.assertNotContains(self.client.get(checkout), 'value="pro"')
+        self.assertEqual(self.client.post(checkout, {"plan": legacy.code, "payment_method": "whatsapp"}).status_code, 404)
+        self.assertEqual(self.client.post(reverse("business:payment_request", args=[self.business.pk]), {"plan": legacy.code}).status_code, 404)
+        self.assertFalse(PaymentRequest.objects.filter(plan=legacy).exists())
+        self.assertRedirects(self.client.get(reverse("business:onboarding", query={"plan": "pro"})), reverse("business:provider_plans"))
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.plan, BusinessProfile.Plan.PRO)
+        self.assertEqual(self.business.subscription_expires_at, expiry)
+        self.assertIsNone(renewal_plan(self.business))
+
+        payment = Transaction.objects.create(
+            utilisateur=self.owner, type_tx="abonnement", methode="campay",
+            montant=5000, devise="XAF", statut="succes",
+            metadata={
+                "product_type": "provider_whatsapp_onboarding",
+                "provider_whatsapp_business_id": self.business.pk,
+                "provider_whatsapp_plan_code": legacy.code,
+                "provider_whatsapp_amount_xaf": 5000,
+                "campay": {"provider_status": "SUCCESSFUL", "verified_at": timezone.now().isoformat(), "mode": "sandbox"},
+            },
+        )
+        self.assertTrue(activate_provider_whatsapp_payment(payment))
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.plan, BusinessProfile.Plan.PRO)
+        self.assertGreater(self.business.subscription_expires_at, expiry)

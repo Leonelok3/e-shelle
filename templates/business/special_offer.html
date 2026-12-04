@@ -32,12 +32,18 @@
           <select id="provider-plan" name="plan" required style="padding:.8rem;border-radius:8px">
             {% for plan in plans %}
               <option value="{{ plan.code }}" {% if plan.pk == selected_plan.pk %}selected{% endif %}>
-                {{ plan.display_name }} — {{ plan.monthly_price_xaf|home_dual_price }} / {{ plan.duration_days }} jours
+                {{ plan.get_plan_level_display }} — {{ plan.monthly_price_xaf|xaf_with_eur }} / {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}
               </option>
             {% endfor %}
           </select>
           {% if selected_plan %}
-            <p style="margin:0;color:var(--text-muted)">{{ selected_plan.display_description }}</p>
+            <p style="margin:0;color:var(--text-muted)">
+              {% if selected_plan.plan_level == 'business' %}
+                {% if LANGUAGE_CODE == 'en' %}Up to 50 offers, WhatsApp Business connection, AI replies and setup support.{% else %}Jusqu’à 50 offres, connexion WhatsApp Business, réponses IA et assistance au démarrage.{% endif %}
+              {% else %}
+                {% if LANGUAGE_CODE == 'en' %}All Business features, a catalogue with no item cap and a longer visibility boost.{% else %}Les avantages Business, un catalogue sans plafond d’articles et une mise en avant prolongée.{% endif %}
+              {% endif %}
+            </p>
           {% endif %}
           <button type="submit" class="btn btn-primary" name="payment_method" value="campay">
             Payer par MoMo / Orange Money

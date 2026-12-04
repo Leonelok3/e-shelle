@@ -41,7 +41,7 @@ def offres_agences(request):
     )[:6]
     return render(request, "immobilier_cameroun/agences.html", {
         "listings": listings,
-        "agency_plans": ProviderPlan.objects.filter(code__in=["business", "premium"], is_active=True),
+        "agency_plans": ProviderPlan.standard_offers(),
     })
 
 

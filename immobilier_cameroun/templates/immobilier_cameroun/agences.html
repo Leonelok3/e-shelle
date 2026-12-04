@@ -1,5 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
-{% load static i18n page_demos %}
+{% load static i18n page_demos es_home %}
 {% block page_class %}estate-sales{% endblock %}
 {% block title %}{% translate "Agent WhatsApp pour agences immobilières | E-Shelle" %}{% endblock %}
 {% block meta_description %}{% translate "Publiez vos biens sur E-Shelle. L’agent WhatsApp de votre agence répond sur les annonces disponibles et propose de vrais créneaux de visite." %}{% endblock %}
@@ -79,7 +79,7 @@
     <div>
       <h2 id="estate-price-title">{% translate "Mettre en service l’agent de votre agence" %}</h2>
       {% for plan in agency_plans %}
-        <p><strong>{{ plan.display_name }}</strong> · {% blocktranslate with price=plan.monthly_price_xaf days=plan.duration_days %}{{ price }} F CFA / {{ days }} jours{% endblocktranslate %}</p>
+        <p><strong>{{ plan.get_plan_level_display }}</strong> · {% blocktranslate with price=plan.monthly_price_xaf|xaf_with_eur days=plan.duration_days %}{{ price }} / {{ days }} jours{% endblocktranslate %}</p>
       {% endfor %}
       <p>{% translate "La messagerie nécessite une connexion WhatsApp Business active. Configurez un agenda pour proposer des visites. Les frais Meta sont en plus." %}</p>
     </div>

@@ -113,7 +113,7 @@ def import_catalog_rows(business, rows):
         if current_count + new_count > limit:
             raise CatalogImportError(
                 f"Votre formule autorise {limit} produits ou services. "
-                "Passez à Présence — Pro / Croissance pour ajouter plus de produits."
+                "Vérifiez les capacités des formules Business et Premium."
             )
 
     created = 0
@@ -215,7 +215,7 @@ def import_from_photo(image_file, business_id):
         ):
             raise CatalogImportError(
                 f"Votre formule autorise {limit} produits ou services. "
-                "Passez à Présence — Pro / Croissance pour ajouter plus de produits."
+                "Vérifiez les capacités des formules Business et Premium."
             )
         item, created = BusinessCatalogItem.objects.update_or_create(
             business=business,

@@ -37,16 +37,13 @@
   .tarifs-section-title { margin: clamp(2.25rem, 6vw, 4.35rem) 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.85rem); }
   .tarifs-section-subtitle { max-width: 70ch; margin: 0 0 1.35rem; color: var(--tarifs-muted); }
   #merchant-plans-title, #partner-section-title { scroll-margin-top: 6rem; }
-  .plans-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+  .plans-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
   .plan-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 1.6vw, 1.4rem); border: 1px solid var(--tarifs-line); border-top: 4px solid #7b8d84; border-radius: .95rem; background: #fff; }
   .plan-card.featured { border-color: #81b299; border-top-color: #24724c; background: #edf7ef; }
-  .plan-card:nth-child(3) { border-top-color: #5b7fc0; background: #f0f5fd; }
-  .plan-card:nth-child(4) { border-top-color: #a86436; background: #fbf3e9; }
+  .plan-card--premium { border-top-color: #a86436; background: #fbf3e9; }
   .plan-card h3 { margin: .65rem 0 .6rem; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.25; }
   .plan-badge { align-self: flex-start; border-radius: .4rem; padding: .18rem .5rem; background: #eaf0eb; color: #394b42; font-size: .78rem; font-weight: 700; }
-  .plan-badge-pro { background: #d9eddd; color: #23543b; }
-  .plan-badge-business { background: #dce8fc; color: #264875; }
-  .plan-badge-premium { background: #f1e2d1; color: #72451f; }
+  .plan-badge-business { background: #d9eddd; color: #23543b; }
   .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .16rem .45rem; margin-bottom: .8rem; }
   .plan-price strong, .bk-price-badge strong { font: 800 clamp(1.65rem, 2.5vw, 2rem)/1.1 "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.035em; }
   .plan-price span { color: var(--tarifs-muted); font-size: .81rem; font-weight: 650; }
@@ -56,7 +53,6 @@
   .plan-features svg, .bk-features-list svg { position: absolute; inset: .2rem auto auto 0; width: 1rem; height: 1rem; color: var(--tarifs-link); }
   .btn-plan, .btn-bk { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem .8rem; border: 1px solid #196144; border-radius: .65rem; background: #196144; color: #fff; font-size: .89rem; font-weight: 750; text-align: center; text-decoration: none; }
   .btn-plan { margin-top: auto; }
-  .btn-plan-free { background: #fff; color: var(--tarifs-link); }
   .btn-plan:hover, .btn-bk:hover { background: #104730; color: #fff; }
   .tarifs-note { margin-top: 1.15rem; max-width: 100ch; color: var(--tarifs-muted); font-size: .89rem; }
   .bk-section { margin-top: clamp(2.6rem, 7vw, 5rem); padding: clamp(1.2rem, 4vw, 2.6rem); border: 1px solid #c9dccc; border-radius: 1.25rem; background: #edf4ed; }
@@ -114,119 +110,20 @@
         {% endif %}
       </p>
 
+      {% home_prices as prices %}
       <div class="plans-grid">
-        <!-- 1. GRATUIT -->
-        <article class="plan-card">
-          <span class="plan-badge plan-badge-free">{% if LANGUAGE_CODE == 'en' %}Overview{% else %}Aperçu{% endif %}</span>
-          <h3>{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}</h3>
-          <div class="plan-price">
-            <strong>{{ 0|home_eur }}</strong>
-            <span>{% if LANGUAGE_CODE == 'en' %}/ 14-day visibility{% else %}/ visibilité 14 jours{% endif %}</span>
-          </div>
-          <p class="plan-desc">
-            {% if LANGUAGE_CODE == 'en' %}
-              Create a listing visible for 14 days; it is then paused without deleting your data.
-            {% else %}
-              Créez une fiche visible pendant 14 jours ; elle sera ensuite mise en pause sans suppression de vos données.
-            {% endif %}
-          </p>
-          <ul class="plan-features">
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}One business listing{% else %}1 fiche Business{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}Up to 5 products with photos{% else %}Jusqu'à 5 produits avec photos{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}0 AI credits; no WABA, reply agent, boost or advanced dashboard{% else %}0 crédit IA ; sans WABA, agent IA, boost ni tableau de bord avancé{% endif %}
-            </li>
-          </ul>
-          {% if owned_business %}
-          <a href="{% url 'business:dashboard' %}?business={{ owned_business.pk }}" class="btn-plan btn-plan-free">{% if LANGUAGE_CODE == 'en' %}Start for free &rarr;{% else %}Commencer gratuitement{% endif %}</a>
-          {% elif user.is_authenticated %}
-          <a href="{% url 'business:onboarding' %}?plan=free" class="btn-plan btn-plan-free">{% if LANGUAGE_CODE == 'en' %}Start for free &rarr;{% else %}Commencer gratuitement{% endif %}</a>
-          {% else %}
-          <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dfree" class="btn-plan btn-plan-free">{% if LANGUAGE_CODE == 'en' %}Start for free &rarr;{% else %}Commencer gratuitement{% endif %}</a>
-          {% endif %}
-        </article>
-
-        <!-- 2. PRESENCE — PRO -->
         <article class="plan-card featured">
-          <span class="plan-badge plan-badge-pro">{% if LANGUAGE_CODE == 'en' %}Recommended{% else %}Recommandé{% endif %}</span>
-          <h3>{% if LANGUAGE_CODE == 'en' %}Presence — Pro{% else %}Présence — Pro{% endif %}</h3>
+          <span class="plan-badge plan-badge-business">{% if LANGUAGE_CODE == 'en' %}Recommended{% else %}Recommandé{% endif %}</span>
+          <h3>Business</h3>
           <div class="plan-price">
-            <strong>{{ 5000|home_eur }}</strong><span>{{ 5000|home_xaf }}</span>
+            <strong>{{ prices.business|home_xaf }}</strong><span>{{ prices.business|home_eur }}</span>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
             {% if LANGUAGE_CODE == 'en' %}
-              Up to 20 products, 5 AI credits and 5 boost days per 30 days. No WABA or automatic reply agent.
+              Answer common questions about your menu, prices or available properties on WhatsApp.
             {% else %}
-              Jusqu'à 20 produits, 5 crédits IA et 5 jours de boost par 30 jours. Aucun WABA ni agent IA de réponse automatique.
-            {% endif %}
-          </p>
-          <p class="plan-desc">
-            {% if LANGUAGE_CODE == 'en' %}
-              Everything in Free, plus visibility on e-shelle.com, Google SEO, presence in E-Shelle AI/LLMs without ranking guarantees, a merchant dashboard and AI Kit.
-            {% else %}
-              Tout Gratuit, avec visibilité sur e-shelle.com, référencement Google, présence dans E-Shelle AI/LLM sans garantie de classement, tableau de bord commerçant et Kit IA.
-            {% endif %}
-          </p>
-          <ul class="plan-features">
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}<strong>Public listing for 30 days</strong>{% else %}<strong>Fiche publique pendant 30 jours</strong>{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}Products &amp; services catalogue{% else %}Catalogue de produits/services{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}5-day E-Shelle boost{% else %}Boost E-Shelle de 5 jours{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}Google SEO and E-Shelle AI/LLM visibility without ranking guarantees{% else %}Référencement Google et visibilité E-Shelle AI/LLM sans garantie de classement{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}<strong>Merchant dashboard and AI Kit to write listings/products</strong>{% else %}<strong>Tableau de bord commerçant et Kit IA pour rédiger fiche/produits</strong>{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}5 AI credits per 30 days{% else %}5 crédits IA par 30 jours{% endif %}
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}No WABA connection or automatic reply agent{% else %}Pas de connexion WABA ni d'agent IA de réponse automatique{% endif %}
-            </li>
-          </ul>
-          {% if owned_business %}
-            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=pro" class="btn-plan btn-plan-pro">{% if LANGUAGE_CODE == 'en' %}Choose Presence — Pro &rarr;{% else %}Choisir Présence — Pro{% endif %}</a>
-          {% elif user.is_authenticated %}
-            <a href="{% url 'business:onboarding' %}?plan=pro" class="btn-plan btn-plan-pro">{% if LANGUAGE_CODE == 'en' %}Choose Presence — Pro &rarr;{% else %}Choisir Présence — Pro{% endif %}</a>
-          {% else %}
-            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dpro" class="btn-plan btn-plan-pro">{% if LANGUAGE_CODE == 'en' %}Choose Presence — Pro &rarr;{% else %}Choisir Présence — Pro{% endif %}</a>
-          {% endif %}
-        </article>
-
-        <!-- 3. BUSINESS -->
-        <article class="plan-card">
-          <span class="plan-badge plan-badge-business">{% if LANGUAGE_CODE == 'en' %}Accelerated Growth{% else %}Vitesse Supérieure{% endif %}</span>
-          <h3>{% if LANGUAGE_CODE == 'en' %}Growth — Business{% else %}Croissance — Business{% endif %}</h3>
-          <div class="plan-price">
-            <strong>{{ 15000|home_eur }}</strong><span>{{ 15000|home_xaf }}</span>
-            <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
-          </div>
-          <p class="plan-desc">
-            {% if LANGUAGE_CODE == 'en' %}
-              Up to 50 products, WABA connection and AI reply agent limited by 20 AI credits; 7 boost days, support and onboarding training.
-            {% else %}
-              Jusqu'à 50 produits, connexion WABA et agent IA de réponse limités par 20 crédits IA ; 7 jours de boost, assistance et formation.
+              Répondez aux questions courantes sur votre menu, vos prix ou les biens disponibles, directement sur WhatsApp.
             {% endif %}
           </p>
           <p class="plan-desc">
@@ -239,7 +136,7 @@
           <ul class="plan-features">
             <li>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}All Pro plan benefits{% else %}Tous les avantages Présence — Pro{% endif %}
+              {% if LANGUAGE_CODE == 'en' %}Public profile and up to 50 offers{% else %}Fiche publique et jusqu’à 50 offres{% endif %}
             </li>
             <li>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -263,27 +160,25 @@
             </li>
           </ul>
           {% if owned_business %}
-            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Growth — Business &rarr;{% else %}Choisir Croissance — Business{% endif %}</a>
+            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
           {% elif user.is_authenticated %}
-            <a href="{% url 'business:onboarding' %}?plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Growth — Business &rarr;{% else %}Choisir Croissance — Business{% endif %}</a>
+            <a href="{% url 'business:onboarding' %}?plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
           {% else %}
-            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dbusiness" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Growth — Business &rarr;{% else %}Choisir Croissance — Business{% endif %}</a>
+            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dbusiness" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
           {% endif %}
         </article>
 
-        <!-- 4. PREMIUM -->
-        <article class="plan-card">
-          <span class="plan-badge plan-badge-premium">{% if LANGUAGE_CODE == 'en' %}Maximum Performance{% else %}Performance Maximale{% endif %}</span>
-          <h3>{% if LANGUAGE_CODE == 'en' %}Premium Plan{% else %}Plan Premium{% endif %}</h3>
+        <article class="plan-card plan-card--premium">
+          <h3>Premium</h3>
           <div class="plan-price">
-            <strong>{{ 30000|home_eur }}</strong><span>{{ 30000|home_xaf }}</span>
+            <strong>{{ prices.premium|home_xaf }}</strong><span>{{ prices.premium|home_eur }}</span>
             <span>{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}</span>
           </div>
           <p class="plan-desc">
             {% if LANGUAGE_CODE == 'en' %}
-              <strong>Business catalogue limits:</strong> unlimited items, up to 7 photos per item, and 1 WABA per listing. 50 AI credits and 15 boost days.
+              A catalogue with no item cap and up to seven extra photos per item.
             {% else %}
-              <strong>Limites du catalogue Business :</strong> sans plafond déclaré dans le code, jusqu'à 7 photos supplémentaires par article et 1 WABA par fiche. 50 crédits IA et 15 jours de boost.
+              Un catalogue sans plafond d’articles et jusqu’à sept photos supplémentaires par article.
             {% endif %}
           </p>
           <p class="plan-desc">
@@ -308,7 +203,7 @@
             </li>
             <li>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              {% if LANGUAGE_CODE == 'en' %}50 AI credits per month{% else %}50 crédits IA par mois{% endif %}
+              {% if LANGUAGE_CODE == 'en' %}50 AI credits per 30 days{% else %}50 crédits IA par 30 jours{% endif %}
             </li>
             <li>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -316,15 +211,24 @@
             </li>
           </ul>
           {% if owned_business %}
-            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=premium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose this plan &rarr;{% else %}Choisir ce plan &rarr;{% endif %}</a>
+            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=premium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose Premium &rarr;{% else %}Choisir Premium &rarr;{% endif %}</a>
           {% elif user.is_authenticated %}
-            <a href="{% url 'business:onboarding' %}?plan=premium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose this plan &rarr;{% else %}Choisir ce plan &rarr;{% endif %}</a>
+            <a href="{% url 'business:onboarding' %}?plan=premium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose Premium &rarr;{% else %}Choisir Premium &rarr;{% endif %}</a>
           {% else %}
-            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dpremium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose this plan &rarr;{% else %}Choisir ce plan &rarr;{% endif %}</a>
+            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dpremium" class="btn-plan btn-plan-premium">{% if LANGUAGE_CODE == 'en' %}Choose Premium &rarr;{% else %}Choisir Premium &rarr;{% endif %}</a>
           {% endif %}
         </article>
       </div>
 
+      <p class="tarifs-note">
+        {% if owned_business %}
+          <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ owned_business.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage my profile{% else %}Gérer ma fiche{% endif %}</a>
+        {% else %}
+          <a href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}Start with 14 days of free visibility{% else %}Découvrir gratuitement pendant 14 jours{% endif %}</a>
+          · {% if LANGUAGE_CODE == 'en' %}Up to five offers.{% else %}Jusqu’à cinq offres.{% endif %}
+        {% endif %}
+      </p>
+      <p class="tarifs-note">{% if LANGUAGE_CODE == 'en' %}An AI reply generated by the WhatsApp agent uses one AI credit. Other AI tools can also use credits from your plan.{% else %}Une réponse générée par l’agent IA WhatsApp utilise un crédit IA. D’autres outils IA peuvent aussi utiliser les crédits de votre formule.{% endif %}</p>
       <p class="tarifs-note">
         {% if LANGUAGE_CODE == 'en' %}
           Paid plans are per business listing for 30 days. Euro amounts are indicative. Amounts are billed in CFA francs. SEO and AI visibility tools do not guarantee Google rankings or AI citations. Meta messaging fees are separate. WABA activation depends on number/account eligibility and required approvals. E-Shelle is a certified Meta Tech Provider; Meta does not guarantee, sponsor or recommend E-Shelle.

@@ -784,7 +784,7 @@ def capture_whatsapp_consent(request, public_slug):
 
 def provider_plans(request):
     """Page publique des abonnements prestataires."""
-    plans = ProviderPlan.objects.filter(is_active=True).order_by("order", "monthly_price_xaf")
+    plans = ProviderPlan.standard_offers()
     proof = {
         "premium_businesses": BusinessProfile.objects.filter(
             is_active=True,
@@ -1436,8 +1436,8 @@ def business_key_kit(request):
         ("Cours de langue", "5 000 FCFA/mois", "Anglais, allemand, italien et preparation avec suivi E-Shelle"),
         ("Formations IA / Marketing", "5 000 FCFA/mois", "Apprendre a utiliser l'IA, vendre en ligne et creer du contenu"),
         ("E-Shelle Love", "5 000 FCFA/mois", "Rencontres serieuses, profils verifies et accompagnement discret"),
-        ("Présence — Pro", "5 000 FCFA / 30 jours", "Fiche locale, catalogue, WhatsApp CRM et crédits IA"),
-        ("Croissance — Business", "15 000 FCFA / 30 jours", "Boost E-Shelle, catalogue Meta et outils IA"),
+        ("Business", "15 000 FCFA / 30 jours", "Fiche, jusqu’à 50 offres, agent WhatsApp et 7 jours de mise en avant"),
+        ("Premium", "30 000 FCFA / 30 jours", "Catalogue sans plafond d’articles, 50 crédits IA et 15 jours de mise en avant"),
         ("Premium", "30 000 FCFA / 30 jours", "Catalogue étendu, visibilité E-Shelle et outils SEO/IA"),
         ("Business Key", f"{BUSINESS_KEY_PRICE_XAF} FCFA", "Prix unique avec acces complet aux outils marketing E-Shelle"),
         ("Commission partenaire", f"{BUSINESS_KEY_PARTNER_RECRUIT_RATE}%", "Quand tu fais souscrire un autre partenaire a la Business Key"),
@@ -2381,11 +2381,15 @@ def onboarding(request):
         or request.POST.get("plan")
         or request.session.get("business_selected_plan", "")
     )
-    plan = ProviderPlan.objects.filter(
-        code=selected_plan,
-        is_active=True,
-        monthly_price_xaf__gt=0,
-    ).first()
+    plan = ProviderPlan.for_sale().filter(code=selected_plan).first()
+    if not plan and selected_plan and selected_plan != "free" and (
+        selected_plan == "pro" or ProviderPlan.objects.filter(
+            code=selected_plan, plan_level=BusinessProfile.Plan.PRO,
+        ).exists()
+    ):
+        request.session.pop("business_selected_plan", None)
+        messages.info(request, "Business and Premium are available." if request.LANGUAGE_CODE == "en" else "Les formules disponibles sont Business et Premium.")
+        return redirect("business:provider_plans")
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
@@ -2412,7 +2416,7 @@ def onboarding(request):
             messages.error(
                 request,
                 "Le forfait Gratuit est limité à une fiche Business. "
-                "Choisissez Présence — Pro pour créer une fiche supplémentaire.",
+                "Choisissez Business ou Premium pour créer une fiche supplémentaire.",
             )
             return redirect("business:dashboard")
         else:
@@ -2504,15 +2508,7 @@ def special_offer(request):
             return redirect("whatsapp_commerce:business_dashboard", business_id=business.pk)
         return redirect("business:dashboard")
 
-    plans = ProviderPlan.objects.filter(
-        is_active=True,
-        monthly_price_xaf__gt=0,
-        plan_level__in=[
-            BusinessProfile.Plan.PRO,
-            BusinessProfile.Plan.BUSINESS,
-            BusinessProfile.Plan.PREMIUM,
-        ],
-    ).order_by("order", "monthly_price_xaf")
+    plans = ProviderPlan.for_sale()
     selected_plan = None
 
     if request.method == "POST":
@@ -2621,13 +2617,17 @@ def special_offer(request):
             fallback_url=fallback_url,
         )
 
-    selected_plan = plans.filter(code=request.GET.get("plan", "")).first() or plans.first()
+    standard_plans = ProviderPlan.standard_offers()
+    selected_plan = plans.filter(code=requested_plan).first() or standard_plans.first()
+    visible_plans = standard_plans
+    if selected_plan and selected_plan.code not in {"business", "premium"}:
+        visible_plans = plans.filter(Q(pk=selected_plan.pk) | Q(pk__in=standard_plans.values("pk")))
     return render(
         request,
         "business/special_offer.html",
         {
             "business": business,
-            "plans": plans,
+            "plans": visible_plans,
             "selected_plan": selected_plan,
             "renewing": bool(business.subscription_expires_at and not business.is_trial),
         },
@@ -2777,7 +2777,7 @@ def render_provider_workspace(request, workspace):
             "current": current,
             "is_agency": is_agency,
             "pending_requests": pending_requests,
-            "plans": ProviderPlan.objects.filter(is_active=True).order_by("order"),
+            "plans": ProviderPlan.standard_offers(),
             "recent_events": recent_events,
             "event_stats": event_stats,
             "chart_stats": chart_stats,
@@ -2867,12 +2867,12 @@ def catalog_manage(request, business_id, sector=None):
                     ):
                         limit_message = (
                             "Your plan allows up to "
-                            f"{item_limit} products or services. Upgrade to Presence — Pro / Growth "
+                            f"{item_limit} products or services. Upgrade to Business or Premium "
                             "to add more products."
                             if request.LANGUAGE_CODE == "en"
                             else "Votre formule autorise jusqu'à "
-                            f"{item_limit} produits ou services. Passe à Présence — Pro / "
-                            "Croissance pour ajouter plus de produits."
+                            f"{item_limit} produits ou services. Passe à Business ou Premium "
+                            "pour ajouter plus de produits."
                         )
                         messages.error(
                             request,
@@ -3281,7 +3281,7 @@ def _build_marketing_pack(business, language="fr"):
 def payment_request(request, business_id):
     business = get_object_or_404(BusinessProfile, pk=business_id, owner=request.user)
     plan_code = request.GET.get("plan") or request.POST.get("plan") or "business"
-    plan = get_object_or_404(ProviderPlan, code=plan_code, is_active=True)
+    plan = get_object_or_404(ProviderPlan.for_sale(), code=plan_code)
 
     if request.method == "POST":
         method = request.POST.get("method", PaymentRequest.Method.CASH_ON_DELIVERY)

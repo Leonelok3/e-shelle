@@ -421,7 +421,6 @@ def build_pdf():
                 [
                     ["Plan", "Prix / 30 jours", "Droits/éléments décrits dans le code"],
                     ["Gratuit", "0 XAF", "Fiche basique; pas de CRM WhatsApp selon description du plan."],
-                    ["Pro", "5 000 XAF", "5 crédits IA; connexion WhatsApp et CRM avec réponses dans la fenêtre de service."],
                     ["Business", "15 000 XAF", "20 crédits IA, boost 7 jours; catalogue et relances individuelles approuvées sous conditions."],
                     ["Premium", "30 000 XAF", "50 crédits IA, boost 15 jours; catalogue sans plafond déclaré et outils de visibilité SEO/IA."],
                 ],

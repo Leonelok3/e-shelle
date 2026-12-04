@@ -369,7 +369,7 @@ def tarifs_view(request):
     ctx = {}
     try:
         from django.db.models import Sum
-        from business.models import BusinessProfile, ProviderPlan
+        from business.models import BusinessProfile
         active_businesses = BusinessProfile.publicly_visible()
         lead_total = active_businesses.aggregate(total=Sum("leads_count"))["total"] or 0
         whatsapp_total = active_businesses.aggregate(total=Sum("whatsapp_clicks"))["total"] or 0
@@ -378,14 +378,12 @@ def tarifs_view(request):
             "premium": active_businesses.filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM]).count(),
             "leads": lead_total + whatsapp_total,
         }
-        ctx["plans"] = list(ProviderPlan.objects.filter(is_active=True).order_by("order", "monthly_price_xaf"))
         if request.user.is_authenticated:
             ctx["owned_business"] = BusinessProfile.objects.filter(
                 owner=request.user
             ).order_by("-updated_at").first()
     except Exception:
         ctx["home_numbers"] = {"businesses": 0, "premium": 0, "leads": 0}
-        ctx["plans"] = []
 
     try:
         from business.views import BUSINESS_KEY_PRICE_XAF, BUSINESS_KEY_PARTNER_RECRUIT_RATE, BUSINESS_KEY_PROVIDER_RATE

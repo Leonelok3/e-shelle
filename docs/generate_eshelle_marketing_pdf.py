@@ -204,7 +204,6 @@ def build():
             [
                 ["Offre", "Prix", "Client cible", "Argument de vente"],
                 ["Fiche gratuite", "0 FCFA", "Tous commerces", "Demarrer sans risque, obtenir un lien partageable."],
-                ["Présence — Pro", "5 000 FCFA/30 jours", "Petits commerces locaux", "Fiche, catalogue, CRM WhatsApp et outils IA de base."],
                 ["Cours de langue", "5 000/mois", "Etudiants, travailleurs", "Progresser en anglais, allemand, italien avec suivi."],
                 ["Formation IA/Marketing", "5 000/mois", "Jeunes, entrepreneurs", "Apprendre a vendre en ligne et utiliser l'IA."],
                 ["E-Shelle Love", "5 000/mois", "Celibataires serieux", "Rencontres plus organisees et respectueuses."],

@@ -8,24 +8,12 @@
   <div class="es-home-wrap">
     <h2 id="prices-title">{% translate "Les forfaits pour ta fiche professionnelle" %}</h2>
     <p>{% translate "Commence gratuitement. Choisis une formule payante si tu as besoin de plus d’articles ou d’outils." %}</p>
-    <div class="es-home-grid es-home-grid-four">
-      <article class="es-home-plan">
-        <h3>{% translate "Gratuit" %}</h3>
-        {% include "partials/es_home/price.html" with xaf=prices.free only %}
-        <ul><li>{% translate "Une fiche publique" %}</li><li>{% translate "Jusqu’à 5 articles" %}</li><li>{% translate "Visibilité pendant 14 jours" %}</li><li>{% translate "Contact direct sur WhatsApp" %}</li></ul>
-        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %}</a>
-      </article>
-      <article class="es-home-plan">
-        <h3>{% translate "Présence Pro" %}</h3>
-        {% include "partials/es_home/price.html" with xaf=prices.pro only %}
-        <ul><li>{% translate "Jusqu’à 20 articles" %}</li><li>{% translate "Photos pour tes articles" %}</li><li>{% translate "5 crédits IA" %}</li><li>{% translate "Tableau de bord" %}</li></ul>
-        <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=pro">{% translate "Choisir Pro" %}</a>
-      </article>
+    <div class="es-home-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))">
       <article class="es-home-plan es-home-plan-featured">
         <p class="es-home-badge">{% translate "Recommandé" %}</p>
-        <h3>{% translate "Croissance Business" %}</h3>
+        <h3>Business</h3>
         {% include "partials/es_home/price.html" with xaf=prices.business only %}
-        <ul><li>{% translate "Tout ce qui est inclus dans Pro" %}</li><li>{% translate "Connexion WhatsApp Business" %}</li><li>{% translate "Vendeur WhatsApp et relances sous conditions" %}</li><li>{% translate "Accompagnement pour connecter ton numéro" %}</li></ul>
+        <ul><li>{% if LANGUAGE_CODE == 'en' %}Up to 50 offers on your profile{% else %}Jusqu’à 50 offres sur ta fiche{% endif %}</li><li>{% if LANGUAGE_CODE == 'en' %}WhatsApp Business connection and automatic replies{% else %}Connexion WhatsApp Business et réponses automatiques{% endif %}</li><li>{% if LANGUAGE_CODE == 'en' %}20 AI credits and 7 days of local promotion{% else %}20 crédits IA et 7 jours de mise en avant{% endif %}</li><li>{% translate "Accompagnement pour connecter ton numéro" %}</li></ul>
         <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=business">{% translate "Choisir Business" %}</a>
         <a class="es-home-text-link" href="#connect-whatsapp">{% translate "Connecter mon WhatsApp" %}</a>
       </article>
@@ -36,6 +24,7 @@
         <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=premium">{% translate "Choisir Premium" %}</a>
       </article>
     </div>
+    <p><a class="es-home-text-link" href="{{ onboarding_url }}?plan=free">{% if LANGUAGE_CODE == 'en' %}Start with 14 days of free visibility{% else %}Découvrir gratuitement pendant 14 jours{% endif %}</a> · {% if LANGUAGE_CODE == 'en' %}Up to five offers.{% else %}Jusqu’à cinq offres.{% endif %}</p>
     <p class="es-home-pricing-note">{% translate "Prix par fiche. Montant facturé en F CFA, équivalent en euros indicatif. Les frais de messagerie WhatsApp facturés par Meta sont en plus." %}</p>
     <a class="es-home-text-link" href="{% url 'business:provider_plans' %}">{% translate "Voir les conditions détaillées" %} <span aria-hidden="true">→</span></a>
     <details class="es-home-disclosure es-home-connect" id="connect-whatsapp">

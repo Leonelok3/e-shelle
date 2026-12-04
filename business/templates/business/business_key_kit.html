@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load es_home l10n %}
 
 {% block nav_business_key %}active{% endblock %}
 
@@ -129,6 +130,7 @@
 </section>
 
 <script>
+{% home_prices as prices %}
 function formatFcfa(value) {
   return new Intl.NumberFormat("fr-FR").format(Math.max(0, Math.round(value))) + " FCFA";
 }
@@ -136,8 +138,8 @@ function updateGain() {
   const business = Number(document.getElementById("gain-business").value || 0);
   const premium = Number(document.getElementById("gain-premium").value || 0);
   const key = Number(document.getElementById("gain-key").value || 0);
-  const total = business * 10000 * {{ provider_rate }} / 100
-    + premium * 25000 * {{ provider_rate }} / 100
+  const total = business * {{ prices.business|unlocalize }} * {{ provider_rate }} / 100
+    + premium * {{ prices.premium|unlocalize }} * {{ provider_rate }} / 100
     + key * {{ business_key_price }} * {{ partner_recruit_rate }} / 100;
   document.getElementById("gain-total").textContent = formatFcfa(total);
 }

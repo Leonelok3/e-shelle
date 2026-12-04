@@ -658,6 +658,17 @@ class ProviderPlan(models.Model):
     def __str__(self):
         return f"{self.name} - {self.monthly_price_xaf:,} FCFA".replace(",", " ")
 
+    @classmethod
+    def for_sale(cls):
+        return cls.objects.filter(
+            is_active=True, monthly_price_xaf__gt=0,
+            plan_level__in=(BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM),
+        )
+
+    @classmethod
+    def standard_offers(cls):
+        return cls.for_sale().filter(code__in=("business", "premium"))
+
     @property
     def display_name(self):
         return (self.name_en or self.name) if get_language() == "en" else self.name

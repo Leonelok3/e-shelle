@@ -62,64 +62,36 @@
     </div>
     <div class="biz-plan-grid">
       {% for plan in plans %}
-      <article class="biz-plan-card {% if plan.plan_level == 'business' %}biz-plan-card--popular{% elif plan.plan_level == 'premium' %}biz-plan-card--premium{% endif %}">
-        {% if plan.plan_level == 'business' %}<span class="biz-plan-ribbon">{% if LANGUAGE_CODE == 'en' %}⭐ Most popular{% else %}⭐ Le plus choisi{% endif %}</span>{% endif %}
-        <span class="biz-plan-tag">{% if LANGUAGE_CODE == 'en' %}{% if plan.plan_level == 'free' %}Free{% elif plan.plan_level == 'pro' %}Pro{% elif plan.plan_level == 'business' %}Business{% elif plan.plan_level == 'premium' %}Premium{% endif %}{% else %}{{ plan.get_plan_level_display }}{% endif %}</span>
-        <h2>{% if plan.plan_level == 'pro' %}{% if LANGUAGE_CODE == 'en' %}Presence — Pro{% else %}Présence — Pro{% endif %}{% elif plan.plan_level == 'business' %}{% if LANGUAGE_CODE == 'en' %}Growth — Business{% else %}Croissance — Business{% endif %}{% elif plan.plan_level == 'premium' %}Premium{% else %}{{ plan.display_name }}{% endif %}</h2>
+      <article class="biz-plan-card {% if plan.plan_level == 'business' %}biz-plan-card--popular{% else %}biz-plan-card--premium{% endif %}">
+        {% if plan.plan_level == 'business' %}<span class="biz-plan-ribbon">{% if LANGUAGE_CODE == 'en' %}Recommended{% else %}Recommandé{% endif %}</span>{% endif %}
+        <h2>{{ plan.get_plan_level_display }}</h2>
         <div class="biz-plan-price">
-          <strong>{{ plan.monthly_price_xaf|home_eur }}</strong>
-          <span>{{ plan.monthly_price_xaf|home_xaf }} {% if plan.monthly_price_xaf > 0 %}{% if LANGUAGE_CODE == 'en' %}/ 30 days{% else %}/ 30 jours{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}/ 14-day visibility{% else %}/ visibilité 14 jours{% endif %}{% endif %}</span>
+          <strong>{{ plan.monthly_price_xaf|home_xaf }}</strong>
+          <span>{{ plan.monthly_price_xaf|home_eur }} · {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}</span>
         </div>
-        <p class="biz-plan-desc">{% if LANGUAGE_CODE == 'en' %}{{ plan.description_en|default:'A plan to make your business more visible on E-Shelle.' }}{% else %}{{ plan.description }}{% endif %}</p>
         <ul>
-          {% if plan.plan_level == 'free' %}
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}One listing, up to 5 products with photos; visible for 14 days{% else %}1 fiche, jusqu'à 5 produits avec photos, visible 14 jours{% endif %}</li>
-            <li class="is-muted"><b>–</b> {% if LANGUAGE_CODE == 'en' %}No AI credits, WABA, reply agent, boost or advanced dashboard{% else %}Sans crédits IA, WABA, agent de réponse, boost ni tableau de bord avancé{% endif %}</li>
-          {% elif plan.plan_level == 'pro' %}
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Up to 20 products, 5 AI credits and 5 boost days{% else %}Jusqu'à 20 produits, 5 crédits IA et 5 jours de boost{% endif %}</li>
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Merchant dashboard, Google SEO and visibility in E-Shelle AI/LLMs; no ranking guarantee{% else %}Tableau de bord commerçant, référencement Google et visibilité E-Shelle AI/LLM, sans garantie de classement{% endif %}</li>
-            <li class="is-muted"><b>–</b> {% if LANGUAGE_CODE == 'en' %}No WABA connection or automatic reply agent{% else %}Sans connexion WABA ni agent de réponse automatique{% endif %}</li>
-          {% elif plan.plan_level == 'business' %}
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Up to 50 products, WABA connection and AI reply agent{% else %}Jusqu'à 50 produits, connexion WABA et agent IA de réponse{% endif %}</li>
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}20 AI credits, 7 boost days, support and onboarding training{% else %}20 crédits IA, 7 jours de boost, assistance et formation{% endif %}</li>
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Right to activate Business Key separately (one-time {{ 9900|home_dual_price }}){% else %}Droit de demander la Business Key séparément ({{ 9900|home_dual_price }}, paiement unique){% endif %}</li>
-          {% elif plan.plan_level == 'premium' %}
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}All Growth benefits, unlimited catalogue and up to 7 extra photos per product{% else %}Tous les avantages Croissance, catalogue illimité et jusqu'à 7 photos supplémentaires par produit{% endif %}</li>
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}WABA, AI reply agent, 50 AI credits and 15 boost days{% else %}WABA, agent IA de réponse, 50 crédits IA et 15 jours de boost{% endif %}</li>
-          {% endif %}
-          <li><b>✓</b> {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days of activation{% else %}jours d'activation{% endif %}</li>
-          {% if plan.included_boost_days %}
-            <li><b>✓</b> {{ plan.included_boost_days }} {% if LANGUAGE_CODE == 'en' %}boost days included{% else %}jours de boost inclus{% endif %}</li>
+          {% if plan.plan_level == 'business' %}
+            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}Public profile and up to 50 offers{% else %}Fiche publique et jusqu’à 50 offres{% endif %}</li>
+            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}WhatsApp Business connection, AI replies and setup support{% else %}Connexion WhatsApp Business, réponses IA et assistance au démarrage{% endif %}</li>
           {% else %}
-            <li class="is-muted"><b>–</b> {% if LANGUAGE_CODE == 'en' %}No ranking boost{% else %}Pas de boost de classement{% endif %}</li>
+            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}All Business features{% else %}Tous les avantages Business{% endif %}</li>
+            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}No catalogue item cap and up to 7 extra photos per item{% else %}Catalogue sans plafond d’articles et jusqu’à 7 photos supplémentaires par article{% endif %}</li>
           {% endif %}
-          {% if plan.included_ai_credits %}
-            <li><b>✓</b> {{ plan.included_ai_credits }} {% if LANGUAGE_CODE == 'en' %}AI credits{% else %}crédits IA{% endif %}</li>
-          {% else %}
-            <li class="is-muted"><b>–</b> {% if LANGUAGE_CODE == 'en' %}No AI credits{% else %}Pas de crédits IA{% endif %}</li>
-          {% endif %}
-          {% if plan.monthly_price_xaf > 0 %}
-            <li><b>✓</b> {% if LANGUAGE_CODE == 'en' %}E-Shelle verified badge{% else %}Badge Vérifié E-Shelle{% endif %}</li>
-          {% else %}
-            <li class="is-muted"><b>–</b> {% if LANGUAGE_CODE == 'en' %}No verified badge{% else %}Pas de badge Vérifié{% endif %}</li>
-          {% endif %}
+          <li><b>✓</b> {{ plan.included_ai_credits }} {% if LANGUAGE_CODE == 'en' %}AI credits{% else %}crédits IA{% endif %}</li>
+          <li><b>✓</b> {{ plan.included_boost_days }} {% if LANGUAGE_CODE == 'en' %}days of local promotion{% else %}jours de mise en avant locale{% endif %}</li>
         </ul>
-        {% if plan.monthly_price_xaf > 0 %}
-          {% if current_business %}
-            <a href="{% url 'provider_special_offer' %}?business={{ current_business.pk }}&amp;plan={{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose {{ plan.display_name }}{% else %}Choisir {{ plan.display_name }}{% endif %} →</a>
-          {% elif user.is_authenticated %}
-            <a href="{% url 'business:onboarding' %}?plan={{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose {{ plan.display_name }}{% else %}Choisir {{ plan.display_name }}{% endif %} →</a>
-          {% else %}
-            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3D{{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose {{ plan.display_name }}{% else %}Choisir {{ plan.display_name }}{% endif %} →</a>
-          {% endif %}
-        {% elif user_has_business %}
-          <a href="{% url 'business:dashboard' %}" class="biz-plan-btn biz-plan-btn--ghost">{% if LANGUAGE_CODE == 'en' %}Manage my business{% else %}Gérer mon business{% endif %}</a>
+        {% if current_business %}
+          <a href="{% url 'provider_special_offer' %}?business={{ current_business.pk }}&amp;plan={{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose{% else %}Choisir{% endif %} {{ plan.get_plan_level_display }} →</a>
+        {% elif user.is_authenticated %}
+          <a href="{% url 'business:onboarding' %}?plan={{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose{% else %}Choisir{% endif %} {{ plan.get_plan_level_display }} →</a>
         {% else %}
-          <a href="{% url 'business:onboarding' %}?plan={{ plan.code }}" class="biz-plan-btn biz-plan-btn--ghost">{% if LANGUAGE_CODE == 'en' %}Start for free{% else %}Commencer gratuitement{% endif %}</a>
+          <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3D{{ plan.code }}" class="biz-plan-btn">{% if LANGUAGE_CODE == 'en' %}Choose{% else %}Choisir{% endif %} {{ plan.get_plan_level_display }} →</a>
         {% endif %}
       </article>
       {% endfor %}
     </div>
+    {% if not current_business %}<p class="biz-plan-footnote"><a href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}Start with 14 days of free visibility{% else %}Découvrir gratuitement pendant 14 jours{% endif %}</a></p>{% endif %}
+    <p class="biz-plan-footnote">{% if LANGUAGE_CODE == 'en' %}Prices are charged in CFA francs per listing. Euro equivalents are indicative. An AI reply generated by the WhatsApp agent uses one AI credit.{% else %}Prix facturés en F CFA par fiche. Les équivalents en euros sont indicatifs. Une réponse générée par l’agent IA WhatsApp utilise un crédit IA.{% endif %}</p>
     <p class="biz-plan-footnote">{% if LANGUAGE_CODE == 'en' %}Manual Mobile Money payment by WhatsApp and CamPay checkout are available; activation follows confirmed payment. E-Shelle is a certified Meta Tech Provider; this does not mean Meta guarantees, sponsors or recommends E-Shelle.{% else %}Le paiement Mobile Money manuel par WhatsApp et le paiement CamPay sont disponibles ; l'activation suit la confirmation du paiement. E-Shelle est « Meta Tech Provider certifié » ; cela ne signifie pas que Meta garantit, sponsorise ou recommande E-Shelle.{% endif %}</p>
     <p class="biz-plan-footnote">Les frais de messagerie facturés par Meta sont distincts et ne sont pas inclus dans les tarifs E-Shelle. L'activation WABA dépend de l'éligibilité du numéro et du compte WhatsApp Business ainsi que des validations requises.</p>
     <p class="biz-plan-footnote">{% if LANGUAGE_CODE == 'en' %}Displayed limits apply to the Business catalogue (`BusinessCatalogItem`), not an unlimited digital shop. Follow-ups require the service to be enabled on the server; the technical processing limit is not a customer quota.{% else %}Les plafonds affichés concernent le catalogue Business (`BusinessCatalogItem`), pas une boutique digitale illimitée. Les relances sont soumises à l'activation du service côté serveur ; le plafond technique de traitement n'est pas un quota client.{% endif %}</p>
@@ -189,7 +161,7 @@
 .biz-plan-eyebrow{display:inline-block;color:#7cf66c;font-weight:900;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem}
 .biz-plan-head h2{color:#fff;font-size:clamp(1.6rem,3vw,2.3rem);margin:0 0 .6rem;line-height:1.2}
 .biz-plan-head p{color:rgba(255,255,255,.6);font-size:1rem;line-height:1.6;margin:0}
-.biz-plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem;align-items:stretch}
+.biz-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;align-items:stretch}
 .biz-plan-card{position:relative;display:flex;flex-direction:column;padding:2.1rem 1.75rem;border-radius:20px;transition:transform .25s ease,box-shadow .25s ease}
 .biz-plan-card:hover{transform:translateY(-4px)}
 .biz-plan-tag{color:#7cf66c;font-weight:900;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}

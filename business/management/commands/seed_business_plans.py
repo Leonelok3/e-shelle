@@ -40,7 +40,7 @@ class Command(BaseCommand):
                 "included_boost_days": 7,
                 "included_ai_credits": 20,
                 "order": 20,
-                "description": "Tout Présence — Pro, jusqu'à 50 produits, connexion WABA (selon éligibilité et validations Meta), agent IA de réponse limité par les crédits, 20 crédits IA, 7 jours de boost, assistance et formation. Donne le droit de demander l'activation de la Business Key, qui reste une activation séparée à 9 900 FCFA.",
+                "description": "Fiche publique, jusqu’à 50 offres, connexion WhatsApp Business sous réserve d’éligibilité Meta, réponses IA, 20 crédits IA, 7 jours de mise en avant et assistance au démarrage.",
             },
             {
                 "code": "premium",
@@ -51,7 +51,7 @@ class Command(BaseCommand):
                 "included_boost_days": 15,
                 "included_ai_credits": 50,
                 "order": 30,
-                "description": "Avantages Business, catalogue sans plafond déclaré dans le code, vidéo au catalogue, 15 jours de boost E-Shelle, 50 crédits IA et outils de visibilité locale. Aucun classement Google ou placement dans un assistant IA n'est garanti; accompagnement humain sur devis.",
+                "description": "Avantages Business, catalogue sans plafond d’articles, jusqu’à sept photos supplémentaires par article, 50 crédits IA et 15 jours de mise en avant locale.",
             },
         ]
         created = 0

@@ -66,6 +66,20 @@ manage migrate --check || {
     echo 'Des migrations sont en attente. Appliquez d’abord la version qui les introduit.' >&2
     false
 }
+manage shell --no-imports <<'PYTHON'
+from business.models import ProviderPlan
+
+expected = {"business": ("business", 15000, 30), "premium": ("premium", 30000, 30)}
+offers = {
+    code: (level, amount, days)
+    for code, level, amount, days in ProviderPlan.standard_offers().values_list(
+        "code", "plan_level", "monthly_price_xaf", "duration_days",
+    )
+}
+if offers != expected:
+    raise SystemExit(f"Tarifs de paiement inattendus : {offers!r}. Attendu : {expected!r}.")
+print("Tarifs de paiement vérifiés : Business 15 000 F CFA et Premium 30 000 F CFA.")
+PYTHON
 manage collectstatic --noinput
 publish_assets
 app .venv/bin/python scripts/check_staticfiles.py
@@ -89,6 +103,12 @@ grep -Fq 'Annuaire des prestataires · Pressing' "$scratch/page.html"
 curl "${curl_args[@]}" "$origin/resto/restaurants/?release=$release" -o /dev/null
 curl "${curl_args[@]}" "$origin/restaurants/?release=$release" -o /dev/null
 printf 'Annuaires par métier vérifiés.\n'
+curl "${curl_args[@]}" -H 'Accept-Language: fr' "$origin/tarifs/?release=$release" -o "$scratch/page.html"
+[[ $(grep -Fc '<article class="plan-card' "$scratch/page.html") == 2 ]]
+grep -Fq '15 000 F CFA' "$scratch/page.html"
+grep -Fq '30 000 F CFA' "$scratch/page.html"
+grep -Fq 'Découvrir gratuitement pendant 14 jours' "$scratch/page.html"
+printf 'Deux offres payantes et découverte gratuite vérifiées sur la page Tarifs.\n'
 systemctl is-active --quiet "$service"
 trap - ERR
 printf 'Version Immobilier déployée : %s\n' "$release"

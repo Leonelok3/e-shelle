@@ -43,7 +43,7 @@ def _appointments(business_id):
 
 
 def renewal_plan(business):
-    plans = ProviderPlan.objects.filter(is_active=True, monthly_price_xaf__gt=0).exclude(plan_level=BusinessProfile.Plan.FREE)
+    plans = ProviderPlan.for_sale()
     previous = provider_subscription_payments(business).order_by("-created_at", "-pk").first()
     if previous and (business.plan == BusinessProfile.Plan.FREE or not business.subscription_active):
         return plans.filter(code=(previous.metadata or {}).get("provider_plan")).first()
