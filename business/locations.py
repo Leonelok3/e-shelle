@@ -1,0 +1,139 @@
+import json
+import unicodedata
+from pathlib import Path
+
+from django import forms
+from django.db.models import Q
+from django.utils.translation import get_language
+
+
+COUNTRIES = json.loads(Path(__file__).with_name("locations.json").read_text(encoding="utf-8"))
+RANKED_CITIES = json.loads(Path(__file__).with_name("location_cities.json").read_text(encoding="utf-8"))["cities"]
+
+
+def location_key(value):
+    return unicodedata.normalize("NFC", value.strip()).casefold()
+
+
+def stored_country(country):
+    return country.get("stored", country["fr"])
+
+
+COUNTRY_ALIASES = {
+    location_key(value): country
+    for country in COUNTRIES
+    for value in (country["code"], country["fr"], country["en"], stored_country(country))
+}
+LEGACY_CITIES = {
+    stored_country(country): country["cities"] for country in COUNTRIES if country.get("cities")
+}
+CITY_SUGGESTIONS = {
+    stored_country(country): RANKED_CITIES[country["code"]]
+    for country in COUNTRIES if RANKED_CITIES[country["code"]]
+}
+DISTRICT_SUGGESTIONS = {
+    country: {city: districts for city, districts in cities.items() if districts}
+    for country, cities in LEGACY_CITIES.items() if any(cities.values())
+}
+
+
+def country_label(value):
+    country = COUNTRY_ALIASES.get(location_key(value))
+    language = "en" if (get_language() or "").startswith("en") else "fr"
+    return country[language] if country else value
+
+
+def country_code(value):
+    country = COUNTRY_ALIASES.get(location_key(value))
+    return country["code"] if country else value
+
+
+def country_filter(value):
+    country = COUNTRY_ALIASES.get(location_key(value))
+    values = {value}
+    if country:
+        values.update((country["code"], country["fr"], country["en"], stored_country(country)))
+    return Q.create([("country__iexact", name) for name in values], connector=Q.OR)
+
+
+def directory_countries(profiles, selected=""):
+    values = profiles.order_by().exclude(country="").values_list("country", flat=True).distinct()
+    choices = {}
+    for value in (*values, selected):
+        if value:
+            choices[country_code(value)] = country_label(value)
+    return sorted(choices.items(), key=lambda choice: location_key(choice[1]))
+
+
+class BusinessLocationForm(forms.Form):
+    country = forms.ChoiceField(widget=forms.Select(attrs={"autocomplete": "country-name"}))
+    city = forms.CharField(max_length=100, widget=forms.TextInput(attrs={
+        "autocomplete": "address-level2", "aria-describedby": "business-city-help",
+    }))
+    district = forms.CharField(max_length=120, required=False, widget=forms.TextInput(attrs={
+        "autocomplete": "address-level3", "list": "business-district-suggestions",
+    }))
+
+    def __init__(self, data=None, *, business=None, english=False):
+        language = "en" if english else "fr"
+        self.suggestions = {"cities": CITY_SUGGESTIONS, "districts": DISTRICT_SUGGESTIONS}
+        self.district_submitted = data is not None and "district" in data
+        self.original = {field: getattr(business, field, "") for field in self.base_fields}
+        current_country = COUNTRY_ALIASES.get(location_key(self.original["country"]))
+        if current_country:
+            self.original["country"] = stored_country(current_country)
+        initial = self.original.copy()
+        if data is not None:
+            data = data.copy()
+            for field, value in initial.items():
+                if business is not None and field not in data:
+                    data[field] = value
+            country = COUNTRY_ALIASES.get(location_key(data.get("country", "")))
+            if country:
+                data["country"] = stored_country(country)
+            if data.get("city") == "Autre" and data.get("city_custom"):
+                data["city"] = data["city_custom"]
+        super().__init__(data, initial=initial)
+        self.fields["country"].label = "Country" if english else "Pays"
+        self.fields["city"].label = "City" if english else "Ville"
+        self.fields["district"].label = "Neighbourhood (optional)" if english else "Quartier (facultatif)"
+        self.fields["country"].choices = [
+            ("", "Select a country" if english else "Choisir un pays"),
+            ("Africa" if english else "Afrique", self._choices(language, africa=True)),
+            ("Other countries and territories" if english else "Autres pays et territoires", self._choices(language, africa=False)),
+        ]
+        if initial["country"] and not current_country:
+            self.fields["country"].choices.append((initial["country"], initial["country"]))
+        if business is not None:
+            # Existing incomplete profiles remain editable without guessing their location.
+            for field in ("country", "city"):
+                self.fields[field].required = bool(initial[field])
+
+    @staticmethod
+    def _choices(language, *, africa):
+        return sorted(
+            ((stored_country(country), country[language]) for country in COUNTRIES if country.get("africa", False) == africa),
+            key=lambda item: unicodedata.normalize("NFKD", item[1].casefold()),
+        )
+
+    def clean(self):
+        values = super().clean()
+        if self.errors:
+            return values
+        country, city = values["country"], values["city"]
+        location_changed = (country, location_key(city)) != (self.original["country"], location_key(self.original["city"]))
+        if location_changed:
+            for field in ("country", "city"):
+                if not values[field]:
+                    self.add_error(field, self.fields[field].error_messages["required"])
+            if self.errors:
+                return values
+        cities = (*CITY_SUGGESTIONS.get(country, ()), *LEGACY_CITIES.get(country, {}))
+        city = next((label for label in cities if location_key(label) == location_key(city)), city)
+        district = "" if location_changed and not self.district_submitted else values["district"]
+        values["city"] = city
+        values["district"] = next(
+            (label for label in DISTRICT_SUGGESTIONS.get(country, {}).get(city, ()) if location_key(label) == location_key(district)),
+            district,
+        )
+        return values

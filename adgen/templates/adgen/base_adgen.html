@@ -1,7 +1,7 @@
 {% load i18n static %}
 {% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -161,6 +161,7 @@
     </div>
   </nav>
   <!-- Content -->
+  {% include "branding/eshelle_africa_bar.html" %}
   {% block adgen_content %}{% endblock %}
 
   <!-- Footer -->

@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% load static i18n page_demos %}
 
-{% block title %}{% translate "Catalogue des agents IA et logiciels | E-Shelle" %}{% endblock %}
-{% block meta_description %}{% translate "Retrouvez les agents IA, les logiciels et les applications E-Shelle pour la vente WhatsApp, le marketing, les services locaux et la formation." %}{% endblock %}
-{% block og_title %}{% translate "Catalogue des agents IA et logiciels E-Shelle" %}{% endblock %}
-{% block og_description %}{% translate "Des agents et des outils pour répondre aux clients, suivre les ventes et développer la visibilité de votre entreprise." %}{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}AI agent agency for Africa and the diaspora | E-Shelle{% else %}Agence d’agents IA pour l’Afrique et la diaspora | E-Shelle{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Find an AI agent for WhatsApp sales, appointments or marketing. E-Shelle helps businesses in Africa and the diaspora plan a launch in French or English.{% else %}Trouve un agent IA pour tes ventes sur WhatsApp, tes rendez-vous ou ton marketing. E-Shelle accompagne les entreprises d’Afrique et de la diaspora en français et en anglais.{% endif %}{% endblock %}
+{% block og_title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle AI agency · Africa and diaspora{% else %}Agence IA E-Shelle · Afrique et diaspora{% endif %}{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=agents-annuaire">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=parcours-agence">
 {% endblock %}
 
 {% block content %}
@@ -16,20 +15,39 @@
   <section class="es-agents-hero" aria-labelledby="agents-title">
     <div class="es-home-wrap es-agents-hero-grid">
       <div>
-        <h1 id="agents-title">{% blocktranslate %}Les agents IA et logiciels <span>d’E-Shelle</span>{% endblocktranslate %}</h1>
-        <p class="es-agents-lead">{% translate "Explorez les agents, les logiciels métier et les applications E-Shelle, de la vente sur WhatsApp à la formation." %}</p>
+        <p class="es-home-kicker">{% if LANGUAGE_CODE == 'en' %}AI agent agency · Africa and diaspora{% else %}Agence d’agents IA · Afrique et diaspora{% endif %}</p>
+        <h1 id="agents-title">{% if LANGUAGE_CODE == 'en' %}AI agents for sales and customer service{% else %}Des agents IA pour vendre et servir tes clients{% endif %}</h1>
+        <p class="es-agents-lead">{% if LANGUAGE_CODE == 'en' %}Start with one task in French or English. See how an agent can handle WhatsApp orders, book appointments or help promote an offer.{% else %}Commence par une tâche, en français ou en anglais. Découvre comment un agent peut traiter tes commandes WhatsApp, prendre des rendez-vous ou faire connaître une offre.{% endif %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{% url 'business:agents_home' %}">{% translate "Ouvrir Mes agents" %} <span aria-hidden="true">→</span></a>
-          <a class="es-home-btn es-home-btn-outline" href="{% url 'chat:home' %}">{% translate "Essayer l’assistant E-Shelle" %}</a>
+          <a class="es-home-btn es-home-btn-primary" href="#diagnostic">{% if LANGUAGE_CODE == 'en' %}Choose my first task{% else %}Choisir ma première tâche{% endif %} <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'business:agents_home' %}">{% translate "Ouvrir Mes agents" %}</a>
         </div>
       </div>
-      <div class="es-agents-hero-panel" aria-label="{% translate "Explorer le catalogue" %}">
-        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#ventes"><span><strong>{% translate "Ventes et rendez-vous" %}</strong><small>{% translate "WhatsApp, commandes et visites" %}</small></span><span aria-hidden="true">↘</span></a>
-        <a href="{% if query %}{% url 'public_agents' %}{% endif %}#visibilite"><span><strong>{% translate "Marketing et visibilité" %}</strong><small>{% translate "Campagnes, vidéo et SEO" %}</small></span><span aria-hidden="true">↘</span></a>
-        <a href="#catalogue"><span><strong>{% translate "Rechercher un agent ou un logiciel" %}</strong><small>{% translate "Accéder au catalogue complet" %}</small></span><span aria-hidden="true">↘</span></a>
-      </div>
+      <nav class="es-agents-hero-panel" id="diagnostic" aria-labelledby="diagnostic-title">
+        <h2 id="diagnostic-title">{% if LANGUAGE_CODE == 'en' %}What would you like to delegate first?{% else %}Quelle tâche veux-tu déléguer en premier ?{% endif %}</h2>
+        {% for goal in agency_goals %}
+          <a href="{% url 'public_agents' %}?objectif={{ goal.key }}#plan-agent"{% if selected_goal.key == goal.key %} aria-current="true"{% endif %}>
+            <strong>{{ goal.title }}</strong><span aria-hidden="true">↘</span>
+          </a>
+        {% endfor %}
+      </nav>
     </div>
   </section>
+
+  {% if selected_goal %}
+    <section class="es-home-wrap es-agency-plan" id="plan-agent" aria-labelledby="plan-agent-title">
+      <h2 id="plan-agent-title">{{ selected_goal.title }}</h2>
+      <p>{{ selected_goal.summary }}</p>
+      <dl>
+        <div><dt>{% if LANGUAGE_CODE == 'en' %}First step{% else %}Première étape{% endif %}</dt><dd>{{ selected_goal.setup }}</dd></div>
+        <div><dt>{% if LANGUAGE_CODE == 'en' %}What to measure{% else %}Indicateur à suivre{% endif %}</dt><dd>{{ selected_goal.measure }}</dd></div>
+      </dl>
+      <div class="es-home-actions">
+        <a class="es-home-btn es-home-btn-primary" href="{% url selected_goal.route %}">{{ selected_goal.demo }}</a>
+        <a class="es-home-text-link" href="{% url 'services:contact' %}?objectif={{ selected_goal.key }}#contact-form-title">{% if LANGUAGE_CODE == 'en' %}Discuss my project{% else %}Parler de mon projet{% endif %} <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  {% endif %}
 
   {% page_demo "public_agents" as featured_demo %}
   {% if LANGUAGE_CODE == 'en' %}
@@ -46,7 +64,7 @@
     </div>
   {% endif %}
   <section id="catalogue" class="es-agents-directory es-home-wrap" aria-labelledby="catalogue-title">
-    <h2 id="catalogue-title">{% translate "Catalogue E-Shelle" %}</h2>
+    <h2 id="catalogue-title">{% blocktranslate %}Les agents IA et logiciels <span>d’E-Shelle</span>{% endblocktranslate %}</h2>
     <form class="es-agents-search" action="{% url 'public_agents' %}#catalogue" method="get" role="search" aria-label="{% translate "Catalogue E-Shelle" %}">
       <label for="agent-query">{% translate "Rechercher dans le catalogue" %}</label>
       <div>

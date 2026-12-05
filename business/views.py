@@ -50,6 +50,7 @@ from .models import (
     UnmetSearchResponse,
 )
 from .catalog_import import CatalogImportError, import_catalog_csv, import_from_photo
+from .locations import BusinessLocationForm
 from .ai_delivery import ensure_english_kit_content, generate_client_ai_kit, kit_summary_for_whatsapp
 from .ai_arsenal import arsenal_agents, arsenal_stats, fidelisation_agent, opportunites_agent
 from .reporting import business_report_context, render_business_report_pdf
@@ -639,20 +640,11 @@ def go_slide(request, slide_id):
 
 def _business_public_target(request, business, event_kind):
     if event_kind in {BusinessLeadEvent.EventType.WHATSAPP, BusinessLeadEvent.EventType.ORDER}:
-        number = (business.whatsapp or business.phone or "").replace("+", "").replace(" ", "").replace("-", "")
-        if number:
-            if not number.startswith("237"):
-                number = f"237{number}"
-            import urllib.parse
-            if request.LANGUAGE_CODE == "en":
-                message = f"Hello {business.display_name}, I found your business on E-Shelle."
-            else:
-                message = f"Bonjour {business.display_name}, je viens de E-Shelle."
-            text = urllib.parse.quote(message)
-            return f"https://wa.me/{number}?text={text}"
+        whatsapp = business.whatsapp_url()
+        if whatsapp:
+            return whatsapp
     if business.promo_url:
         return business.promo_url
-    import urllib.parse
     query = f"I want to contact {business.display_name}" if request.LANGUAGE_CODE == "en" else f"Je veux contacter {business.display_name}"
     return f"/chat/?q={urllib.parse.quote(query)}"
 
@@ -2391,14 +2383,11 @@ def onboarding(request):
         messages.info(request, "Business and Premium are available." if request.LANGUAGE_CODE == "en" else "Les formules disponibles sont Business et Premium.")
         return redirect("business:provider_plans")
 
+    english = request.LANGUAGE_CODE == "en"
+    location_form = BusinessLocationForm(request.POST if request.method == "POST" else None, english=english)
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         module = request.POST.get("module", BusinessProfile.Module.GENERAL)
-        country = request.POST.get("country", "Cameroun").strip()
-        city = request.POST.get("city", "").strip()
-        if city == "Autre":
-            city = request.POST.get("city_custom", "").strip()
-        district = request.POST.get("district", "").strip()
         language = request.POST.get("language", BusinessProfile.Language.FRENCH)
         phone = request.POST.get("phone", "").strip()
         whatsapp = request.POST.get("whatsapp", "").strip()
@@ -2410,16 +2399,18 @@ def onboarding(request):
         name_en = request.POST.get("name_en", "").strip()
         description_en = request.POST.get("description_en", "").strip()
 
+        location_valid = location_form.is_valid()
         if not name or not phone:
             messages.error(request, "Business name and phone number are required." if request.LANGUAGE_CODE == "en" else "Le nom du business et le telephone sont obligatoires.")
-        elif not plan and _provider_profiles(request.user).exists():
+        elif location_valid and not plan and _provider_profiles(request.user).exists():
             messages.error(
                 request,
-                "Le forfait Gratuit est limité à une fiche Business. "
+                "The Free plan includes one business profile. Choose Business or Premium to create another profile."
+                if english else "Le forfait Gratuit est limité à une fiche Business. "
                 "Choisissez Business ou Premium pour créer une fiche supplémentaire.",
             )
             return redirect("business:dashboard")
-        else:
+        elif location_valid:
             affiliate = get_affiliate_by_code(request.session.get("ref_code"))
             if affiliate:
                 attach_referral_if_needed(request.user, affiliate, source="business_onboarding")
@@ -2428,9 +2419,7 @@ def onboarding(request):
                 module=module if module in dict(BusinessProfile.Module.choices) else BusinessProfile.Module.GENERAL,
                 name=name,
                 name_en=name_en,
-                country=country,
-                city=city,
-                district=district,
+                **location_form.cleaned_data,
                 language=language if language in dict(BusinessProfile.Language.choices) else BusinessProfile.Language.FRENCH,
                 phone=phone,
                 whatsapp=whatsapp or phone,
@@ -2466,8 +2455,11 @@ def onboarding(request):
         "business/onboarding.html",
         {
             "plan": plan,
-            "modules": BusinessProfile.Module.choices,
+            "modules": [(value, BusinessProfile(module=value).display_module) for value in BusinessProfile.Module.values],
             "languages": BusinessProfile.Language.choices,
+            "selected_language": request.POST.get("language", request.LANGUAGE_CODE),
+            "location_form": location_form,
+            "profile_data": request.POST,
             "selected_module": request.POST.get("module") or request.GET.get("module", ""),
             "demo_ref": demo_ref,
         },
@@ -3368,12 +3360,16 @@ def payment_success(request, pk):
 def business_edit(request, business_id):
     """Modification d'une fiche business existante."""
     business = get_object_or_404(BusinessProfile, pk=business_id, owner=request.user)
+    location_form = BusinessLocationForm(
+        request.POST if request.method == "POST" else None, business=business,
+        english=request.LANGUAGE_CODE == "en",
+    )
+    profile_data = business
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         module = request.POST.get("module", BusinessProfile.Module.GENERAL)
-        city = request.POST.get("city", "").strip()
-        district = request.POST.get("district", "").strip()
+        profile_data = request.POST
         phone = request.POST.get("phone", "").strip()
         whatsapp = request.POST.get("whatsapp", "").strip()
         language = request.POST.get("language", BusinessProfile.Language.FRENCH)
@@ -3386,15 +3382,16 @@ def business_edit(request, business_id):
         description_en = request.POST.get("description_en", "").strip()
         promo_url = request.POST.get("promo_url", "").strip()
 
+        location_valid = location_form.is_valid()
         if not name or not phone:
             messages.error(request, "Business name and phone number are required." if request.LANGUAGE_CODE == "en" else "Le nom du business et le telephone sont obligatoires.")
-        else:
+        elif location_valid:
             business.name = name
             business.name_en = name_en
             if module in dict(BusinessProfile.Module.choices):
                 business.module = module
-            business.city = city
-            business.district = district
+            for field, value in location_form.cleaned_data.items():
+                setattr(business, field, value)
             business.language = language if language in dict(BusinessProfile.Language.choices) else BusinessProfile.Language.FRENCH
             business.phone = phone
             business.whatsapp = whatsapp or phone
@@ -3420,8 +3417,10 @@ def business_edit(request, business_id):
         "business/business_edit.html",
         {
             "business": business,
-            "modules": BusinessProfile.Module.choices,
+            "modules": [(value, BusinessProfile(module=value).display_module) for value in BusinessProfile.Module.values],
             "languages": BusinessProfile.Language.choices,
+            "profile_data": profile_data,
+            "location_form": location_form,
         },
     )
 

@@ -32,7 +32,7 @@
     {% if business %}
       <a href="{{ business.get_absolute_url }}">← {{ business.display_name }}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Catalogue of{% else %}Catalogue de{% endif %} {{ business.display_name }}</h1>
-      {% if business.city %}<p>{{ business.city }}{% if business.district %} · {{ business.district }}{% endif %}</p>{% endif %}
+      {% if business.display_location %}<p>{{ business.display_location }}</p>{% endif %}
       {% if order_url %}
         <p><a href="{{ order_url }}">{% if LANGUAGE_CODE == 'en' %}Order on WhatsApp{% else %}Commander sur WhatsApp{% endif %} →</a></p>
       {% endif %}
@@ -42,6 +42,21 @@
     {% else %}
       <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% if sector %} · {{ sector.label }}{% endif %}</h1>
+      <form method="get" action="{{ filter_url }}" class="d-flex flex-wrap align-items-end gap-3">
+        <label for="provider-country">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}
+          <select id="provider-country" class="form-select" name="country">
+            <option value="">{% if LANGUAGE_CODE == 'en' %}All countries{% else %}Tous les pays{% endif %}</option>
+            {% for code, label in countries %}<option value="{{ code }}"{% if code == filters.country %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <label for="provider-city">{% if LANGUAGE_CODE == 'en' %}City{% else %}Ville{% endif %}
+          <input id="provider-city" class="form-control" name="city" value="{{ filters.city }}" maxlength="100">
+        </label>
+        <label for="provider-district">{% if LANGUAGE_CODE == 'en' %}Neighbourhood{% else %}Quartier{% endif %}
+          <input id="provider-district" class="form-control" name="district" value="{{ filters.district }}" maxlength="120">
+        </label>
+        <button type="submit" class="btn btn-primary">{% if LANGUAGE_CODE == 'en' %}Filter{% else %}Filtrer{% endif %}</button>
+      </form>
     {% endif %}
     <div class="es-provider-directory__grid">
       {% for entry in entries %}

@@ -3,6 +3,7 @@ from django.urls import include, path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
+    path("i18n/", include("django.conf.urls.i18n")),
     path("admin/", admin.site.urls),
     path("", include("tchaslucpay.dashboard.urls", namespace="tchaslucpay_dashboard")),
     path("accounts/", include("tchaslucpay.accounts.urls", namespace="tchaslucpay_accounts")),

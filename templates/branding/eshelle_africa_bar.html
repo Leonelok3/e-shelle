@@ -1,0 +1,16 @@
+{% load i18n %}{% get_current_language as brand_language %}
+{% url 'home' as eshelle_home %}
+{% url 'set_language' as eshelle_language_url %}
+<div class="eshelle-app-identity" lang="{{ brand_language|slice:':2' }}" style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.4rem .9rem;padding:.45rem 1rem;background:#edf5ef;color:#164630;font:650 .82rem/1.4 system-ui,sans-serif">
+  <a href="{{ eshelle_home|default:'https://e-shelle.com/' }}" style="color:inherit;text-decoration:underline;text-underline-offset:.15em;text-align:center">
+    E-Shelle · {% if brand_language|slice:':2' == 'en' %}Africa &amp; diaspora{% else %}Afrique &amp; diaspora{% endif %}
+  </a>
+  {% if eshelle_language_url %}
+    <form action="{{ eshelle_language_url }}" method="post" aria-label="{% if brand_language == 'en' %}Site language{% else %}Langue du site{% endif %}" style="display:flex;gap:.25rem;margin:0">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="language" value="fr" lang="fr" aria-label="Français" aria-pressed="{% if brand_language == 'fr' %}true{% else %}false{% endif %}" style="padding:.15rem .45rem;border:1px solid #638574;border-radius:.3rem;background:#fff;color:#164630;cursor:pointer">FR</button>
+      <button type="submit" name="language" value="en" lang="en" aria-label="English" aria-pressed="{% if brand_language == 'en' %}true{% else %}false{% endif %}" style="padding:.15rem .45rem;border:1px solid #638574;border-radius:.3rem;background:#fff;color:#164630;cursor:pointer">EN</button>
+    </form>
+  {% endif %}
+</div>

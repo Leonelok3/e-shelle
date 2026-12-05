@@ -13,6 +13,8 @@ from django.utils.translation import get_language
 
 from whatsapp_commerce.catalog_messages import PRICE, format_price
 
+from .locations import country_code
+
 
 def catalogue_price(label):
     clean = unicodedata.normalize("NFKC", label or "").strip()
@@ -64,7 +66,7 @@ def _json_ld(schema):
 def catalogue_offer_facts(business, item):
     base = settings.SITE_URL.rstrip("/")
     canonical = base + offer_path(business.public_slug, item.pk)
-    location = ", ".join(dict.fromkeys(value.strip() for value in (business.district, business.city, business.country) if value.strip()))
+    location = business.display_location
     title = item.display_title
     price = catalogue_price(item.display_price_label)
     price_label = catalogue_price_label(item.display_price_label, price)
@@ -75,7 +77,7 @@ def catalogue_offer_facts(business, item):
     seller = {"@type": "Organization", "name": business.display_name, "url": profile_url}
     if location:
         seller["address"] = {"@type": "PostalAddress", **{
-            name: value for name, value in {"addressLocality": business.city, "addressCountry": business.country}.items() if value
+            name: value for name, value in {"addressLocality": business.city, "addressCountry": country_code(business.country)}.items() if value
         }}
     schema = {"@context": "https://schema.org", "@type": offer_type(item.item_type), "name": title, "url": canonical}
     if description:
@@ -109,7 +111,7 @@ def catalogue_offer_facts(business, item):
     }
     return {
         "canonical": canonical, "location": location, "summary": summary, "price_label": price_label,
-        "images": images, "title": " · ".join(dict.fromkeys(part for part in (title, business.display_name, business.city) if part)),
+        "images": images, "title": " · ".join(dict.fromkeys(part for part in (title, business.display_name, location) if part)),
         "schema": _json_ld(schema), "breadcrumbs": _json_ld(breadcrumbs),
     }
 

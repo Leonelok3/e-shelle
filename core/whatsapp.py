@@ -1,4 +1,5 @@
 """Helpers for E-Shelle WhatsApp contact links."""
+import re
 from urllib.parse import quote
 
 from django.conf import settings
@@ -6,6 +7,20 @@ from core.branding import CANADA_BRAND, CANADA_PHONE, public_text
 
 
 DEFAULT_SUPPORT_NUMBER = "237680625082"
+
+
+def public_whatsapp_number(number, country=""):
+    if not re.fullmatch(r"[+0-9\s().-]+", number or ""):
+        return ""
+    number = re.sub(r"[\s().-]", "", number)
+    if number.startswith("00"):
+        number = "+" + number[2:]
+    if country.strip().casefold() in {"cm", "cameroun", "cameroon"}:
+        if re.fullmatch(r"6[0-9]{8}", number):
+            number = "+237" + number
+        elif re.fullmatch(r"2376[0-9]{8}", number):
+            number = "+" + number
+    return number[1:] if re.fullmatch(r"\+[1-9][0-9]{7,14}", number) else ""
 
 
 def support_whatsapp_number() -> str:

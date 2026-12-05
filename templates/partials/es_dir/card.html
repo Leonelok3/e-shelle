@@ -7,15 +7,15 @@
     {% endif %}
   </a>
   <div class="es-dir-card-body">
-    {% if card.featured %}<p class="es-dir-featured">Mis en avant</p>{% endif %}
+    {% if card.featured %}<p class="es-dir-featured">{% if LANGUAGE_CODE == 'en' %}Featured{% else %}Mis en avant{% endif %}</p>{% endif %}
     <h3><a href="{{ card.url }}">{{ card.name }}</a></h3>
     <p class="es-dir-location">
       {% if card.city %}{{ card.city }}{% if card.district %} · {{ card.district }}{% endif %}{% if card.country %} · {{ card.country }}{% endif %}
-      {% elif card.country %}{{ card.country }}{% else %}Localisation non renseignée{% endif %}
+      {% elif card.country %}{{ card.country }}{% else %}{% if LANGUAGE_CODE == 'en' %}Location unavailable{% else %}Localisation non renseignée{% endif %}{% endif %}
     </p>
     {% if card.cuisines %}<p class="es-dir-cuisines">{{ card.cuisines|join:" · " }}</p>{% endif %}
     {% if card.menu and not compact %}
-      <ul class="es-dir-menu" aria-label="Quelques plats de la carte">
+      <ul class="es-dir-menu" aria-label="{% if LANGUAGE_CODE == 'en' %}Menu highlights{% else %}Quelques plats de la carte{% endif %}">
         {% for name, price in card.menu %}
           <li><span>{{ name }}</span>{% if price %}<strong>{{ price }}</strong>{% endif %}</li>
         {% endfor %}
@@ -23,7 +23,7 @@
     {% endif %}
     {% if not compact %}
       <div class="es-dir-actions">
-        <a class="es-dir-button es-dir-button-outline" href="{{ card.url }}">Voir la fiche</a>
+        <a class="es-dir-button es-dir-button-outline" href="{{ card.url }}">{% if LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %}</a>
         {% if card.can_contact %}{% include "partials/es_dir/contact.html" %}{% endif %}
       </div>
     {% endif %}

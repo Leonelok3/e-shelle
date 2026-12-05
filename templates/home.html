@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load static es_home i18n %}
 
-{% block title %}{% translate "Agents IA WhatsApp, boutiques et services numériques" %} | E-Shelle{% endblock %}
-{% block meta_description %}{% translate "Découvrez les services E-Shelle pour les entreprises : agents IA WhatsApp, commandes et rendez-vous, boutiques en ligne, campagnes, studio vidéo et création sur mesure." %}{% endblock %}
-{% block og_title %}{% translate "Les services numériques pour votre entreprise" %} | E-Shelle{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}AI agents for Africa and the diaspora{% else %}Agents IA pour l’Afrique et la diaspora{% endif %} | E-Shelle{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}E-Shelle helps businesses across Africa and the diaspora use AI agents for WhatsApp sales, appointments and marketing in French and English.{% else %}E-Shelle aide les entreprises d’Afrique et de la diaspora à utiliser des agents IA pour leurs ventes WhatsApp, leurs rendez-vous et leur marketing, en français et en anglais.{% endif %}{% endblock %}
+{% block og_title %}{% if LANGUAGE_CODE == 'en' %}AI agents for your business{% else %}Des agents IA pour ton entreprise{% endif %} | E-Shelle{% endblock %}
 {% block og_description %}{% translate "Publiez vos offres, automatisez vos échanges sur WhatsApp et faites connaître votre activité avec E-Shelle." %}{% endblock %}
 {% block canonical_url %}https://e-shelle.com/{% endblock %}
 {% block og_url %}https://e-shelle.com/{% endblock %}
@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=restaurant-offre">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=parcours-agence">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation">
 {% endblock %}
@@ -34,16 +34,15 @@
   <section class="es-home-hero" aria-labelledby="hero-title">
     <div class="es-home-wrap es-home-hero-grid">
       <div>
-        <p class="es-home-kicker">{% translate "Agents IA et services numériques pour les entreprises" %}</p>
+        <p class="es-home-kicker">{% if LANGUAGE_CODE == 'en' %}AI agent agency · Africa and diaspora{% else %}Agence d’agents IA · Afrique et diaspora{% endif %}</p>
         <h1 id="hero-title">
-          {% blocktranslate trimmed %}E‑Shelle, la plateforme qui transforme votre conversation WhatsApp en <em>commande payée ou en rendez-vous confirmé</em>{% endblocktranslate %}
+          {% if LANGUAGE_CODE == 'en' %}An AI agent for <em>your sales and appointments</em>{% else %}Un agent IA pour <em>tes ventes et tes rendez-vous</em>{% endif %}
         </h1>
-        <p class="es-home-lead">{% translate "Publiez vos offres sur une fiche ou une boutique, puis connectez votre numéro WhatsApp Business. Votre agent peut répondre aux clients, préparer une commande ou proposer un créneau. Pour faire connaître votre activité, retrouvez aussi les campagnes et le studio vidéo." %}</p>
-        <p class="es-home-hero-cities">{% translate "De Douala à Paris, Bruxelles, Dakar, Abidjan, Montréal et au-delà." %}</p>
+        <p class="es-home-lead">{% if LANGUAGE_CODE == 'en' %}Give your agent one task to start. It can answer from your catalogue on WhatsApp, prepare orders or offer available time slots. Your team decides when to take over.{% else %}Confie une première tâche à ton agent. Il peut répondre sur WhatsApp à partir de ton catalogue, préparer des commandes ou proposer des créneaux. Ton équipe décide quand reprendre la conversation.{% endif %}</p>
+        <p class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}For businesses in Africa and the diaspora, in French and English.{% else %}Pour les entreprises d’Afrique et de la diaspora, en français et en anglais.{% endif %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
-          <a class="es-home-btn es-home-btn-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% translate "Demander une démo sur WhatsApp" %}</a>
-          <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}">{% translate "Découvrir les agents IA" %} <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-primary" href="{% url 'public_agents' %}#diagnostic">{% if LANGUAGE_CODE == 'en' %}Find my AI agent{% else %}Trouver mon agent IA{% endif %} <span aria-hidden="true">→</span></a>
+          <a class="es-home-btn es-home-btn-outline" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %}</a>
         </div>
         <div class="es-home-hero-links">
           <a class="es-home-text-link" href="#services">{% translate "Voir tous les services" %} <span aria-hidden="true">↓</span></a>
@@ -115,7 +114,7 @@
   <section class="es-home-section es-home-wrap" aria-labelledby="diaspora-title">
     <div class="es-home-diaspora">
       <p class="es-home-kicker">{% translate "Pour la diaspora" %}</p>
-      <h2 id="diaspora-title">{% translate "Gère ton business en Afrique depuis Paris, Bruxelles, Londres ou Montréal" %}</h2>
+      <h2 id="diaspora-title">{% if LANGUAGE_CODE == 'en' %}Grow your business in Africa or wherever you live{% else %}Développe ton activité en Afrique ou dans ton pays de résidence{% endif %}</h2>
       <p>{% translate "Mets à jour tes offres, partage ta fiche et consulte les vues et les clics à distance. Tes clients continuent d’écrire au numéro WhatsApp de ton entreprise." %}</p>
       <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %}</a>
     </div>

@@ -2,7 +2,7 @@
 {% load es_home %}
 {% load static %}
 
-{% block title %}Boutique numérique — E-Shelle{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Digital store — E-Shelle Africa{% else %}Boutique numérique — E-Shelle Afrique{% endif %}{% endblock %}
 {% block nav_boutique %}active{% endblock %}
 
 {% block content %}
@@ -10,8 +10,8 @@
   <section class="section" style="padding-bottom:2rem;background:linear-gradient(145deg,#0a1f16,#123b29);border-bottom:1px solid var(--border)">
     <div class="container">
       <span class="section-label" style="display:inline-flex">🛍️ Boutique numérique</span>
-      <h1 class="section-title" style="margin:.8rem 0;color:#fff">Produits numériques à découvrir</h1>
-      <p style="max-width:720px;color:#e3eee6;line-height:1.7">Retrouve ici les ebooks, modèles, outils et autres ressources publiés dans la boutique E-Shelle. Les nouveaux produits publiés apparaissent dans ce catalogue.</p>
+      <h1 class="section-title" style="margin:.8rem 0;color:#fff">{% if LANGUAGE_CODE == 'en' %}Digital products for Africa and the diaspora{% else %}Produits numériques pour l’Afrique et la diaspora{% endif %}</h1>
+      <p style="max-width:720px;color:#e3eee6;line-height:1.7">{% if LANGUAGE_CODE == 'en' %}Browse ebooks, templates, tools and other resources published in the E-Shelle store.{% else %}Retrouve les ebooks, modèles, outils et autres ressources publiés dans la boutique E-Shelle.{% endif %}</p>
       <form method="get" action="{% url 'boutique:index' %}" style="display:flex;gap:.6rem;max-width:650px;margin-top:1.4rem">
         <input type="search" name="q" value="{{ recherche }}" class="form-control" placeholder="Rechercher un produit numérique…" aria-label="Rechercher un produit numérique">
         <button type="submit" class="btn btn-primary">Rechercher</button>

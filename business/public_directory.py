@@ -1,5 +1,6 @@
 from collections import defaultdict
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from django import forms
 from django.conf import settings
@@ -14,6 +15,7 @@ from core.whatsapp import whatsapp_url
 from whatsapp_commerce.catalog_messages import format_price
 
 from .models import BusinessCatalogItem, BusinessProfile
+from .locations import country_code, country_filter, directory_countries
 from .product_seo import catalogue_price, catalogue_price_label, offer_path
 from .restaurant_directory import public_whatsapp_number
 from .sectors import SECTORS, public_sector_profiles, sector_directory_url
@@ -38,6 +40,29 @@ def catalogue_path(slug, page=1):
 
 
 def _render_directory(request, rows, page, path_for, business=None, order_url="", sector=None):
+    filters = {}
+    countries = []
+    filter_url = path_for(1)
+    if business is None:
+        filters = {
+            field: request.GET.get(field, "").strip()[:limit]
+            for field, limit in (("country", 100), ("city", 100), ("district", 120))
+        }
+        filters["country"] = country_code(filters["country"])
+        countries = directory_countries(rows, filters["country"])
+        if filters["country"]:
+            rows = rows.filter(country_filter(filters["country"]))
+        for field in ("city", "district"):
+            if filters[field]:
+                rows = rows.filter(**{f"{field}__iexact": filters[field]})
+        original_path = path_for
+        query = urlencode({field: value for field, value in filters.items() if value})
+
+        def path_for(number):
+            path = original_path(number)
+            separator = "&" if "?" in path else "?"
+            return path + separator + query if query else path
+
     try:
         listing = Paginator(rows, 24).page(page)
     except InvalidPage as error:
@@ -54,7 +79,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
         else:
             entries.append({
                 "name": row.display_name, "url": row.get_absolute_url(), "description": row.display_description,
-                "detail": " · ".join(part for part in (row.display_module, row.city, row.district) if part),
+                "detail": " · ".join(part for part in (row.display_module, row.display_location) if part),
             })
     return render(request, "business/public_directory.html", {
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
@@ -62,13 +87,16 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
         "next": path_for(listing.next_page_number()) if listing.has_next() else "",
         "order_url": order_url,
         "sector": sector,
+        "filters": filters,
+        "filter_url": filter_url,
+        "countries": countries,
     })
 
 
 @require_safe
 def provider_directory(request, page=1):
     if page == 1 and request.resolver_match.url_name == "provider_directory_page":
-        return redirect(directory_path(), permanent=True)
+        return redirect(directory_path() + ("?" + request.GET.urlencode() if request.GET else ""), permanent=True)
     return _render_directory(request, published_providers().order_by("-pk"), page, directory_path)
 
 

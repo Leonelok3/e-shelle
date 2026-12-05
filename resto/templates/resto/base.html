@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}E-Shelle Resto — Découvrez les meilleurs restaurants au Cameroun{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}Trouvez les meilleurs restaurants, menus et plats à Yaoundé, Douala et dans toutes les grandes villes du Cameroun.{% endblock %}" />
+  <title>{% block title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Resto Africa — Restaurants and menus{% else %}E-Shelle Resto Afrique — Restaurants et menus{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Discover restaurants and menus on E-Shelle Resto, for Africa and the diaspora.{% else %}Découvre les restaurants et les menus sur E-Shelle Resto, pour l’Afrique et la diaspora.{% endif %}{% endblock %}" />
 
   <!-- Open Graph -->
   <meta property="og:title" content="{% block og_title %}E-Shelle Resto{% endblock %}" />
-  <meta property="og:description" content="{% block og_description %}Découverte de restaurants et menus au Cameroun{% endblock %}" />
+  <meta property="og:description" content="{% block og_description %}{% if LANGUAGE_CODE == 'en' %}Browse restaurants and menus on E-Shelle Resto Africa{% else %}Découvre les restaurants et menus sur E-Shelle Resto Afrique{% endif %}{% endblock %}" />
   <meta property="og:image" content="{% block og_image %}{% static 'img/logo.png' %}{% endblock %}" />
   <meta property="og:type" content="website" />
 
@@ -100,7 +100,7 @@
         <div class="w-8 h-8 bg-resto-primary rounded-lg flex items-center justify-center">
           <span class="text-white text-sm font-bold">R</span>
         </div>
-        <span class="font-bold text-gray-900 text-sm hidden sm:block">E-Shelle <span class="text-resto-primary">Resto</span></span>
+        <span class="font-bold text-gray-900 text-sm hidden sm:block">E-Shelle <span class="text-resto-primary">{% if LANGUAGE_CODE == 'en' %}Resto Africa{% else %}Resto Afrique{% endif %}</span></span>
       </a>
 
       <!-- City selector -->
@@ -164,6 +164,7 @@
   </header>
 
   <!-- ── Main Content ─────────────────────────────────────────────────────── -->
+  {% include "branding/eshelle_africa_bar.html" %}
   <main id="main-content">
     <!-- HTMX loading bar -->
     <div id="htmx-indicator"
@@ -177,7 +178,7 @@
   <footer class="hidden md:block bg-white border-t border-gray-100 mt-16 py-8">
     <div class="max-w-6xl mx-auto px-4 space-y-6">
       <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-        <p>© 2026 E-Shelle Resto — {% if LANGUAGE_CODE == 'en' %}Restaurant discovery in Cameroon{% else %}Plateforme de découverte des restaurants au Cameroun{% endif %}</p>
+        <p>© 2026 E-Shelle Resto — {% if LANGUAGE_CODE == 'en' %}Restaurant discovery for Africa and the diaspora{% else %}Découverte de restaurants pour l’Afrique et la diaspora{% endif %}</p>
         <div class="flex items-center gap-6">
           <a href="{% url 'resto:home' %}" class="hover:text-gray-900 transition">{% if LANGUAGE_CODE == 'en' %}Home{% else %}Accueil{% endif %}</a>
           <span class="language-fixed" aria-label="Langue du site : français">FR</span>
@@ -186,7 +187,7 @@
         </div>
       </div>
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">{% if LANGUAGE_CODE == 'en' %}Cities in Cameroon{% else %}Villes du Cameroun{% endif %}</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">{% if LANGUAGE_CODE == 'en' %}Cities in this catalogue{% else %}Villes de ce catalogue{% endif %}</p>
         <div class="flex flex-wrap gap-2">
           {% for city in resto_cities %}
           <a href="{% url 'resto:restaurant_list' %}?city={{ city.slug }}"

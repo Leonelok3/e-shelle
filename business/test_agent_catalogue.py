@@ -3,11 +3,39 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from services.models import ContactMessage
+
 from .agent_catalogue import GROUPS
 from .ai_arsenal import arsenal_agents
 
 
 class PublicAgentCatalogueTests(TestCase):
+    def test_agency_diagnostic_connects_each_goal_to_its_demo_and_contact(self):
+        path = reverse("public_agents")
+        for language in ("fr", "en"):
+            for goal, demo, title in (
+                ("commandes", "whatsapp_seller_landing", ("Traiter les demandes et commandes", "Handle enquiries and orders")),
+                ("rendez-vous", "immobilier:offres_agences", ("Réserver des rendez-vous", "Book appointments")),
+                ("visibilite", "video_ads_landing", ("Faire connaître une offre", "Get an offer noticed")),
+            ):
+                with self.subTest(language=language, goal=goal):
+                    response = self.client.get(path, {"objectif": goal}, HTTP_ACCEPT_LANGUAGE=language)
+                    self.assertEqual(response.context["selected_goal"]["key"], goal)
+                    self.assertContains(response, f'href="{reverse(demo)}"')
+                    contact = reverse("services:contact", query={"objectif": goal})
+                    self.assertContains(response, f'href="{contact}#contact-form-title"')
+                    response = self.client.get(contact, HTTP_ACCEPT_LANGUAGE=language)
+                    self.assertContains(response, title[language == "en"])
+        self.assertFalse(ContactMessage.objects.exists())
+
+    def test_unknown_diagnostic_goal_keeps_the_catalogue_and_contact_empty(self):
+        response = self.client.get(reverse("public_agents"), {"objectif": "inconnu", "q": "simplo"})
+        self.assertIsNone(response.context["selected_goal"])
+        self.assertContains(response, "Simplo")
+        self.assertNotContains(response, 'id="plan-agent"')
+        response = self.client.get(reverse("services:contact"), {"objectif": "inconnu"})
+        self.assertIsNone(response.context["agency_goal"])
+
     def test_inventory_covers_every_arsenal_entry_and_named_route(self):
         internal = {agent["catalogue_key"] for agent in arsenal_agents()}
         entries = [entry for group in GROUPS for entry in group.entries]

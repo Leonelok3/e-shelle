@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Services locaux au Cameroun - E-Shelle{% endblock %}
-{% block meta_description %}Trouvez les restaurants, pressings, pharmacies, fournisseurs de gaz, boutiques et prestataires locaux au Cameroun avec E-Shelle.{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Local services across Africa and the diaspora{% else %}Services locaux en Afrique et dans la diaspora{% endif %} - E-Shelle{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Find restaurants, shops and service providers by country, city and neighbourhood on E-Shelle.{% else %}Trouvez des restaurants, boutiques et prestataires par pays, ville et quartier sur E-Shelle.{% endif %}{% endblock %}
 {% block canonical_url %}https://e-shelle.com{% url 'business:geo_index' %}{% endblock %}
-{% block og_title %}Services locaux au Cameroun - E-Shelle{% endblock %}
-{% block og_description %}Trouvez les restaurants, pressings, pharmacies, fournisseurs de gaz, boutiques et prestataires locaux au Cameroun avec E-Shelle.{% endblock %}
+{% block og_title %}{% if LANGUAGE_CODE == 'en' %}Local services across Africa and the diaspora{% else %}Services locaux en Afrique et dans la diaspora{% endif %} - E-Shelle{% endblock %}
+{% block og_description %}{% if LANGUAGE_CODE == 'en' %}Find restaurants, shops and service providers by country, city and neighbourhood on E-Shelle.{% else %}Trouvez des restaurants, boutiques et prestataires par pays, ville et quartier sur E-Shelle.{% endif %}{% endblock %}
 {% block og_url %}https://e-shelle.com{% url 'business:geo_index' %}{% endblock %}
 
 {% block content %}
@@ -12,38 +12,38 @@
 
 <section class="geo-hero">
   <div class="container">
-    <span class="section-label" style="display:inline-flex">SEO local Cameroun</span>
-    <h1>Trouvez les meilleurs services près de chez vous.</h1>
-    <p>E-Shelle organise les prestataires par ville, quartier et secteur pour aider les clients à trouver rapidement où manger, commander du gaz, laver leurs vêtements, acheter ou contacter un service fiable.</p>
+    <span class="section-label" style="display:inline-flex">{% if LANGUAGE_CODE == 'en' %}Africa and the diaspora{% else %}Afrique et diaspora{% endif %}</span>
+    <h1>{% if LANGUAGE_CODE == 'en' %}Find businesses near you{% else %}Trouvez des entreprises près de chez vous{% endif %}</h1>
+    <p>{% if LANGUAGE_CODE == 'en' %}Find restaurants, shops and services by country, city and neighbourhood.{% else %}Trouvez des restaurants, boutiques et prestataires par pays, ville et quartier.{% endif %}</p>
     <form class="geo-search" action="{% url 'chat:home' %}">
-      <input name="q" placeholder="Ex : restaurant à Douala, gaz à Kotto, pressing à Akwa">
-      <button class="btn btn-primary" type="submit">Rechercher avec IA</button>
+      <input name="q" placeholder="{% if LANGUAGE_CODE == 'en' %}E.g. restaurant in Lagos, laundry in London{% else %}Ex. restaurant à Dakar, pressing à Montréal{% endif %}">
+      <button class="btn btn-primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Search with AI{% else %}Rechercher avec l’IA{% endif %}</button>
     </form>
-    <p><a href="{% url 'business:provider_directory' %}">Parcourir toutes les fiches prestataires</a></p>
+    <p><a href="{% url 'business:provider_directory' %}">{% if LANGUAGE_CODE == 'en' %}Browse all business profiles{% else %}Parcourir toutes les fiches prestataires{% endif %}</a></p>
   </div>
 </section>
 
 <section class="section" style="background:#08111d">
   <div class="container">
-    <h2 class="geo-title">Pages locales populaires</h2>
+    <h2 class="geo-title">{% if LANGUAGE_CODE == 'en' %}Popular local searches{% else %}Recherches locales populaires{% endif %}</h2>
     <div class="geo-grid">
       {% for page in popular_pages %}
-        <a class="geo-card" href="{% url 'business:geo_landing' page.city.slug page.service_slug %}">
-          <span>{{ page.city.name }}</span>
-          <strong>{{ page.service.plural|capfirst }}</strong>
-          <small>{{ page.count }} prestataire{{ page.count|pluralize }}</small>
+        <a class="geo-card" href="{{ page.url }}">
+          <span>{{ page.city.name }}{% if page.city.country %} · {{ page.city.country }}{% endif %}</span>
+          <strong>{{ page.label|capfirst }}</strong>
+          <small>{{ page.count }} {% if LANGUAGE_CODE == 'en' %}business{{ page.count|pluralize }}{% else %}prestataire{{ page.count|pluralize }}{% endif %}</small>
         </a>
       {% empty %}
-        <div class="geo-empty">Ajoutez des fiches business avec ville et secteur pour générer automatiquement les pages SEO.</div>
+        <div class="geo-empty">{% if LANGUAGE_CODE == 'en' %}Local searches appear when businesses add their location.{% else %}Les recherches locales apparaissent lorsque les entreprises ajoutent leur localisation.{% endif %}</div>
       {% endfor %}
     </div>
 
-    <h2 class="geo-title" style="margin-top:2rem">Villes indexables</h2>
+    <h2 class="geo-title" style="margin-top:2rem">{% if LANGUAGE_CODE == 'en' %}Cities in the directory{% else %}Villes de l’annuaire{% endif %}</h2>
     <div class="geo-tags">
       {% for city in cities %}
-        <span>{{ city.name }} · {{ city.total }}</span>
+        <span>{{ city.name }}{% if city.country %} · {{ city.country }}{% endif %} · {{ city.total }}</span>
       {% empty %}
-        <span>Aucune ville renseignée</span>
+        <span>{% if LANGUAGE_CODE == 'en' %}No cities listed yet{% else %}Aucune ville renseignée{% endif %}</span>
       {% endfor %}
     </div>
   </div>

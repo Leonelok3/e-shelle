@@ -1,0 +1,23 @@
+{% load static %}
+{% for field in location_form %}
+  <div class="{{ location_field_class }}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+    {% if field.name == 'city' %}
+      <select id="business-city-choice" hidden disabled
+              aria-describedby="business-city-help"
+              data-placeholder="{% if LANGUAGE_CODE == 'en' %}Choose a city{% else %}Choisir une ville{% endif %}"
+              data-other="{% if LANGUAGE_CODE == 'en' %}Enter another city{% else %}Saisir une autre ville{% endif %}">
+      </select>
+      <label id="business-custom-city-label" for="{{ field.id_for_label }}" hidden>{% if LANGUAGE_CODE == 'en' %}City name{% else %}Nom de la ville{% endif %}</label>
+    {% endif %}
+    {{ field }}
+    {{ field.errors }}
+    {% if field.name == 'city' %}
+      <small id="business-city-help">{% if LANGUAGE_CODE == 'en' %}Select a country to see up to ten of its largest cities. You can also enter your city directly.{% else %}Choisis un pays pour voir jusqu’à dix de ses plus grandes villes. Tu peux aussi saisir directement ta ville.{% endif %} <a href="https://www.geonames.org/export/">{% if LANGUAGE_CODE == 'en' %}City data: GeoNames{% else %}Données des villes : GeoNames{% endif %}</a></small>
+    {% elif field.name == 'district' %}
+      <datalist id="business-district-suggestions"></datalist>
+    {% endif %}
+  </div>
+{% endfor %}
+{{ location_form.suggestions|json_script:"business-location-suggestions" }}
+<script defer src="{% static 'js/business-location.js' %}?v=country-city-select"></script>

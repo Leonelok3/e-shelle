@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,6 +26,7 @@
 <body>
   <header class="top"><div class="wrap nav"><a class="brand" href="{% url 'artisans:accueil' %}"><span class="brand-mark">✦</span><span>E-Shelle Artisans</span></a><nav class="links"><a href="{% url 'artisans:accueil' %}">Trouver</a><a href="{% url 'artisans:demande_travaux' %}">Demande travaux</a><a href="{% url 'artisans:espace_artisan' %}">Espace pro</a><a href="/" class="btn btn-outline">E-Shelle</a></nav></div></header>
   {% if messages %}<div class="wrap" style="margin-top:14px">{% for message in messages %}<div class="panel" style="padding:12px;color:var(--deep);font-weight:850">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% include "branding/eshelle_africa_bar.html" %}
   <main>{% block content %}{% endblock %}{% load business_sectors %}{% sector_profiles %}</main>
 </body>
 </html>

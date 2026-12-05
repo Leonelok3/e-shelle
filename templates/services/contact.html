@@ -24,6 +24,7 @@
   .contact-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); gap: clamp(1rem, 4vw, 2.2rem); align-items: start; padding-block: clamp(1.65rem, 5vw, 4rem); }
   .contact-card { min-width: 0; border: 1px solid var(--contact-line); border-radius: 1rem; padding: clamp(1.1rem, 3vw, 1.85rem); background: #fff; }
   .contact-page h2 { margin: 0 0 .45rem; font-size: clamp(1.35rem, 2.6vw, 1.85rem); letter-spacing: -.025em; line-height: 1.2; }
+  #contact-form-title { scroll-margin-top: 6rem; }
   .contact-page h3 { margin: 0 0 .25rem; font-size: 1.05rem; font-weight: 750; }
   .contact-card p { margin: 0; color: var(--contact-muted); }
   .contact-fields { display: grid; gap: 1rem; margin-top: 1.2rem; }
@@ -56,7 +57,7 @@
     <div class="contact-shell">
       <span>Contact E-Shelle</span>
       <h1 id="contact-title">{% if LANGUAGE_CODE == 'en' %}How can we help?{% else %}Comment pouvons-nous vous aider ?{% endif %}</h1>
-      <p>{% if LANGUAGE_CODE == 'en' %}Ask about your account, a quote or a partnership. We reply within 24 hours in French or English.{% else %}Une question sur votre compte, un devis ou un partenariat ? Nous répondons sous 24 h. Assistance en français.{% endif %}</p>
+      <p>{% if LANGUAGE_CODE == 'en' %}Ask about your account, a quote or a partnership. We reply within 24 hours in French or English.{% else %}Une question sur votre compte, un devis ou un partenariat ? Nous répondons sous 24 h, en français ou en anglais.{% endif %}</p>
     </div>
   </header>
 
@@ -67,6 +68,7 @@
   <div class="contact-shell contact-grid">
     <section class="contact-card" aria-labelledby="contact-form-title">
       <h2 id="contact-form-title">{% if LANGUAGE_CODE == 'en' %}Send us a message{% else %}Envoyez-nous un message{% endif %}</h2>
+      {% if agency_goal %}<p>{% if LANGUAGE_CODE == 'en' %}Tell us what your team does today and what you want your agent to handle.{% else %}Décris ce que ton équipe fait aujourd’hui et la tâche que tu veux confier à ton agent.{% endif %}</p>{% endif %}
       <p>{% if LANGUAGE_CODE == 'en' %}Fields marked with * are required.{% else %}Les champs marqués d’un * sont obligatoires.{% endif %}</p>
       {% for msg in messages %}<div class="contact-confirmation" role="status">{{ msg }}</div>{% endfor %}
       <form method="post" class="contact-fields" aria-labelledby="contact-form-title">
@@ -97,7 +99,7 @@
         </div>
         <div class="contact-field">
           <label for="contact-message">Message *</label>
-          <textarea id="contact-message" name="message" rows="5" required></textarea>
+          <textarea id="contact-message" name="message" rows="5" required>{% if agency_goal %}{% if LANGUAGE_CODE == 'en' %}Objective{% else %}Objectif{% endif %} : {{ agency_goal.title }}{% endif %}</textarea>
         </div>
         <button type="submit" class="contact-submit">{% if LANGUAGE_CODE == 'en' %}Send message{% else %}Envoyer le message{% endif %} <span aria-hidden="true">→</span></button>
       </form>

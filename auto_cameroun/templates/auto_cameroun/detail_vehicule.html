@@ -1,7 +1,7 @@
 {% extends "auto_cameroun/base_auto.html" %}
 {% load static %}
 
-{% block title %}{{ vehicule.marque }} {{ vehicule.modele }} {{ vehicule.annee }} — {{ vehicule.prix_formate }} | Auto Cameroun{% endblock %}
+{% block title %}{{ vehicule.marque }} {{ vehicule.modele }} {{ vehicule.annee }} — {{ vehicule.prix_formate }} | {% if LANGUAGE_CODE == 'en' %}E-Shelle Auto Africa{% else %}E-Shelle Auto Afrique{% endif %}{% endblock %}
 {% block meta_description %}{{ vehicule.meta_description|default:vehicule.description|truncatechars:160 }}{% endblock %}
 {% block og_title %}{{ vehicule.marque }} {{ vehicule.modele }} {{ vehicule.annee }} — {{ vehicule.prix_formate }}{% endblock %}
 {% block og_description %}{{ vehicule.get_type_transaction_display }} · {{ vehicule.get_type_carrosserie_display }} · {{ vehicule.ville }}{% if vehicule.kilometrage %} · {{ vehicule.kilometrage }} km{% endif %}{% endblock %}

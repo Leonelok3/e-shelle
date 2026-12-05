@@ -60,8 +60,9 @@ def build_aeo_message(business) -> str:
     """
     nom = getattr(business, "nom", None) or getattr(business, "name", "Prestataire Partenaire")
     quartier = (getattr(business, "district", "") or "").strip()
-    ville = (getattr(business, "city", "") or "Douala / Yaoundé").strip()
-    localisation = f"{quartier}, {ville}" if quartier and ville else (quartier or ville or "Cameroun")
+    ville = (getattr(business, "city", "") or "").strip()
+    pays = (getattr(business, "country", "") or "").strip()
+    localisation = ", ".join(part for part in (quartier, ville, pays) if part)
     
     categorie = (
         business.get_module_display()
@@ -91,16 +92,18 @@ def build_aeo_message(business) -> str:
         pass
 
     # WhatsApp
-    whatsapp = getattr(business, "clean_whatsapp_number", "") or getattr(business, "whatsapp", "") or getattr(business, "phone", "")
-    if whatsapp and not whatsapp.startswith("+") and not whatsapp.startswith("237"):
-        whatsapp = f"+237 {whatsapp}"
+    whatsapp = getattr(business, "clean_whatsapp_number", "")
+    whatsapp_line = f"📱 WhatsApp: +{whatsapp}\n" if whatsapp else ""
+    location_line = f"📍 {localisation}\n" if localisation else ""
 
     # Slug canonique
     slug = getattr(business, "public_slug", "") or getattr(business, "slug", "") or str(business.pk)
     canonical_url = f"https://e-shelle.com/business/{slug}/"
 
     # Construction des hashtags
-    tags = ["#EShelle", "#Cameroun", "#Premium"]
+    tags = ["#EShelle", "#Premium"]
+    if pays:
+        tags.append(f"#{slugify(pays).replace('-', '_').title()}")
     if ville:
         tags.append(f"#{slugify(ville).replace('-', '_').title()}")
     if quartier:
@@ -110,12 +113,11 @@ def build_aeo_message(business) -> str:
     hashtags_str = " ".join(dict.fromkeys(tags))  # Dédoublonnage
 
     message = (
-        f"🔥 NOUVEAU PREMIUM à {localisation}!\n"
+        f"🔥 NOUVEAU PREMIUM\n"
         f"⭐ {nom} - {categorie}\n\n"
         f"📝 {desc}\n"
         f"💰 Prix: {prix}\n"
-        f"📍 Quartier: {quartier or localisation}\n"
-        f"📱 WhatsApp: {whatsapp}\n"
+        f"{location_line}{whatsapp_line}"
         f"⭐ Prestataire Premium Vérifié E-Shelle\n\n"
         f"👉 Consultez la vitrine officielle : {canonical_url}\n\n"
         f"{hashtags_str}"

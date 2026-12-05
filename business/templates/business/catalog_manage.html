@@ -9,6 +9,10 @@
     <div class="catalog-head">
       <div>
         <h1>{% if sector_label and business.module == 'resto' %}Menu · {{ business.display_name }}{% elif LANGUAGE_CODE == 'en' %}{{ business.display_name }} catalogue{% else %}Catalogue de {{ business.name }}{% endif %}</h1>
+        {% if business.display_location %}<p>{{ business.display_location }}</p>{% endif %}
+        {% if not business.country or not business.city or not business.district %}
+          <p><a href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Complete the location on this profile{% else %}Compléter la localisation de cette fiche{% endif %}</a></p>
+        {% endif %}
         {% if sector_directory_url %}
           <p><a href="{{ sector_directory_url }}">{{ sector_label }} · {% if LANGUAGE_CODE == 'en' %}View directory{% else %}Voir l’annuaire{% endif %}</a></p>
         {% endif %}

@@ -5,6 +5,10 @@ from django.http import Http404, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils.translation import get_language
+
+from .locations import country_code, country_filter, country_label
+from .models import BusinessProfile
 
 SEO_SERVICE_ALIASES = {
     "gaz": "livraison-gaz",
@@ -14,8 +18,6 @@ SEO_SERVICE_ALIASES = {
     "salons": "salons-coiffure",
     "coiffure": "salons-coiffure",
 }
-
-from .models import BusinessProfile
 
 
 SEO_SERVICE_MAP = {
@@ -158,9 +160,13 @@ def geo_index(request):
     popular_pages = []
     for city in cities[:8]:
         for service_slug, service in services.items():
-            count = _business_qs(city["slug"], service_slug).count()
+            count = _business_qs(city["slug"], service_slug, city["country_code"], city["name"]).count()
             if count:
-                popular_pages.append({"city": city, "service_slug": service_slug, "service": service, "count": count})
+                popular_pages.append({
+                    "city": city, "label": _service_label(service), "count": count,
+                    "url": reverse("business:geo_landing", args=[city["slug"], service_slug],
+                                   query={"country": city["country_code"]} if city["country_code"] else None),
+                })
     return render(
         request,
         "business/seo_geo_index.html",
@@ -174,16 +180,18 @@ def geo_index(request):
 
 
 def geo_landing(request, city_slug, service_slug):
+    country = country_code(request.GET.get("country", "").strip()[:100])
+    query = {"country": country} if country else None
     if service_slug in SEO_SERVICE_ALIASES:
         return HttpResponsePermanentRedirect(
-            reverse("business:geo_landing", args=[city_slug, SEO_SERVICE_ALIASES[service_slug]])
+            reverse("business:geo_landing", args=[city_slug, SEO_SERVICE_ALIASES[service_slug]], query=query)
         )
     service = SEO_SERVICE_MAP.get(service_slug)
     if not service:
         raise Http404("Service SEO introuvable")
 
-    city_name = _city_name_from_slug(city_slug)
-    qs = _business_qs(city_slug, service_slug)
+    city_name = _city_name_from_slug(city_slug, country)
+    qs = _business_qs(city_slug, service_slug, country, city_name)
     districts = list(
         qs.exclude(district="")
         .values("district")
@@ -191,7 +199,7 @@ def geo_landing(request, city_slug, service_slug):
         .order_by("-total", "district")[:16]
     )
     premium_businesses = qs.filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM])
-    related_pages = _related_pages(city_slug, service_slug)
+    related_pages = _related_pages(city_slug, service_slug, country, city_name)
     has_businesses = qs.exists()
 
     title = f"{service['plural'].capitalize()} à {city_name} - E-Shelle"
@@ -199,6 +207,10 @@ def geo_landing(request, city_slug, service_slug):
         f"Trouvez les meilleurs {service['plural']} à {city_name} sur E-Shelle. "
         f"Comparez les prestataires, contactez-les rapidement et découvrez les offres Premium/Business."
     )
+    service_label = _service_label(service)
+    if request.LANGUAGE_CODE == "en":
+        title = f"{service_label} in {city_name} - E-Shelle"
+        description = f"Find {service_label.lower()} in {city_name}, compare their offers and contact businesses on E-Shelle."
     schema = _local_page_schema(request, city_name, service_slug, service, qs[:12])
 
     return render(
@@ -207,8 +219,11 @@ def geo_landing(request, city_slug, service_slug):
         {
             "city_slug": city_slug,
             "city_name": city_name,
+            "country_name": country_label(country),
+            "canonical_path": reverse("business:geo_landing", args=[city_slug, service_slug], query=query),
             "service_slug": service_slug,
             "service": service,
+            "service_label": service_label,
             "businesses": qs[:24],
             "has_businesses": has_businesses,
             "districts": districts,
@@ -221,14 +236,21 @@ def geo_landing(request, city_slug, service_slug):
     )
 
 
-def _business_qs(city_slug, service_slug):
+def _service_label(service):
+    if get_language() == "en":
+        return BusinessProfile(module=service["module"]).display_module
+    return service["plural"]
+
+
+def _business_qs(city_slug, service_slug, country="", city_name=""):
     service = SEO_SERVICE_MAP[service_slug]
-    city_filter = Q(city__iexact=city_slug.replace("-", " ")) | Q(city__iexact=_city_name_from_slug(city_slug))
-    return (
+    city_filter = Q(city__iexact=city_slug.replace("-", " ")) | Q(city__iexact=(city_name or _city_name_from_slug(city_slug, country)))
+    profiles = (
         BusinessProfile.publicly_visible().filter(module=service["module"])
         .filter(city_filter)
         .order_by("-plan", "-boost_expires_at", "-leads_count", "-views_count", "name")
     )
+    return profiles.filter(country_filter(country)) if country else profiles
 
 
 def _available_cities():
@@ -247,25 +269,25 @@ def _available_cities():
         name = name.title()
         if not name:
             continue
-        country = row.get("country") or "Cameroun"
-        country = country.strip().title()
+        code = country_code((row["country"] or "").strip())
         
         # Clé unique combinant ville et pays pour éviter les doublons inter-pays
-        key = f"{slugify(name)}-{slugify(country)}"
+        key = (slugify(name), code)
         if key in cities_map:
             cities_map[key]["total"] += row["total"]
         else:
             cities_map[key] = {
                 "name": name,
                 "slug": slugify(name),
-                "country": country,
+                "country": country_label(code),
+                "country_code": code,
                 "total": row["total"]
             }
             
     # Regrouper les villes par pays
     by_country = {}
     for city_info in cities_map.values():
-        c = city_info["country"]
+        c = city_info["country_code"]
         if c not in by_country:
             by_country[c] = []
         by_country[c].append(city_info)
@@ -283,19 +305,26 @@ def _available_cities():
     return sorted(diverse_cities, key=lambda x: (-x["total"], x["name"]))
 
 
-def _city_name_from_slug(city_slug):
-    match = BusinessProfile.objects.filter(city__iexact=city_slug.replace("-", " ")).values_list("city", flat=True).first()
+def _city_name_from_slug(city_slug, country=""):
+    profiles = BusinessProfile.publicly_visible()
+    if country:
+        profiles = profiles.filter(country_filter(country))
+    match = profiles.filter(city__iexact=city_slug.replace("-", " ")).values_list("city", flat=True).first()
+    if not match and country:
+        names = profiles.order_by().exclude(city="").values_list("city", flat=True).distinct()
+        match = next((name for name in names if slugify(name) == city_slug), None)
     return match or city_slug.replace("-", " ").title()
 
 
-def _related_pages(city_slug, current_service_slug):
+def _related_pages(city_slug, current_service_slug, country="", city_name=""):
     pages = []
     for slug, service in SEO_SERVICE_MAP.items():
         if slug == current_service_slug:
             continue
-        count = _business_qs(city_slug, slug).count()
+        count = _business_qs(city_slug, slug, country, city_name).count()
         if count:
-            pages.append({"slug": slug, "service": service, "count": count})
+            url = reverse("business:geo_landing", args=[city_slug, slug], query={"country": country} if country else None)
+            pages.append({"label": _service_label(service), "count": count, "url": url})
     return pages[:8]
 
 

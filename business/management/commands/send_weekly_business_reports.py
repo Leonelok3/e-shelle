@@ -26,7 +26,7 @@ class Command(BaseCommand):
         base_url = getattr(settings, "SITE_URL", "").rstrip("/")
         count = 0
         for business in qs:
-            number = _clean_number(business.whatsapp or business.phone)
+            number = business.clean_whatsapp_number
             if not number:
                 continue
             context = business_report_context(business, days)
@@ -50,12 +50,3 @@ class Command(BaseCommand):
                 self.stdout.write(f"{business.name}: {whatsapp_url}")
 
         self.stdout.write(self.style.SUCCESS(f"{count} rapport(s) hebdomadaire(s) prepare(s)."))
-
-
-def _clean_number(value: str) -> str:
-    number = (value or "").replace("+", "").replace(" ", "").replace("-", "")
-    if not number:
-        return ""
-    if not number.startswith("237"):
-        number = f"237{number}"
-    return number

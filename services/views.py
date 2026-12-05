@@ -4,6 +4,8 @@ services/views.py — Vues du module Services & Création Web E-Shelle
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.utils import translation
+from business.agency_journey import agency_goals
+
 from .models import OffreService, ProjetPortfolio, CategoriePortfolio, Devis, ContactMessage
 
 
@@ -55,7 +57,8 @@ def contact(request):
         messages.success(request, "Your message has been sent! We will reply within 24 hours." if request.LANGUAGE_CODE == "en" else "Votre message a été envoyé ! Nous vous répondrons sous 24h.")
         return redirect("services:contact")
 
-    return render(request, "services/contact.html")
+    goal = agency_goals(request.LANGUAGE_CODE).get(request.GET.get("objectif"))
+    return render(request, "services/contact.html", {"agency_goal": goal})
 
 
 def devis(request):

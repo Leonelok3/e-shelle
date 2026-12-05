@@ -1,42 +1,42 @@
 {% extends "auto_cameroun/base_auto.html" %}
 {% load static %}
 
-{% block title %}Auto Cameroun — Vente & Location de Véhicules{% endblock %}
-{% block meta_description %}Achetez ou louez un véhicule au Cameroun. Toyota, Mercedes, BMW, Peugeot… Voitures, SUV, pick-ups disponibles à Yaoundé, Douala et partout au Cameroun.{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Auto Africa — Buy and rent vehicles{% else %}E-Shelle Auto Afrique — Vente et location de véhicules{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Auto connects buyers, sellers and renters in Africa and the diaspora. Explore current listings by city.{% else %}E-Shelle Auto rapproche acheteurs, vendeurs et loueurs d’Afrique et de la diaspora. Retrouvez les annonces disponibles par ville.{% endif %}{% endblock %}
 
 {% block auto_content %}
 <!-- ── HERO ── -->
 <section class="auto-hero">
   <div class="auto-hero__overlay"></div>
   <div class="auto-hero__content container">
-    <h1 class="auto-hero__titre">Votre voiture idéale au <span class="auto-hero__accent">Cameroun</span></h1>
-    <p class="auto-hero__sous-titre">Achetez, louez ou vendez un véhicule en toute confiance</p>
+    <h1 class="auto-hero__titre">{% if LANGUAGE_CODE == 'en' %}Buy, rent or sell a vehicle with <span class="auto-hero__accent">Auto Africa</span>{% else %}Achète, loue ou vends un véhicule avec <span class="auto-hero__accent">Auto Afrique</span>{% endif %}</h1>
+    <p class="auto-hero__sous-titre">{% if LANGUAGE_CODE == 'en' %}For drivers, dealers and rental businesses in Africa and the diaspora.{% else %}Pour les automobilistes, vendeurs et loueurs d’Afrique et de la diaspora.{% endif %}</p>
 
     <!-- Barre de recherche rapide -->
     <form method="get" action="{% url 'auto:liste_vehicules' %}" class="auto-search-bar">
-      <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Marque, modèle…" class="auto-search-bar__input">
+      <input type="text" name="q" value="{{ request.GET.q }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Make, model…{% else %}Marque, modèle…{% endif %}" class="auto-search-bar__input">
       <select name="type_transaction" class="auto-search-bar__select">
-        <option value="">Vente & Location</option>
-        <option value="VENTE" {% if request.GET.type_transaction == 'VENTE' %}selected{% endif %}>Vente</option>
-        <option value="LOCATION" {% if request.GET.type_transaction == 'LOCATION' %}selected{% endif %}>Location</option>
+        <option value="">{% if LANGUAGE_CODE == 'en' %}Sale and rental{% else %}Vente et location{% endif %}</option>
+        <option value="VENTE" {% if request.GET.type_transaction == 'VENTE' %}selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Sale{% else %}Vente{% endif %}</option>
+        <option value="LOCATION" {% if request.GET.type_transaction == 'LOCATION' %}selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Rental{% else %}Location{% endif %}</option>
       </select>
       <select name="ville" class="auto-search-bar__select">
-        <option value="">Toutes les villes</option>
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All cities{% else %}Toutes les villes{% endif %}</option>
         {% for val, label in form.fields.ville.choices %}
           {% if val %}<option value="{{ val }}" {% if request.GET.ville == val %}selected{% endif %}>{{ label }}</option>{% endif %}
         {% endfor %}
       </select>
       <button type="submit" class="auto-btn auto-btn--primary auto-search-bar__btn">
-        <i class="fa-solid fa-search"></i> Rechercher
+        <i class="fa-solid fa-search"></i> {% if LANGUAGE_CODE == 'en' %}Search{% else %}Rechercher{% endif %}
       </button>
     </form>
 
     <div class="auto-hero__ctas mt-3">
       <a href="{% url 'auto:publier_vehicule' %}" class="auto-btn auto-btn--or">
-        <i class="fa-solid fa-plus"></i> Publier une annonce
+        <i class="fa-solid fa-plus"></i> {% if LANGUAGE_CODE == 'en' %}List a vehicle{% else %}Publier une annonce{% endif %}
       </a>
       <a href="{% url 'auto:soumettre_vehicule' %}" class="auto-btn auto-btn--outline-white">
-        <i class="fa-solid fa-paper-plane"></i> Soumettre sans compte
+        <i class="fa-solid fa-paper-plane"></i> {% if LANGUAGE_CODE == 'en' %}Submit without an account{% else %}Soumettre sans compte{% endif %}
       </a>
     </div>
   </div>

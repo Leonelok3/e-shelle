@@ -97,7 +97,7 @@ class EducationPilotTests(TestCase):
         self.client.force_login(owner)
         onboarding = reverse("business:onboarding") + "?module=edu&plan=free"
         self.assertContains(self.client.get(onboarding), 'value="edu" selected')
-        response = self.client.post(onboarding, {"module": "edu", "name": "Groupe Mapex", "phone": "+237699000040"})
+        response = self.client.post(onboarding, {"module": "edu", "name": "Groupe Mapex", "country": "Cameroun", "city": "Douala", "phone": "+237699000040"})
         centre = BusinessProfile.objects.get(owner=owner)
         self.assertRedirects(
             response, reverse("dashboard:index", query={"espace": "prestataire", "business": centre.pk}),

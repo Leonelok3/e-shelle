@@ -405,50 +405,26 @@ def products_services_view(request):
         from django.utils import timezone
         from django.db.models import Q
         from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-        from business.models import BusinessCatalogItem, BusinessProfile
+        from business.models import BusinessCatalogItem
         from dashboard.models import ParametrePlateforme
         now = timezone.now()
         platform_config = ParametrePlateforme.get_config()
 
-        # Récupération du paramètre de pays
-        country_filter = request.GET.get("pays") or request.GET.get("country")
-        if country_filter:
-            country_filter = country_filter.strip().title()
+        from business.locations import country_code, country_filter, country_label, directory_countries
+        from business.product_seo import offer_path
+        from business.public_directory import published_providers
 
-        # Récupérer les pays actifs pour les filtres
-        active_countries = list(
-            BusinessProfile.publicly_visible()
-            .exclude(country="")
-            .values_list("country", flat=True)
-            .distinct()
-        )
-        active_countries = [c.strip().title() for c in active_countries if c]
-        flags_map = {
-            "Cameroun": "🇨🇲",
-            "Côte D'Ivoire": "🇨🇮",
-            "Sénégal": "🇸🇳",
-            "Gabon": "🇬🇦",
-            "Congo (Brazzaville)": "🇨🇬",
-            "Congo (Rdc)": "🇨🇩",
-            "Bénin": "🇧🇯",
-            "Togo": "🇹🇬",
-            "Burkina Faso": "🇧🇫",
-            "Mali": "🇲🇱",
-            "Guinée": "🇬🇳",
-            "Tchad": "🇹🇩",
-            "Niger": "🇳🇪",
-        }
-        available_countries = []
-        for country in sorted(list(set(active_countries))):
-            available_countries.append({
-                "name": country,
-                "flag": flags_map.get(country, "🌍")
-            })
-
-        # 1. Slider Block: Business profiles (fiches business) with their logos.
-        businesses_qs = BusinessProfile.publicly_visible()
-        if country_filter:
-            businesses_qs = businesses_qs.filter(country__iexact=country_filter)
+        selected_country = country_code((request.GET.get("pays") or request.GET.get("country") or "").strip()[:100])
+        selected_city = request.GET.get("city", "").strip()[:100]
+        selected_district = request.GET.get("district", "").strip()[:120]
+        businesses_qs = published_providers()
+        available_countries = directory_countries(businesses_qs, selected_country)
+        if selected_country:
+            businesses_qs = businesses_qs.filter(country_filter(selected_country))
+        if selected_city:
+            businesses_qs = businesses_qs.filter(city__iexact=selected_city)
+        if selected_district:
+            businesses_qs = businesses_qs.filter(district__iexact=selected_district)
         active_businesses = list(businesses_qs.order_by("-updated_at")[:24])
 
         business_slides = []
@@ -459,30 +435,32 @@ def products_services_view(request):
                     logo_url = b.logo.url
                 except Exception:
                     logo_url = ""
-            display_city = f"{b.city} ({b.country})" if b.city and b.country and b.country != "Cameroun" else (b.city or b.country or "Cameroun")
             business_slides.append({
                 "name": b.display_name,
                 "logo": logo_url,
                 "initial": b.display_name[:1].upper() if b.display_name else "B",
-                "city": display_city,
-                "district": b.district or "Proche",
+                "city": b.display_location,
+                "district": b.district,
                 "url": b.get_absolute_url(),
                 "tag": b.display_module,
                 "description": b.display_description or ("No description available." if request.LANGUAGE_CODE == "en" else "Aucune description disponible."),
             })
 
         # 2. Products Block: Individual products/services added by businesses.
-        catalog_items_qs = BusinessCatalogItem.objects.filter(is_active=True, business__is_active=True)
-        if country_filter:
-            catalog_items_qs = catalog_items_qs.filter(business__country__iexact=country_filter)
+        catalog_items_qs = BusinessCatalogItem.objects.filter(is_active=True, business__in=businesses_qs)
         recent_catalog_items = list(catalog_items_qs.select_related("business").order_by("-created_at"))
 
         recent_immo_items = []
-        if not country_filter or country_filter == "Cameroun":
+        if not selected_country or selected_country == "CM":
             try:
                 from immobilier_cameroun.models import Bien, StatutBien
+                properties = Bien.objects.filter(statut=StatutBien.PUBLIE)
+                if selected_city:
+                    properties = properties.filter(ville__iexact=selected_city)
+                if selected_district:
+                    properties = properties.filter(quartier__iexact=selected_district)
                 recent_immo_items = list(
-                    Bien.objects.filter(statut=StatutBien.PUBLIE)
+                    properties
                     .filter(Q(est_mis_en_avant=True) | Q(est_coup_de_coeur=True))
                     .prefetch_related("photos")
                     .order_by("-date_publication", "-updated_at")
@@ -491,11 +469,16 @@ def products_services_view(request):
                 recent_immo_items = []
 
         recent_dishes = []
-        if not country_filter or country_filter == "Cameroun":
+        if not selected_country or selected_country == "CM":
             try:
-                from resto.models import Dish
+                from resto.models import Dish, Restaurant
+                restaurants = Restaurant.objects.visible()
+                if selected_city:
+                    restaurants = restaurants.filter(city__name__iexact=selected_city)
+                if selected_district:
+                    restaurants = restaurants.filter(neighborhood__name__iexact=selected_district)
                 recent_dishes = list(
-                    Dish.objects.filter(is_active=True, restaurant__is_approved=True, restaurant__is_active=True)
+                    Dish.objects.filter(is_active=True, restaurant__in=restaurants)
                     .select_related("restaurant", "restaurant__city", "restaurant__neighborhood")
                     .order_by("-id")[:30]
                 )
@@ -509,17 +492,17 @@ def products_services_view(request):
                 {
                     "_rank": item.created_at,
                     "tag": item.display_item_type,
+                    "category": "Plat" if item.item_type == BusinessCatalogItem.ItemType.MENU else item.get_item_type_display(),
                     "title": item.display_title,
                     "title_en": item.title_en,
                     "description": item.display_description,
                     "description_en": item.description_en,
-                    "kind": f"{business.display_module} · {business.city or ('Cameroon' if request.LANGUAGE_CODE == 'en' else 'Cameroun')}",
-                    "meta": business.district or business.city or ("Nearby" if request.LANGUAGE_CODE == "en" else "Proche"),
+                    "kind": business.display_name,
+                    "meta": business.display_location,
                     "price": item.formatted_price,
                     "image": item.image_url,
                     "initial": item.title[:1],
-                    "url": f"{business.get_absolute_url()}?produit={item.id}",
-                    "contact_url": item.to_public_item().get("contact_url") or business.get_absolute_url(),
+                    "url": offer_path(business.public_slug, item.pk),
                     "views": item.views_count,
                     "leads": business.leads_count,
                 }
@@ -540,10 +523,11 @@ def products_services_view(request):
                 {
                     "_rank": bien.date_publication or bien.updated_at,
                     "tag": "Immobilier",
+                    "category": "Immobilier",
                     "title": bien.titre,
                     "description": bien.description,
                     "kind": f"{bien.get_type_bien_display()} · {bien.ville}",
-                    "meta": bien.quartier or bien.ville or "Cameroun",
+                    "meta": ", ".join(part for part in (bien.quartier, bien.get_ville_display(), country_label("CM")) if part),
                     "price": bien.prix_formate,
                     "image": image,
                     "initial": bien.titre[:1],
@@ -570,10 +554,14 @@ def products_services_view(request):
                 {
                     "_rank": dish.restaurant.created_at,
                     "tag": "Plat",
+                    "category": "Plat",
                     "title": dish.name,
                     "description": dish.description,
                     "kind": f"{dish.restaurant.name} · {dish.restaurant.city.name}",
-                    "meta": dish.restaurant.neighborhood.name if dish.restaurant.neighborhood else (dish.restaurant.address or dish.restaurant.city.name),
+                    "meta": ", ".join(part for part in (
+                        dish.restaurant.neighborhood.name if dish.restaurant.neighborhood else "",
+                        dish.restaurant.city.name, country_label("CM"),
+                    ) if part),
                     "price": dish.formatted_price,
                     "image": image_url,
                     "initial": dish.name[:1],
@@ -592,7 +580,10 @@ def products_services_view(request):
         # Filters by category
         cat_filter = request.GET.get("categorie")
         if cat_filter:
-            premium_showcase_items = [item for item in premium_showcase_items if cat_filter.lower() in item["tag"].lower()]
+            premium_showcase_items = [
+                item for item in premium_showcase_items
+                if cat_filter.casefold() in item["category"].casefold() or cat_filter.casefold() in item["tag"].casefold()
+            ]
 
         # Search filter
         search_query = request.GET.get("q")
@@ -622,7 +613,9 @@ def products_services_view(request):
         ctx["current_category"] = cat_filter or ""
         ctx["search_query"] = search_query or ""
         ctx["available_countries"] = available_countries
-        ctx["selected_country"] = country_filter or ""
+        ctx["selected_country"] = selected_country
+        ctx["selected_city"] = selected_city
+        ctx["selected_district"] = selected_district
         ctx["produits_services_hero_image"] = platform_config.produits_services_hero_image
     except Exception as e:
         ctx["business_slides"] = []
@@ -632,6 +625,8 @@ def products_services_view(request):
         ctx["search_query"] = ""
         ctx["available_countries"] = []
         ctx["selected_country"] = ""
+        ctx["selected_city"] = ""
+        ctx["selected_district"] = ""
         ctx["produits_services_hero_image"] = None
 
     return render(request, "produits_services.html", ctx)
@@ -814,7 +809,6 @@ def commercial_pdf_view(request):
 admin.site.index_template = "admin/eshelle_index.html"
 
 urlpatterns = [
-    path("<slug:sector>/prestataires/", business_public_directory.sector_provider_directory, name="sector_provider_directory"),
     path("<slug:sector>/espace-pro/<int:business_id>/catalogue/", business_views.catalog_manage, name="sector_catalog_manage"),
     path("health/whatsapp", whatsapp_agent_views.whatsapp_health, name="whatsapp_health"),
     path("i18n/", include("django.conf.urls.i18n")),
@@ -946,6 +940,7 @@ urlpatterns = [
     ),
     path("special-offer/", business_views.special_offer, name="provider_special_offer"),
     path("business/", include("business.urls", namespace="business")),
+    path("<slug:sector>/prestataires/", business_public_directory.sector_provider_directory, name="sector_provider_directory"),
     path("api/tech-provider/status", whatsapp_commerce_views.tech_provider_status, name="tech_provider_status"),
     path("b/<slug:public_slug>/", business_views.public_profile, name="business_public_short"),
     path("b/<slug:public_slug>/catalogue/", business_public_directory.public_catalogue, name="business_public_catalogue"),

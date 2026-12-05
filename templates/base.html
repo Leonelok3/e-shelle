@@ -25,7 +25,7 @@
   {# SEO dynamique #}
   <title>{% block title %}{{ request.site_brand|default:'E-Shelle' }} — {% if LANGUAGE_CODE == 'en' %}Experience at your service{% else %}L'expérience à votre service{% endif %}{% endblock %}</title>
   <meta name="description"
-    content="{% block meta_description %}{% if request.is_canada_space %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with E-Shelle Canada.{% else %}Préparez votre français et votre projet Canada avec E-Shelle Canada.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle, an all-in-one African platform for online learning, digital commerce, AI web services and automation.{% else %}E-Shelle, plateforme SaaS africaine tout-en-un : formation en ligne, boutique digitale, création web IA, automatisation.{% endif %}{% endif %}{% endblock %}">
+    content="{% block meta_description %}{% if request.is_canada_space %}{% if LANGUAGE_CODE == 'en' %}Improve your French and prepare your Canada plans with E-Shelle Canada.{% else %}Préparez votre français et votre projet Canada avec E-Shelle Canada.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}E-Shelle supports businesses across Africa and the diaspora with bilingual profiles, digital commerce and WhatsApp tools.{% else %}E-Shelle accompagne les entreprises d’Afrique et de la diaspora avec des fiches bilingues, le commerce numérique et des outils WhatsApp.{% endif %}{% endif %}{% endblock %}">
 
   {# Indexation & Canonical #}
   <link rel="canonical" href="{% block canonical_url %}{% if clean_canonical_url %}{{ clean_canonical_url }}{% elif request %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% else %}https://e-shelle.com/{% endif %}{% endblock %}">
@@ -915,7 +915,7 @@
         {# Logo Allemagne Space #}
         <a href="{% url 'germanprep:home' %}" class="navbar-logo" style="display: flex; align-items: center; gap: 0.5rem; text-decoration: none;">
           <div style="width: 34px; height: 34px; border-radius: 8px; background: #e0a800; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">🇩🇪</div>
-          <span style="font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 1.25rem; color: #ffffff;">Deutsch<span style="color:#e0a800">Space</span></span>
+          <span style="font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 1.25rem; color: #ffffff;">Deutsch<span style="color:#e0a800">Space</span>{% include "branding/eshelle_africa_badge.html" %}</span>
         </a>
 
         {# Liens de navigation Allemagne #}
@@ -988,7 +988,7 @@
       {# Logo E-Shelle #}
       <a href="{% url 'home' %}" class="navbar-logo">
         <img src="{% static 'img/logo.png' %}" alt="" height="36" width="36">
-        <span>E-Shelle</span>
+        <span>E-Shelle{% include "branding/eshelle_africa_badge.html" %}</span>
       </a>
 
       {# Liens de navigation #}
@@ -1499,7 +1499,7 @@
             <span class="footer-panel-label">E-Shelle Business</span>
             <strong>{% if LANGUAGE_CODE == 'en' %}Be seen. Win their trust. Keep the conversation going.{% else %}Soyez visible. Donnez envie. Gardez le contact.{% endif %}</strong>
             <p class="footer-premium-story">
-              {% if LANGUAGE_CODE == 'en' %}Bring your business profile and offers together, help customers discover what you do, then continue the conversation on WhatsApp — with E-Shelle’s digital and AI tools alongside you.{% else %}Réunissez votre fiche et vos offres au même endroit, aidez vos clients à découvrir votre activité, puis poursuivez l’échange sur WhatsApp. Les outils numériques et IA d’E-Shelle vous accompagnent à chaque étape.{% endif %}
+              {% if LANGUAGE_CODE == 'en' %}E-Shelle helps businesses across Africa and the diaspora publish profiles and offers in French and English, be found by location and stay in touch with customers on WhatsApp.{% else %}E-Shelle aide les entreprises d’Afrique et de la diaspora à publier leurs fiches et offres en français et en anglais, à être trouvées par localité et à échanger avec leurs clients sur WhatsApp.{% endif %}
             </p>
             <div class="footer-premium-journey" aria-label="{% if LANGUAGE_CODE == 'en' %}Your business journey{% else %}Le parcours de votre activité{% endif %}">
               <span><i aria-hidden="true">⌕</i>{% if LANGUAGE_CODE == 'en' %}Get discovered{% else %}Être trouvé{% endif %}</span>

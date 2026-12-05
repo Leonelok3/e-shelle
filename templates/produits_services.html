@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Products & Services — E-Shelle{% else %}Produits & Services — E-Shelle{% endif %}{% endblock %}
-{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Browse products, services and featured providers in Cameroon.{% else %}Parcourez les produits, services et prestataires premium au Cameroun.{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Browse products, services and businesses across Africa and the diaspora.{% else %}Parcourez les produits et services des entreprises d’Afrique et de la diaspora.{% endif %}{% endblock %}
 {% block nav_products_services %}active{% endblock %}
 
 {% block extra_css %}
@@ -144,12 +144,14 @@
 
   .esh-search-form {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
     width: 100%;
     margin-bottom: 1rem;
   }
   .esh-search-input {
-    flex: 1;
+    flex: 1 1 10rem;
+    min-width: 0;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
@@ -558,7 +560,7 @@
       <div class="esh-catalog-copy">
         <div class="esh-pill">{% if LANGUAGE_CODE == 'en' %}Premium Showcase{% else %}Vitrine premium{% endif %}</div>
         <h1 class="esh-animated-gradient-text">{% if LANGUAGE_CODE == 'en' %}Discover our providers{% else %}Découvrez nos prestataires{% endif %}</h1>
-        <p>{% if LANGUAGE_CODE == 'en' %}Find the product or service matching your needs among the best showcases in Cameroon and French-speaking Africa.{% else %}Trouvez le produit ou service adapté à vos besoins parmi les meilleures vitrines d'Afrique Francophone.{% endif %}</p>
+        <p>{% if LANGUAGE_CODE == 'en' %}Find products and services from businesses across Africa and the diaspora.{% else %}Trouvez les produits et services des entreprises d’Afrique et de la diaspora.{% endif %}</p>
       </div>
       <aside class="esh-hero-visual" aria-label="Visuel Produits et Services">
         {% if produits_services_hero_image %}
@@ -581,7 +583,9 @@
     {# 2. Search and filter bar #}
     <div class="esh-filter-bar" style="margin-bottom: 2rem;">
       <form class="esh-search-form" method="get" action="{% url 'products_services' %}">
-        <input type="text" name="q" value="{{ search_query|default:'' }}" class="esh-search-input" placeholder="{% if LANGUAGE_CODE == 'en' %}What are you looking for? (e.g., Apartment, Rice, Hair salon...){% else %}Que recherchez-vous ? (Ex: Appartement, Riz, Coiffure...){% endif %}">
+        <input type="search" name="q" value="{{ search_query|default:'' }}" class="esh-search-input" aria-label="{% if LANGUAGE_CODE == 'en' %}Product or service{% else %}Produit ou service{% endif %}" placeholder="{% if LANGUAGE_CODE == 'en' %}Product or service{% else %}Produit ou service{% endif %}">
+        <input type="text" name="city" value="{{ selected_city }}" maxlength="100" class="esh-search-input" aria-label="{% if LANGUAGE_CODE == 'en' %}City{% else %}Ville{% endif %}" placeholder="{% if LANGUAGE_CODE == 'en' %}City{% else %}Ville{% endif %}">
+        <input type="text" name="district" value="{{ selected_district }}" maxlength="120" class="esh-search-input" aria-label="{% if LANGUAGE_CODE == 'en' %}Neighbourhood{% else %}Quartier{% endif %}" placeholder="{% if LANGUAGE_CODE == 'en' %}Neighbourhood{% else %}Quartier{% endif %}">
         {% if current_category %}
           <input type="hidden" name="categorie" value="{{ current_category }}">
         {% endif %}
@@ -595,21 +599,21 @@
       <!-- Sélecteur de pays panafricain -->
       <div class="esh-country-pills" style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 1.25rem;">
         <span style="color: rgba(255,255,255,0.5); font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; margin-right: 0.5rem;">{% if LANGUAGE_CODE == 'en' %}🌍 Filter by Country:{% else %}🌍 Filtrer par Pays :{% endif %}</span>
-        <a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if current_category %}categorie={{ current_category }}&{% endif %}" class="esh-cat-pill {% if not selected_country %}active{% endif %}" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; text-decoration: none;">{% if LANGUAGE_CODE == 'en' %}Show all{% else %}Tout afficher{% endif %}</a>
-        {% for country in available_countries %}
-          <a href="?pays={{ country.name }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&categorie={{ current_category }}{% endif %}" class="esh-cat-pill {% if selected_country == country.name %}active{% endif %}" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; text-decoration: none;">
-            {{ country.flag }} {{ country.name }}
+        <a href="{% querystring pays=None country=None page=None as cleared_country_url %}{{ cleared_country_url|default:request.path }}" class="esh-cat-pill {% if not selected_country %}active{% endif %}" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; text-decoration: none;">{% if LANGUAGE_CODE == 'en' %}Show all{% else %}Tout afficher{% endif %}</a>
+        {% for code, label in available_countries %}
+          <a href="{% querystring pays=code country=None page=None %}" class="esh-cat-pill {% if selected_country == code %}active{% endif %}" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; text-decoration: none;">
+            {{ label }}
           </a>
         {% endfor %}
       </div>
       {% endif %}
 
       <div class="esh-category-pills">
-        <a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if selected_country %}pays={{ selected_country }}&{% endif %}" class="esh-cat-pill {% if not current_category %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}Show all{% else %}Tout afficher{% endif %}</a>
-        <a href="?categorie=Produit{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_country %}&pays={{ selected_country }}{% endif %}" class="esh-cat-pill {% if current_category == 'Produit' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🛍️ Products{% else %}🛍️ Produits{% endif %}</a>
-        <a href="?categorie=Service{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_country %}&pays={{ selected_country }}{% endif %}" class="esh-cat-pill {% if current_category == 'Service' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}💼 Services{% else %}💼 Services{% endif %}</a>
-        <a href="?categorie=Immobilier{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_country %}&pays={{ selected_country }}{% endif %}" class="esh-cat-pill {% if current_category == 'Immobilier' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🏢 Real Estate{% else %}🏢 Immobilier{% endif %}</a>
-        <a href="?categorie=Plat{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_country %}&pays={{ selected_country }}{% endif %}" class="esh-cat-pill {% if current_category == 'Plat' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🍳 Dining &amp; Food{% else %}🍳 Plats &amp; Restos{% endif %}</a>
+        <a href="{% querystring categorie=None page=None as all_categories_url %}{{ all_categories_url|default:request.path }}" class="esh-cat-pill {% if not current_category %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}Show all{% else %}Tout afficher{% endif %}</a>
+        <a href="{% querystring categorie='Produit' page=None %}" class="esh-cat-pill {% if current_category == 'Produit' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🛍️ Products{% else %}🛍️ Produits{% endif %}</a>
+        <a href="{% querystring categorie='Service' page=None %}" class="esh-cat-pill {% if current_category == 'Service' %}active{% endif %}">💼 Services</a>
+        <a href="{% querystring categorie='Immobilier' page=None %}" class="esh-cat-pill {% if current_category == 'Immobilier' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🏢 Real Estate{% else %}🏢 Immobilier{% endif %}</a>
+        <a href="{% querystring categorie='Plat' page=None %}" class="esh-cat-pill {% if current_category == 'Plat' %}active{% endif %}">{% if LANGUAGE_CODE == 'en' %}🍳 Dining &amp; Food{% else %}🍳 Plats &amp; Restos{% endif %}</a>
       </div>
     </div>
 
@@ -693,7 +697,7 @@
                 <div class="esh-card-action" style="color: #7dec6c; font-weight: 800; font-size: 0.85rem; margin-top: 0.5rem;">{% if LANGUAGE_CODE == 'en' %}View details &rarr;{% else %}Voir les détails &rarr;{% endif %}</div>
                 <div class="esh-card-foot">
                   <span>{{ item.views }} {% if LANGUAGE_CODE == 'en' %}views{% else %}vues{% endif %}</span>
-                  <span>📍 {{ item.meta }}</span>
+                  {% if item.meta %}<span>📍 {{ item.meta }}</span>{% endif %}
                 </div>
               </div>
             </a>
@@ -704,19 +708,19 @@
         {% if premium_showcase_items.has_other_pages %}
           <div class="esh-pagination" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;margin-top:3.5rem;margin-bottom:2.5rem;">
             {% if premium_showcase_items.has_previous %}
-              <a href="?page={{ premium_showcase_items.previous_page_number }}{% if current_category %}&categorie={{ current_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">&laquo;</a>
+              <a href="{% querystring page=premium_showcase_items.previous_page_number %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">&laquo;</a>
             {% endif %}
             
             {% for num in premium_showcase_items.paginator.page_range %}
               {% if premium_showcase_items.number == num %}
                 <span class="esh-page-btn active" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#7dec6c,#f59e0b);color:#06120a;font-weight:900;">{{ num }}</span>
               {% elif num > premium_showcase_items.number|add:'-3' and num < premium_showcase_items.number|add:'3' %}
-                <a href="?page={{ num }}{% if current_category %}&categorie={{ current_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">{{ num }}</a>
+                <a href="{% querystring page=num %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">{{ num }}</a>
               {% endif %}
             {% endfor %}
 
             {% if premium_showcase_items.has_next %}
-              <a href="?page={{ premium_showcase_items.next_page_number }}{% if current_category %}&categorie={{ current_category }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">&raquo;</a>
+              <a href="{% querystring page=premium_showcase_items.next_page_number %}" class="esh-page-btn" style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:#fff;text-decoration:none;font-weight:bold;">&raquo;</a>
             {% endif %}
           </div>
         {% endif %}

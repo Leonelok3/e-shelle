@@ -23,7 +23,10 @@ from .offer_tracking import CATALOGUE_INTRO, catalogue_offer_path, offer_connect
 @never_cache
 def catalogue_offer(request, public_slug, item_id):
     business = get_object_or_404(BusinessProfile.publicly_visible(), public_slug=public_slug)
-    item = get_object_or_404(business.catalog_items, pk=item_id, is_active=True)
+    items = business.catalog_items.filter(pk=item_id, is_active=True)
+    item = get_object_or_404(items)
+    if request.method == "GET":
+        items.update(views_count=F("views_count") + 1)
     return render(request, "whatsapp_commerce/catalogue_offer.html", {
         "business": business, "item": item,
         "can_contact": bool(offer_connection(business) or business.clean_whatsapp_number),
@@ -51,8 +54,8 @@ def _counts(rows, key):
 def _catalogue_share_message(business, item, share_url):
     english = get_language() == "en"
     seller = business.display_name
-    if business.city and business.city.casefold() not in seller.casefold():
-        seller = f"{seller} · {business.city}"
+    if business.display_location:
+        seller = f"{seller} · {business.display_location}"
 
     label = item.display_price_label
     price = catalogue_price_label(label, catalogue_price(label))

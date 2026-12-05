@@ -6,12 +6,12 @@
 <section class="onboarding-page" aria-labelledby="onboarding-page-title">
   <div class="onboarding-wrap">
     <header class="onboarding-intro">
-      {% if not plan %}<p class="onboarding-slogan">Tu crées ta fiche gratuite. Ton Business Ne Dort Jamais 🚀</p>{% endif %}
+      {% if not plan %}<p class="onboarding-slogan">{% if LANGUAGE_CODE == 'en' %}Create a free profile for your business{% else %}Crée une fiche gratuite pour ton activité{% endif %}</p>{% endif %}
       <span class="onboarding-kicker">{% if LANGUAGE_CODE == 'en' %}YOUR E-SHELLE PROFILE{% else %}TA FICHE E-SHELLE{% endif %}</span>
       <h1 id="onboarding-page-title">{% if LANGUAGE_CODE == 'en' %}Present your menus, products and services{% else %}Présente tes menus, produits et services{% endif %}</h1>
-      <p>{% if LANGUAGE_CODE == 'en' %}Create a profile for your restaurant, shop or service. Customers can view what you offer and contact you directly.{% else %}Crée une fiche pour ton restaurant, ta boutique ou ton activité. Les clients verront ce que tu proposes et pourront te contacter directement.{% endif %}</p>
+      <p>{% if LANGUAGE_CODE == 'en' %}Join businesses across Africa and the diaspora. Publish your offers in French and English so customers can find and contact you.{% else %}Rejoins les entreprises d’Afrique et de la diaspora. Publie tes offres en français et en anglais pour que tes clients puissent te trouver et te contacter.{% endif %}</p>
       <div class="onboarding-points">
-        <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Your activity and location{% else %}Ton activité et ta ville{% endif %}</span>
+        <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Your activity and location{% else %}Ton activité et ta localisation{% endif %}</span>
         <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Your contact details{% else %}Tes coordonnées{% endif %}</span>
         <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Direct customer contact{% else %}Un contact direct avec tes clients{% endif %}</span>
       </div>
@@ -35,7 +35,7 @@
         <div class="onboarding-grid">
           <div class="onboarding-field">
             <label for="business-name">{% if LANGUAGE_CODE == 'en' %}Business name *{% else %}Nom du business *{% endif %}</label>
-            <input id="business-name" name="name" required autocomplete="organization" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Bonamoussadi Kitchen{% else %}Ex. : Restaurant Le Bon Goût{% endif %}">
+            <input id="business-name" name="name" value="{{ profile_data.name }}" required autocomplete="organization" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Neighbourhood Kitchen{% else %}Ex. : Restaurant Le Bon Goût{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="business-module">{% if LANGUAGE_CODE == 'en' %}Activity type{% else %}Type d’activité{% endif %}</label>
@@ -46,7 +46,7 @@
           </div>
           <div class="onboarding-field">
             <label for="business-name-en">{% if LANGUAGE_CODE == 'en' %}Business name in English (optional){% else %}Nom en anglais (facultatif){% endif %}</label>
-            <input id="business-name-en" name="name_en" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English name{% else %}Si tu utilises aussi un nom anglais{% endif %}">
+            <input id="business-name-en" name="name_en" value="{{ profile_data.name_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English name{% else %}Si tu utilises aussi un nom anglais{% endif %}">
           </div>
         </div>
       </section>
@@ -54,38 +54,11 @@
       <section class="onboarding-section" aria-labelledby="onboarding-location">
         <h3 id="onboarding-location">{% if LANGUAGE_CODE == 'en' %}Where can customers find you?{% else %}Où se trouve ton activité ?{% endif %}</h3>
         <div class="onboarding-grid">
-          <div class="onboarding-field">
-            <label for="country-select">{% if LANGUAGE_CODE == 'en' %}Country *{% else %}Pays *{% endif %}</label>
-            <select name="country" id="country-select" onchange="updateCities()">
-              <option value="Cameroun" selected>{% if LANGUAGE_CODE == 'en' %}Cameroon{% else %}Cameroun{% endif %}</option>
-              <option value="Côte d'Ivoire">Côte d'Ivoire</option>
-              <option value="Sénégal">Sénégal</option>
-              <option value="Gabon">Gabon</option>
-              <option value="Congo (Brazzaville)">Congo (Brazzaville)</option>
-              <option value="Congo (RDC)">Congo (RDC)</option>
-              <option value="Bénin">Bénin</option>
-              <option value="Togo">Togo</option>
-              <option value="Burkina Faso">Burkina Faso</option>
-              <option value="Mali">Mali</option>
-              <option value="Guinée">Guinée</option>
-              <option value="Tchad">Tchad</option>
-              <option value="Niger">Niger</option>
-              <option value="Autre">{% if LANGUAGE_CODE == 'en' %}Other country{% else %}Autre pays{% endif %}</option>
-            </select>
-          </div>
-          <div class="onboarding-field">
-            <label for="city-select">{% if LANGUAGE_CODE == 'en' %}City *{% else %}Ville *{% endif %}</label>
-            <select name="city" id="city-select" onchange="checkCustomCity()"></select>
-            <input type="text" id="custom-city-input" name="city_custom" placeholder="{% if LANGUAGE_CODE == 'en' %}Enter your city{% else %}Saisis le nom de ta ville{% endif %}" hidden>
-          </div>
-          <div class="onboarding-field">
-            <label for="business-district">{% if LANGUAGE_CODE == 'en' %}Neighbourhood (optional){% else %}Quartier (facultatif){% endif %}</label>
-            <input id="business-district" name="district" autocomplete="address-level3" placeholder="Ex. : Bonamoussadi, Cocody, Médina">
-          </div>
+          {% include "business/location_fields.html" with location_field_class="onboarding-field" %}
           <div class="onboarding-field">
             <label for="business-language">{% if LANGUAGE_CODE == 'en' %}Voice message language{% else %}Langue des messages vocaux{% endif %}</label>
             <select id="business-language" name="language">
-              {% for value,label in languages %}<option value="{{ value }}" {% if value == 'fr' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              {% for value,label in languages %}<option value="{{ value }}" {% if value == selected_language %}selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
           </div>
         </div>
@@ -96,11 +69,11 @@
         <div class="onboarding-grid">
           <div class="onboarding-field">
             <label for="phone-input">{% if LANGUAGE_CODE == 'en' %}Phone number *{% else %}Téléphone *{% endif %}</label>
-            <input name="phone" id="phone-input" required autocomplete="tel" inputmode="tel" placeholder="+237 6XX XXX XXX">
+            <input name="phone" value="{{ profile_data.phone }}" id="phone-input" required autocomplete="tel" inputmode="tel" placeholder="{% if LANGUAGE_CODE == 'en' %}+ Country code and number{% else %}+ Indicatif du pays et numéro{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="whatsapp-input">WhatsApp <span>{% if LANGUAGE_CODE == 'en' %}(optional){% else %}(facultatif){% endif %}</span></label>
-            <input name="whatsapp" id="whatsapp-input" autocomplete="tel" inputmode="tel" placeholder="+237 6XX XXX XXX">
+            <input name="whatsapp" value="{{ profile_data.whatsapp }}" id="whatsapp-input" autocomplete="tel" inputmode="tel" placeholder="{% if LANGUAGE_CODE == 'en' %}+ Country code and number{% else %}+ Indicatif du pays et numéro{% endif %}">
           </div>
         </div>
         <p class="onboarding-hint">{% if LANGUAGE_CODE == 'en' %}Customers contact you directly. You agree with them on payment and delivery.{% else %}Le client te contacte directement. Vous vous arrangez ensemble pour le paiement et la livraison.{% endif %}</p>
@@ -111,27 +84,27 @@
         <div class="onboarding-grid">
           <div class="onboarding-field">
             <label for="promo-headline">{% if LANGUAGE_CODE == 'en' %}Short headline{% else %}Phrase d’accroche{% endif %}</label>
-            <input id="promo-headline" name="promo_headline" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Fresh meals delivered in Makepe{% else %}Ex. : Des plats maison livrés à Makepe{% endif %}">
+            <input id="promo-headline" name="promo_headline" value="{{ profile_data.promo_headline }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Fresh meals delivered daily{% else %}Ex. : Des plats maison livrés chaque jour{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="promo-offer">{% if LANGUAGE_CODE == 'en' %}Specialities or service area{% else %}Spécialités ou zone desservie{% endif %}</label>
-            <input id="promo-offer" name="promo_offer" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Bonamoussadi, Logpom, Makepe{% else %}Ex. : Bonamoussadi, Logpom, Makepe{% endif %}">
+            <input id="promo-offer" name="promo_offer" value="{{ profile_data.promo_offer }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Delivery across the city{% else %}Ex. : Livraison dans toute la ville{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="promo-headline-en">{% if LANGUAGE_CODE == 'en' %}Headline in English (optional){% else %}Phrase d’accroche en anglais (facultatif){% endif %}</label>
-            <input id="promo-headline-en" name="promo_headline_en" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Si tu communiques aussi en anglais{% endif %}">
+            <input id="promo-headline-en" name="promo_headline_en" value="{{ profile_data.promo_headline_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Si tu communiques aussi en anglais{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="promo-offer-en">{% if LANGUAGE_CODE == 'en' %}Offer in English (optional){% else %}Offre en anglais (facultatif){% endif %}</label>
-            <input id="promo-offer-en" name="promo_offer_en" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Version anglaise facultative{% endif %}">
+            <input id="promo-offer-en" name="promo_offer_en" value="{{ profile_data.promo_offer_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Version anglaise facultative{% endif %}">
           </div>
           <div class="onboarding-field onboarding-field-wide">
             <label for="business-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
-            <textarea id="business-description" name="description" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Describe your menu, products, services, opening hours or delivery area.{% else %}Décris tes menus, produits, services, horaires ou ta zone de livraison.{% endif %}"></textarea>
+            <textarea id="business-description" name="description" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Describe your menu, products, services, opening hours or delivery area.{% else %}Décris tes menus, produits, services, horaires ou ta zone de livraison.{% endif %}">{{ profile_data.description }}</textarea>
           </div>
           <div class="onboarding-field onboarding-field-wide">
             <label for="business-description-en">{% if LANGUAGE_CODE == 'en' %}Description in English (optional){% else %}Description en anglais (facultatif){% endif %}</label>
-            <textarea id="business-description-en" name="description_en" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version of your description.{% else %}Version anglaise facultative de ta description.{% endif %}"></textarea>
+            <textarea id="business-description-en" name="description_en" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version of your description.{% else %}Version anglaise facultative de ta description.{% endif %}">{{ profile_data.description_en }}</textarea>
           </div>
           <div class="onboarding-field onboarding-field-wide">
             <label for="business-logo">{% if LANGUAGE_CODE == 'en' %}Logo or business photo (optional){% else %}Logo ou photo de ton activité (facultatif){% endif %}</label>
@@ -192,70 +165,4 @@
 @media(max-width:640px){.onboarding-page{padding:2rem .85rem 3rem}.onboarding-points{align-items:flex-start;flex-direction:column;width:max-content;max-width:100%;margin:1.1rem auto 0}.onboarding-form-heading{align-items:flex-start;flex-direction:column}.onboarding-grid{grid-template-columns:1fr}.onboarding-field-wide{grid-column:auto}}
 </style>
 
-<script>
-const countryCities = {
-  "Cameroun": ["Douala", "Yaoundé", "Bafoussam", "Garoua", "Bamenda", "Maroua", "Ngaoundéré", "Kumba", "Buea", "Nkongsamba", "Limbe", "Ebolowa"],
-  "Côte d'Ivoire": ["Abidjan", "Bouaké", "Daloa", "Yamoussoukro", "San-Pédro", "Korhogo", "Man", "Divo", "Gagnoa", "Abengourou"],
-  "Sénégal": ["Dakar", "Thiès", "Kaolack", "Ziguinchor", "Saint-Louis", "Mbour", "Rufisque", "Diourbel", "Louga", "Touba"],
-  "Gabon": ["Libreville", "Port-Gentil", "Masuku (Franceville)", "Oyem", "Moanda", "Mouila", "Lambaréné"],
-  "Congo (Brazzaville)": ["Brazzaville", "Pointe-Noire", "Dolisie", "Nkayi", "Owando"],
-  "Congo (RDC)": ["Kinshasa", "Lubumbashi", "Mbuji-Mayi", "Kananga", "Kisangani", "Bukavu", "Goma", "Likasi", "Kolwezi", "Tshikapa"],
-  "Bénin": ["Cotonou", "Porto-Novo", "Parakou", "Djougou", "Bohicon", "Abomey-Calavi", "Kandi"],
-  "Togo": ["Lomé", "Sokodé", "Kara", "Kpalimé", "Atakpamé", "Bassar"],
-  "Burkina Faso": ["Ouagadougou", "Bobo-Dioulasso", "Koudougou", "Banfora", "Ouahigouya", "Kaya"],
-  "Mali": ["Bamako", "Sikasso", "Mopti", "Koutiala", "Kayes", "Ségou", "Gao"],
-  "Guinée": ["Conakry", "Nzérékoré", "Kankan", "Kindia", "Siguiri", "Labé"],
-  "Tchad": ["N'Djamena", "Moundou", "Sarh", "Abéché", "Kélo"],
-  "Niger": ["Niamey", "Zinder", "Maradi", "Tahoua", "Agadez"]
-};
-
-const countryDials = {
-  "Cameroun": "+237", "Côte d'Ivoire": "+225", "Sénégal": "+221", "Gabon": "+241",
-  "Congo (Brazzaville)": "+242", "Congo (RDC)": "+243", "Bénin": "+229", "Togo": "+228",
-  "Burkina Faso": "+226", "Mali": "+223", "Guinée": "+224", "Tchad": "+235", "Niger": "+227"
-};
-
-function updateCities() {
-  const countrySelect = document.getElementById("country-select");
-  const citySelect = document.getElementById("city-select");
-  const customCityInput = document.getElementById("custom-city-input");
-  const phoneInput = document.getElementById("phone-input");
-  const whatsappInput = document.getElementById("whatsapp-input");
-  if (!countrySelect || !citySelect || !customCityInput || !phoneInput || !whatsappInput) return;
-
-  const selectedCountry = countrySelect.value;
-  const dial = countryDials[selectedCountry] || "+XXX";
-  phoneInput.placeholder = dial + " XXX XXX XXX";
-  whatsappInput.placeholder = dial + " XXX XXX XXX";
-  citySelect.replaceChildren();
-
-  if (selectedCountry === "Autre" || !countryCities[selectedCountry]) {
-    customCityInput.hidden = false;
-    customCityInput.required = true;
-    citySelect.hidden = true;
-    citySelect.add(new Option("Saisie manuelle", "Autre"));
-    return;
-  }
-
-  customCityInput.hidden = true;
-  customCityInput.required = false;
-  customCityInput.value = "";
-  citySelect.hidden = false;
-  countryCities[selectedCountry].forEach(city => citySelect.add(new Option(city, city)));
-  citySelect.add(new Option("Autre (saisir...)", "Autre"));
-}
-
-function checkCustomCity() {
-  const citySelect = document.getElementById("city-select");
-  const customCityInput = document.getElementById("custom-city-input");
-  if (!citySelect || !customCityInput) return;
-  const showCustomCity = citySelect.value === "Autre";
-  customCityInput.hidden = !showCustomCity;
-  customCityInput.required = showCustomCity;
-  if (showCustomCity) customCityInput.focus();
-  else customCityInput.value = "";
-}
-
-document.addEventListener("DOMContentLoaded", updateCities);
-</script>
 {% endblock %}

@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
+from .locations import country_code
 from .models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 
 
@@ -38,6 +39,13 @@ def ensure_business_for_object(obj, module: str, defaults: dict | None = None) -
     defaults = defaults or {}
     module = _normalize_module(module)
     content_type = ContentType.objects.get_for_model(obj.__class__)
+    source_country = (defaults.get("country") or _related_name(obj, "country", "pays")).strip()
+    source_location = {}
+    for field, names in (("city", ("city", "ville")), ("district", ("neighborhood", "quartier"))):
+        if field in defaults:
+            source_location[field] = defaults[field] or ""
+        elif any(hasattr(obj, name) for name in names):
+            source_location[field] = _related_name(obj, *names)
     profile, created = BusinessProfile.objects.get_or_create(
         content_type=content_type,
         object_id=obj.pk,
@@ -46,8 +54,8 @@ def ensure_business_for_object(obj, module: str, defaults: dict | None = None) -
             "name": defaults.get("name") or _read_attr(obj, "name", "nom", "titre", default=str(obj)),
             "slug": _read_attr(obj, "slug", default=""),
             "public_slug": defaults.get("public_slug") or "",
-            "city": defaults.get("city") or _related_name(obj, "city", "ville"),
-            "district": defaults.get("district") or _related_name(obj, "neighborhood", "quartier"),
+            **({"country": source_country} if source_country else {}),
+            **source_location,
             "phone": defaults.get("phone") or _read_attr(obj, "phone", "telephone", default=""),
             "whatsapp": defaults.get("whatsapp") or _read_attr(obj, "whatsapp", default=""),
             "owner": defaults.get("owner") or _read_attr(obj, "owner", "gerant", default=None),
@@ -61,8 +69,6 @@ def ensure_business_for_object(obj, module: str, defaults: dict | None = None) -
         sync_fields = {
             "name": defaults.get("name") or _read_attr(obj, "name", "nom", "titre", default=profile.name),
             "slug": _read_attr(obj, "slug", default=profile.slug),
-            "city": defaults.get("city") or _related_name(obj, "city", "ville"),
-            "district": defaults.get("district") or _related_name(obj, "neighborhood", "quartier"),
             "phone": defaults.get("phone") or _read_attr(obj, "phone", "telephone", default=profile.phone),
             "whatsapp": defaults.get("whatsapp") or _read_attr(obj, "whatsapp", default=profile.whatsapp),
             "owner": defaults.get("owner") or _read_attr(obj, "owner", "gerant", default=profile.owner),
@@ -70,6 +76,15 @@ def ensure_business_for_object(obj, module: str, defaults: dict | None = None) -
             "is_verified": bool(_read_attr(obj, "is_verified", default=profile.is_verified)),
             "is_active": bool(_read_attr(obj, "is_active", default=profile.is_active)),
         }
+        profile_country = country_code(profile.country)
+        if source_country:
+            if country_code(source_country) != profile_country:
+                # Clear old locality data when the source moves to another country.
+                sync_fields.update(country=source_country, city="", district="")
+            sync_fields.update(source_location)
+        elif profile_country in {"", "CM"}:
+            # Legacy sector rows without a country carry Cameroon-specific locations.
+            sync_fields.update(source_location)
         for field, value in sync_fields.items():
             if value is not None and getattr(profile, field) != value:
                 setattr(profile, field, value)

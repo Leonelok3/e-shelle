@@ -10,6 +10,8 @@ from django.utils.translation import gettext, gettext_noop
 from django.views.decorators.http import require_safe
 from django.views.decorators.vary import vary_on_cookie
 
+from .agency_journey import agency_goals
+
 
 class Entry(NamedTuple):
     name: str
@@ -162,6 +164,8 @@ def public_agent_catalogue(request):
     query = request.GET.get("q", "").strip()[:100]
     terms = _searchable(query).split()
     is_staff = request.user.is_active and request.user.is_staff
+    goals = agency_goals(request.LANGUAGE_CODE)
+    selected_goal = goals.get(request.GET.get("objectif"))
     groups = []
     for group in GROUPS:
         entries = []
@@ -189,4 +193,5 @@ def public_agent_catalogue(request):
             })
     return render(request, "business/public_agents.html", {
         "catalogue_groups": groups, "query": query, "result_count": sum(len(group["entries"]) for group in groups),
+        "agency_goals": goals.values(), "selected_goal": selected_goal,
     })

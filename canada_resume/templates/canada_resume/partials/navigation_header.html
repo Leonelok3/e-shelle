@@ -1,7 +1,7 @@
 {% load static %}
 <header class="canada-header">
   <div class="canada-header-inner">
-    <a class="canada-brand" href="{% url 'canada_landing' %}"><img class="canada-brand-logo" src="{% static 'img/logo.png' %}" alt="" width="40" height="40"><span>E-Shelle Canada</span></a>
+    <a class="canada-brand" href="{% url 'canada_landing' %}"><img class="canada-brand-logo" src="{% static 'img/logo.png' %}" alt="" width="40" height="40"><span>E-Shelle Canada{% include "branding/eshelle_africa_badge.html" %}</span></a>
     <div class="canada-header-actions">
       <span class="canada-language-switch" aria-label="Langue du site : français">FR</span>
       <a class="canada-account" href="{% if user.is_authenticated %}{% url 'canada_journey:dashboard' %}{% else %}/accounts/login/?next={{ request.path|urlencode }}{% endif %}">{% if user.is_authenticated %}{% if LANGUAGE_CODE == 'en' %}My Journey{% else %}Mon parcours{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Sign in{% else %}Connexion{% endif %}{% endif %}</a>

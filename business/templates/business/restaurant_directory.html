@@ -17,12 +17,12 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">{% endblock %}
 
 {% block content %}
-<div class="es-dir-page" lang="fr">
+<div class="es-dir-page">
   <header class="es-dir-hero">
     <div class="es-dir-wrap">
       <h1>{{ label }}</h1>
-      <p>Regarde la carte avant de choisir ta table. Trouve un restaurant par ville, quartier ou nom de plat, puis écris-lui directement sur WhatsApp.</p>
-      {% if cards %}<a class="es-dir-invite" href="{% url 'business:onboarding' %}?plan=free">Inscris ton restaurant gratuitement <span aria-hidden="true">→</span></a>{% endif %}
+      <p>{% if LANGUAGE_CODE == 'en' %}Find restaurants across Africa and the diaspora. Browse by country, city, neighbourhood or dish, then contact the restaurant directly on WhatsApp.{% else %}Découvre des restaurants d’Afrique et de la diaspora. Cherche par pays, ville, quartier ou plat, puis contacte le restaurant directement sur WhatsApp.{% endif %}</p>
+      {% if cards %}<a class="es-dir-invite" href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}List your restaurant for free{% else %}Inscris ton restaurant gratuitement{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
     </div>
   </header>
   {% include "partials/es_dir/results.html" %}

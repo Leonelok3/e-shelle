@@ -1,8 +1,8 @@
 {% extends "annonces_cam/base_annonces.html" %}
 {% load static %}
 
-{% block title %}E-Shelle Market — Acheter, vendre et louer au Cameroun{% endblock %}
-{% block meta_description %}Marketplace E-Shelle au Cameroun : téléphones, immobilier, véhicules, meubles, services, emploi et bonnes affaires vérifiées.{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Market — African classifieds{% else %}E-Shelle Market — Annonces africaines{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Browse published listings from E-Shelle Market, a marketplace for Africa and the diaspora.{% else %}Retrouve les annonces publiées sur E-Shelle Market, la place de marché pour l’Afrique et la diaspora.{% endif %}{% endblock %}
 
 {% block breadcrumb_items %}
   <li class="breadcrumb-item active">Marketplace</li>
@@ -13,7 +13,7 @@
 
   <!-- ── HERO FILTRE ── -->
   <div class="ann-search-hero mb-5">
-    <h1 class="ann-search-hero__titre">E-Shelle Market</h1>
+    <h1 class="ann-search-hero__titre">{% if LANGUAGE_CODE == 'en' %}E-Shelle Market Africa{% else %}E-Shelle Market Afrique{% endif %}</h1>
     <p class="ann-search-hero__sub">{{ total }} produit{{ total|pluralize }} et service{{ total|pluralize }} disponible{{ total|pluralize }} au même endroit</p>
     <form method="get" action="{% url 'annonces:liste_annonces' %}" class="ann-search-form">
       <div class="row g-2 align-items-end">

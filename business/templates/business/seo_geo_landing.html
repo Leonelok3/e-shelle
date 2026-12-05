@@ -2,10 +2,10 @@
 
 {% block title %}{{ seo_title }}{% endblock %}
 {% block meta_description %}{{ seo_description }}{% endblock %}
-{% block canonical_url %}https://e-shelle.com{% url 'business:geo_landing' city_slug service_slug %}{% endblock %}
+{% block canonical_url %}https://e-shelle.com{{ canonical_path }}{% endblock %}
 {% block og_title %}{{ seo_title }}{% endblock %}
 {% block og_description %}{{ seo_description }}{% endblock %}
-{% block og_url %}https://e-shelle.com{% url 'business:geo_landing' city_slug service_slug %}{% endblock %}
+{% block og_url %}https://e-shelle.com{{ canonical_path }}{% endblock %}
 {% block meta_robots %}{% if not has_businesses %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endif %}{% endblock %}
 {% block extra_head %}{% if not has_businesses %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 
@@ -22,8 +22,8 @@
         <span>/</span>
         <strong>{{ city_name }}</strong>
       </nav>
-      <span class="section-label" style="display:inline-flex">{{ city_name }} · {{ service.plural }}</span>
-      <h1>{{ service.plural|capfirst }} à {{ city_name }}</h1>
+      <span class="section-label" style="display:inline-flex">{{ city_name }}{% if country_name %}, {{ country_name }}{% endif %} · {{ service_label }}</span>
+      <h1>{% if LANGUAGE_CODE == 'en' %}{{ service_label|capfirst }} in {{ city_name }}{% else %}{{ service_label|capfirst }} à {{ city_name }}{% endif %}</h1>
       <p>{{ seo_description }} Utilisez E-Shelle AI pour préciser votre quartier, comparer les offres et contacter le bon prestataire.</p>
       <div class="geo-actions">
         <a class="btn btn-primary btn-lg" href="{% url 'chat:home' %}?q=je%20cherche%20{{ service.singular|urlencode }}%20à%20{{ city_name|urlencode }}">Chercher avec E-Shelle AI</a>
@@ -65,8 +65,8 @@
         <article class="geo-business-card">
           <div>
             <span>{{ business.get_plan_display }}</span>
-            <h3><a href="{{ business.get_absolute_url }}">{{ business.name }}</a></h3>
-            <p>{{ business.district|default:city_name }}{% if business.promo_offer %} · {{ business.promo_offer }}{% endif %}</p>
+            <h3><a href="{{ business.get_absolute_url }}">{{ business.display_name }}</a></h3>
+            <p>{{ business.display_location }}{% if business.display_promo_offer %} · {{ business.display_promo_offer }}{% endif %}</p>
           </div>
           <div class="geo-business-actions">
             <a href="{% url 'business:go_business' business.id 'order' %}">Contacter</a>
@@ -107,7 +107,7 @@
     </div>
     <div class="geo-tags">
       {% for page in related_pages %}
-        <a href="{% url 'business:geo_landing' city_slug page.slug %}">{{ page.service.plural|capfirst }} · {{ page.count }}</a>
+        <a href="{{ page.url }}">{{ page.label|capfirst }} · {{ page.count }}</a>
       {% endfor %}
     </div>
     {% endif %}

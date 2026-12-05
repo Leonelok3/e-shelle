@@ -12,9 +12,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from core.whatsapp import whatsapp_url
+from core.whatsapp import public_whatsapp_number, whatsapp_url
 from resto.models import ContactLog, Dish, FoodCategory, Restaurant
 
+from .locations import country_code, country_filter, country_label, directory_countries, location_key
 from .models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 from .services import create_tracking_event, record_event_hit
 
@@ -37,20 +38,6 @@ def _menu_items():
         is_active=True,
         item_type__in=[BusinessCatalogItem.ItemType.MENU, BusinessCatalogItem.ItemType.PRODUCT],
     )
-
-
-def public_whatsapp_number(number, country=""):
-    if not re.fullmatch(r"[+0-9\s().-]+", number or ""):
-        return ""
-    number = re.sub(r"[\s().-]", "", number)
-    if number.startswith("00"):
-        number = "+" + number[2:]
-    if country.strip().casefold() in {"cameroun", "cameroon"}:
-        if re.fullmatch(r"6[0-9]{8}", number):
-            number = "+237" + number
-        elif re.fullmatch(r"2376[0-9]{8}", number):
-            number = "+" + number
-    return number[1:] if re.fullmatch(r"\+[1-9][0-9]{7,14}", number) else ""
 
 
 def _select_entries(businesses, restaurants):
@@ -94,7 +81,7 @@ def _make_cards(entries, businesses, restaurants):
         if kind == "business":
             card = {
                 "name": row.display_name, "city": row.city, "district": row.district,
-                "country": row.country, "cuisines": [],
+                "country": row.display_country, "cuisines": [],
                 "menu": [(item.display_title, item.display_price_label) for item in row.directory_menu],
                 "image": _image_url(row.promo_image, row.logo, *(item.image for item in row.directory_menu)),
                 "url": row.get_absolute_url(),
@@ -147,7 +134,11 @@ def _contact(request):
     if not number:
         raise Http404
 
-    target = whatsapp_url(f"Bonjour, je t’écris depuis E-Shelle au sujet de {restaurant.name}.", number)
+    message = (
+        f"Hello, I’m contacting you from E-Shelle about {restaurant.name}."
+        if request.LANGUAGE_CODE == "en" else f"Bonjour, je t’écris depuis E-Shelle au sujet de {restaurant.name}."
+    )
+    target = whatsapp_url(message, number)
     if kind == "business":
         source = "profile" if request.POST.get("contact_source") == "profile" else "restaurant_directory"
         event = create_tracking_event(restaurant, BusinessLeadEvent.EventType.WHATSAPP, target, source=source)
@@ -167,10 +158,18 @@ def directory(request):
 def directory_context(request, *, route_name="restaurant_directory", fragment=""):
     filters = {
         field: request.GET.get(field, "").strip()[:limit]
-        for field, limit in (("city", 100), ("district", 120), ("cuisine", 120), ("q", 140))
+        for field, limit in (("country", 100), ("city", 100), ("district", 120), ("cuisine", 120), ("q", 140))
     }
     city, district, cuisine, search = (filters[field] for field in ("city", "district", "cuisine", "q"))
     businesses, restaurants = public_business_restaurants(), Restaurant.objects.visible()
+    filters["country"] = country_code(filters["country"])
+    countries = directory_countries(businesses, filters["country"])
+    if not any(code == "CM" for code, _ in countries) and restaurants.exists():
+        countries = sorted([*countries, ("CM", country_label("CM"))], key=lambda choice: location_key(choice[1]))
+    if filters["country"]:
+        businesses = businesses.filter(country_filter(filters["country"]))
+        if filters["country"] != "CM":
+            restaurants = restaurants.none()
     cities = _facet(businesses, restaurants, "city", "city__name")
     city_label = next((label for label in cities if label.casefold() == city.casefold()), "")
     if city:
@@ -211,7 +210,12 @@ def directory_context(request, *, route_name="restaurant_directory", fragment=""
         query = urlencode({**params, **({"page": number} if number > 1 else {})})
         return f"{path}?{query}" if query else path
 
-    label = f"Restaurants à {city_label}" if city_label else "Annuaire des restaurants"
+    if request.LANGUAGE_CODE == "en":
+        label = f"Restaurants in {city_label}" if city_label else "Restaurant directory"
+        description = f"{label} on E-Shelle. Browse restaurants and menus, and contact businesses on WhatsApp."
+    else:
+        label = f"Restaurants à {city_label}" if city_label else "Annuaire des restaurants"
+        description = f"{label} sur E-Shelle. Découvre les établissements inscrits, leurs menus et leur contact WhatsApp."
     item_list = {
         "@context": "https://schema.org", "@type": "ItemList", "name": label,
         "itemListElement": [
@@ -220,9 +224,10 @@ def directory_context(request, *, route_name="restaurant_directory", fragment=""
         ],
     }
     return {
-        "cards": cards, "page": page, "filters": filters, "cities": cities, "districts": districts, "cuisines": cuisines,
+        "cards": cards, "page": page, "filters": filters, "countries": countries, "cities": cities,
+        "districts": districts, "cuisines": cuisines,
         "title": f"{label} — E-Shelle",
-        "description": f"{label} sur E-Shelle. Découvre les établissements inscrits, leurs menus et leur contact WhatsApp.",
+        "description": description,
         "label": label, "origin": origin,
         "canonical": origin + page_url(page.number),
         "filter_url": path + fragment,

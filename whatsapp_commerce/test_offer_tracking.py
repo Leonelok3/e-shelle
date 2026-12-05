@@ -156,7 +156,7 @@ class OfferTrackingTests(TestCase):
         path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
         self.assertEqual(offer.share_url, f"http://testserver{path}")
         message = (
-            "Poulet braisé\n\nRestaurant Test · Douala\n4 500 F CFA\n"
+            "Poulet braisé\n\nRestaurant Test · Douala, Cameroun\n4 500 F CFA\n"
             "Poulet grillé, servi avec des plantains.\n\n"
             f"Voir et commander 👇\n{offer.share_url}"
         )

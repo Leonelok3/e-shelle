@@ -1,7 +1,7 @@
 {% extends "auto_cameroun/base_auto.html" %}
 
 {% block title %}{{ vendeur.get_full_name|default:vendeur.username }} — Vente & location auto | E-Shelle Auto{% endblock %}
-{% block meta_description %}Découvrez le parc auto de {{ vendeur.get_full_name|default:vendeur.username }} sur E-Shelle : véhicules en vente et location au Cameroun.{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Browse cars for sale or rental from {{ vendeur.get_full_name|default:vendeur.username }} on E-Shelle Auto Africa.{% else %}Découvrez les véhicules en vente ou en location de {{ vendeur.get_full_name|default:vendeur.username }} sur E-Shelle Auto Afrique.{% endif %}{% endblock %}
 
 {% block breadcrumb_items %}
   <li class="breadcrumb-item"><a href="{% url 'auto:liste_vehicules' %}">Auto</a></li>

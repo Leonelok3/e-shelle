@@ -11,6 +11,10 @@ from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.text import slugify
 
+from core.whatsapp import public_whatsapp_number
+
+from .locations import country_label
+
 
 class BusinessProfile(models.Model):
     """Profil economique global lie a une fiche prestataire d'un module."""
@@ -243,10 +247,7 @@ class BusinessProfile(models.Model):
 
     @property
     def clean_whatsapp_number(self):
-        number = (self.whatsapp or self.phone or "").replace("+", "").replace(" ", "").replace("-", "")
-        if number and not number.startswith("237"):
-            number = f"237{number}"
-        return number
+        return public_whatsapp_number(self.whatsapp or self.phone, self.country)
 
     def whatsapp_url(self, text=None):
         number = self.clean_whatsapp_number
@@ -417,6 +418,15 @@ class BusinessProfile(models.Model):
         return (self.name_en or self.name) if get_language() == "en" else self.name
 
     @property
+    def display_country(self):
+        return country_label(self.country)
+
+    @property
+    def display_location(self):
+        parts = (self.district, self.city, self.display_country)
+        return ", ".join(dict.fromkeys(part.strip() for part in parts if part.strip()))
+
+    @property
     def display_description(self):
         return (self.description_en or self.description) if get_language() == "en" else self.description
 
@@ -584,7 +594,7 @@ class BusinessCatalogItem(models.Model):
                     else f"Bonjour {self.business.display_name}, je suis interesse par {self.display_title} vu sur E-Shelle."
                 )
             ),
-            "meta": self.business.district or self.business.city,
+            "meta": self.business.display_location,
             "views": self.views_count,
         }
 
@@ -849,12 +859,9 @@ class HomeAdSlide(models.Model):
         if self.cta_url:
             return self.cta_url
         if self.business:
-            number = (self.business.whatsapp or self.business.phone or "").replace("+", "").replace(" ", "").replace("-", "")
-            if number:
-                if not number.startswith("237"):
-                    number = f"237{number}"
-                text = urllib.parse.quote(f"Bonjour {self.business.name}, je viens de E-Shelle.")
-                return f"https://wa.me/{number}?text={text}"
+            whatsapp = self.business.whatsapp_url()
+            if whatsapp:
+                return whatsapp
             query = urllib.parse.quote(f"Je veux commander chez {self.business.name}")
             return f"/chat/?q={query}"
         return "/chat/"

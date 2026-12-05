@@ -58,11 +58,11 @@ class BusinessProfileAdmin(admin.ModelAdmin):
         "leads_count", "is_active", "is_verified", "whatsapp_contact", "paid_activation",
     )
     list_filter = ("module", "plan", "is_active", "is_verified")
-    search_fields = ("name", "slug", "public_slug", "city", "district", "phone", "whatsapp", "promo_headline")
+    search_fields = ("name", "slug", "public_slug", "country", "city", "district", "phone", "whatsapp", "promo_headline")
     fieldsets = (
         (None, {
             "fields": (
-                "owner", "module", "name", "name_en", "slug", "public_slug", "city", "district",
+                "owner", "module", "name", "name_en", "slug", "public_slug", "country", "city", "district",
                 "phone", "whatsapp", "description", "description_en", "logo", "is_active", "is_verified",
             )
         }),
@@ -153,11 +153,9 @@ class BusinessProfileAdmin(admin.ModelAdmin):
 
     @admin.display(description="WhatsApp")
     def whatsapp_contact(self, obj):
-        number = (obj.whatsapp or obj.phone or "").replace("+", "").replace(" ", "").replace("-", "")
+        number = obj.clean_whatsapp_number
         if not number:
             return "-"
-        if not number.startswith("237"):
-            number = f"237{number}"
         text = f"Bonjour, ici E-Shelle au sujet de votre fiche {obj.name}."
         return format_html(
             '<a href="https://wa.me/{}?text={}" target="_blank">Contacter</a>',

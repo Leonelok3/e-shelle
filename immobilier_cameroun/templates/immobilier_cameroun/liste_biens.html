@@ -1,8 +1,8 @@
 {% extends "immobilier_cameroun/base_immobilier.html" %}
 {% load static %}
 
-{% block title %}Immobilier Cameroun — Appartements, Villas, Terrains | E-Shelle{% endblock %}
-{% block meta_description %}Trouvez votre bien immobilier au Cameroun : appartements meublés, villas, studios à louer ou acheter à Yaoundé, Douala et partout au Cameroun.{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Real Estate Africa — Homes and land{% else %}E-Shelle Immobilier Afrique — Logements et terrains{% endif %}{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Browse property listings with E-Shelle Real Estate, for buyers, renters and agencies in Africa and the diaspora.{% else %}Explore les annonces avec E-Shelle Immobilier, pour les acheteurs, locataires et agences d’Afrique et de la diaspora.{% endif %}{% endblock %}
 
 {% block immo_extra_css %}
 <style>
@@ -66,23 +66,23 @@
   <!-- Hero bandeau -->
   <div class="immo-hero-catalogue{% if not coups_de_coeur and not page_obj.object_list %} immo-hero-catalogue--search-only{% endif %}">
     <div class="immo-hero-catalogue__copy">
-      <span class="immo-hero-kicker">Location · vente · colocation</span>
-      <h1 class="immo-hero-catalogue__titre">Trouve ton prochain chez-toi au Cameroun</h1>
-      <p class="immo-hero-catalogue__sous-titre">{{ nb_resultats }} bien{{ nb_resultats|pluralize }} disponible{{ nb_resultats|pluralize }} dans le catalogue</p>
-      <p class="immo-hero-copy-text">Explore des annonces à Douala, Yaoundé et ailleurs. Compare les détails, puis contacte directement l’annonceur pour vérifier la disponibilité et organiser une visite.</p>
+      <span class="immo-hero-kicker">{% if LANGUAGE_CODE == 'en' %}Rentals · Sales · Shared housing{% else %}Location · Vente · Colocation{% endif %}</span>
+      <h1 class="immo-hero-catalogue__titre">{% if LANGUAGE_CODE == 'en' %}Find your next home with E-Shelle Real Estate Africa{% else %}Trouve ton prochain chez-toi avec E-Shelle Immobilier Afrique{% endif %}</h1>
+      <p class="immo-hero-catalogue__sous-titre">{% if LANGUAGE_CODE == 'en' %}{{ nb_resultats }} available listing{{ nb_resultats|pluralize }}{% else %}{{ nb_resultats }} bien{{ nb_resultats|pluralize }} disponible{{ nb_resultats|pluralize }} dans le catalogue{% endif %}</p>
+      <p class="immo-hero-copy-text">{% if LANGUAGE_CODE == 'en' %}For Africa and the diaspora. Compare published listings and contact the advertiser to confirm availability or arrange a visit.{% else %}Pour l’Afrique et la diaspora. Compare les annonces publiées et contacte directement l’annonceur pour confirmer la disponibilité ou organiser une visite.{% endif %}</p>
 
       <!-- Recherche réelle du catalogue : filtres transmis à la vue existante. -->
       <form method="get" action="{% url 'immobilier:liste_biens' %}" class="immo-hero-catalogue__search">
-        <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Ville, quartier, type de bien…" class="immo-hero-catalogue__input" aria-label="Ville, quartier ou type de bien">
-        <select name="type_transaction" class="immo-hero-catalogue__select" aria-label="Type de transaction">
-          <option value="">Location &amp; vente</option>
-          <option value="LOCATION" {% if request.GET.type_transaction == 'LOCATION' %}selected{% endif %}>Location</option>
-          <option value="VENTE" {% if request.GET.type_transaction == 'VENTE' %}selected{% endif %}>Vente</option>
-          <option value="COLOCATION" {% if request.GET.type_transaction == 'COLOCATION' %}selected{% endif %}>Colocation</option>
+        <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% if LANGUAGE_CODE == 'en' %}City, neighbourhood, property type…{% else %}Ville, quartier, type de bien…{% endif %}" class="immo-hero-catalogue__input" aria-label="{% if LANGUAGE_CODE == 'en' %}City, neighbourhood or property type{% else %}Ville, quartier ou type de bien{% endif %}">
+        <select name="type_transaction" class="immo-hero-catalogue__select" aria-label="{% if LANGUAGE_CODE == 'en' %}Transaction type{% else %}Type de transaction{% endif %}">
+          <option value="">{% if LANGUAGE_CODE == 'en' %}Rentals and sales{% else %}Location et vente{% endif %}</option>
+          <option value="LOCATION" {% if request.GET.type_transaction == 'LOCATION' %}selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Rental{% else %}Location{% endif %}</option>
+          <option value="VENTE" {% if request.GET.type_transaction == 'VENTE' %}selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Sale{% else %}Vente{% endif %}</option>
+          <option value="COLOCATION" {% if request.GET.type_transaction == 'COLOCATION' %}selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Shared housing{% else %}Colocation{% endif %}</option>
         </select>
-        <button type="submit" class="immo-btn immo-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Rechercher</button>
+        <button type="submit" class="immo-btn immo-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> {% if LANGUAGE_CODE == 'en' %}Search{% else %}Rechercher{% endif %}</button>
       </form>
-      <div class="immo-hero-actions"><a href="#annonces" class="immo-hero-publish"><i class="fa-solid fa-arrow-down"></i> Explorer les annonces</a><a href="{% url 'immobilier:publier_bien' %}" class="immo-hero-publish"><i class="fa-solid fa-plus"></i> Publier un bien</a></div>
+      <div class="immo-hero-actions"><a href="#annonces" class="immo-hero-publish"><i class="fa-solid fa-arrow-down"></i> {% if LANGUAGE_CODE == 'en' %}Browse listings{% else %}Explorer les annonces{% endif %}</a><a href="{% url 'immobilier:publier_bien' %}" class="immo-hero-publish"><i class="fa-solid fa-plus"></i> {% if LANGUAGE_CODE == 'en' %}List a property{% else %}Publier un bien{% endif %}</a></div>
     </div>
 
     {% if coups_de_coeur or page_obj.object_list %}
@@ -153,7 +153,7 @@
         <h4>Vous avez un bien à louer ou vendre ?</h4>
         <p>Publiez votre annonce gratuitement sur E-Shelle Immo.</p>
         <a href="{% url 'immobilier:publier_bien' %}" class="immo-btn immo-btn--accent immo-btn--full">
-          <i class="fa-solid fa-plus"></i> Publier un bien
+          <i class="fa-solid fa-plus"></i> {% if LANGUAGE_CODE == 'en' %}List a property{% else %}Publier un bien{% endif %}
         </a>
         <a href="{% url 'immobilier:soumettre_bien' %}" class="immo-btn immo-btn--outline immo-btn--full mt-2">
           <i class="fa-solid fa-paper-plane"></i> Soumettre à notre équipe
