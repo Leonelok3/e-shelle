@@ -160,7 +160,7 @@ class GEOLandingViewTestCase(TestCase):
         response = self.client.get("/business/local/")
         self.assertEqual(response.status_code, 200)
         content = response.content.decode("utf-8")
-        self.assertIn("Services locaux au Cameroun", content)
+        self.assertIn("Services locaux en Afrique et dans la diaspora", content)
         self.assertIn("application/ld+json", content)
 
 

@@ -52,11 +52,12 @@
         {% csrf_token %}
 
         <div style="display:grid;grid-template-columns:1fr;gap:1rem">
-          <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Product/service name *{% else %}Nom du produit/service *{% endif %}
-            <input name="title" value="{{ item.title }}" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
+          <div class="item-field">
+            <label for="catalog-title">{% if LANGUAGE_CODE == 'en' %}Product/service name *{% else %}Nom du produit/service *{% endif %}</label>
+            <input id="catalog-title" name="title" value="{{ item.title }}" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
             <label for="catalog-title-en">Title (English)</label>
             <input id="catalog-title-en" name="title_en" value="{{ item.title_en }}" maxlength="140" placeholder="Optional English version">
-          </label>
+          </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
@@ -74,11 +75,13 @@
           </label>
         </div>
 
-        <label class="item-field" style="margin-top:1rem">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}
-          <textarea name="description" rows="4" placeholder="Ex: Plat chaud disponible aujourd'hui, livraison Makepe et Logpom.">{{ item.description }}</textarea>
+        <div class="item-field" style="margin-top:1rem">
+          <label for="catalog-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
+          <textarea id="catalog-description" name="description" rows="4" placeholder="Ex: Plat chaud disponible aujourd'hui, livraison Makepe et Logpom.">{{ item.description }}</textarea>
           <label for="catalog-description-en">Description (English)</label>
           <textarea id="catalog-description-en" name="description_en" rows="4" placeholder="Optional English description.">{{ item.description_en }}</textarea>
-        </label>
+          {% include "business/profile_translation.html" with catalogue_translation=True %}
+        </div>
 
         <div style="display:grid;grid-template-columns:1fr 120px;gap:.8rem;margin-top:1rem">
           <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Main photo{% else %}Photo principale{% endif %}

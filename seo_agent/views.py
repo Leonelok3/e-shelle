@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape
 
 from business.product_seo import catalogue_images, offer_path
 from business.public_directory import published_catalogue_items
+from business.public_languages import language_urls
 
 from .indexnow import indexnow_key
 from .services import (
@@ -163,16 +164,26 @@ def robots_txt(request):
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
+def _sitemap_language_links(languages):
+    return [
+        f'<xhtml:link rel="alternate" hreflang="{language}" href="{escape(url)}"/>'
+        for language, url in languages.items()
+    ]
+
+
 def sitemap_xml(request):
     entries = build_sitemap_entries(request)
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
-    xml.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
+    xml.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">')
     for entry in entries:
-        xml.append("  <url>")
-        xml.append(f"    <loc>{escape(entry['loc'])}</loc>")
-        if entry.get("lastmod"):
-            xml.append(f"    <lastmod>{escape(entry['lastmod'])}</lastmod>")
-        xml.append("  </url>")
+        languages = entry.get("languages", {})
+        for url in languages.values() if languages else (entry["loc"],):
+            xml.append("  <url>")
+            xml.append(f"    <loc>{escape(url)}</loc>")
+            if entry.get("lastmod"):
+                xml.append(f"    <lastmod>{escape(entry['lastmod'])}</lastmod>")
+            xml.extend(_sitemap_language_links(languages))
+            xml.append("  </url>")
     xml.append("</urlset>")
     return HttpResponse("\n".join(xml), content_type="application/xml; charset=utf-8")
 
@@ -180,7 +191,9 @@ def sitemap_xml(request):
 def _public_catalogue_pages():
     rows = (
         published_catalogue_items()
-        .select_related("business").only("business__public_slug", "business__updated_at", "updated_at", "image")
+        .select_related("business").only(
+            "business__public_slug", "business__updated_at", "updated_at", "image", "description", "description_en",
+        )
         .prefetch_related("images").order_by("pk")
     )
     return Paginator(rows, 1000, allow_empty_first_page=False)
@@ -213,14 +226,19 @@ def product_sitemap_page(request, page):
     base = settings.SITE_URL.rstrip("/")
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ]
     for item in items:
         url = base + offer_path(item.business.public_slug, item.pk)
+        languages = language_urls(url, item.description, item.description_en)
         updated_at = max(item.updated_at, item.business.updated_at, *(photo.created_at for photo in item.images.all()))
-        lines.append(f"<url><loc>{escape(url)}</loc><lastmod>{updated_at.isoformat()}</lastmod>")
-        for image in catalogue_images(item):
-            lines.append(f"<image:image><image:loc>{escape(image)}</image:loc></image:image>")
-        lines.append("</url>")
+        images = catalogue_images(item)
+        for loc in languages.values() if languages else (url,):
+            lines.append(f"<url><loc>{escape(loc)}</loc><lastmod>{updated_at.isoformat()}</lastmod>")
+            lines.extend(_sitemap_language_links(languages))
+            for image in images:
+                lines.append(f"<image:image><image:loc>{escape(image)}</image:loc></image:image>")
+            lines.append("</url>")
     lines.append("</urlset>")
     return HttpResponse("\n".join(lines), content_type="application/xml; charset=utf-8")

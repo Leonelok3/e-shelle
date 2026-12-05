@@ -9,6 +9,7 @@ from django.utils.translation import get_language
 
 from .locations import country_code, country_filter, country_label
 from .models import BusinessProfile
+from .product_seo import json_ld
 
 SEO_SERVICE_ALIASES = {
     "gaz": "livraison-gaz",
@@ -201,17 +202,20 @@ def geo_landing(request, city_slug, service_slug):
     premium_businesses = qs.filter(plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM])
     related_pages = _related_pages(city_slug, service_slug, country, city_name)
     has_businesses = qs.exists()
+    country_name = country_label(country)
+    location = f"{city_name}, {country_name}" if country_name else city_name
 
-    title = f"{service['plural'].capitalize()} à {city_name} - E-Shelle"
+    title = f"{service['plural'].capitalize()} à {location} - E-Shelle"
     description = (
-        f"Trouvez les meilleurs {service['plural']} à {city_name} sur E-Shelle. "
-        f"Comparez les prestataires, contactez-les rapidement et découvrez les offres Premium/Business."
+        f"Trouvez des {service['plural']} à {location} sur E-Shelle. "
+        "Consultez leurs offres et contactez les prestataires."
     )
     service_label = _service_label(service)
     if request.LANGUAGE_CODE == "en":
-        title = f"{service_label} in {city_name} - E-Shelle"
-        description = f"Find {service_label.lower()} in {city_name}, compare their offers and contact businesses on E-Shelle."
-    schema = _local_page_schema(request, city_name, service_slug, service, qs[:12])
+        title = f"{service_label} in {location} - E-Shelle"
+        description = f"Find {service_label.lower()} in {location}, compare their offers and contact businesses on E-Shelle."
+    canonical_path = reverse("business:geo_landing", args=[city_slug, service_slug], query=query)
+    schema = _local_page_schema(request, city_name, service, qs[:12], canonical_path)
 
     return render(
         request,
@@ -219,8 +223,9 @@ def geo_landing(request, city_slug, service_slug):
         {
             "city_slug": city_slug,
             "city_name": city_name,
-            "country_name": country_label(country),
-            "canonical_path": reverse("business:geo_landing", args=[city_slug, service_slug], query=query),
+            "country_name": country_name,
+            "assistant_country": country,
+            "canonical_path": canonical_path,
             "service_slug": service_slug,
             "service": service,
             "service_label": service_label,
@@ -231,7 +236,7 @@ def geo_landing(request, city_slug, service_slug):
             "related_pages": related_pages,
             "seo_title": title,
             "seo_description": description,
-            "schema_json": json.dumps(schema, ensure_ascii=False),
+            "schema_json": json_ld(schema),
         },
     )
 
@@ -346,23 +351,23 @@ def _website_schema(request):
     }
 
 
-def _local_page_schema(request, city_name, service_slug, service, businesses):
+def _local_page_schema(request, city_name, service, businesses, canonical_path):
+    page_url = _absolute_url(request, canonical_path)
     item_list = []
     for index, business in enumerate(businesses, start=1):
+        country = country_code(business.country)
+        address = {"@type": "PostalAddress", "addressLocality": business.city or city_name}
+        if country:
+            address["addressCountry"] = country
         item_list.append(
             {
                 "@type": "ListItem",
                 "position": index,
                 "item": {
-                    "@type": "LocalBusiness",
-                    "name": business.name,
-                    "description": business.description or business.promo_offer or f"{service['singular']} à {city_name}",
-                    "address": {
-                        "@type": "PostalAddress",
-                        "addressLocality": business.city or city_name,
-                        "addressRegion": business.district,
-                        "addressCountry": "CM",
-                    },
+                    "@type": "Restaurant" if business.module == BusinessProfile.Module.RESTO else "LocalBusiness",
+                    "name": business.display_name,
+                    "description": business.display_description or business.display_promo_offer,
+                    "address": address,
                     "telephone": business.phone or business.whatsapp,
                     "url": _absolute_url(request, business.get_absolute_url()),
                 },
@@ -375,14 +380,14 @@ def _local_page_schema(request, city_name, service_slug, service, businesses):
                 "@type": "CollectionPage",
                 "name": f"{service['plural'].capitalize()} à {city_name}",
                 "description": f"Page locale E-Shelle pour {service['intent']} à {city_name}.",
-                "url": request.build_absolute_uri(),
+                "url": page_url,
             },
             {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
                     {"@type": "ListItem", "position": 1, "name": "Accueil", "item": request.build_absolute_uri("/")},
                     {"@type": "ListItem", "position": 2, "name": "Local", "item": _absolute_url(request, reverse("business:geo_index"))},
-                    {"@type": "ListItem", "position": 3, "name": city_name, "item": request.build_absolute_uri()},
+                    {"@type": "ListItem", "position": 3, "name": city_name, "item": page_url},
                 ],
             },
             {

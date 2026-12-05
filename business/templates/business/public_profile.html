@@ -12,11 +12,12 @@
 
 {% block extra_css %}{% if directory_restaurant %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">{% endif %}{% endblock %}
 {% block extra_head %}
+{% include "business/language_alternates.html" with languages=seo_languages only %}
 <!-- Données Structurées Schema.org (SEO & IA) -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": "{% if business.module == 'resto' %}Restaurant{% else %}LocalBusiness{% endif %}",
   "name": "{{ business.display_name|escapejs }}",
   "description": "{{ business.display_description|default:business.display_promo_offer|escapejs }}",
   {% if business.logo %}
@@ -28,6 +29,9 @@
   "telephone": "{{ business.phone|escapejs }}",
   {% endif %}
   "url": "{{ seo_canonical|escapejs }}",
+  {% if seo_menu_url %}
+  "menu": "{{ seo_menu_url|escapejs }}",
+  {% endif %}
   "address": {
     "@type": "PostalAddress",
     "addressLocality": "{{ business.city|escapejs }}",
@@ -120,6 +124,7 @@
               <p style="margin:0 0 .45rem;color:#facc15;font-size:.86rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em">{{ business.display_promo_headline }}</p>
             {% endif %}
             <h1 style="font-family:var(--font-display);font-size:clamp(2.2rem,6vw,4.8rem);line-height:.95;margin:0">{{ business.display_name }}</h1>
+            {% include "business/language_link.html" with languages=seo_languages %}
           </div>
         </div>
         <p style="max-width:700px;color:rgba(255,255,255,.7);font-size:1.05rem;line-height:1.75">
@@ -162,6 +167,8 @@
             <a class="btn btn-outline-white" href="{% url 'business_public_catalogue' business.public_slug %}">{% if LANGUAGE_CODE == 'en' %}View the catalogue{% else %}Voir le catalogue{% endif %}</a>
           {% endif %}
           <a href="{{ share_whatsapp_url }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;background:linear-gradient(135deg,#7dec6c,#f59e0b);color:#06120a;font-weight:900">{% if LANGUAGE_CODE == 'en' %}Share this profile{% else %}Partager la fiche{% endif %}</a>
+          {% if nearby_providers_url %}<a class="btn btn-outline" href="{{ nearby_providers_url }}">{% if LANGUAGE_CODE == 'en' %}Find nearby providers{% else %}Voir les prestataires à proximité{% endif %}</a>{% endif %}
+          {% if can_prepare_contact %}<a class="btn btn-outline-white" href="{% url 'business:contact_assistant' business.public_slug %}?lang={{ LANGUAGE_CODE }}">{% if LANGUAGE_CODE == 'en' %}Prepare a quote or order{% else %}Préparer un devis ou une commande{% endif %}</a>{% endif %}
           <button type="button" data-copy-link="{{ public_url }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font-weight:850">{% if LANGUAGE_CODE == 'en' %}Copy link{% else %}Copier le lien{% endif %}</button>
           {% if business.phone and not directory_restaurant %}
             <a href="tel:{{ business.phone }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);font-weight:850">{% if LANGUAGE_CODE == 'en' %}Call{% else %}Appeler{% endif %}</a>

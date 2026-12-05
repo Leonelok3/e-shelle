@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import include, path, re_path
+from django.urls import include, path, re_path, reverse
 from django.conf import settings
 from django.conf.urls.static import static
 from django.db import DatabaseError
@@ -148,7 +148,30 @@ def formation_view(request):
 
 
 def home_view(request):
+    from django.templatetags.static import static
+    from business.home_showcase import home_listing_example
+    from business.models import BusinessProfile
+    from core.whatsapp import whatsapp_url
+
     ctx = {}
+    ctx["home_canonical"] = settings.SITE_URL.rstrip("/") + reverse("home")
+    ctx["home_logo_url"] = urllib.parse.urljoin(ctx["home_canonical"], static("img/logo.png"))
+    if request.LANGUAGE_CODE == "en":
+        ctx["home_meta_title"] = "Share your business listing and sell on WhatsApp | E-Shelle"
+        ctx["home_meta_description"] = "Show your products, menu or services on a shareable business listing. Customers can reach your own WhatsApp number. For businesses in Africa and entrepreneurs abroad."
+    else:
+        ctx["home_meta_title"] = "Crée ta fiche entreprise et vends sur WhatsApp | E-Shelle"
+        ctx["home_meta_description"] = "Présente tes produits, ton menu ou tes services sur une fiche à partager. Tes clients t’écrivent sur ton WhatsApp. Pour les PME en Afrique et la diaspora."
+    ctx["free_visibility_days"] = BusinessProfile.FREE_VISIBILITY_DAYS
+    ctx["free_offer_limit"] = BusinessProfile.CATALOG_ITEM_LIMITS[BusinessProfile.Plan.FREE]
+    ctx["home_support_url"] = whatsapp_url(
+        "Hello E-Shelle, I'd like help creating my business listing."
+        if request.LANGUAGE_CODE == "en" else "Bonjour E-Shelle, je souhaite être accompagné pour créer ma fiche."
+    )
+    try:
+        ctx["home_listing_example"] = home_listing_example()
+    except DatabaseError:
+        ctx["home_listing_example"] = None
     ctx["academy_formations"] = []
     try:
         from gaz.models import DepotGaz
@@ -993,6 +1016,7 @@ urlpatterns = [
 
     # Page d'accueil
     path("", home_view, name="home"),
+    path("exemple-fiche/", TemplateView.as_view(template_name="business/home_listing_demo.html"), name="home_listing_demo"),
     path("agents-ia/", public_agent_catalogue, name="public_agents"),
     path("restaurant/", business_views.restaurant_landing, name="restaurant_landing"),
     path("restaurants/", business_views.restaurant_directory, name="restaurant_directory"),

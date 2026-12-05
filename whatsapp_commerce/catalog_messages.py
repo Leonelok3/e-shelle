@@ -23,7 +23,7 @@ CONTACT_DETAILS = re.compile(r"https?://|wa\.me/|\b(?:contact|téléphone|tél|w
 
 
 def format_price(amount, currency):
-    label = dict(CURRENCIES)[currency]
+    label = dict(CURRENCIES).get(currency, currency)
     number = f"{amount:,.0f}" if amount == amount.to_integral_value() else f"{amount:,.2f}"
     number = number.replace(",", " ").replace(".", ",")
     return f"{number} {label}"

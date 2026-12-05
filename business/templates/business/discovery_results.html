@@ -1,0 +1,13 @@
+<ul class="list-unstyled row g-3 my-2">
+  {% for result in results %}
+    <li class="col-sm-6">
+      <article class="p-3 rounded-3 h-100" style="border:1px solid var(--border-light,#39516a)">
+        <h4 class="h5"><a href="{{ result.url }}">{{ result.name }}</a></h4>
+        {% if result.source %}<p class="mb-1">{{ result.source }}</p>{% endif %}
+        {% if result.location %}<p class="mb-1">{{ result.location }}</p>{% endif %}
+        {% if result.price %}<p class="mb-1"><strong>{{ result.price }}</strong></p>{% endif %}
+        {% if result.description %}<p class="mb-0">{{ result.description|striptags|truncatewords:25 }}</p>{% endif %}
+      </article>
+    </li>
+  {% endfor %}
+</ul>

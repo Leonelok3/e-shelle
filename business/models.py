@@ -65,6 +65,7 @@ class BusinessProfile(models.Model):
         Plan.BUSINESS: 50,
         Plan.PREMIUM: None,
     }
+    FREE_VISIBILITY_DAYS = 14
     # Nombre de photos supplementaires (en plus de la photo principale) par produit/service.
     CATALOG_EXTRA_PHOTO_LIMITS = {
         Plan.FREE: 0,
@@ -221,7 +222,7 @@ class BusinessProfile(models.Model):
         if not self.public_slug:
             self.public_slug = self._build_unique_public_slug()
         if self._state.adding and self.plan == self.Plan.FREE and not self.free_visibility_expires_at:
-            self.free_visibility_expires_at = timezone.now() + timedelta(days=14)
+            self.free_visibility_expires_at = timezone.now() + timedelta(days=self.FREE_VISIBILITY_DAYS)
         super().save(*args, **kwargs)
 
     def _build_unique_public_slug(self):
@@ -338,7 +339,7 @@ class BusinessProfile(models.Model):
             self.boost_expires_at = None
             self.ai_credits = 0
             self.subscription_started_at = None
-            self.free_visibility_expires_at = timezone.now() + timedelta(days=14)
+            self.free_visibility_expires_at = timezone.now() + timedelta(days=self.FREE_VISIBILITY_DAYS)
             self.save(update_fields=[
                 "plan", "activation_status", "is_verified", "is_trial",
                 "boost_expires_at", "ai_credits", "subscription_started_at",

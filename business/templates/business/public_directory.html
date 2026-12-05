@@ -4,7 +4,7 @@
 {% block meta_description %}{% if business %}{% if LANGUAGE_CODE == 'en' %}Browse offers published by{% else %}Découvrez les offres publiées par{% endif %} {{ business.display_name }}{% if business.city %} · {{ business.city }}{% endif %}.{% else %}{% if LANGUAGE_CODE == 'en' %}Find businesses, their services and catalogues on E-Shelle.{% else %}Trouvez des prestataires, leurs services et leurs catalogues sur E-Shelle.{% endif %}{% endif %}{% endblock %}
 {% block canonical_url %}{{ canonical }}{% endblock %}
 {% block og_url %}{{ canonical }}{% endblock %}
-{% block meta_robots %}{% if entries %}{{ block.super }}{% else %}noindex, follow{% endif %}{% endblock %}
+{% block meta_robots %}{% if entries and not filters.country and not filters.city and not filters.district %}{{ block.super }}{% else %}noindex, follow{% endif %}{% endblock %}
 
 {% block extra_css %}
   {{ block.super }}
@@ -42,6 +42,7 @@
     {% else %}
       <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% if sector %} · {{ sector.label }}{% endif %}</h1>
+      <p>{% include "business/discovery_entry.html" with assistant_sector=sector.module assistant_country=filters.country assistant_city=filters.city assistant_district=filters.district %}</p>
       <form method="get" action="{{ filter_url }}" class="d-flex flex-wrap align-items-end gap-3">
         <label for="provider-country">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}
           <select id="provider-country" class="form-select" name="country">

@@ -14,6 +14,10 @@ from django.utils.translation import get_language
 from whatsapp_commerce.catalog_messages import PRICE, format_price
 
 from .locations import country_code
+from .public_languages import language_urls, localized_canonical
+
+
+ADDITIONAL_CATALOGUE_CURRENCIES = re.compile(r"(\d{1,3}(?: \d{3})+|\d{1,10})(?:[.,](\d{1,2}))?\s+(XOF|NGN|GHS|KES|ZAR|GBP)", re.I)
 
 
 def catalogue_price(label):
@@ -22,6 +26,12 @@ def catalogue_price(label):
         clean += " XAF"
     match = PRICE.fullmatch(clean)
     if not match:
+        additional = ADDITIONAL_CATALOGUE_CURRENCIES.fullmatch(clean)
+        if additional:
+            whole, fraction, currency = additional.groups()
+            amount = Decimal(whole.replace(" ", "") + "." + (fraction or "0"))
+            if 0 < amount < Decimal("10000000000"):
+                return amount, currency.upper()
         return None
     whole = match["amount"] or match["euro"]
     fraction = match["decimal"] or match["euro_decimal"] or ""
@@ -59,13 +69,15 @@ def catalogue_images(item):
     ))
 
 
-def _json_ld(schema):
+def json_ld(schema):
     return mark_safe(json.dumps(schema).translate(str.maketrans({"<": "\\u003C", ">": "\\u003E", "&": "\\u0026"})))
 
 
 def catalogue_offer_facts(business, item):
     base = settings.SITE_URL.rstrip("/")
-    canonical = base + offer_path(business.public_slug, item.pk)
+    offer_url = base + offer_path(business.public_slug, item.pk)
+    languages = language_urls(offer_url, item.description, item.description_en)
+    canonical = localized_canonical(offer_url, languages)
     location = business.display_location
     title = item.display_title
     price = catalogue_price(item.display_price_label)
@@ -110,9 +122,9 @@ def catalogue_offer_facts(business, item):
         ],
     }
     return {
-        "canonical": canonical, "location": location, "summary": summary, "price_label": price_label,
+        "canonical": canonical, "languages": languages, "location": location, "summary": summary, "price_label": price_label,
         "images": images, "title": " · ".join(dict.fromkeys(part for part in (title, business.display_name, location) if part)),
-        "schema": _json_ld(schema), "breadcrumbs": _json_ld(breadcrumbs),
+        "schema": json_ld(schema), "breadcrumbs": json_ld(breadcrumbs),
     }
 
 

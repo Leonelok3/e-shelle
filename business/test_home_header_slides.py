@@ -52,7 +52,7 @@ class HomeHeaderSlideTests(TestCase):
         self.assertIn("video_url", HomeAdSlideForm({**fields, "video_url": "https://example.com/watch?demo=1"}).errors)
         self.assertIn("image", HomeAdSlideForm({**fields, "media_type": "image"}).errors)
 
-    def test_restaurant_demo_section_is_visible_before_sector_guides_with_or_without_videos(self):
+    def test_restaurant_demos_remain_available_after_primary_listing_sections(self):
         home = reverse("home")
         response = self.client.get(home)
         self.assertContains(response, 'href="#demos-restaurant"')
@@ -60,8 +60,11 @@ class HomeHeaderSlideTests(TestCase):
         self.assertContains(response, 'class="es-restaurant-demo-player es-restaurant-demo-player-featured" id="demo-menu-accueil"')
         self.assertNotContains(response, 'class="es-home-restaurant-demos-grid"')
         html = response.content.decode()
-        self.assertLess(html.index('id="solutions-title"'), html.index('id="demos-restaurant"'))
-        self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
+        self.assertLess(html.index('id="steps-title"'), html.index('id="listing-example-title"'))
+        self.assertLess(html.index('id="listing-example-title"'), html.index('id="metiers-title"'))
+        self.assertLess(html.index('id="metiers-title"'), html.index('id="diaspora-title"'))
+        self.assertLess(html.index('id="diaspora-title"'), html.index('id="optional-ai-title"'))
+        self.assertLess(html.index('id="optional-ai-title"'), html.index('id="demos-restaurant"'))
 
         video = HomeAdSlide.objects.create(
             title="Démo menu", media_type="video", show_in_restaurant_demos=True,
@@ -86,14 +89,14 @@ class HomeHeaderSlideTests(TestCase):
         self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)
         html = response.content.decode()
         self.assertLess(html.index('id="demo-menu-accueil"'), html.index('class="es-home-restaurant-demos-grid"'))
-        self.assertLess(html.index('id="demos-restaurant"'), html.index('id="metiers-title"'))
+        self.assertLess(html.index('id="metiers-title"'), html.index('id="demos-restaurant"'))
 
     def test_restaurant_offer_is_shared_and_demo_appears_in_landing_header(self):
         home = self.client.get(reverse("home"))
         restaurant = self.client.get(reverse("restaurant_landing"))
         for response in (home, restaurant):
             self.assertContains(response, 'id="offre-lancement-restaurant"', count=1)
-            self.assertContains(response, "≈\u00a022,87\u00a0€ (15\u202f000\u00a0F\u00a0CFA) / 30 jours par fiche")
+            self.assertContains(response, "15\u202f000\u00a0F\u00a0CFA (≈\u00a022,87\u00a0€) / 30 jours par fiche")
             self.assertContains(response, "≈\u00a030,49\u00a0€ (20\u202f000\u00a0F\u00a0CFA)</strong> pour 4 vidéos et 8 visuels")
             self.assertContains(response, "≈\u00a015,24\u00a0€ (10\u202f000\u00a0F\u00a0CFA)</strong> pour l’accompagnement")
             self.assertContains(response, "≈\u00a045,73\u00a0€ (30\u202f000\u00a0F\u00a0CFA)</strong> pour les deux prestations")

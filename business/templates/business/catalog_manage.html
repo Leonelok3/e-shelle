@@ -126,8 +126,8 @@
       <form class="catalog-card" id="catalog-add" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <h2>{% if sector_label and business.module == 'resto' %}{% if LANGUAGE_CODE == 'en' %}Add a dish{% else %}Ajouter un plat{% endif %}{% elif LANGUAGE_CODE == 'en' %}Add a product or service{% else %}Ajouter un produit/service{% endif %}</h2>
-        <label>{% if LANGUAGE_CODE == 'en' %}Name *{% else %}Nom *{% endif %}</label>
-        <input name="title" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
+        <label for="catalog-title">{% if LANGUAGE_CODE == 'en' %}Name *{% else %}Nom *{% endif %}</label>
+        <input id="catalog-title" name="title" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
         <label for="catalog-title-en">Title (English)</label>
         <input id="catalog-title-en" name="title_en" maxlength="140" placeholder="Optional English version">
 
@@ -143,10 +143,11 @@
         <label for="catalog-price-en">Price note (English)</label>
         <input id="catalog-price-en" name="price_label_en" maxlength="80" placeholder="Optional English price note">
 
-        <label>{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
-        <textarea name="description" rows="4" placeholder="Ex: Plat chaud disponible aujourd'hui, livraison Makepe et Logpom."></textarea>
+        <label for="catalog-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
+        <textarea id="catalog-description" name="description" rows="4" placeholder="Ex: Plat chaud disponible aujourd'hui, livraison Makepe et Logpom."></textarea>
         <label for="catalog-description-en">Description (English)</label>
         <textarea id="catalog-description-en" name="description_en" rows="4" placeholder="Optional English description."></textarea>
+        {% include "business/profile_translation.html" with catalogue_translation=True %}
 
         <div class="catalog-row">
           <div>

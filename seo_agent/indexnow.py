@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from business.product_seo import offer_path
 from business.public_directory import catalogue_path, directory_path, published_catalogue_items, published_providers
+from business.public_languages import language_urls
 
 
 def indexnow_key():
@@ -34,9 +35,16 @@ def _public_snapshot():
         "promo_offer", "promo_offer_en",
     )
     profiles = {}
-    for slug, *facts in published_providers().order_by().values_list("public_slug", *provider_fields).iterator():
+    english_profiles = {}
+    for slug, name, name_en, description, description_en, *facts in (
+        published_providers().order_by().values_list("public_slug", *provider_fields).iterator()
+    ):
         path = reverse("business_public_short", args=[slug])
-        profiles[slug] = urls[path] = _fingerprint(facts)
+        profiles[slug] = urls[path] = _fingerprint((name, name_en, description, description_en, *facts))
+        languages = language_urls(path, description, description_en)
+        if languages:
+            english_profiles[slug] = languages["en"]
+            urls[languages["en"]] = profiles[slug]
 
     catalogues = {}
     rows = published_catalogue_items().select_related("business").only(
@@ -53,12 +61,19 @@ def _public_snapshot():
             item.price_label_en, str(item.image), photos, item.stock_quantity is not None, bool(item.stock_quantity),
             item.sku, item.category, item.item_type,
         ))
-        urls[offer_path(slug, item.pk)] = product
+        path = offer_path(slug, item.pk)
+        urls[path] = product
+        languages = language_urls(path, item.description, item.description_en)
+        if languages:
+            urls[languages["en"]] = product
         catalogues.setdefault(slug, []).append((item.pk, product))
 
     for slug, items in catalogues.items():
         urls[catalogue_path(slug)] = _fingerprint(items)
-        urls[reverse("business_public_short", args=[slug])] = _fingerprint((profiles[slug], items[:24]))
+        profile_path = reverse("business_public_short", args=[slug])
+        urls[profile_path] = _fingerprint((profiles[slug], items[:24]))
+        if slug in english_profiles:
+            urls[english_profiles[slug]] = urls[profile_path]
     if profiles:
         urls[directory_path()] = _fingerprint(sorted(profiles.items()))
     return urls

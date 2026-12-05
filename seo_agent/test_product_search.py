@@ -82,3 +82,59 @@ class ProductSearchTests(TestCase):
         self.item.refresh_from_db()
         self.assertEqual(self.item.description, "Panier en raphia, diamètre 30 cm.")
         self.assertNotIn("catalogue_seo_draft", self.client.session)
+
+    def test_published_translations_have_discoverable_urls_and_language_controls(self):
+        base = "https://e-shelle.com"
+        profile_path = self.business.get_absolute_url()
+        self.business.description = "Atelier de vannerie à Douala."
+        self.business.description_en = "Basket weaving studio in Douala."
+        self.business.save(update_fields=["description", "description_en"])
+        self.item.title_en = "Raffia basket"
+        self.item.description_en = "Handwoven basket."
+        self.item.save(update_fields=["title_en", "description_en"])
+        for path, text, sitemap_path in (
+            (self.path, "Handwoven basket.", reverse("product_sitemap_page", args=[1])),
+            (profile_path, "Basket weaving studio in Douala.", reverse("sitemap_xml")),
+        ):
+            with self.subTest(path=path):
+                english = self.client.get(path, {"lang": "en"}, HTTP_ACCEPT_LANGUAGE="fr")
+                self.assertEqual(english["Content-Language"], "en")
+                self.assertContains(english, text)
+                self.assertContains(english, f'<link rel="canonical" href="{base}{path}?lang=en">', html=True)
+                self.assertContains(english, f'<link rel="alternate" hreflang="fr" href="{base}{path}">', html=True)
+                french = self.client.get(path, {"lang": "fr"}, HTTP_ACCEPT_LANGUAGE="en")
+                self.assertEqual(french["Content-Language"], "fr")
+                self.assertContains(french, f'<link rel="alternate" hreflang="en" href="{base}{path}?lang=en">', html=True)
+                root = ElementTree.fromstring(self.client.get(sitemap_path).content)
+                locs = [node.text for node in root.findall(".//{*}url/{*}loc")]
+                self.assertIn(base + path + "?lang=en", locs)
+                self.assertIn(base + path, locs)
+
+    def test_international_geo_sitemap_and_schema_distinguish_same_named_cities(self):
+        for country, name in (("France", "Bistro Paris France"), ("États-Unis", "Bistro Paris Texas")):
+            BusinessProfile.objects.create(
+                owner=self.owner, module=BusinessProfile.Module.RESTO, name=name, country=country, city="Paris",
+            )
+        path = reverse("business:geo_landing", args=["paris", "restaurants"])
+        response = self.client.get(path, {"country": "US"})
+        self.assertContains(response, "Bistro Paris Texas")
+        self.assertNotContains(response, "Bistro Paris France")
+        self.assertEqual(json.loads(response.context["schema_json"])["@graph"][2]["itemListElement"][0]["item"]["address"]["addressCountry"], "US")
+        sitemap_root = ElementTree.fromstring(self.client.get(reverse("sitemap_xml")).content)
+        locs = [node.text for node in sitemap_root.findall(".//{*}url/{*}loc")]
+        self.assertIn("https://e-shelle.com" + path + "?country=US", locs)
+        self.assertIn("https://e-shelle.com" + path + "?country=FR", locs)
+
+    def test_restaurant_menu_and_other_services_use_their_own_schema_types(self):
+        self.business.module = BusinessProfile.Module.RESTO
+        self.business.save(update_fields=["module"])
+        menu = self.business.catalog_items.create(title="Ndolé", item_type=BusinessCatalogItem.ItemType.MENU)
+        service = self.business.catalog_items.create(title="Service traiteur", item_type=BusinessCatalogItem.ItemType.SERVICE)
+        for item, schema_type in ((menu, "MenuItem"), (service, "Service")):
+            with self.subTest(schema_type=schema_type):
+                path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, item.pk])
+                self.assertEqual(json.loads(self.client.get(path).context["seo"]["schema"])["@type"], schema_type)
+        response = self.client.get(self.business.get_absolute_url())
+        scripts = re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', response.content.decode(), re.S)
+        restaurant = next(data for script in scripts if (data := json.loads(script)).get("@type") == "Restaurant")
+        self.assertEqual(restaurant["menu"], "https://e-shelle.com" + reverse("business_public_catalogue", args=[self.business.public_slug]))

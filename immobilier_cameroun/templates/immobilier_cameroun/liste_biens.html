@@ -70,6 +70,7 @@
       <h1 class="immo-hero-catalogue__titre">{% if LANGUAGE_CODE == 'en' %}Find your next home with E-Shelle Real Estate Africa{% else %}Trouve ton prochain chez-toi avec E-Shelle Immobilier Afrique{% endif %}</h1>
       <p class="immo-hero-catalogue__sous-titre">{% if LANGUAGE_CODE == 'en' %}{{ nb_resultats }} available listing{{ nb_resultats|pluralize }}{% else %}{{ nb_resultats }} bien{{ nb_resultats|pluralize }} disponible{{ nb_resultats|pluralize }} dans le catalogue{% endif %}</p>
       <p class="immo-hero-copy-text">{% if LANGUAGE_CODE == 'en' %}For Africa and the diaspora. Compare published listings and contact the advertiser to confirm availability or arrange a visit.{% else %}Pour l’Afrique et la diaspora. Compare les annonces publiées et contacte directement l’annonceur pour confirmer la disponibilité ou organiser une visite.{% endif %}</p>
+      <p>{% include "business/discovery_entry.html" with assistant_sector='immobilier' %}</p>
 
       <!-- Recherche réelle du catalogue : filtres transmis à la vue existante. -->
       <form method="get" action="{% url 'immobilier:liste_biens' %}" class="immo-hero-catalogue__search">

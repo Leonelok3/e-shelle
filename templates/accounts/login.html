@@ -55,7 +55,7 @@
       <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:800;margin-bottom:.4rem">{% if LANGUAGE_CODE == 'en' %}Sign in{% else %}Se connecter{% endif %}</h1>
       <p style="color:var(--text-secondary);margin-bottom:2rem">
         {% if LANGUAGE_CODE == 'en' %}No account yet?{% else %}Pas encore de compte ?{% endif %}
-        <a href="{% url 'accounts:register' %}" style="color:var(--primary-light);font-weight:600">{% if LANGUAGE_CODE == 'en' %}Sign up for free →{% else %}S'inscrire gratuitement →{% endif %}</a>
+        <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="color:var(--primary-light);font-weight:600">{% if LANGUAGE_CODE == 'en' %}Sign up for free →{% else %}S'inscrire gratuitement →{% endif %}</a>
       </p>
 
       {# ── Boutons social ── #}
@@ -94,6 +94,7 @@
       {# ── Formulaire classique ───────────────────────────────── #}
       <form method="post" novalidate>
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
         <div class="form-group">
           <label class="form-label" for="id_username">{% if LANGUAGE_CODE == 'en' %}Username or email{% else %}Nom d'utilisateur ou email{% endif %}</label>

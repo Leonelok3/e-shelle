@@ -24,9 +24,9 @@
       </nav>
       <span class="section-label" style="display:inline-flex">{{ city_name }}{% if country_name %}, {{ country_name }}{% endif %} · {{ service_label }}</span>
       <h1>{% if LANGUAGE_CODE == 'en' %}{{ service_label|capfirst }} in {{ city_name }}{% else %}{{ service_label|capfirst }} à {{ city_name }}{% endif %}</h1>
-      <p>{{ seo_description }} Utilisez E-Shelle AI pour préciser votre quartier, comparer les offres et contacter le bon prestataire.</p>
+      <p>{{ seo_description }}</p>
       <div class="geo-actions">
-        <a class="btn btn-primary btn-lg" href="{% url 'chat:home' %}?q=je%20cherche%20{{ service.singular|urlencode }}%20à%20{{ city_name|urlencode }}">Chercher avec E-Shelle AI</a>
+        {% include "business/discovery_entry.html" with assistant_sector=service.module assistant_city=city_name %}
         {% if user_has_business %}
         <a class="btn btn-outline-white btn-lg" href="{% url 'business:dashboard' %}">Gérer mon business</a>
         {% else %}

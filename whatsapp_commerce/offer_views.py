@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_safe
 
 from business.models import BusinessCatalogItem, BusinessProfile
 from business.product_seo import catalogue_offer_facts, catalogue_price, catalogue_price_label
+from business.public_languages import localized_public_page
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from immobilier_cameroun.models import Bien, StatutVisite
 from salonhub.bookings.models import Appointment
@@ -21,6 +22,7 @@ from .offer_tracking import CATALOGUE_INTRO, catalogue_offer_path, offer_connect
 
 @require_safe
 @never_cache
+@localized_public_page
 def catalogue_offer(request, public_slug, item_id):
     business = get_object_or_404(BusinessProfile.publicly_visible(), public_slug=public_slug)
     items = business.catalog_items.filter(pk=item_id, is_active=True)

@@ -13,6 +13,19 @@
     <ul>{% for issue in visibility.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
     <a href="{% url 'business:business_edit' current.pk %}" class="btn btn-outline-light mb-3">Compléter la fiche</a>
   {% endif %}
+  {% if visibility.priorities.offers %}
+    <div class="p-3 mb-3 rounded-3" style="border:1px solid #39516a">
+      <h3 class="h5">{% if LANGUAGE_CODE == 'en' %}Offers to improve first{% else %}Offres à compléter en priorité{% endif %}</h3>
+      <p>{% if LANGUAGE_CODE == 'en' %}Offers with details to improve{% else %}Offres avec des informations à compléter{% endif %} · {{ visibility.priorities.count }}</p>
+      <ol class="mb-0">
+        {% for priority in visibility.priorities.offers %}
+          <li class="mb-2"><a class="text-white" href="{{ priority.url }}">{{ priority.title }}</a>
+            <ul>{% for issue in priority.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endif %}
   <p>{{ visibility.title }}</p>
   {% if visibility.estate %}
     <p><a href="{% url 'immobilier:publier_bien' %}?agence={{ current.pk }}" class="btn btn-outline-light">Publier un bien pour cette agence</a>

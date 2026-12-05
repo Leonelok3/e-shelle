@@ -29,6 +29,8 @@ from core.whatsapp import payment_request_url, whatsapp_url as build_whatsapp_ur
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from immobilier_cameroun.models import Bien
 
+from .public_languages import language_urls, localized_canonical, localized_public_page
+
 from .models import (
     AppCommission,
     BusinessKeyAccount,
@@ -657,6 +659,7 @@ def _public_profile_whatsapp_url(request, business, public_url):
     return business.whatsapp_url(message)
 
 
+@localized_public_page
 def public_profile(request, public_slug):
     """Vitrine publique centrale d'une activite E-Shelle."""
     # Redirection 301 permanente de l'ancien alias /business/@slug/ vers l'URL canonique /b/slug/
@@ -687,6 +690,12 @@ def public_profile(request, public_slug):
         except Exception:
             source_url = ""
     public_url = request.build_absolute_uri(business.get_absolute_url())
+    seo_base = settings.SITE_URL.rstrip("/") + business.get_absolute_url()
+    seo_languages = language_urls(seo_base, business.description, business.description_en)
+    provider_filters = {field: getattr(business, field) for field in ("country", "city", "district") if getattr(business, field)}
+    has_menu = business.module == BusinessProfile.Module.RESTO and business.catalog_items.filter(
+        is_active=True, item_type=BusinessCatalogItem.ItemType.MENU,
+    ).exists()
     if request.LANGUAGE_CODE == "en":
         share_text = f"Discover {business.display_name} on E-Shelle: {public_url}"
     else:
@@ -711,7 +720,8 @@ def public_profile(request, public_slug):
             ) if number else ""
     from whatsapp_commerce.offer_tracking import offer_connection
 
-    if any(item.get("id") for item in items) and offer_connection(business):
+    connection = offer_connection(business)
+    if any(item.get("id") for item in items) and connection:
         for item in items:
             if item.get("id"):
                 item["contact_url"] = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[business.public_slug, item["id"]])
@@ -730,7 +740,11 @@ def public_profile(request, public_slug):
             "directory_restaurant": directory_restaurant,
             "directory_contact": directory_contact,
             "public_url": public_url,
-            "seo_canonical": settings.SITE_URL.rstrip("/") + business.get_absolute_url(),
+            "seo_canonical": localized_canonical(seo_base, seo_languages),
+            "seo_languages": seo_languages,
+            "seo_menu_url": settings.SITE_URL.rstrip("/") + reverse("business_public_catalogue", args=[business.public_slug]) if has_menu else "",
+            "nearby_providers_url": reverse("business:provider_directory", query=provider_filters) if provider_filters else "",
+            "can_prepare_contact": bool(connection or business.clean_whatsapp_number),
             "share_text": share_text,
             "share_whatsapp_url": f"https://wa.me/?text={urllib.parse.quote(share_text)}",
             "whatsapp_url": whatsapp_url,
@@ -2646,6 +2660,7 @@ def _provider_profiles(owner):
 def render_provider_workspace(request, workspace):
     from hashlib import sha256
     from seo_agent.services import audit_business_profile
+    from .visibility_assistant import offer_priorities
 
     businesses = _provider_profiles(request.user).order_by("-updated_at", "-pk")
     if request.GET.get("vue") == "fiches":
@@ -2753,6 +2768,7 @@ def render_provider_workspace(request, workspace):
             current.free_visibility_expires_at if current.plan == BusinessProfile.Plan.FREE else current.subscription_expires_at
         )
         visibility["public_offer_count"] = active_product_count if visibility["search_public"] else 0
+        visibility["priorities"] = offer_priorities(current, estate=is_agency, english=request.LANGUAGE_CODE == "en")
     from whatsapp_agent.models import Campagne
 
     whatsapp_campaigns = (

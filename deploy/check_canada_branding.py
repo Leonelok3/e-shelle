@@ -1,4 +1,4 @@
-"""Verify Canada pages, the shared footer and the admin guide login gate."""
+"""Check the public homepage, Canada pages, protected guide and release assets."""
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -11,7 +11,9 @@ REMOVED_BRAND = "immigration97"
 CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Canada</a>'
 CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
 CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
+HOME_CSS = "css/es-home.css"
 BUSINESS_LOCATION_JS = "js/business-location.js"
+PROFILE_TRANSLATION_JS = "js/business-profile-translation.js"
 SOCIAL_PROFILES = (
     "facebook.com/profile.php?id=61592929354034",
     "instagram.com/e.shelleltd/",
@@ -23,11 +25,11 @@ SOCIAL_PROFILES = (
 RELEASE = sys.argv[1]
 
 
-def fetch(path, *, allow_redirects=True):
+def fetch(path, *, allow_redirects=True, language="fr"):
     return requests.get(
         ORIGIN + path,
         params={"release": RELEASE},
-        headers={"Accept-Language": "fr"},
+        headers={"Accept-Language": language},
         allow_redirects=allow_redirects,
         timeout=30,
     )
@@ -55,6 +57,20 @@ for path in ("/", "/tarifs/"):
     response.raise_for_status()
     assert all(profile in response.text for profile in SOCIAL_PROFILES), path
     print("OK footer", path)
+    if path == "/":
+        assert "Fais découvrir ton entreprise" in response.text, path
+        assert "?v=fiche-whatsapp" in response.text, path
+        assert "/business/onboarding/?plan=free" in response.text, path
+
+response = fetch("/", language="en")
+response.raise_for_status()
+assert "Showcase your business" in response.text, "Accueil anglais"
+print("OK accueil FR/EN")
+
+response = fetch("/business/recherche-assistee/")
+response.raise_for_status()
+assert 'id="id_question"' in response.text, "Recherche assistée"
+print("OK recherche assistée")
 
 response = fetch("/admin/guide/", allow_redirects=False)
 assert response.status_code == 302
@@ -63,12 +79,12 @@ print("OK guide admin protégé")
 
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
-    "css/admin-guide.css", CANADA_NAVIGATION_CSS, BUSINESS_LOCATION_JS,
+    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
 ):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
-    if asset in {CANADA_NAVIGATION_CSS, BUSINESS_LOCATION_JS}:
+    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
         source = Path(__file__).resolve().parents[1] / "static" / asset
         assert response.content == source.read_bytes(), asset
     print("OK static", asset)

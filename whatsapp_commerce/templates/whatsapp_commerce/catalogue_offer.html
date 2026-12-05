@@ -11,6 +11,7 @@
 {% block twitter_description %}{{ seo.summary|truncatechars:155 }}{% endblock %}
 {% block twitter_image %}{% if seo.images %}<meta name="twitter:image" content="{{ seo.images.0 }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_head %}{{ block.super }}
+{% include "business/language_alternates.html" with languages=seo.languages only %}
 <script type="application/ld+json">{{ seo.schema }}</script>
 <script type="application/ld+json">{{ seo.breadcrumbs }}</script>
 {% endblock %}
@@ -34,6 +35,7 @@
     <nav class="es-offer-nav" aria-label="{% if LANGUAGE_CODE == 'en' %}Business navigation{% else %}Navigation de la fiche{% endif %}">
       <a href="{% url 'business_public_catalogue' business.public_slug %}">← {% if LANGUAGE_CODE == 'en' %}Full catalogue{% else %}Catalogue complet{% endif %}</a>
       <a href="{{ business.get_absolute_url }}">{{ business.display_name }}</a>
+      {% include "business/language_link.html" with languages=seo.languages %}
       {% if user.is_authenticated and user.pk == business.owner_id %}
         <a href="{% url 'business:catalog_item_edit' business.pk item.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit this offer{% else %}Modifier cette offre{% endif %}</a>
         <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>
@@ -55,6 +57,7 @@
         </dl>
         {% if can_contact %}
           <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:catalogue_offer_whatsapp' business.public_slug item.pk %}{% if campaign_token %}?campagne={{ campaign_token|urlencode }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}Message the provider on WhatsApp{% else %}Écrire au prestataire sur WhatsApp{% endif %}</a>
+          <a class="btn btn-outline" href="{% url 'business:offer_contact_assistant' business.public_slug item.pk %}?lang={{ LANGUAGE_CODE }}{% if campaign_token %}&amp;campagne={{ campaign_token|urlencode }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}Prepare a quote or order{% else %}Préparer un devis ou une commande{% endif %}</a>
         {% endif %}
       </div>
       {% if seo.images %}

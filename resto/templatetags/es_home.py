@@ -56,14 +56,16 @@ def home_prices():
 
 @register.simple_tag
 def home_faq():
+    from business.models import BusinessProfile
+
     def price(plan):
         return xaf_with_eur(PLAN_PRICES[plan])
 
     pricing = (
-        "A free listing is visible for 14 days. Business costs %(business)s and Premium costs "
+        "A free listing is visible for %(days)s days. Business costs %(business)s and Premium costs "
         "%(premium)s per listing for 30 days. Meta messaging fees are billed separately."
         if get_language() == "en"
-        else "Une fiche gratuite reste visible 14 jours. Business coûte %(business)s et Premium "
+        else "Une fiche gratuite reste visible %(days)s jours. Business coûte %(business)s et Premium "
         "%(premium)s par fiche pour 30 jours. Les frais de messagerie Meta sont facturés séparément."
     )
 
@@ -75,7 +77,7 @@ def home_faq():
         ),
         (
             _("Combien coûte une fiche E-Shelle ?"),
-            pricing % {name: price(name) for name in ("business", "premium")},
+            pricing % {"days": BusinessProfile.FREE_VISIBILITY_DAYS, "business": price("business"), "premium": price("premium")},
         ),
         (
             _("Puis-je arrêter après 30 jours ?"),

@@ -1,4 +1,5 @@
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,7 +11,9 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from business.models import BusinessProfile
+from business.locations import country_code, country_label
 from business.public_directory import directory_path, published_catalogue_items, published_providers
+from business.public_languages import language_urls
 
 
 @dataclass
@@ -235,27 +238,37 @@ class LocalSEOAgent:
             return self._fallback_priorities(request, limit)
 
         pages = []
-        cities = (
+        locations = (
             BusinessProfile.publicly_visible()
             .exclude(city="")
-            .values_list("city", flat=True)
-            .distinct()
+            .values("city", "country", "module")
+            .annotate(total=Count("pk"))
+            .order_by("city", "country", "module")
         )
-        for city in cities:
-            city_slug = slugify(city)
+        totals = defaultdict(int)
+        names = {}
+        for row in locations:
+            city_slug = slugify(row["city"])
+            if city_slug:
+                key = (city_slug, country_code(row["country"]), row["module"])
+                totals[key] += row["total"]
+                names.setdefault(key, row["city"])
+        for key, count in totals.items():
+            city_slug, country, module = key
+            city = names[key]
             for service_slug, service in SEO_SERVICE_MAP.items():
-                count = BusinessProfile.publicly_visible().filter(
-                    city__iexact=city,
-                    module=service["module"],
-                ).count()
-                if not count:
+                if service["module"] != module:
                     continue
                 value = self.SERVICE_VALUE.get(service_slug, 5)
                 score = min(100, 35 + count * 8 + value * 4)
-                path = reverse("business:geo_landing", args=[city_slug, service_slug])
+                path = reverse(
+                    "business:geo_landing", args=[city_slug, service_slug],
+                    query={"country": country} if country else None,
+                )
+                location = f"{city}, {country_label(country)}" if country else city
                 pages.append(
                     {
-                        "title": f"{service['plural'].capitalize()} a {city}",
+                        "title": f"{service['plural'].capitalize()} à {location}",
                         "url": request.build_absolute_uri(path) if request else path,
                         "path": path,
                         "city": city,
@@ -453,11 +466,13 @@ def build_sitemap_entries(request):
         entries.append({"loc": base + directory_path(), "label": "Annuaire des prestataires", "kind": "Fiches publiques"})
     profiles = published.exclude(
         module=BusinessProfile.Module.RESTO, content_type__app_label="resto", content_type__model="restaurant",
-    ).only("public_slug", "name", "updated_at")
+    ).only("public_slug", "name", "updated_at", "description", "description_en")
     for business in profiles.iterator():
+        url = base + business.get_absolute_url()
         entries.append({
-            "loc": base + business.get_absolute_url(), "label": business.name, "kind": "Fiche client",
+            "loc": url, "label": business.name, "kind": "Fiche client",
             "lastmod": business.updated_at.isoformat(),
+            "languages": language_urls(url, business.description, business.description_en),
         })
 
     try:
@@ -472,12 +487,12 @@ def build_sitemap_entries(request):
     except Exception:
         pass
 
-    # Garantir que sitemap.xml ne liste jamais ?produit= ni /business/@ et dédoublonner
+    # Garder les URL locales par pays et écarter les autres filtres.
     cleaned_entries = []
     seen_locs = set()
     for entry in entries:
         loc = entry.get("loc", "")
-        if "produit=" in loc or "?" in loc:
+        if "produit=" in loc or ("?" in loc and entry["kind"] != "GEO rentable"):
             continue
         if "/business/@" in loc:
             loc = loc.replace("/business/@", "/b/")

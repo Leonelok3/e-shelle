@@ -13,7 +13,7 @@
               <a href="{{ video_url }}">{% translate "Ouvrir la vidéo" %}</a>
             </video>
           {% else %}
-            <img src="{{ slide.image.url }}" alt="{{ slide.display_title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+            <img src="{{ slide.image.url }}" alt="{{ slide.display_title }}" loading="lazy" decoding="async">
           {% endif %}
         </div>
         <figcaption>
@@ -26,7 +26,7 @@
     {% empty %}
       <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive 1 sur 2">
         <div class="es-home-hero-stage">
-          <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="Plat camerounais présenté dans une assiette" fetchpriority="high" decoding="async">
+          <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="{% if LANGUAGE_CODE == 'en' %}Cameroonian dish on a plate{% else %}Plat camerounais présenté dans une assiette{% endif %}" loading="lazy" decoding="async">
         </div>
         <figcaption>
           <strong>{% translate "Démo restaurant" %}</strong>

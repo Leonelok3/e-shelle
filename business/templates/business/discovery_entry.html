@@ -1,0 +1,6 @@
+<a class="btn btn-outline" href="{% url 'business:discover_assistant' %}{% if assistant_sector or assistant_country or assistant_city or assistant_district %}?{% if assistant_sector %}sector={{ assistant_sector|urlencode }}&amp;{% endif %}{% if assistant_country %}country={{ assistant_country|urlencode }}&amp;{% endif %}{% if assistant_city %}city={{ assistant_city|urlencode }}&amp;{% endif %}{% if assistant_district %}district={{ assistant_district|urlencode }}{% endif %}{% endif %}">
+  {% if assistant_sector == 'resto' %}{% if LANGUAGE_CODE == 'en' %}Find a dish or caterer with AI{% else %}Trouver un plat ou un traiteur avec l’IA{% endif %}
+  {% elif assistant_sector == 'auto' %}{% if LANGUAGE_CODE == 'en' %}Find a vehicle with AI{% else %}Trouver un véhicule avec l’IA{% endif %}
+  {% elif assistant_sector == 'immobilier' %}{% if LANGUAGE_CODE == 'en' %}Find a property with AI{% else %}Trouver un bien avec l’IA{% endif %}
+  {% else %}{% if LANGUAGE_CODE == 'en' %}Search with the AI assistant{% else %}Chercher avec l’assistant IA{% endif %}{% endif %}
+</a>

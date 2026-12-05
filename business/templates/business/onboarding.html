@@ -107,6 +107,9 @@
             <textarea id="business-description-en" name="description_en" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version of your description.{% else %}Version anglaise facultative de ta description.{% endif %}">{{ profile_data.description_en }}</textarea>
           </div>
           <div class="onboarding-field onboarding-field-wide">
+            {% include "business/profile_translation.html" %}
+          </div>
+          <div class="onboarding-field onboarding-field-wide">
             <label for="business-logo">{% if LANGUAGE_CODE == 'en' %}Logo or business photo (optional){% else %}Logo ou photo de ton activité (facultatif){% endif %}</label>
             <input id="business-logo" type="file" name="logo" accept="image/png,image/jpeg,image/jpg">
             <small>{% if LANGUAGE_CODE == 'en' %}A clear image helps customers recognise your business.{% else %}Choisis une image claire pour aider tes clients à reconnaître ton activité.{% endif %}</small>

@@ -7,6 +7,7 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from .forms import LoginForm
 from .models import (
     Role, CustomUser, UserProfile, EmailVerification,
@@ -31,6 +32,10 @@ class AppLoginView(LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["social_next_url"] = self.get_redirect_url()
+        return context
 
 class AppLogoutView(LogoutView):
     pass
@@ -103,8 +108,11 @@ def _envoyer_code_verification(user, code, request=None):
 
 def register(request):
     """Inscription — crée le compte inactif et envoie un code de vérification."""
+    next_url = request.POST.get("next") or request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+        next_url = ""
     if request.user.is_authenticated:
-        return redirect("dashboard:index")
+        return redirect(next_url or "dashboard:index")
 
     public_roles = {value: label for value, label in Role.choices if value != Role.SUPERADMIN}
     if request.method == "POST":
@@ -146,17 +154,18 @@ def register(request):
                 pass
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             messages.success(request, f"Bienvenue {user.first_name or user.username} ! Votre compte a été créé.")
+            if next_url:
+                return redirect(next_url)
             selected_plan = request.GET.get("plan") or request.POST.get("plan")
             if selected_plan:
                 request.session["business_selected_plan"] = selected_plan
-                return redirect(f"/business/onboarding/?plan={selected_plan}")
-            next_url = request.GET.get("next") or request.POST.get("next")
-            if next_url:
-                return redirect(next_url)
+                return redirect(reverse("business:onboarding", query={"plan": selected_plan}))
             return redirect("dashboard:index")
 
-    plan = request.GET.get("plan", "free")
-    return render(request, "accounts/register.html", {"plan": plan, "roles": public_roles.items()})
+    plan = request.GET.get("plan") or request.POST.get("plan") or "free"
+    return render(request, "accounts/register.html", {
+        "plan": plan, "roles": public_roles.items(), "next": next_url, "social_next_url": next_url,
+    })
 
 
 def verify_email(request):

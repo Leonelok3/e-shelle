@@ -1,4 +1,4 @@
-{% load static es_home %}
+{% load es_home %}
 {% home_faq as questions %}
 <script type="application/ld+json">
 {
@@ -6,23 +6,23 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://e-shelle.com/#organization",
+      "@id": "{{ home_canonical|escapejs }}#organization",
       "name": "E-Shelle",
-      "url": "https://e-shelle.com/",
-      "logo": "https://e-shelle.com{% static 'img/logo.png' %}",
+      "url": "{{ home_canonical|escapejs }}",
+      "logo": "{{ home_logo_url|escapejs }}",
       "founder": {"@type": "Person", "name": "Leonel Djiala"}
     },
     {
       "@type": "WebSite",
-      "@id": "https://e-shelle.com/#website",
-      "url": "https://e-shelle.com/",
+      "@id": "{{ home_canonical|escapejs }}#website",
+      "url": "{{ home_canonical|escapejs }}",
       "name": "E-Shelle",
-      "publisher": {"@id": "https://e-shelle.com/#organization"},
+      "publisher": {"@id": "{{ home_canonical|escapejs }}#organization"},
       "inLanguage": "{{ LANGUAGE_CODE|default:'fr' }}"
     },
     {
       "@type": "FAQPage",
-      "@id": "https://e-shelle.com/#faq",
+      "@id": "{{ home_canonical|escapejs }}#faq",
       "mainEntity": [
         {% for question, answer in questions %}
         {"@type": "Question", "name": "{{ question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ answer|escapejs }}"}}{% if not forloop.last %},{% endif %}

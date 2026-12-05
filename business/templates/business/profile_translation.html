@@ -1,0 +1,10 @@
+{% load static %}
+<div data-profile-translation="{% url 'business:suggest_profile_english' %}" data-language="{{ LANGUAGE_CODE }}"
+     data-fields="{% if catalogue_translation %}title description{% else %}promo_headline description{% endif %}" hidden>
+  <button type="button" class="btn btn-outline" style="white-space:normal"
+          aria-controls="{% if catalogue_translation %}catalog-title-en catalog-description-en{% else %}promo-headline-en business-description-en{% endif %}">
+    {% if LANGUAGE_CODE == 'en' %}Suggest English wording with AI{% else %}Proposer une version anglaise avec l’IA{% endif %}
+  </button>
+  <p role="status" style="margin:.4rem 0 0;font-size:.85rem;color:#bdccd9" hidden></p>
+</div>
+<script defer src="{% static 'js/business-profile-translation.js' %}?v=catalogue"></script>

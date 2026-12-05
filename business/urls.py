@@ -7,6 +7,8 @@ from . import public_directory
 from . import seo_geo
 from . import demo_tracking
 from . import restaurant_menu_views
+from . import profile_translation
+from . import assistant_views
 
 app_name = "business"
 
@@ -57,6 +59,10 @@ urlpatterns = [
     path("commercial/", views.commercial, name="commercial"),
     path("commercial/admin-dashboard/", views.commercial_admin_dashboard, name="commercial_admin_dashboard"),
     path("onboarding/", views.onboarding, name="onboarding"),
+    path("recherche-assistee/", assistant_views.discover, name="discover_assistant"),
+    path("contact-assiste/<slug:public_slug>/", assistant_views.contact_draft, name="contact_assistant"),
+    path("contact-assiste/<slug:public_slug>/<int:item_id>/", assistant_views.contact_draft, name="offer_contact_assistant"),
+    path("fiche/suggestions-anglais/", profile_translation.suggest_english, name="suggest_profile_english"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("fiche/<int:business_id>/modifier/", views.business_edit, name="business_edit"),
     path("fiche/<int:business_id>/visibilite/", views.apply_visibility_description, name="business_visibility_apply"),
