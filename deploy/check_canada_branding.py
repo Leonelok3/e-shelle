@@ -1,5 +1,6 @@
 """Verify Canada pages, the shared footer and the admin guide login gate."""
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
@@ -7,6 +8,9 @@ import requests
 
 ORIGIN = "https://e-shelle.com"
 REMOVED_BRAND = "immigration97"
+CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Canada</a>'
+CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
+CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
 SOCIAL_PROFILES = (
     "facebook.com/profile.php?id=61592929354034",
     "instagram.com/e.shelleltd/",
@@ -40,6 +44,9 @@ for path in (
     assert urlparse(response.url).hostname == "e-shelle.com", path
     assert "e-shelle canada" in response.text.lower(), path
     assert REMOVED_BRAND not in response.text.lower(), path
+    if path in CANADA_FOOTER_PATHS:
+        assert response.text.count(CANADA_FOOTER_LINK) == 1, path
+        assert "canada-footer-logo" not in response.text, path
     print("OK", path)
 
 for path in ("/", "/tarifs/"):
@@ -53,8 +60,14 @@ assert response.status_code == 302
 assert urlparse(response.headers["Location"]).path == "/admin/login/"
 print("OK guide admin protégé")
 
-for asset in ("img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js", "css/admin-guide.css"):
+for asset in (
+    "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
+    "css/admin-guide.css", CANADA_NAVIGATION_CSS,
+):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
+    if asset == CANADA_NAVIGATION_CSS:
+        source = Path(__file__).resolve().parents[1] / "static" / asset
+        assert response.content == source.read_bytes(), asset
     print("OK static", asset)
