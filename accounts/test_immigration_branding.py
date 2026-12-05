@@ -71,6 +71,22 @@ class PublicBrandCopyTests(TestCase):
                 self.assertContains(response, "E-Shelle Canada")
                 self.assertContains(response, "/static/img/logo.png")
                 self.assertNotContains(response, "immigration97")
+                self.assertNotContains(response, ">I97<")
+
+    def test_canada_footer_uses_a_text_link_for_the_brand(self):
+        for route in ("canada_landing", "jobs:canada_jobs", "jobs:canada_scholarships", "preparation_tests:tcf_hub"):
+            for language in ("fr", "en"):
+                with self.subTest(route=route, language=language):
+                    response = self.client.get(
+                        reverse(route), secure=True, HTTP_HOST="e-shelle.com", HTTP_ACCEPT_LANGUAGE=language,
+                    )
+                    self.assertContains(
+                        response,
+                        '<a class="canada-footer-brand" href="/canada/">E-Shelle Canada</a>',
+                        count=1, html=True,
+                    )
+                    self.assertNotContains(response, "canada-footer-logo")
+                    self.assertNotContains(response, "immigration97")
 
     def test_renamed_plan_keeps_existing_subscription_and_profile(self):
         user = CustomUser.objects.create_user(username="canada-owner")

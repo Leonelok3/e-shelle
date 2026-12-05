@@ -70,7 +70,7 @@
   {# CSS spécifique à l'app — écrase le design system #}
   <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=demo-covers">
   {% block extra_css %}{% endblock %}
-  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=20261023-bilingual"><link rel="stylesheet" href="{% static 'css/eshelle-canada.css' %}?v=20260921-logo-navy">{% endif %}
+  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=canada-footer-brand"><link rel="stylesheet" href="{% static 'css/eshelle-canada.css' %}?v=20260921-logo-navy">{% endif %}
 
   {% if "/allemand/" in request.path or "/allemagne/" in request.path or "/lebenslauf/" in request.path %}
   <style>
@@ -1362,10 +1362,10 @@
       <div class="container">
         <div class="footer-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 3rem; margin-bottom: 3rem;">
           
-          {# Logo / Brand #}
+          {# Marque #}
           <div class="footer-col">
             <div class="footer-brand" style="margin-bottom: 1.5rem;">
-              <a class="canada-footer-logo" href="{% url 'canada_landing' %}"><img src="{% static 'img/logo.png' %}" alt="" width="40" height="40" loading="lazy"><span>E-Shelle Canada</span></a>
+              <a class="canada-footer-brand" href="{% url 'canada_landing' %}">E-Shelle Canada</a>
             </div>
             <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; max-width: 280px; margin-bottom: 1.5rem;">
               {% if LANGUAGE_CODE == 'en' %}Your immigration pathway to Canada simplified from A to Z with complete independence and autonomy.{% else %}Votre parcours d'immigration vers le Canada simplifié de A à Z en toute indépendance et autonomie.{% endif %}
