@@ -11,6 +11,7 @@ REMOVED_BRAND = "immigration97"
 CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Canada</a>'
 CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
 CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
+BUSINESS_LOCATION_JS = "js/business-location.js"
 SOCIAL_PROFILES = (
     "facebook.com/profile.php?id=61592929354034",
     "instagram.com/e.shelleltd/",
@@ -62,12 +63,12 @@ print("OK guide admin protégé")
 
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
-    "css/admin-guide.css", CANADA_NAVIGATION_CSS,
+    "css/admin-guide.css", CANADA_NAVIGATION_CSS, BUSINESS_LOCATION_JS,
 ):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
-    if asset == CANADA_NAVIGATION_CSS:
+    if asset in {CANADA_NAVIGATION_CSS, BUSINESS_LOCATION_JS}:
         source = Path(__file__).resolve().parents[1] / "static" / asset
         assert response.content == source.read_bytes(), asset
     print("OK static", asset)
