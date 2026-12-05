@@ -40,7 +40,7 @@
         <p class="es-home-lead">{% if LANGUAGE_CODE == 'en' %}Show your products, menu or services on a page you can share. Customers can browse your offers and message your business directly on WhatsApp.{% else %}Présente tes produits, ton menu ou tes services sur une page à partager. Tes clients découvrent tes offres et t’écrivent directement sur ton numéro WhatsApp.{% endif %}</p>
         <p class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}For small businesses in Africa and entrepreneurs abroad.{% else %}Pour les PME en Afrique et les entrepreneurs de la diaspora.{% endif %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %}</a>
+          <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %}</a>
           <a class="es-home-btn es-home-btn-outline" href="{{ home_listing_example.url|default:example_fallback_url }}">{% if LANGUAGE_CODE == 'en' %}See an example listing{% else %}Voir une fiche en exemple{% endif %}</a>
         </div>
         <p id="free-listing-terms" class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}{{ free_visibility_days }} days of free visibility, up to {{ free_offer_limit }} offers. Account required.{% else %}{{ free_visibility_days }} jours de visibilité gratuite, jusqu’à {{ free_offer_limit }} offres. Compte requis.{% endif %}</p>
@@ -110,7 +110,7 @@
         <article class="es-home-card"><h3>{% if LANGUAGE_CODE == 'en' %}Manage a business in Africa from abroad{% else %}Gérer une activité en Afrique depuis l’étranger{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}From Montréal, manage a listing for your business in Bafoussam. Show where the business operates and keep its local WhatsApp number on the listing.{% else %}Depuis Montréal, gère la fiche de ton entreprise à Bafoussam. Indique le lieu de l’activité et garde son numéro WhatsApp local sur la fiche.{% endif %}</p></article>
       </div>
       <p>{% if LANGUAGE_CODE == 'en' %}Visitors choose the site language and where they want to search. They can browse a Bafoussam listing from Montréal and read the English version if the business has provided one.{% else %}Les visiteurs choisissent la langue du site et le lieu de leur recherche. Depuis Montréal, ils peuvent consulter une fiche à Bafoussam et lire sa version anglaise si le commerçant l’a publiée.{% endif %}</p>
-      <a class="es-home-text-link" href="{% url 'business:provider_directory' %}">{% if LANGUAGE_CODE == 'en' %}Search by country, city or neighbourhood{% else %}Chercher par pays, ville ou quartier{% endif %}</a>
+      <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Search by country, city or neighbourhood{% else %}Chercher par pays, ville ou quartier{% endif %}</a>
     </div>
   </section>
 
@@ -161,7 +161,7 @@
       <h2 id="final-title">{% translate "Ton offre est prête ? Mets-la en ligne." %}</h2>
       <p>{% translate "Crée ta fiche gratuite ou écris à l’équipe de Leonel Djiala, fondateur d’E-Shelle, pour te faire accompagner." %}</p>
       <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{{ onboarding_url }}?plan=free">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
+        <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %} <span aria-hidden="true">→</span></a>
         <a class="es-home-btn es-home-btn-outline" href="{{ home_support_url }}" target="_blank" rel="noopener noreferrer">{% translate "Écrire sur WhatsApp" %}</a>
       </div>
     </div>

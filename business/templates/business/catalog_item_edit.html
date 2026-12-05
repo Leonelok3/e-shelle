@@ -17,9 +17,9 @@
       </div>
 
       <section style="background:#15263b;border:1px solid #39516a;border-radius:14px;padding:1rem 1.25rem;margin-bottom:1.25rem" aria-labelledby="catalogue-seo">
-        <h2 id="catalogue-seo" style="font-size:1.2rem">Visibilité de l’offre</h2>
-        {% if seo_issues %}<ul>{% for issue in seo_issues %}<li>{{ issue }}</li>{% endfor %}</ul>{% else %}<p>Les informations essentielles sont renseignées.</p>{% endif %}
-        {% if seo_public_url %}<a href="{{ seo_public_url }}">Consulter la fiche publique</a>{% endif %}
+        <h2 id="catalogue-seo" style="font-size:1.2rem">{% if LANGUAGE_CODE == 'en' %}Offer visibility{% else %}Visibilité de l’offre{% endif %}</h2>
+        {% if seo_issues %}<ul>{% for issue in seo_issues %}<li><a href="{{ issue.url }}">{{ issue.label }}</a></li>{% endfor %}</ul>{% else %}<p>{% if LANGUAGE_CODE == 'en' %}The essential details are in place.{% else %}Les informations essentielles sont renseignées.{% endif %}</p>{% endif %}
+        {% if seo_public_url %}{% include "business/offer_share_actions.html" with offer_url=seo_public_url %}{% endif %}
       </section>
       <form method="post" action="{% url 'business:catalog_item_generate_description' business.id item.id %}" style="background:rgba(125,236,108,.08);border:1px solid rgba(125,236,108,.3);border-radius:14px;padding:1rem 1.25rem;margin-bottom:1.25rem;display:grid;gap:.8rem">
         {% csrf_token %}
@@ -69,7 +69,7 @@
             </select>
           </label>
           <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Price{% else %}Prix{% endif %}
-            <input name="price_label" value="{{ item.price_label }}" maxlength="80" placeholder="Ex: 2 500 FCFA, Prix à discuter">
+            <input id="catalog-price" name="price_label" value="{{ item.price_label }}" maxlength="80" placeholder="{% if LANGUAGE_CODE == 'en' %}e.g. 2,500 XAF or On quote{% else %}Ex. 2 500 FCFA ou Sur devis{% endif %}">
             <label for="catalog-price-en">Price note (English)</label>
             <input id="catalog-price-en" name="price_label_en" value="{{ item.price_label_en }}" maxlength="80" placeholder="Optional English price note">
           </label>
@@ -91,13 +91,13 @@
                 <span style="font-size:0.78rem;color:rgba(255,255,255,0.5);">Photo actuelle</span>
               </div>
             {% endif %}
-            <input type="file" name="image" accept="image/png,image/jpeg,image/jpg">
+            <input id="catalog-image" type="file" name="image" accept="image/png,image/jpeg,image/jpg">
           </label>
           <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Display order{% else %}Ordre d'affichage{% endif %}
             <input name="order" type="number" min="0" value="{{ item.order }}">
           </label>
           <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Available stock{% else %}Stock disponible{% endif %}
-            <input name="stock_quantity" type="number" min="0" max="999999999" value="{{ item.stock_quantity|default_if_none:''|unlocalize }}">
+            <input id="catalog-stock" name="stock_quantity" type="number" min="0" max="999999999" value="{{ item.stock_quantity|default_if_none:''|unlocalize }}">
             <input name="stock_version" type="hidden" value="{{ item.stock_quantity|default_if_none:''|unlocalize }}">
             <small>{% if LANGUAGE_CODE == 'en' %}Leave blank if stock is not tracked.{% else %}Laisse vide si le stock n’est pas suivi.{% endif %}</small>
           </label>

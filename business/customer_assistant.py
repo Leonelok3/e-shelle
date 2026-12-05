@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q, Subquery
+from django.db.models import Case, Q, Subquery, Value, When
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import get_language
 
 from ai_engine.services.llm_service import call_llm
 from auto_cameroun.models import StatutVehicule, Vehicule
@@ -71,6 +72,7 @@ class Criteria:
     district: str = ""
     sector: str = ""
     terms: tuple = ()
+    phrase: str = ""
     budget: Decimal | None = None
     currency: str = ""
     transaction: str = ""
@@ -184,8 +186,9 @@ def interpret_request(values, *, use_ai):
         period = "PAR_MOIS"
     elif any(hint in text for hint in (" par jour ", " per day ", " daily ")):
         period = "PAR_JOUR"
+    phrase = " ".join(word for word in text.split() if not word.isdecimal() and word not in exclusions)
     return Criteria(
-        country=country, city=city, district=district, sector=sector, terms=tuple(groups[:5]),
+        country=country, city=city, district=district, sector=sector, terms=tuple(groups[:5]), phrase=phrase,
         budget=budget, currency=currency,
         transaction=transaction if transaction in ("rent", "buy") else "",
         gearbox=gearbox if gearbox in ("auto", "manual") else "",
@@ -195,22 +198,63 @@ def interpret_request(values, *, use_ai):
     )
 
 
+_ACCENTED_LETTERS = {
+    "a": "aàáâãäå", "c": "cç", "e": "eéèêë", "i": "iíìîï",
+    "n": "nñ", "o": "oóòôõö", "u": "uúùûü", "y": "yýÿ",
+}
+
+
+def _accent_pattern(term):
+    return "".join(f"[{_ACCENTED_LETTERS[char]}]" if char in _ACCENTED_LETTERS else ("[ -]+" if char == " " else re.escape(char))
+                   for char in _phrase(term).strip())
+
+
+def _term_match(terms, fields):
+    patterns = {_accent_pattern(term) for term in terms}
+    return Q.create([(f"{field}__iregex", pattern) for field in fields for pattern in patterns if pattern], connector=Q.OR)
+
+
 def _keywords(rows, criteria, fields):
     for terms in criteria.terms:
-        rows = rows.filter(Q.create([(f"{field}__icontains", term) for field in fields for term in terms], connector=Q.OR))
+        rows = rows.filter(_term_match(terms, fields))
     return rows
 
 
 def _locality(rows, criteria, city_field, district_field):
     for field, value in ((city_field, criteria.city), (district_field, criteria.district)):
         if value:
-            rows = rows.filter(**{f"{field}__iexact": value})
+            exact = Q(**{f"{field}__iexact": value})
+            pattern = _accent_pattern(value)
+            rows = rows.filter(exact | Q(**{f"{field}__iregex": f"^{pattern}$"})) if pattern else rows.filter(exact)
     return rows
 
 
-def _result(name, url, location, price=None, source="", description=""):
+def _providers_in_area(providers, criteria):
+    providers = _locality(providers, criteria, "city", "district")
+    return providers.filter(country_filter(criteria.country)) if criteria.country else providers
+
+
+def _result(name, url, location, price=None, source="", description="", *, contact_url="", price_label="", boost=False):
     return {"name": name, "url": url, "location": location, "price": format_price(*price) if price else "",
-            "source": source, "description": description}
+            "source": source, "description": description, "contact_url": contact_url, "price_label": price_label, "boost": boost}
+
+
+def _rank_shared(rows, criteria, name_fields, boost_field, *tie_breakers):
+    score = Value(0)
+    for terms in criteria.terms:
+        score += Case(When(_term_match(terms, name_fields), then=Value(1)), default=Value(0))
+    if criteria.phrase:
+        exact = Q.create([(f"{field}__iregex", f"^{_accent_pattern(criteria.phrase)}$") for field in name_fields], connector=Q.OR)
+        score += Case(When(exact, then=Value(6)), default=Value(0))
+    boost = Case(When(**{f"{boost_field}__gt": timezone.now()}, then=Value(1)), default=Value(0))
+    return rows.annotate(search_score=score, search_boost=boost).order_by("-search_score", "-search_boost", *tie_breakers)
+
+
+def provider_is_primary(criteria, profiles):
+    if not criteria.phrase or criteria.phrase in GENERIC_TERMS or not profiles:
+        return False
+    query = _phrase(criteria.phrase)
+    return any(_phrase(name).startswith(query) for name in profiles[0].get("names", ()) if name)
 
 
 def _accepts_price(criteria, price):
@@ -218,14 +262,14 @@ def _accepts_price(criteria, price):
 
 
 def _business_results(providers, criteria):
+    from whatsapp_commerce.offer_tracking import offer_connection
+
     if criteria.sector:
         providers = providers.filter(module=criteria.sector)
     providers = providers.exclude(content_type__app_label="resto", content_type__model="restaurant").exclude(
         content_type__app_label="auto_cameroun", content_type__model="vehicule",
     ).exclude(content_type__app_label="immobilier_cameroun", content_type__model="bien")
-    providers = _locality(providers, criteria, "city", "district")
-    if criteria.country:
-        providers = providers.filter(country_filter(criteria.country))
+    providers = _providers_in_area(providers, criteria)
     native_only = (criteria.sector == "auto" and criteria.gearbox) or (criteria.sector == "immobilier" and criteria.bedrooms)
     if native_only or (criteria.sector in {"auto", "immobilier"} and (criteria.transaction or criteria.price_period)):
         return [], []
@@ -234,21 +278,32 @@ def _business_results(providers, criteria):
         items = items.filter(item_type__in=("menu", "service", "product"))
     items = _keywords(items, criteria, (
         "title", "title_en", "description", "description_en", "category", "business__name", "business__name_en",
-    )).select_related("business").order_by("order", "-pk")
+    )).select_related("business")
+    items = _rank_shared(items, criteria, ("title", "title_en"), "business__boost_expires_at", "order", "-pk")
     offers = []
     candidates = items.iterator(chunk_size=200) if criteria.budget is not None else items[:RESULT_LIMIT]
     for item in candidates:
         price = catalogue_price(item.display_price_label)
         if _accepts_price(criteria, price):
+            can_contact = item.business.clean_whatsapp_number or offer_connection(item.business)
+            contact = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[item.business.public_slug, item.pk],
+                              query={"lang": get_language()}) if can_contact else ""
             offers.append(_result(item.display_title, offer_path(item.business.public_slug, item.pk),
-                                  item.business.display_location, price, item.business.display_name, item.display_description))
+                                  item.business.display_location, price, item.business.display_name, item.display_description,
+                                  contact_url=contact, price_label=item.display_price_label, boost=item.search_boost))
         if len(offers) == RESULT_LIMIT:
             break
     if criteria.budget is not None:
         return offers, []
     profiles = _keywords(providers, criteria, ("name", "name_en", "description", "description_en", "promo_headline", "promo_offer"))
-    return offers, [_result(row.display_name, row.get_absolute_url(), row.display_location,
-                             source=row.display_module, description=row.display_description) for row in profiles[:RESULT_LIMIT]]
+    profiles = _rank_shared(profiles, criteria, ("name", "name_en"), "boost_expires_at", "-subscription_expires_at", "-leads_count", "name", "pk")
+    results = []
+    for row in profiles[:RESULT_LIMIT]:
+        contact = reverse("business:go_business", args=[row.pk, "whatsapp"], query={"source": "profile"}) if row.clean_whatsapp_number else ""
+        results.append({**_result(row.display_name, row.get_absolute_url(), row.display_location,
+                                  source=row.display_module, description=row.display_description, contact_url=contact),
+                        "names": (row.name, row.name_en)})
+    return offers, results
 
 
 def _native_location(rows, model, criteria, city_field, district_field, *, linked_country=None):
@@ -266,16 +321,21 @@ def _native_location(rows, model, criteria, city_field, district_field, *, linke
     return rows
 
 
-def _native_listings(criteria, model):
-    auto = model is Vehicule
-    if auto:
+def _native_listings_in_area(criteria, model):
+    if model is Vehicule:
         rows = model.objects.filter(statut=StatutVehicule.PUBLIE)
     else:
         rows = model.objects.filter(statut=StatutBien.PUBLIE).filter(
             Q(agence__isnull=True) | Q(pk__in=public_agency_properties().values("pk")),
         )
-    rows = rows.filter(Q(date_disponibilite__isnull=True) | Q(date_disponibilite__lte=timezone.localdate()))
-    rows = _native_location(rows, model, criteria, "ville", "quartier", linked_country=None if auto else "agence_id")
+    return _native_location(rows, model, criteria, "ville", "quartier", linked_country=None if model is Vehicule else "agence_id")
+
+
+def _native_listings(criteria, model):
+    auto = model is Vehicule
+    rows = _native_listings_in_area(criteria, model).filter(
+        Q(date_disponibilite__isnull=True) | Q(date_disponibilite__lte=timezone.localdate()),
+    )
     if criteria.transaction:
         rows = rows.filter(type_transaction={"rent": "LOCATION", "buy": "VENTE"}[criteria.transaction])
     if auto and criteria.gearbox:
@@ -292,9 +352,23 @@ def _native_listings(criteria, model):
                     (row.prix, row.devise), row.get_type_transaction_display(), row.description) for row in rows[:RESULT_LIMIT]]
 
 
+def _restaurants_in_area(criteria):
+    return _native_location(Restaurant.objects.visible(), Restaurant, criteria, "city__name", "neighborhood__name")
+
+
+def confirmed_empty_area(criteria):
+    if not (criteria.country or criteria.city or criteria.district):
+        return False
+    return not (
+        _providers_in_area(published_providers(), criteria).exists()
+        or _restaurants_in_area(criteria).exists()
+        or _native_listings_in_area(criteria, Vehicule).exists()
+        or _native_listings_in_area(criteria, Bien).exists()
+    )
+
+
 def _legacy_menu(criteria):
-    restaurants = _native_location(Restaurant.objects.visible(), Restaurant, criteria, "city__name", "neighborhood__name")
-    dishes = Dish.objects.filter(restaurant__in=restaurants, is_active=True).exclude(availability="unavailable")
+    dishes = Dish.objects.filter(restaurant__in=_restaurants_in_area(criteria), is_active=True).exclude(availability="unavailable")
     if criteria.budget is not None:
         dishes = dishes.filter(price__lte=criteria.budget) if criteria.currency == "XAF" else dishes.none()
     dishes = _keywords(dishes, criteria, ("name", "name_en", "description", "restaurant__name"))
@@ -318,5 +392,12 @@ def search_public_offers(criteria):
                   + _native_listings(criteria, Bien)[:4])
     # Keep both shared catalogue and native inventory visible when both match.
     if native and offers:
-        return native[:6] + offers[:6], providers[:6]
+        def relevance(row):
+            title = _phrase(row["name"])
+            return (
+                bool(criteria.phrase and title == _phrase(criteria.phrase)),
+                sum(any(_phrase(term) in title for term in group) for group in criteria.terms),
+                row["boost"],
+            )
+        return sorted(offers[:6] + native[:6], key=relevance, reverse=True), providers[:6]
     return native or offers, providers[:6]

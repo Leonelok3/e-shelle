@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from auto_cameroun.models import StatutVehicule, Vehicule
 from immobilier_cameroun.models import Bien, StatutBien
@@ -14,7 +15,7 @@ from .models import BusinessCatalogItem, BusinessProfile
 from .product_seo import offer_path
 
 
-@override_settings(SECURE_SSL_REDIRECT=False, WHATSAPP_COMMERCE_AI_ENABLED=False)
+@override_settings(SECURE_SSL_REDIRECT=False, WHATSAPP_COMMERCE_AI_ENABLED=False, SITE_URL="https://e-shelle.com")
 class CustomerAssistantTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -53,6 +54,18 @@ class CustomerAssistantTests(TestCase):
         self.assertContains(response, "Service traiteur de Yaba")
         self.assertEqual(response.context["criteria"].district, "Yaba")
         self.assertEqual(response.context["criteria"].guests, 30)
+
+    def test_search_keeps_prefilled_location_in_a_compact_form_without_floating_chat(self):
+        url = reverse("business:discover_assistant")
+        response = self.client.get(url, {"country": "CM", "city": "Douala", "district": "Maképé"})
+        self.assertContains(response, "Douala, Maképé, Cameroun")
+        self.assertContains(response, 'value="Maképé"')
+        self.assertContains(response, '<details id="discovery-filters" class="discovery-assistant__details">')
+        self.assertNotContains(response, 'id="chat-float"')
+        self.assertContains(response, 'content="noindex, follow"')
+        invalid = self.client.post(url, {"question": "Livraison de gaz", "budget": "12000"})
+        self.assertContains(invalid, '<details id="discovery-filters" class="discovery-assistant__details" open>')
+        self.assertContains(invalid, "Choisis la devise du budget.")
 
     @patch("business.assistant_views._can_parse_with_ai", return_value=False)
     def test_auto_and_property_use_native_public_listings_and_filters(self, quota):
@@ -137,3 +150,61 @@ class CustomerAssistantTests(TestCase):
                 self.assertContains(self.client.get(reverse(route)), f"{assistant}?sector={sector}")
         geo_url = reverse("business:geo_landing", args=["lagos", "restaurants"], query={"country": "NG"})
         self.assertContains(self.client.get(geo_url), f"{assistant}?sector=resto&amp;country=NG&amp;city=Lagos")
+
+    @patch("business.assistant_views._can_parse_with_ai", return_value=False)
+    def test_search_prefers_matching_offer_then_company_for_a_company_query(self, quota):
+        oasis = BusinessProfile.objects.create(owner=self.owner, name="Oasis Lounge Bafoussam", module="resto",
+                                               country="Cameroun", city="Bafoussam", whatsapp="+237699000001")
+        item = oasis.catalog_items.create(title="Milkshake", item_type="menu", price_label="3 000 XAF")
+        boosted = BusinessProfile.objects.create(owner=self.owner, name="Autre café", module="resto", country="Cameroun",
+                                                 city="Bafoussam", boost_expires_at=timezone.now() + timedelta(days=1))
+        noise = boosted.catalog_items.create(title="Jus frais", description="À déguster après un milkshake.", item_type="menu", order=0)
+        hidden = oasis.catalog_items.create(title="Milkshake secret", item_type="menu", is_active=False)
+        url = reverse("business:discover_assistant")
+        filters = {"country": "CM", "city": "BAFOUSSAM"}
+        response = self.client.post(url, {**filters, "question": "MiLKsHaKe à Bafoussam"})
+        self.assertEqual([offer["url"] for offer in response.context["offers"]], [offer_path(oasis.public_slug, item.pk), offer_path(boosted.public_slug, noise.pk)])
+        self.assertContains(response, "3 000 F CFA")
+        self.assertContains(response, "/whatsapp/?lang=fr")
+        redirect_response = self.client.get(response.context["offers"][0]["contact_url"], HTTP_SEC_PURPOSE="prefetch")
+        destination = urlsplit(redirect_response["Location"])
+        self.assertEqual((destination.hostname, destination.path), ("wa.me", "/237699000001"))
+        message = parse_qs(destination.query)["text"][0]
+        self.assertIn("Bonjour, j’ai vu votre offre « Milkshake » sur E-Shelle. Est-elle disponible ?", message)
+        self.assertIn(offer_path(oasis.public_slug, item.pk), message)
+        self.assertFalse(oasis.lead_events.filter(source="catalogue_whatsapp").exists())
+        self.assertNotContains(response, hidden.title)
+        self.assertEqual(self.client.get(offer_path(oasis.public_slug, hidden.pk)).status_code, 404)
+        company = self.client.post(url, {**filters, "question": "Oasis Lounge"})
+        self.assertEqual(company.context["result_groups"][0]["rows"][0]["url"], oasis.get_absolute_url())
+        self.assertFalse(company.context["result_groups"][0]["is_offer"])
+        equal = boosted.catalog_items.create(title="Milkshake", item_type="menu")
+        response = self.client.post(url, {**filters, "question": "Milkshake"})
+        self.assertEqual(response.context["offers"][0]["url"], offer_path(boosted.public_slug, equal.pk))
+
+    @patch("business.assistant_views._can_parse_with_ai", return_value=False)
+    def test_accent_independent_service_search_and_english_quote_link(self, quota):
+        shop = BusinessProfile.objects.create(owner=self.owner, name="Atelier Couture", module="services",
+                                              country="Canada", city="Montréal", whatsapp="+15145550123")
+        offer = shop.catalog_items.create(title="Retouche de vêtements", title_en="Clothing alterations",
+                                          item_type="service", price_label="Sur devis")
+        url = reverse("business:discover_assistant")
+        self.assertContains(self.client.post(url, {"question": "vEtEmEnTs", "country": "CA", "city": "MONTREAL"}),
+                            offer_path(shop.public_slug, offer.pk))
+        contact = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[shop.public_slug, offer.pk], query={"lang": "en"})
+        redirect_response = self.client.get(contact)
+        destination = urlsplit(redirect_response["Location"])
+        self.assertEqual((destination.hostname, destination.path), ("wa.me", "/15145550123"))
+        message = parse_qs(destination.query)["text"][0]
+        self.assertIn("Clothing alterations", message)
+        self.assertIn("Could you send me a quote?", message)
+        self.assertIn(offer_path(shop.public_slug, offer.pk), message)
+        self.client.force_login(self.owner)
+        report = self.client.get(reverse("whatsapp_commerce:offer_report", args=[shop.pk]))
+        row = report.context["items"][0]
+        self.assertEqual((row.click_count, row.conversation_count), (1, 0))
+        editor = self.client.get(reverse("business:catalog_item_edit", args=[shop.pk, offer.pk]))
+        self.assertContains(editor, "Copier le lien de cette offre")
+        self.assertContains(editor, "Voir mon offre publique")
+        self.assertContains(editor, f'data-offer-url="https://e-shelle.com{offer_path(shop.public_slug, offer.pk)}"')
+        self.assertNotContains(editor, "Renseigner le prix et sa devise si connus")

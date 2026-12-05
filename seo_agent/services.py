@@ -11,9 +11,13 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from business.models import BusinessProfile
-from business.locations import country_code, country_label
-from business.public_directory import directory_path, published_catalogue_items, published_providers
+from business.locations import country_code, country_filter, country_label
+from business.public_directory import (
+    DIRECTORY_COUNTRY_CODES, DIRECTORY_PAGE_SIZE, country_directory_path, directory_path,
+    published_catalogue_items, published_providers,
+)
 from business.public_languages import language_urls
+from business.sectors import SECTORS, sector_directory_url
 
 
 @dataclass
@@ -228,18 +232,23 @@ class LocalSEOAgent:
                 )
         return ideas
 
-    def prioritized_pages(self, request=None, limit=24):
+    def prioritized_pages(self, request=None, limit=24, *, country="", module=""):
         """Classe les pages GEO selon l'intention commerciale et les donnees en base."""
 
         try:
             from business.models import BusinessProfile
-            from business.seo_geo import SEO_SERVICE_MAP
+            from business.seo_geo import SEO_SERVICE_MAP, _service_label
         except Exception:
             return self._fallback_priorities(request, limit)
 
         pages = []
+        providers = BusinessProfile.publicly_visible()
+        if country:
+            providers = providers.filter(country_filter(country))
+        if module:
+            providers = providers.filter(module=module)
         locations = (
-            BusinessProfile.publicly_visible()
+            providers
             .exclude(city="")
             .values("city", "country", "module")
             .annotate(total=Count("pk"))
@@ -269,6 +278,8 @@ class LocalSEOAgent:
                 pages.append(
                     {
                         "title": f"{service['plural'].capitalize()} à {location}",
+                        "label": _service_label(service).capitalize(),
+                        "location": location,
                         "url": request.build_absolute_uri(path) if request else path,
                         "path": path,
                         "city": city,
@@ -449,6 +460,27 @@ def search_catalogue_status():
     }
 
 
+def _provider_directory_entries(published, base):
+    counts = defaultdict(int)
+    sector_modules = set()
+    for row in published.order_by().values("country", "module").annotate(
+        total=Count("pk"), standalone=Count("pk", filter=Q(content_type__isnull=True, object_id__isnull=True)),
+    ):
+        counts[country_code(row["country"])] += row["total"]
+        if row["standalone"]:
+            sector_modules.add(row["module"])
+
+    for index in range(0, sum(counts.values()), DIRECTORY_PAGE_SIZE):
+        yield {"loc": base + directory_path(index // DIRECTORY_PAGE_SIZE + 1), "label": "Annuaire des prestataires", "kind": "Fiches publiques"}
+    for code in sorted(counts.keys() & DIRECTORY_COUNTRY_CODES):
+        for index in range(0, counts[code], DIRECTORY_PAGE_SIZE):
+            yield {"loc": base + country_directory_path(code, index // DIRECTORY_PAGE_SIZE + 1),
+                   "label": f"Prestataires · {country_label(code)}", "kind": "Annuaire par pays"}
+    for key, sector in SECTORS.items():
+        if key != "resto" and sector.module in sector_modules:
+            yield {"loc": base + sector_directory_url(key), "label": sector.label, "kind": "Annuaire par secteur"}
+
+
 def build_sitemap_entries(request):
     base = settings.SITE_URL.rstrip("/")
     entries = [{"loc": f"{base}{url}", "label": label, "kind": kind} for url, label, kind in PUBLIC_URLS]
@@ -462,8 +494,7 @@ def build_sitemap_entries(request):
         entries.append({"loc": base + page["path"], "label": page["title"], "kind": "GEO rentable"})
 
     published = published_providers()
-    if published.exists():
-        entries.append({"loc": base + directory_path(), "label": "Annuaire des prestataires", "kind": "Fiches publiques"})
+    entries.extend(_provider_directory_entries(published, base))
     profiles = published.exclude(
         module=BusinessProfile.Module.RESTO, content_type__app_label="resto", content_type__model="restaurant",
     ).only("public_slug", "name", "updated_at", "description", "description_en")

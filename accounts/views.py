@@ -165,6 +165,7 @@ def register(request):
     plan = request.GET.get("plan") or request.POST.get("plan") or "free"
     return render(request, "accounts/register.html", {
         "plan": plan, "roles": public_roles.items(), "next": next_url, "social_next_url": next_url,
+        "listing_signup": next_url == reverse("business:onboarding", query={"plan": "free"}),
     })
 
 

@@ -164,6 +164,11 @@ def home_view(request):
         ctx["home_meta_description"] = "Présente tes produits, ton menu ou tes services sur une fiche à partager. Tes clients t’écrivent sur ton WhatsApp. Pour les PME en Afrique et la diaspora."
     ctx["free_visibility_days"] = BusinessProfile.FREE_VISIBILITY_DAYS
     ctx["free_offer_limit"] = BusinessProfile.CATALOG_ITEM_LIMITS[BusinessProfile.Plan.FREE]
+    free_listing_path = reverse("business:onboarding", query={"plan": "free"})
+    ctx["free_listing_url"] = (
+        free_listing_path if request.user.is_authenticated
+        else reverse("accounts:register", query={"next": free_listing_path})
+    )
     ctx["home_support_url"] = whatsapp_url(
         "Hello E-Shelle, I'd like help creating my business listing."
         if request.LANGUAGE_CODE == "en" else "Bonjour E-Shelle, je souhaite être accompagné pour créer ma fiche."

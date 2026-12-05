@@ -20,7 +20,8 @@
       <ol class="mb-0">
         {% for priority in visibility.priorities.offers %}
           <li class="mb-2"><a class="text-white" href="{{ priority.url }}">{{ priority.title }}</a>
-            <ul>{% for issue in priority.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+            <p class="mb-1"><a class="text-white" href="{{ priority.next_action.url }}">{{ priority.next_action.label }} →</a></p>
+            {% if priority.issues|length > 1 %}<ul>{% for issue in priority.issues|slice:"1:" %}<li>{{ issue }}</li>{% endfor %}</ul>{% endif %}
           </li>
         {% endfor %}
       </ol>

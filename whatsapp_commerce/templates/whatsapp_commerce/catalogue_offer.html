@@ -56,7 +56,7 @@
           {% if item.sku %}<dt>{% if LANGUAGE_CODE == 'en' %}Reference{% else %}Référence{% endif %}</dt><dd>{{ item.sku }}</dd>{% endif %}
         </dl>
         {% if can_contact %}
-          <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:catalogue_offer_whatsapp' business.public_slug item.pk %}{% if campaign_token %}?campagne={{ campaign_token|urlencode }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}Message the provider on WhatsApp{% else %}Écrire au prestataire sur WhatsApp{% endif %}</a>
+          <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:catalogue_offer_whatsapp' business.public_slug item.pk %}?lang={{ LANGUAGE_CODE }}{% if campaign_token %}&amp;campagne={{ campaign_token|urlencode }}{% endif %}" rel="nofollow">{% if LANGUAGE_CODE == 'en' %}Message the provider on WhatsApp{% else %}Écrire au prestataire sur WhatsApp{% endif %}</a>
           <a class="btn btn-outline" href="{% url 'business:offer_contact_assistant' business.public_slug item.pk %}?lang={{ LANGUAGE_CODE }}{% if campaign_token %}&amp;campagne={{ campaign_token|urlencode }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}Prepare a quote or order{% else %}Préparer un devis ou une commande{% endif %}</a>
         {% endif %}
       </div>

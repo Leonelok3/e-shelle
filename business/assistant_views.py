@@ -1,9 +1,11 @@
+import logging
 from hashlib import sha256
 
 from django import forms
 from django.conf import settings
 from django.core import signing
 from django.core.cache import cache
+from django.db import DatabaseError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -11,16 +13,18 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from core.whatsapp import whatsapp_url
-from whatsapp_commerce.offer_tracking import offer_connection, offer_whatsapp_url
+from whatsapp_commerce.offer_tracking import direct_catalogue_whatsapp_url, offer_connection, offer_whatsapp_url
 from whatsapp_commerce.services import normalize_phone
 
-from .customer_assistant import interpret_request, search_public_offers
+from .customer_assistant import confirmed_empty_area, interpret_request, provider_is_primary, search_public_offers
 from .locations import COUNTRIES, country_label
 from .models import BusinessProfile
 from .product_seo import offer_path
 from .public_directory import published_providers
 from .public_languages import localized_public_page
 
+
+logger = logging.getLogger(__name__)
 
 CURRENCIES = ("XAF", "XOF", "NGN", "GHS", "KES", "ZAR", "EUR", "USD", "CAD", "GBP")
 DRAFT_SALT = "business.assisted-contact"
@@ -60,7 +64,6 @@ class DiscoveryForm(forms.Form):
         self.fields["question"].widget.attrs["placeholder"] = _word(
             english, "A caterer for 30 people in Yaba, Nigeria", "Un traiteur pour 30 personnes à Yaba, Nigeria",
         )
-        _style_fields(self.fields)
 
     def clean(self):
         values = super().clean()
@@ -89,13 +92,31 @@ def discover(request):
     english = request.LANGUAGE_CODE == "en"
     initial = {field: request.GET.get(field, "")[:120] for field in ("sector", "country", "city", "district")}
     form = DiscoveryForm(request.POST if request.method == "POST" else None, initial=initial, english=english)
-    context = {"form": form}
+    location = [str(form[field].value() or "").strip()[:120] for field in ("country", "city", "district")]
+    location[0] = country_label(location[0])
+    selected_location = ", ".join(value for value in location[1:] + location[:1] if value)
+    if selected_location:
+        form.fields["question"].widget.attrs["placeholder"] = _word(
+            english, "e.g. Gas delivery to my home", "Ex. Livraison de gaz à domicile",
+        )
+    context = {"form": form, "selected_location": selected_location}
     if form.is_valid():
         values = form.cleaned_data
-        criteria = interpret_request(values, use_ai=_can_parse_with_ai(request, values["question"]))
-        offers, providers = search_public_offers(criteria)
+        try:
+            criteria = interpret_request(values, use_ai=_can_parse_with_ai(request, values["question"]))
+            offers, providers = search_public_offers(criteria)
+            empty_area = not (offers or providers) and confirmed_empty_area(criteria)
+        except (DatabaseError, RuntimeError):
+            logger.exception("Assisted search failed")
+            context["search_error"] = True
+            return render(request, "business/discovery_assistant.html", context, status=503)
         context.update(searched=True, offers=offers, providers=providers, criteria=criteria,
-                       matched_country=country_label(criteria.country))
+                       matched_country=country_label(criteria.country), empty_area=empty_area)
+        groups = [
+            {"label": _word(english, "Published offers", "Offres publiées"), "rows": offers, "is_offer": True},
+            {"label": _word(english, "Providers", "Prestataires"), "rows": providers, "is_offer": False},
+        ]
+        context["result_groups"] = list(reversed(groups)) if provider_is_primary(criteria, providers) else groups
     return render(request, "business/discovery_assistant.html", context)
 
 
@@ -159,7 +180,12 @@ def contact_draft(request, public_slug, item_id=None):
             raise Http404 from error
         if (pk, offer_id) != (business.pk, item_id):
             raise Http404
-        url = offer_whatsapp_url(request, connection, item=item, message=message) if connection and item else whatsapp_url(message, number)
+        if connection and item:
+            url = offer_whatsapp_url(request, connection, item=item, message=message)
+        elif item:
+            url = direct_catalogue_whatsapp_url(request, business, item, message)
+        else:
+            url = whatsapp_url(message, number)
         return redirect(url)
     form = ContactDraftForm(request.POST if request.method == "POST" else None, english=english)
     context = {"form": form, "business": business, "item": item,

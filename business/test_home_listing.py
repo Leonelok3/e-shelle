@@ -1,6 +1,9 @@
 from urllib.parse import parse_qs, urlsplit
+from unittest.mock import patch
 
+from allauth.socialaccount.internal.statekit import STATES_SESSION_KEY
 from django.contrib.auth import get_user_model
+from django.db import DatabaseError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -57,19 +60,96 @@ class HomeListingTests(TestCase):
 
     def test_creation_continues_after_password_login_or_signup(self):
         target = reverse("business:onboarding", query={"plan": "free"})
-        login_url = self.client.get(target)["Location"]
-        self.assertEqual(parse_qs(urlsplit(login_url).query)["next"], [target])
-        login_page = self.client.get(login_url)
-        self.assertContains(login_page, 'name="next"')
-        self.assertContains(login_page, "next=/business/onboarding/%3Fplan%3Dfree")
-        self.assertRedirects(self.client.post(reverse("accounts:login"), {
-            "username": self.owner.username, "password": "home-test-only-23", "next": target,
-        }), target)
-        self.client.logout()
         signup_url = reverse("accounts:register", query={"next": target})
-        self.assertContains(self.client.get(signup_url), 'name="next"')
-        signup = self.client.post(signup_url, {
-            "username": "home-new-merchant", "email": "merchant@example.test", "password1": "test-password-94",
-            "password2": "test-password-94", "plan": "free", "next": target,
-        })
-        self.assertRedirects(signup, target)
+        for lang, title, signin in (
+            ("fr", "Créer ton compte pour publier ta fiche", "Déjà un compte ? Se connecter"),
+            ("en", "Create your account to publish your listing", "Already have an account? Sign in"),
+        ):
+            with self.subTest(lang=lang):
+                headers = {"HTTP_ACCEPT_LANGUAGE": lang}
+                home = self.client.get(reverse("home"), **headers)
+                self.assertContains(home, f'href="{signup_url}"', count=3)
+                signup_page = self.client.get(signup_url, **headers)
+                self.assertContains(signup_page, title)
+                self.assertContains(signup_page, 'name="next"')
+                self.assertContains(signup_page, signin, count=1)
+                self.assertIn(signin, signup_page.content.decode().split("</form>", 1)[1])
+                login_url = reverse("accounts:login") + "?next=/business/onboarding/%3Fplan%3Dfree"
+                self.assertContains(signup_page, f'href="{login_url}"')
+                login_page = self.client.get(login_url, **headers)
+                self.assertEqual(login_page.context["next"], target)
+                self.assertRedirects(self.client.post(login_url, {
+                    "username": self.owner.username, "password": "home-test-only-23", "next": target,
+                }, **headers), target)
+                self.assertContains(self.client.get(reverse("home"), **headers), f'href="{target}"', count=3)
+                self.client.logout()
+                signup = self.client.post(signup_url, {
+                    "username": f"home-new-merchant-{lang}", "email": f"merchant-{lang}@example.test",
+                    "password1": "test-password-94", "password2": "test-password-94", "plan": "free", "next": target,
+                }, **headers)
+                self.assertRedirects(signup, target)
+                self.client.logout()
+
+    @override_settings(SOCIALACCOUNT_LOGIN_ON_GET=True, SOCIALACCOUNT_PROVIDERS={
+        "google": {"APP": {"client_id": "local-test-client", "secret": "local-test-secret", "key": ""}},
+    })
+    def test_google_opens_with_the_internal_listing_destination(self):
+        target = reverse("business:onboarding", query={"plan": "free"})
+        google = reverse("google_login", query={"next": target})
+        for route in ("accounts:register", "accounts:login"):
+            for lang in ("fr", "en"):
+                with self.subTest(route=route, lang=lang):
+                    response = self.client.get(reverse(route, query={"next": target}), HTTP_ACCEPT_LANGUAGE=lang)
+                    self.assertContains(response, f'href="{google}"')
+                    start = self.client.get(google)
+                    self.assertEqual(start.status_code, 302)
+                    oauth_state = parse_qs(urlsplit(start["Location"]).query)["state"][0]
+                    self.assertEqual(self.client.session[STATES_SESSION_KEY][oauth_state][0]["next"], target)
+
+    @patch("business.assistant_views._can_parse_with_ai", return_value=False)
+    def test_home_local_search_retains_filters_and_distinguishes_empty_states(self, ai):
+        url = reverse("business:discover_assistant")
+        for lang, link, no_match, no_area, error in (
+            ("fr", "Chercher par pays, ville ou quartier", "Aucun résultat pour cette recherche. Essaie une autre ville ou élargis les filtres.",
+             "Aucune fiche publiée dans cette zone pour le moment.", "La recherche est temporairement indisponible."),
+            ("en", "Search by country, city or neighbourhood", "No results for this search. Try another city or broaden your filters.",
+             "No listings have been published in this area yet.", "Search is temporarily unavailable."),
+        ):
+            with self.subTest(lang=lang):
+                headers = {"HTTP_ACCEPT_LANGUAGE": lang}
+                home = self.client.get(reverse("home"), **headers)
+                self.assertContains(home, f'<a class="es-home-text-link" href="{url}">{link}</a>', html=True)
+                initial = self.client.get(url, **headers)
+                for code in ("CA", "CM"):
+                    self.assertContains(initial, f'<option value="{code}">')
+                self.assertNotContains(initial, no_match)
+                self.assertNotContains(initial, no_area)
+                payload = {"country": "CM", "city": "Bafoussam", "question": "Oasis"}
+                match = self.client.post(url, payload, **headers)
+                self.assertContains(match, self.oasis.name)
+                self.assertContains(match, '<option value="CM" selected>')
+                self.assertContains(match, 'value="Bafoussam"')
+                missing = self.client.post(url, {**payload, "question": "Extraterrestre"}, **headers)
+                self.assertContains(missing, no_match)
+                self.assertNotContains(missing, no_area)
+                canada = self.client.post(url, {"country": "CA", "city": "Montréal", "district": "Plateau", "question": "Oasis"}, **headers)
+                self.assertContains(canada, no_area)
+                self.assertContains(canada, '<option value="CA" selected>')
+                self.assertContains(canada, 'value="Montréal"')
+                self.assertContains(canada, 'value="Plateau"')
+                with patch("business.assistant_views.search_public_offers", side_effect=DatabaseError("test")):
+                    failure = self.client.post(url, payload, **headers)
+                self.assertContains(failure, error, status_code=503)
+                self.assertNotContains(failure, no_area, status_code=503)
+
+    def test_pricing_lists_creation_below_business_for_visitors_and_existing_owners(self):
+        pricing = reverse("tarifs")
+        for plan in ("free", "business"):
+            with self.subTest(plan=plan):
+                if plan == "business":
+                    self.client.force_login(self.owner)
+                page = self.client.get(pricing)
+                target = reverse("business:onboarding", query={"plan": plan})
+                self.assertContains(page, f'<a href="{target}" class="btn-plan btn-plan-create">Créer ma fiche</a>', html=True)
+                content = page.content.decode()
+                self.assertLess(content.index('class="btn-plan btn-plan-business"'), content.index('class="btn-plan btn-plan-create"'))

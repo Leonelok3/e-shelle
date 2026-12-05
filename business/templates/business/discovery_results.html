@@ -1,12 +1,18 @@
-<ul class="list-unstyled row g-3 my-2">
+<ul class="provider-directory__grid discovery-assistant__results" role="list">
   {% for result in results %}
-    <li class="col-sm-6">
-      <article class="p-3 rounded-3 h-100" style="border:1px solid var(--border-light,#39516a)">
-        <h4 class="h5"><a href="{{ result.url }}">{{ result.name }}</a></h4>
-        {% if result.source %}<p class="mb-1">{{ result.source }}</p>{% endif %}
-        {% if result.location %}<p class="mb-1">{{ result.location }}</p>{% endif %}
-        {% if result.price %}<p class="mb-1"><strong>{{ result.price }}</strong></p>{% endif %}
-        {% if result.description %}<p class="mb-0">{{ result.description|striptags|truncatewords:25 }}</p>{% endif %}
+    <li>
+      <article class="provider-directory__card">
+        <div class="provider-directory__card-body">
+          {% if result.source %}<p class="provider-directory__module">{{ result.source }}</p>{% endif %}
+          <h4><a href="{{ result.url }}">{{ result.name }}</a></h4>
+          {% if result.location %}<p class="provider-directory__location">{{ result.location }}</p>{% endif %}
+          {% if is_offer %}<p><strong>{% if result.price %}{{ result.price }}{% elif result.price_label %}{{ result.price_label }}{% elif LANGUAGE_CODE == 'en' %}Price on request{% else %}Prix sur demande{% endif %}</strong></p>{% endif %}
+          {% if result.description %}<p class="provider-directory__description">{{ result.description|striptags|truncatewords:25 }}</p>{% endif %}
+          <div class="discovery-assistant__card-actions">
+            <a href="{{ result.url }}">{% if is_offer %}{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %}{% elif LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %}</a>
+            {% if result.contact_url %}<a href="{{ result.contact_url }}" rel="nofollow">{% if LANGUAGE_CODE == 'en' %}Message on WhatsApp{% else %}Écrire sur WhatsApp{% endif %}</a>{% endif %}
+          </div>
+        </div>
       </article>
     </li>
   {% endfor %}

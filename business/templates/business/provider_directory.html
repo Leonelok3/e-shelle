@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ seo_title }} | E-Shelle{% endblock %}
+{% block meta_description %}{{ seo_description }}{% endblock %}
+{% block canonical_url %}{{ canonical }}{% endblock %}
+{% block og_url %}{{ canonical }}{% endblock %}
+{% block og_title %}{{ seo_title }} | E-Shelle{% endblock %}
+{% block og_description %}{{ seo_description }}{% endblock %}
+{% block twitter_title %}{{ seo_title }} | E-Shelle{% endblock %}
+{% block twitter_description %}{{ seo_description }}{% endblock %}
+{% block body_class %}provider-directory-page{% endblock %}
+{% block meta_robots %}{% if indexable %}{{ block.super }}{% else %}noindex, follow{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if directory_schema %}<script type="application/ld+json">{{ directory_schema }}</script>{% endif %}{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-provider-directory.css' %}?v=recherche-assistee">{% endblock %}
+
+{% block content %}
+<div class="provider-directory">
+  <header class="provider-directory__hero">
+    <div class="provider-directory__wrap">
+      <nav class="provider-directory__breadcrumbs" aria-label="{% if LANGUAGE_CODE == 'en' %}Breadcrumbs{% else %}Fil d’Ariane{% endif %}">
+        <a href="{% url 'home' %}">E-Shelle</a><span aria-hidden="true">/</span>
+        {% if directory_country or sector or page.number > 1 %}
+          <a href="{% url 'business:provider_directory' %}">{{ directory_label }}</a><span aria-hidden="true">/</span>
+          <span aria-current="page">{% if page.number > 1 %}{{ heading }} · Page {{ page.number }}{% else %}{{ heading }}{% endif %}</span>
+        {% else %}<span aria-current="page">{{ directory_label }}</span>{% endif %}
+      </nav>
+      <div class="provider-directory__hero-content">
+        <div>
+          <h1>{{ heading }}</h1>
+          <p>{{ seo_description }}</p>
+        </div>
+        <div class="provider-directory__hero-actions">
+          {% include "business/discovery_entry.html" with assistant_sector=sector.module assistant_country=filters.country assistant_city=filters.city assistant_district=filters.district %}
+          <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Explorer par ville et secteur{% endif %} <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="provider-directory__wrap">
+    <form method="get" action="{{ filter_url }}" class="provider-directory__filters" aria-label="{% if LANGUAGE_CODE == 'en' %}Filter providers{% else %}Filtrer les prestataires{% endif %}">
+      <div class="provider-directory__field">
+        <label for="provider-country">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}</label>
+        <select id="provider-country" name="country">
+          <option value="">{% if LANGUAGE_CODE == 'en' %}All countries{% else %}Tous les pays{% endif %}</option>
+          {% for code, label in countries %}<option value="{{ code }}"{% if code == filters.country %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="provider-directory__field">
+        <label for="provider-city">{% if LANGUAGE_CODE == 'en' %}City{% else %}Ville{% endif %}</label>
+        <input id="provider-city" name="city" value="{{ filters.city }}" maxlength="100" type="text" placeholder="{% if LANGUAGE_CODE == 'en' %}e.g. Douala{% else %}Ex. Douala{% endif %}">
+      </div>
+      <div class="provider-directory__field">
+        <label for="provider-district">{% if LANGUAGE_CODE == 'en' %}Neighbourhood{% else %}Quartier{% endif %}</label>
+        <input id="provider-district" name="district" value="{{ filters.district }}" maxlength="120" type="text" placeholder="{% if LANGUAGE_CODE == 'en' %}e.g. Bonapriso{% else %}Ex. Bonapriso{% endif %}">
+      </div>
+      <button type="submit">{% if LANGUAGE_CODE == 'en' %}Find providers{% else %}Rechercher{% endif %}</button>
+    </form>
+
+    <section class="provider-directory__results" aria-labelledby="provider-results-title">
+      <div class="provider-directory__section-heading">
+        <h2 id="provider-results-title">{% if LANGUAGE_CODE == 'en' %}Published profiles{% else %}Fiches publiées{% endif %}</h2>
+        <p>{{ page.paginator.count }} {% if LANGUAGE_CODE == 'en' %}result{{ page.paginator.count|pluralize }}{% else %}résultat{{ page.paginator.count|pluralize }}{% endif %}</p>
+        {% if filters.country or filters.city or filters.district %}<a href="{{ filter_url }}">{% if LANGUAGE_CODE == 'en' %}Clear filters{% else %}Effacer les filtres{% endif %}</a>{% endif %}
+      </div>
+      {% if entries %}
+        <ul class="provider-directory__grid" role="list">
+          {% for entry in entries %}
+            <li>
+              <article class="provider-directory__card">
+                <div class="provider-directory__media" aria-hidden="true">
+                  {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="" loading="lazy" decoding="async" width="480" height="240">
+                  {% else %}<span>{{ entry.name|first|upper }}</span>{% endif %}
+                </div>
+                <div class="provider-directory__card-body">
+                  <p class="provider-directory__module">{{ entry.module }}</p>
+                  <h3><a href="{{ entry.url }}">{{ entry.name }}</a></h3>
+                  {% if entry.location %}<p class="provider-directory__location">{{ entry.location }}</p>{% endif %}
+                  {% if entry.description %}<p class="provider-directory__description">{{ entry.description|striptags|truncatewords:23 }}</p>{% endif %}
+                  <span class="provider-directory__card-action" aria-hidden="true">{% if LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %} →</span>
+                </div>
+              </article>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="provider-directory__empty">
+          <p>{% if LANGUAGE_CODE == 'en' %}No public profile matches this search.{% else %}Aucune fiche publique ne correspond à cette recherche.{% endif %}</p>
+          <a href="{{ filter_url }}">{% if LANGUAGE_CODE == 'en' %}View all providers{% else %}Voir tous les prestataires{% endif %}</a>
+        </div>
+      {% endif %}
+      {% if previous or next %}
+        <nav class="provider-directory__pager" aria-label="{% if LANGUAGE_CODE == 'en' %}Page navigation{% else %}Navigation des pages{% endif %}">
+          {% if previous %}<a href="{{ previous }}" rel="prev">← {% if LANGUAGE_CODE == 'en' %}Previous page{% else %}Page précédente{% endif %}</a>{% endif %}
+          <span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+          {% if next %}<a href="{{ next }}" rel="next">{% if LANGUAGE_CODE == 'en' %}Next page{% else %}Page suivante{% endif %} →</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+
+    {% if country_links or local_links %}
+      <nav class="provider-directory__explore" aria-labelledby="provider-explore-title">
+        <h2 id="provider-explore-title">{% if LANGUAGE_CODE == 'en' %}Explore by location{% else %}Explorer par localité{% endif %}</h2>
+        {% if country_links %}<ul class="provider-directory__country-links" role="list">
+          {% for name, url in country_links %}<li><a href="{{ url }}">{{ name }}</a></li>{% endfor %}
+        </ul>{% endif %}
+        {% if local_links %}<ul class="provider-directory__local-links" role="list">
+          {% for page in local_links %}<li><a href="{{ page.path }}"><strong>{{ page.label }}</strong><span>{{ page.location }}</span></a></li>{% endfor %}
+        </ul>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,15 +1,18 @@
 """Attribute WhatsApp activity to the public offer that started it."""
 
+import logging
 import re
 from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core import signing
+from django.db import DatabaseError
 from django.utils import timezone
 
-from business.models import BusinessProfile
-from business.product_seo import offer_path
+from business.models import BusinessLeadEvent, BusinessProfile
+from business.product_seo import catalogue_price, offer_path, offer_uses_quote
+from business.public_languages import language_urls, localized_canonical
 from immobilier_cameroun.agency import public_agency_properties
 from whatsapp_agent.models import Campagne
 
@@ -19,8 +22,11 @@ from .services import normalize_phone
 OFFER_SUFFIX = re.compile(r"\s*\[ES-([0-9a-f]{32})\]\s*$", re.IGNORECASE)
 ORDER_WITHOUT_TITLE = re.compile(r"^commander(?:\s+(?:\d{1,3})\s*[x×])?[.!]?\s*$", re.IGNORECASE)
 CATALOGUE_INTRO = "Bonjour, je souhaite des informations sur cette offre E-Shelle."
+OFFER_INTRO_FR = "Bonjour, j’ai vu votre offre"
+OFFER_INTRO_EN = "Hello, I saw your offer"
 REFERENCE_LIFETIME = timedelta(days=7)
 CONVERSATION_WINDOW = timedelta(hours=24)
+logger = logging.getLogger(__name__)
 
 
 def offer_connection(business):
@@ -36,6 +42,40 @@ def offer_connection(business):
 
 def catalogue_offer_path(business, item_id):
     return offer_path(business.public_slug, item_id)
+
+
+def is_catalogue_inquiry(body):
+    return body.startswith((CATALOGUE_INTRO, OFFER_INTRO_FR, OFFER_INTRO_EN))
+
+
+def is_prefetch(request):
+    purposes = (request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")).lower()
+    return "prefetch" in purposes or "prerender" in purposes
+
+
+def catalogue_inquiry(business, item, *, english):
+    url = settings.SITE_URL.rstrip("/") + catalogue_offer_path(business, item.pk)
+    url = localized_canonical(url, language_urls(url, item.description, item.description_en))
+    quote = offer_uses_quote(item) and not catalogue_price(item.display_price_label)
+    if english:
+        question = "Could you send me a quote?" if quote else "Is it available?"
+        return f'{OFFER_INTRO_EN} “{item.display_title}” on E-Shelle. {question}\n{url}'
+    question = "Pourriez-vous m’envoyer un devis ?" if quote else "Est-elle disponible ?"
+    return f'{OFFER_INTRO_FR} « {item.display_title} » sur E-Shelle. {question}\n{url}'
+
+
+def direct_catalogue_whatsapp_url(request, business, item, message):
+    from business.services import create_tracking_event
+
+    target = business.whatsapp_url(message)
+    if target and not is_prefetch(request):
+        try:
+            create_tracking_event(business, BusinessLeadEvent.EventType.WHATSAPP,
+                                  catalogue_offer_path(business, item.pk), source="catalogue_whatsapp",
+                                  metadata={"catalog_item_id": item.pk})
+        except DatabaseError:
+            logger.exception("Could not record the WhatsApp click for offer %s", item.pk)
+    return target
 
 
 def campaign_offer_token(campaign, kind, offer_id):
@@ -56,8 +96,7 @@ def _source_campaign(request, business_id, kind, offer_id):
 
 
 def offer_whatsapp_url(request, connection, *, message, item=None, listing=None):
-    purposes = (request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")).lower()
-    if "prefetch" not in purposes and "prerender" not in purposes:
+    if not is_prefetch(request):
         kind, offer_id = ("bien" if listing else "article"), (listing or item).pk
         campaign = _source_campaign(request, connection.business_id, kind, offer_id)
         adgen_render = None

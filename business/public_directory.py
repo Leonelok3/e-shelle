@@ -8,6 +8,7 @@ from django.core.paginator import InvalidPage, Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.text import Truncator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -15,10 +16,14 @@ from core.whatsapp import whatsapp_url
 from whatsapp_commerce.catalog_messages import format_price
 
 from .models import BusinessCatalogItem, BusinessProfile
-from .locations import country_code, country_filter, directory_countries
-from .product_seo import catalogue_price, catalogue_price_label, offer_path
+from .locations import COUNTRIES, country_code, country_filter, country_label, directory_countries
+from .product_seo import catalogue_price, catalogue_price_label, json_ld, offer_path
 from .restaurant_directory import public_whatsapp_number
 from .sectors import SECTORS, public_sector_profiles, sector_directory_url
+
+
+DIRECTORY_PAGE_SIZE = 24
+DIRECTORY_COUNTRY_CODES = {row["code"] for row in COUNTRIES}
 
 
 def published_providers():
@@ -33,13 +38,19 @@ def directory_path(page=1):
     return reverse("business:provider_directory_page", args=[page]) if page > 1 else reverse("business:provider_directory")
 
 
+def country_directory_path(country, page=1):
+    if page > 1:
+        return reverse("business:provider_country_page", args=[country.lower(), page])
+    return reverse("business:provider_country", args=[country.lower()])
+
+
 def catalogue_path(slug, page=1):
     if page > 1:
         return reverse("business_public_catalogue_page", args=[slug, page])
     return reverse("business_public_catalogue", args=[slug])
 
 
-def _render_directory(request, rows, page, path_for, business=None, order_url="", sector=None):
+def _render_directory(request, rows, page, path_for, business=None, order_url="", sector=None, directory_country=""):
     filters = {}
     countries = []
     filter_url = path_for(1)
@@ -48,7 +59,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
             field: request.GET.get(field, "").strip()[:limit]
             for field, limit in (("country", 100), ("city", 100), ("district", 120))
         }
-        filters["country"] = country_code(filters["country"])
+        filters["country"] = directory_country or country_code(filters["country"])
         countries = directory_countries(rows, filters["country"])
         if filters["country"]:
             rows = rows.filter(country_filter(filters["country"]))
@@ -56,7 +67,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
             if filters[field]:
                 rows = rows.filter(**{f"{field}__iexact": filters[field]})
         original_path = path_for
-        query = urlencode({field: value for field, value in filters.items() if value})
+        query = urlencode({field: value for field, value in filters.items() if value and not (directory_country and field == "country")})
 
         def path_for(number):
             path = original_path(number)
@@ -64,7 +75,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
             return path + separator + query if query else path
 
     try:
-        listing = Paginator(rows, 24).page(page)
+        listing = Paginator(rows, DIRECTORY_PAGE_SIZE).page(page)
     except InvalidPage as error:
         raise Http404 from error
     entries = []
@@ -77,11 +88,12 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
                 "image_url": row.image_url,
             })
         else:
+            image = row.promo_image or row.logo
             entries.append({
                 "name": row.display_name, "url": row.get_absolute_url(), "description": row.display_description,
-                "detail": " · ".join(part for part in (row.display_module, row.display_location) if part),
+                "module": row.display_module, "location": row.display_location, "image_url": image.url if image else "",
             })
-    return render(request, "business/public_directory.html", {
+    context = {
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
         "previous": path_for(listing.previous_page_number()) if listing.has_previous() else "",
         "next": path_for(listing.next_page_number()) if listing.has_next() else "",
@@ -90,7 +102,70 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
         "filters": filters,
         "filter_url": filter_url,
         "countries": countries,
-    })
+    }
+    if business is not None:
+        return render(request, "business/public_directory.html", context)
+    context.update(_provider_directory_metadata(request, context, directory_country))
+    if directory_country:
+        context["filter_url"] = directory_path()
+    return render(request, "business/provider_directory.html", context)
+
+
+def _provider_directory_metadata(request, context, directory_country):
+    from seo_agent.services import LocalSEOAgent
+
+    english = request.LANGUAGE_CODE == "en"
+    label = "Provider directory" if english else "Annuaire des prestataires"
+    heading = label
+    country = country_label(directory_country) if directory_country else ""
+    sector = context["sector"]
+    if country:
+        heading = f"Providers in {country}" if english else f"Prestataires · {country}"
+    elif sector:
+        heading = f"{label} · {sector.label}"
+    if country:
+        description = (f"Explore public business profiles in {country}. Search by city or neighbourhood to find their offers and contact details."
+                       if english else f"Découvre les entreprises et leurs offres · {country}. Cherche par ville ou quartier et consulte leurs coordonnées sur E-Shelle.")
+    else:
+        description = ("Find businesses and services in Africa and the diaspora. Search by country, city or neighbourhood and browse their offers."
+                       if english else "Trouve des entreprises et services en Afrique et dans la diaspora. Cherche par pays, ville ou quartier et découvre leurs offres.")
+    filtered = any(value for key, value in context["filters"].items() if not (directory_country and key == "country"))
+    entries, page, canonical = context["entries"], context["page"], context["canonical"]
+    indexable = bool(entries) and not filtered
+    title = heading
+    if not country and not sector:
+        title += " · Africa and diaspora" if english else " · Afrique et diaspora"
+    if page.number > 1:
+        title += f" · Page {page.number}"
+    base = settings.SITE_URL.rstrip("/")
+    crumbs = [("E-Shelle", base + "/"), (label, base + directory_path())]
+    if canonical != crumbs[-1][1]:
+        crumbs.append((title, canonical))
+    schema = ""
+    if indexable:
+        schema = json_ld({"@context": "https://schema.org", "@graph": [
+            {"@type": "CollectionPage", "name": title, "url": canonical, "description": description,
+             "inLanguage": "en" if english else "fr", "mainEntity": {
+                 "@type": "ItemList", "numberOfItems": len(entries),
+                 "itemListElement": [
+                     {"@type": "ListItem", "position": position, "name": entry["name"], "url": base + entry["url"]}
+                     for position, entry in enumerate(entries, start=1)
+                 ],
+             }},
+            {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": position, "name": name, "item": url}
+                for position, (name, url) in enumerate(crumbs, start=1)
+            ]},
+        ]})
+    show_discovery = indexable and page.number == 1
+    return {
+        "heading": heading, "directory_label": label, "seo_title": title, "seo_description": Truncator(description).chars(160),
+        "indexable": indexable, "directory_schema": schema, "directory_country": directory_country,
+        "country_links": [(name, country_directory_path(code)) for code, name in context["countries"]
+                          if code in DIRECTORY_COUNTRY_CODES] if show_discovery and not sector and not directory_country else [],
+        "local_links": LocalSEOAgent().prioritized_pages(limit=8, country=directory_country, module=sector.module if sector else "")
+        if show_discovery else [],
+    }
 
 
 @require_safe
@@ -98,6 +173,19 @@ def provider_directory(request, page=1):
     if page == 1 and request.resolver_match.url_name == "provider_directory_page":
         return redirect(directory_path() + ("?" + request.GET.urlencode() if request.GET else ""), permanent=True)
     return _render_directory(request, published_providers().order_by("-pk"), page, directory_path)
+
+
+@require_safe
+def country_provider_directory(request, country, page=1):
+    code = country.upper()
+    if code not in DIRECTORY_COUNTRY_CODES or not published_providers().filter(country_filter(code)).exists():
+        raise Http404
+    if country != code.lower() or (page == 1 and request.resolver_match.url_name == "provider_country_page"):
+        return redirect(country_directory_path(code, page) + ("?" + request.GET.urlencode() if request.GET else ""), permanent=True)
+    return _render_directory(
+        request, published_providers().order_by("-pk"), page,
+        lambda number: country_directory_path(code, number), directory_country=code,
+    )
 
 
 @require_safe

@@ -3519,7 +3519,8 @@ def catalog_item_edit(request, business_id, item_id):
             messages.success(request, "Product/service updated." if request.LANGUAGE_CODE == "en" else "Produit/service mis à jour.")
             return redirect("business:catalog_manage", business_id=business.id)
 
-    from .product_seo import catalogue_issues, offer_path
+    from .product_seo import offer_path
+    from .visibility_assistant import catalogue_guidance
 
     draft = request.session.get("catalogue_seo_draft", {})
     return render(
@@ -3528,7 +3529,7 @@ def catalog_item_edit(request, business_id, item_id):
         {
             "business": business,
             "item": item,
-            "seo_issues": catalogue_issues(business, item),
+            "seo_issues": catalogue_guidance(business, item, english=request.LANGUAGE_CODE == "en"),
             "seo_public_url": offer_path(business.public_slug, item.pk) if business.public_slug and item.is_active and business.is_published else "",
             "seo_draft": draft if draft.get("item_id") == item.pk else None,
             "item_types": BusinessCatalogItem.ItemType.choices,

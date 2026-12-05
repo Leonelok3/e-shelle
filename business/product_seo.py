@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit
 from django.conf import settings
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 from django.utils.translation import get_language
 
 from whatsapp_commerce.catalog_messages import PRICE, format_price
@@ -128,18 +129,33 @@ def catalogue_offer_facts(business, item):
     }
 
 
-def catalogue_issues(business, item):
+def offer_uses_quote(item):
+    label = slugify(item.price_label or item.price_label_en)
+    return item.item_type == "service" and (
+        not label or "sur-devis" in label or "quote" in label or "prix-sur-demande" in label
+    )
+
+
+def catalogue_issues(business, item, *, has_photo=None):
     issues = []
-    if not business.is_published or not item.is_active:
-        issues.append("Publie la fiche et rends l’article visible pour qu’il puisse être découvert.")
-    if len(item.display_description.strip().split()) < 12:
-        issues.append("Ajoute une description précise avec les caractéristiques que tu peux confirmer.")
-    if not item.image_url and not item.images.exists():
-        issues.append("Ajoute une photo représentative de l’offre.")
-    if not catalogue_price(item.display_price_label):
-        issues.append("Indique un prix exact et sa devise si le tarif est connu, par exemple 4 500 XAF.")
+    if slugify(item.title) in {"", "produit", "product", "plat", "service", "article", "offre", "offer"}:
+        issues.append("title")
+    if not business.country.strip() or not business.city.strip():
+        issues.append("location")
+    if not business.clean_whatsapp_number:
+        issues.append("contact")
+    if not item.is_active or not business.is_published:
+        issues.append("publication")
+    if len(item.description.split()) < 12:
+        issues.append("description")
+    if has_photo is None:
+        has_photo = bool(item.image_url or item.images.exists())
+    if not has_photo:
+        issues.append("photo")
+    if not catalogue_price(item.price_label or item.price_label_en) and not offer_uses_quote(item):
+        issues.append("menu_price" if item.item_type == "menu" else "price")
     if item.item_type == "product" and item.stock_quantity is None:
-        issues.append("Renseigne le stock disponible si tu peux le tenir à jour.")
-    if not business.city.strip():
-        issues.append("Renseigne la ville sur la fiche du prestataire pour la recherche locale.")
+        issues.append("stock")
+    if not item.description_en.strip():
+        issues.append("english")
     return issues

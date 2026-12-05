@@ -1,6 +1,6 @@
 {% load static %}
 {% for field in location_form %}
-  <div class="{{ location_field_class }}">
+  <div class="{{ location_field_class }}"{% if field.name == 'city' %} id="business-city"{% endif %}>
     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
     {% if field.name == 'city' %}
       <select id="business-city-choice" hidden disabled

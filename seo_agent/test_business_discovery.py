@@ -1,4 +1,5 @@
 from datetime import timedelta
+import json
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,6 +77,40 @@ class BusinessDiscoveryTests(TestCase):
             "https://e-shelle.com/media/business/catalogue/panier.png",
             "https://e-shelle.com/media/business/catalogue/extra/detail.png",
         ])
+
+    def test_country_directories_are_indexable_and_keep_manual_filters_out_of_sitemaps(self):
+        france = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Paris France", module="boutique",
+                                                city="Paris", country="France", logo="business/logo-france.png")
+        texas = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Paris Texas", module="boutique",
+                                               city="Paris", country="États-Unis")
+        country = reverse("business:provider_country", args=["fr"])
+        response = self.client.get(country, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, '<h1>Providers in France</h1>', html=True)
+        self.assertContains(response, "business/logo-france.png")
+        self.assertContains(response, france.get_absolute_url())
+        self.assertNotContains(response, texas.get_absolute_url())
+        self.assertNotContains(response, "noindex, follow")
+        sitemap = self.client.get(reverse("sitemap_xml"))
+        self.assertContains(sitemap, f"https://e-shelle.com{country}</loc>")
+        self.assertContains(sitemap, "https://e-shelle.com/boutique/prestataires/</loc>")
+        self.assertNotContains(sitemap, "?city=Paris")
+        filtered = self.client.get(country, {"city": "Paris"})
+        self.assertContains(filtered, "noindex, follow")
+        self.assertFalse(filtered.context["directory_schema"])
+        self.assertEqual(self.client.get(reverse("business:provider_country", args=["ca"])).status_code, 404)
+
+    def test_provider_pagination_links_and_schema_list_only_the_current_results(self):
+        for number in range(24):
+            BusinessProfile.objects.create(owner=self.business.owner, name=f"Fiche publique {number}", city="Douala")
+        page_two = reverse("business:provider_directory_page", args=[2])
+        index = self.client.get(reverse("business:provider_directory"))
+        self.assertContains(index, f'href="{page_two}" rel="next"')
+        response = self.client.get(page_two)
+        self.assertContains(response, f'<link rel="canonical" href="https://e-shelle.com{page_two}">', html=True)
+        data = json.loads(response.context["directory_schema"])["@graph"][0]
+        self.assertEqual(data["mainEntity"]["numberOfItems"], 1)
+        self.assertEqual(data["mainEntity"]["itemListElement"][0]["url"], "https://e-shelle.com" + self.business.get_absolute_url())
+        self.assertContains(self.client.get(reverse("sitemap_xml")), f"https://e-shelle.com{page_two}</loc>")
 
     def test_staff_audit_shows_published_and_expired_counts(self):
         owner = self.business.owner

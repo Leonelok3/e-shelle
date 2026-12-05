@@ -54,6 +54,10 @@
   .btn-plan, .btn-bk { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem .8rem; border: 1px solid #196144; border-radius: .65rem; background: #196144; color: #fff; font-size: .89rem; font-weight: 750; text-align: center; text-decoration: none; }
   .btn-plan { margin-top: auto; }
   .btn-plan:hover, .btn-bk:hover { background: #104730; color: #fff; }
+  .plan-card-actions { display: grid; gap: .65rem; margin-top: auto; }
+  .plan-card-actions .btn-plan { margin-top: 0; }
+  .btn-plan-create { background: #d7f99d; border-color: #89ac65; color: #193728; font-weight: 850; }
+  .btn-plan-create:hover { background: #c3ef80; color: #193728; }
   .tarifs-note { margin-top: 1.15rem; max-width: 100ch; color: var(--tarifs-muted); font-size: .89rem; }
   .bk-section { margin-top: clamp(2.6rem, 7vw, 5rem); padding: clamp(1.2rem, 4vw, 2.6rem); border: 1px solid #c9dccc; border-radius: 1.25rem; background: #edf4ed; }
   .bk-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr); align-items: start; gap: clamp(1rem, 4vw, 3rem); }
@@ -159,13 +163,16 @@
               {% if LANGUAGE_CODE == 'en' %}<strong>E-Shelle verified badge included</strong>{% else %}<strong>Vérification E-Shelle incluse</strong>{% endif %}
             </li>
           </ul>
-          {% if owned_business %}
-            <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
-          {% elif user.is_authenticated %}
-            <a href="{% url 'business:onboarding' %}?plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
-          {% else %}
-            <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dbusiness" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
-          {% endif %}
+          <div class="plan-card-actions">
+            {% if owned_business %}
+              <a href="{% url 'provider_special_offer' %}?business={{ owned_business.pk }}&amp;plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
+            {% elif user.is_authenticated %}
+              <a href="{% url 'business:onboarding' %}?plan=business" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
+            {% else %}
+              <a href="/accounts/register/?next={% url 'business:onboarding' %}%3Fplan%3Dbusiness" class="btn-plan btn-plan-business">{% if LANGUAGE_CODE == 'en' %}Choose Business &rarr;{% else %}Choisir Business{% endif %}</a>
+            {% endif %}
+            <a href="{% url 'business:onboarding' %}?plan={% if owned_business %}business{% else %}free{% endif %}" class="btn-plan btn-plan-create">{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}</a>
+          </div>
         </article>
 
         <article class="plan-card plan-card--premium">

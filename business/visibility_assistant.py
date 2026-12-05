@@ -9,21 +9,43 @@ from immobilier_cameroun.models import PhotoBien
 from resto.models import Dish, Restaurant
 
 from .models import BusinessCatalogItemImage
-from .product_seo import catalogue_price
+from .product_seo import catalogue_issues
 
 
 ISSUES = {
+    "title": ("Give the offer a specific name", "Préciser le nom de l’offre", 8),
+    "contact": ("Add a public WhatsApp number to the profile", "Renseigner le numéro WhatsApp public de la fiche", 6),
+    "publication": ("Check that the offer and the profile are public", "Vérifier la publication de l’offre et de la fiche", 5),
     "photo": ("Add a representative photo", "Ajouter une photo représentative", 4),
     "description": ("Describe the offer with details customers can verify", "Décrire l’offre avec des détails vérifiables", 3),
     "price": ("Add the price and currency if known", "Renseigner le prix et sa devise si connus", 2),
+    "menu_price": ("Add the dish price and currency if known", "Renseigner le prix du plat et sa devise si connus", 2),
     "location": ("Specify the location or service area", "Préciser la localisation ou la zone desservie", 3),
+    "stock": ("Add stock if you track it", "Indiquer le stock si tu le suis", 1),
     "english": ("Add an English description", "Ajouter une description en anglais", 1),
 }
 
 
+def catalogue_guidance(business, item, *, english, has_photo=None):
+    edit = reverse("business:catalog_item_edit", args=[business.pk, item.pk])
+    profile = reverse("business:business_edit", args=[business.pk])
+    anchors = {"title": "catalog-title", "photo": "catalog-image", "description": "catalog-description",
+               "price": "catalog-price", "menu_price": "catalog-price", "stock": "catalog-stock", "english": "catalog-description-en"}
+    destinations = {"location": profile + "#business-city", "contact": profile + "#business-whatsapp",
+                    "publication": reverse("business:catalog_manage" if business.is_published else "business:business_progress", args=[business.pk])}
+    guidance = []
+    for code in catalogue_issues(business, item, has_photo=has_photo):
+        en, fr, score = ISSUES[code]
+        link = destinations[code] if code in destinations else f"{edit}#{anchors[code]}"
+        guidance.append({"label": en if english else fr, "url": link, "score": score})
+    return guidance
+
+
 def _priority(title, url, english, checks):
     issues = [ISSUES[key] for key, ok in checks.items() if not ok]
-    return {"title": title, "url": url, "issues": [issue[0 if english else 1] for issue in issues],
+    labels = [issue[0 if english else 1] for issue in issues]
+    return {"title": title, "url": url, "issues": labels,
+            "next_action": {"label": labels[0], "url": url} if labels else None,
             "score": sum(issue[2] for issue in issues)}
 
 
@@ -55,13 +77,11 @@ def offer_priorities(business, *, estate, english):
     items = business.catalog_items.filter(is_active=True).annotate(extra_photo=Exists(photos))
     priorities = list(_native_priorities(business, english))
     for item in items.iterator():
-        priorities.append(_priority(item.display_title, reverse("business:catalog_item_edit", args=[business.pk, item.pk]), english, {
-            "photo": item.image or item.extra_photo,
-            "description": len(item.description.split()) >= 12,
-            "price": catalogue_price(item.price_label),
-            "location": business.country.strip() and business.city.strip() and business.district.strip(),
-            "english": item.description_en.strip(),
-        }))
+        guidance = catalogue_guidance(business, item, english=english, has_photo=bool(item.image or item.extra_photo))
+        if guidance:
+            priorities.append({"title": item.display_title, "url": reverse("business:catalog_item_edit", args=[business.pk, item.pk]),
+                               "issues": [action["label"] for action in guidance], "next_action": guidance[0],
+                               "score": sum(action["score"] for action in guidance)})
     if estate:
         photos = PhotoBien.objects.filter(bien_id=OuterRef("pk"))
         for listing in public_agency_properties(business).annotate(has_photo=Exists(photos)).iterator():

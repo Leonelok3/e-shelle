@@ -223,7 +223,7 @@ def _respond_with_scope(job, activation, connection, contact):
     from .brain import classify_intent
     from .bookings import booking_reply, catalogue_booking_service
     from .entitlements import require_whatsapp_entitlement
-    from .offer_tracking import CATALOGUE_INTRO, catalogue_offer_path, recent_offer_click
+    from .offer_tracking import catalogue_offer_path, is_catalogue_inquiry, recent_offer_click
     from .orchestrator import can_offer_order, is_explicit_draft_confirmation
     from .voice import transcribe_voice, voice_available
 
@@ -269,7 +269,7 @@ def _respond_with_scope(job, activation, connection, contact):
         intent = classify_intent(body)
         catalogue_enabled = activation.answer_catalog or activation.assist_sales or activation.booking_service_id
         if (catalogue_enabled and offer_click and offer_click.entry_message_id == job.message_id
-                and offer_click.catalog_item_id and (body.startswith(CATALOGUE_INTRO) or intent == "qualification")):
+                and offer_click.catalog_item_id and (is_catalogue_inquiry(body) or intent == "qualification")):
             item = offer_click.catalog_item
             if not item.is_active or item.business_id != contact.business_id or not contact.business.is_published:
                 reply = "Cette offre n’est plus disponible. L’équipe peut te proposer une autre option."

@@ -1,7 +1,7 @@
 """Check the public homepage, Canada pages, protected guide and release assets."""
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import requests
 
@@ -12,6 +12,7 @@ CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Ca
 CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
 CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
 HOME_CSS = "css/es-home.css"
+DIRECTORY_CSS = "css/es-provider-directory.css"
 BUSINESS_LOCATION_JS = "js/business-location.js"
 PROFILE_TRANSLATION_JS = "js/business-profile-translation.js"
 SOCIAL_PROFILES = (
@@ -60,7 +61,7 @@ for path in ("/", "/tarifs/"):
     if path == "/":
         assert "Fais découvrir ton entreprise" in response.text, path
         assert "?v=fiche-whatsapp" in response.text, path
-        assert "/business/onboarding/?plan=free" in response.text, path
+        assert "/accounts/register/?next=/business/onboarding/?plan=free" in unquote(response.text), path
 
 response = fetch("/", language="en")
 response.raise_for_status()
@@ -72,6 +73,11 @@ response.raise_for_status()
 assert 'id="id_question"' in response.text, "Recherche assistée"
 print("OK recherche assistée")
 
+response = fetch("/business/prestataires/")
+response.raise_for_status()
+assert DIRECTORY_CSS in response.text, "Annuaire des prestataires"
+print("OK annuaire des prestataires")
+
 response = fetch("/admin/guide/", allow_redirects=False)
 assert response.status_code == 302
 assert urlparse(response.headers["Location"]).path == "/admin/login/"
@@ -79,12 +85,12 @@ print("OK guide admin protégé")
 
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
-    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
+    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
 ):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
-    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
+    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
         source = Path(__file__).resolve().parents[1] / "static" / asset
         assert response.content == source.read_bytes(), asset
     print("OK static", asset)

@@ -8,7 +8,7 @@ from django.utils.translation import get_language
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_safe
 
-from business.models import BusinessCatalogItem, BusinessProfile
+from business.models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 from business.product_seo import catalogue_offer_facts, catalogue_price, catalogue_price_label
 from business.public_languages import localized_public_page
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
@@ -17,7 +17,7 @@ from salonhub.bookings.models import Appointment
 
 from .checkout import verified_order_payment
 from .models import BusinessWhatsAppBooking, WhatsAppDraftOrder, WhatsAppOfferClick
-from .offer_tracking import CATALOGUE_INTRO, catalogue_offer_path, offer_connection, offer_whatsapp_url
+from .offer_tracking import catalogue_inquiry, catalogue_offer_path, direct_catalogue_whatsapp_url, offer_connection, offer_whatsapp_url
 
 
 @require_safe
@@ -39,14 +39,16 @@ def catalogue_offer(request, public_slug, item_id):
 
 @require_GET
 @never_cache
+@localized_public_page
 def catalogue_offer_whatsapp(request, public_slug, item_id):
     business = get_object_or_404(BusinessProfile.publicly_visible(), public_slug=public_slug)
     item = get_object_or_404(business.catalog_items, pk=item_id, is_active=True)
-    message = f"{CATALOGUE_INTRO}\n{item.title}"
+    message = catalogue_inquiry(business, item, english=get_language() == "en")
     connection = offer_connection(business)
     if connection:
         return redirect(offer_whatsapp_url(request, connection, message=message, item=item))
-    return redirect(business.whatsapp_url(message) or catalogue_offer_path(business, item.pk))
+    target = direct_catalogue_whatsapp_url(request, business, item, message)
+    return redirect(target or catalogue_offer_path(business, item.pk))
 
 
 def _counts(rows, key):
@@ -94,7 +96,11 @@ def _report_rows(request, business, offers, *, estate=False):
         bookings = bookings.filter(property_visit__isnull=True)
     confirmed = _counts(bookings, f"source_click__{key}")
     paid = {}
+    direct_clicks = {}
     if not estate:
+        events = business.lead_events.filter(event_type=BusinessLeadEvent.EventType.WHATSAPP, source="catalogue_whatsapp",
+                                            metadata__catalog_item_id__in=ids)
+        direct_clicks = _counts(events, "metadata__catalog_item_id")
         orders = WhatsAppDraftOrder.objects.filter(
             source_click__in=clicks, business=business, status=WhatsAppDraftOrder.Status.CONFIRMED,
             catalog_item_id=F("source_click__catalog_item_id"), contact_id=F("source_click__entry_message__contact_id"),
@@ -102,7 +108,7 @@ def _report_rows(request, business, offers, *, estate=False):
         ).exclude(boutique_order__statut="annulee").filter(verified_order_payment())
         paid = _counts(orders, f"source_click__{key}")
     for offer in page:
-        offer.click_count = activity.get(offer.pk, {}).get("clicks", 0)
+        offer.click_count = activity.get(offer.pk, {}).get("clicks", 0) + direct_clicks.get(offer.pk, 0)
         offer.conversation_count = activity.get(offer.pk, {}).get("conversations", 0)
         offer.booking_count = confirmed.get(offer.pk, 0)
         offer.paid_count = paid.get(offer.pk, 0)
