@@ -7,6 +7,8 @@ from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from business.locations import market_country_filter
+
 from ..models import (
     ActeurAgro,
     DemandeDevis,
@@ -79,7 +81,9 @@ def _reponse_agent(agent_type, question):
 
 
 def marketplace_agro(request):
-    produits = ProduitAgro.objects.filter(statut='publie').select_related('acteur', 'categorie').prefetch_related('photos')
+    produits = ProduitAgro.objects.filter(
+        market_country_filter("acteur__pays"), statut='publie',
+    ).select_related('acteur', 'categorie').prefetch_related('photos')
     paginator = Paginator(produits, 12)
     page_obj = paginator.get_page(request.GET.get('page', 1))
     return render(request, 'agro/marketplace.html', {

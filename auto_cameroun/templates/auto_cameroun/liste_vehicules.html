@@ -14,6 +14,7 @@
 
     <!-- Barre de recherche rapide -->
     <form method="get" action="{% url 'auto:liste_vehicules' %}" class="auto-search-bar">
+      {% include "business/market_country_select.html" with select_class="auto-search-bar__select" %}
       <input type="text" name="q" value="{{ request.GET.q }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Make, model…{% else %}Marque, modèle…{% endif %}" class="auto-search-bar__input">
       <select name="type_transaction" class="auto-search-bar__select">
         <option value="">{% if LANGUAGE_CODE == 'en' %}Sale and rental{% else %}Vente et location{% endif %}</option>
@@ -32,7 +33,7 @@
     </form>
 
     <div class="auto-hero__ctas mt-3">
-      {% include "business/discovery_entry.html" with assistant_sector='auto' %}
+      {% include "business/discovery_entry.html" with assistant_sector='auto' assistant_country=market_country %}
       <a href="{% url 'auto:publier_vehicule' %}" class="auto-btn auto-btn--or">
         <i class="fa-solid fa-plus"></i> {% if LANGUAGE_CODE == 'en' %}List a vehicle{% else %}Publier une annonce{% endif %}
       </a>
@@ -66,6 +67,7 @@
       <div class="auto-filtres">
         <h3 class="auto-filtres__titre"><i class="fa-solid fa-sliders"></i> Filtrer</h3>
         <form method="get" action="{% url 'auto:liste_vehicules' %}">
+          <div class="mb-3">{% include "business/market_country_select.html" with select_class="auto-input" %}</div>
           {% for field in form %}
             <div class="mb-3">
               <label class="auto-form-label">{{ field.label }}</label>
@@ -106,11 +108,11 @@
         {% if vehicules.has_other_pages %}
           <nav class="auto-pagination mt-4">
             {% if vehicules.has_previous %}
-              <a href="?page={{ vehicules.previous_page_number }}" class="auto-page-btn">‹ Précédent</a>
+              <a href="{% querystring page=vehicules.previous_page_number %}" class="auto-page-btn">‹ Précédent</a>
             {% endif %}
             <span class="auto-page-info">Page {{ vehicules.number }} / {{ vehicules.paginator.num_pages }}</span>
             {% if vehicules.has_next %}
-              <a href="?page={{ vehicules.next_page_number }}" class="auto-page-btn">Suivant ›</a>
+              <a href="{% querystring page=vehicules.next_page_number %}" class="auto-page-btn">Suivant ›</a>
             {% endif %}
           </nav>
         {% endif %}

@@ -17,6 +17,8 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView, ListView, DetailView, FormView
 
+from business.locations import country_code, market_filters, market_inventory
+
 from .forms import (
     DishAvailabilityForm, DishForm, MenuCategoryForm,
     RestaurantForm, RestaurantRegisterForm, ReviewForm,
@@ -55,7 +57,8 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        approved_qs = Restaurant.objects.visible().select_related("city", "neighborhood")
+        visible_restaurants = market_inventory(Restaurant.objects.visible())
+        approved_qs = visible_restaurants.select_related("city", "neighborhood")
 
         ctx["featured_restaurants"] = (
             approved_qs.filter(is_featured=True)
@@ -67,7 +70,6 @@ class HomeView(TemplateView):
             .prefetch_related("categories")
             .order_by("?")[:6]
         )
-        visible_restaurants = Restaurant.objects.visible()
         ctx["popular_dishes"] = (
             Dish.objects.filter(
                 is_popular=True, is_active=True,
@@ -88,7 +90,7 @@ class HomeView(TemplateView):
         ctx["cities"] = City.objects.filter(is_active=True)
         ctx["hero_banners"] = HeroBanner.objects.filter(
             is_active=True
-        ).select_related("restaurant").order_by("order")
+        ).filter(Q(restaurant__isnull=True) | Q(restaurant__in=visible_restaurants)).select_related("restaurant").order_by("order")
         return ctx
 
 
@@ -99,8 +101,10 @@ class RestaurantListView(View):
     per_page = 12
 
     def get(self, request, *args, **kwargs):
+        code = country_code(request.GET.get("country", "").strip()[:100])
+        market_restaurants = market_inventory(Restaurant.objects.visible(), code)
         qs = (
-            Restaurant.objects.visible()
+            market_restaurants
             .select_related("city", "neighborhood")
             .prefetch_related("categories")
         )
@@ -133,12 +137,13 @@ class RestaurantListView(View):
         ctx = {
             "page_obj": page_obj,
             "restaurants": page_obj.object_list,
-            "cities": City.objects.filter(is_active=True),
+            "cities": City.objects.filter(is_active=True, pk__in=market_restaurants.values("city")),
             "food_categories": FoodCategory.objects.all().order_by("order"),
             "active_city": city_slug,
             "active_category": category_slug,
             "active_status": status,
             "q": q,
+            **market_filters(request, code),
             "statuses": [
                 ("open", "Ouvert"),
                 ("closed", "Fermé"),
@@ -279,7 +284,7 @@ class SearchView(View):
         dishes = []
 
         if len(q) >= 2:
-            visible_restaurants = Restaurant.objects.visible()
+            visible_restaurants = market_inventory(Restaurant.objects.visible())
             restaurants = (
                 visible_restaurants.filter(
                     Q(name__icontains=q) | Q(description__icontains=q),

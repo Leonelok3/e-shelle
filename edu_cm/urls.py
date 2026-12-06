@@ -11,6 +11,7 @@ from business import views as business_views
 from business import public_directory as business_public_directory
 from business.agent_catalogue import public_agent_catalogue
 from business.news import morning_news
+from business.sectors import SECTORS
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
 from dashboard.admin_guide import admin_guide
@@ -193,17 +194,19 @@ def home_view(request):
     try:
         from django.utils import timezone
         from django.db.models import Q, Sum
+        from business.locations import market_country_filter
         from business.models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile, HomeAdSlide, AppPromotionSlide
         now = timezone.now()
+        active_businesses = BusinessProfile.publicly_visible().filter(market_country_filter())
         premium_businesses = list(
-            BusinessProfile.publicly_visible().filter(
+            active_businesses.filter(
                 plan__in=[BusinessProfile.Plan.PREMIUM, BusinessProfile.Plan.BUSINESS],
             ).order_by("-boost_expires_at", "-subscription_expires_at", "-leads_count", "-updated_at")[:12]
         )
         if len(premium_businesses) < 12:
             featured_business_ids = [business.pk for business in premium_businesses]
             premium_businesses.extend(
-                BusinessProfile.publicly_visible()
+                active_businesses
                 .exclude(pk__in=featured_business_ids)
                 .order_by("-updated_at")[: 12 - len(premium_businesses)]
             )
@@ -257,7 +260,6 @@ def home_view(request):
             )
         for slide in merged_slides:
             slide.cta_url = _localize_debug_url(getattr(slide, "cta_url", ""))
-        active_businesses = BusinessProfile.publicly_visible()
         top_verified_businesses = list(
             active_businesses.filter(is_verified=True)
             .order_by("-leads_count", "-whatsapp_clicks", "-views_count", "-updated_at")[:6]
@@ -333,9 +335,10 @@ def home_view(request):
         ctx["home_numbers"] = {"businesses": 0, "premium": 0, "products": 0, "leads": 0, "ads": 0, "events": 0}
     # The homepage demo must be a real public restaurant page, never a fabricated listing.
     try:
+        from business.locations import market_inventory
         from resto.models import Restaurant
         ctx["home_pilot_restaurant"] = (
-            Restaurant.objects.visible()
+            market_inventory(Restaurant.objects.visible(), "CM")
             .filter(city__slug="douala")
             .select_related("city", "neighborhood")
             .order_by("-is_featured", "-views_count", "name")
@@ -443,17 +446,18 @@ def products_services_view(request):
         now = timezone.now()
         platform_config = ParametrePlateforme.get_config()
 
-        from business.locations import country_code, country_filter, country_label, directory_countries
+        from business.locations import (
+            PROFILE_COUNTRY_CODES, country_code, country_label, market_country_choices,
+            market_country_filter, market_inventory,
+        )
         from business.product_seo import offer_path
         from business.public_directory import published_providers
 
         selected_country = country_code((request.GET.get("pays") or request.GET.get("country") or "").strip()[:100])
         selected_city = request.GET.get("city", "").strip()[:100]
         selected_district = request.GET.get("district", "").strip()[:120]
-        businesses_qs = published_providers()
-        available_countries = directory_countries(businesses_qs, selected_country)
-        if selected_country:
-            businesses_qs = businesses_qs.filter(country_filter(selected_country))
+        businesses_qs = published_providers().filter(market_country_filter(code=selected_country))
+        available_countries = market_country_choices(english=request.LANGUAGE_CODE == "en")
         if selected_city:
             businesses_qs = businesses_qs.filter(city__iexact=selected_city)
         if selected_district:
@@ -484,10 +488,12 @@ def products_services_view(request):
         recent_catalog_items = list(catalog_items_qs.select_related("business").order_by("-created_at"))
 
         recent_immo_items = []
-        if not selected_country or selected_country == "CM":
+        if not selected_country or selected_country in PROFILE_COUNTRY_CODES:
             try:
                 from immobilier_cameroun.models import Bien, StatutBien
-                properties = Bien.objects.filter(statut=StatutBien.PUBLIE)
+                properties = market_inventory(
+                    Bien.objects.filter(statut=StatutBien.PUBLIE), selected_country, agency_field="agence",
+                )
                 if selected_city:
                     properties = properties.filter(ville__iexact=selected_city)
                 if selected_district:
@@ -502,10 +508,10 @@ def products_services_view(request):
                 recent_immo_items = []
 
         recent_dishes = []
-        if not selected_country or selected_country == "CM":
+        if not selected_country or selected_country in PROFILE_COUNTRY_CODES:
             try:
                 from resto.models import Dish, Restaurant
-                restaurants = Restaurant.objects.visible()
+                restaurants = market_inventory(Restaurant.objects.visible(), selected_country)
                 if selected_city:
                     restaurants = restaurants.filter(city__name__iexact=selected_city)
                 if selected_district:
@@ -646,7 +652,7 @@ def products_services_view(request):
         ctx["current_category"] = cat_filter or ""
         ctx["search_query"] = search_query or ""
         ctx["available_countries"] = available_countries
-        ctx["selected_country"] = selected_country
+        ctx["selected_country"] = selected_country if selected_country in PROFILE_COUNTRY_CODES else ""
         ctx["selected_city"] = selected_city
         ctx["selected_district"] = selected_district
         ctx["produits_services_hero_image"] = platform_config.produits_services_hero_image
@@ -865,6 +871,11 @@ urlpatterns = [
     path("dash/", include("progress.urls")),
 
     # Modules E-Shelle SaaS
+    re_path(
+        rf"^(?P<sector>{'|'.join(SECTORS)})/prestataires/$",
+        business_public_directory.sector_provider_directory,
+        name="sector_provider_directory",
+    ),
     path("formations/",  include("formations.urls",  namespace="formations")),
     path("boutique/",    include("boutique.urls",    namespace="boutique")),
     path("services/",    include("services.urls",    namespace="services")),
@@ -973,7 +984,6 @@ urlpatterns = [
     ),
     path("special-offer/", business_views.special_offer, name="provider_special_offer"),
     path("business/", include("business.urls", namespace="business")),
-    path("<slug:sector>/prestataires/", business_public_directory.sector_provider_directory, name="sector_provider_directory"),
     path("api/tech-provider/status", whatsapp_commerce_views.tech_provider_status, name="tech_provider_status"),
     path("b/<slug:public_slug>/", business_views.public_profile, name="business_public_short"),
     path("b/<slug:public_slug>/catalogue/", business_public_directory.public_catalogue, name="business_public_catalogue"),

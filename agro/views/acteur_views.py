@@ -4,8 +4,11 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponseForbidden
 
+from business.locations import market_country_filter, market_filters
+
 from ..models import ActeurAgro, ProduitAgro, TypeActeur, CategorieAgro, PhotoProduit
 from ..forms import InscriptionActeurForm, ActeurAgroForm, ProduitAgroForm
+from ..utils.recherche import agro_country
 
 
 def profil_public(request, slug):
@@ -30,13 +33,14 @@ def profil_public(request, slug):
 
 def annuaire_acteurs(request):
     """Annuaire de tous les acteurs."""
-    acteurs_qs = ActeurAgro.objects.filter(est_actif=True).select_related('user')
+    return _annuaire(request)
 
-    # Filtres
-    pays = request.GET.get('pays')
-    if pays:
-        acteurs_qs = acteurs_qs.filter(pays__icontains=pays)
 
+def _annuaire(request, type_acteur=""):
+    code = agro_country(request.GET)
+    acteurs_qs = ActeurAgro.objects.filter(market_country_filter("pays", code), est_actif=True).select_related("user")
+    if type_acteur:
+        acteurs_qs = acteurs_qs.filter(type_acteur=type_acteur)
     q = request.GET.get('q')
     if q:
         acteurs_qs = acteurs_qs.filter(nom_entreprise__icontains=q)
@@ -47,28 +51,16 @@ def annuaire_acteurs(request):
     context = {
         'page_obj':    page_obj,
         'types':       TypeActeur.choices,
+        'type_acteur': type_acteur,
         'page_title':  'Annuaire des Acteurs Agroalimentaires | E-Shelle Agro',
+        **market_filters(request, code),
     }
     return render(request, 'agro/acteur/annuaire.html', context)
 
 
 def annuaire_par_type(request, type_acteur):
     """Annuaire filtré par type d'acteur."""
-    acteurs_qs = ActeurAgro.objects.filter(
-        est_actif=True, type_acteur=type_acteur
-    ).select_related('user').order_by('-score_confiance')
-
-    paginator = Paginator(acteurs_qs, 20)
-    page_obj  = paginator.get_page(request.GET.get('page', 1))
-
-    type_label = dict(TypeActeur.choices).get(type_acteur, type_acteur)
-    context = {
-        'page_obj':   page_obj,
-        'type_acteur': type_acteur,
-        'type_label':  type_label,
-        'page_title':  f"{type_label}s — Annuaire | E-Shelle Agro",
-    }
-    return render(request, 'agro/acteur/annuaire.html', context)
+    return _annuaire(request, type_acteur)
 
 
 @login_required

@@ -11,6 +11,10 @@ from django.core.paginator import Paginator
 from django.utils import timezone
 from django.contrib.auth import get_user_model
 
+from business.locations import (
+    PROFILE_COUNTRY_CODES, country_code, market_filters, market_inventory, native_city_choices,
+)
+
 from .models import (
     Vehicule, PhotoVehicule, FavorisVehicule, SignalementVehicule,
     ProfilAuto, StatutVehicule, DemandeSoumissionVehicule,
@@ -31,8 +35,12 @@ def _get_or_create_profil(user):
 # ─────────────────────────────────────────────────────────────────
 
 def liste_vehicules(request):
-    qs = Vehicule.objects.filter(statut=StatutVehicule.PUBLIE).select_related("proprietaire").prefetch_related("photos")
+    code = country_code(request.GET.get("country", "").strip()[:100])
+    inventory = market_inventory(Vehicule.objects.filter(statut=StatutVehicule.PUBLIE), code)
+    qs = inventory.select_related("proprietaire").prefetch_related("photos")
     form = RechercheAutoForm(request.GET or None)
+    if code in PROFILE_COUNTRY_CODES and code != "CM":
+        form.fields["ville"].choices = native_city_choices(inventory, code, english=request.LANGUAGE_CODE == "en")
 
     if form.is_valid():
         d = form.cleaned_data
@@ -70,13 +78,14 @@ def liste_vehicules(request):
     paginator = Paginator(qs, 12)
     page = paginator.get_page(request.GET.get("page"))
 
-    coups_de_coeur = Vehicule.objects.filter(statut=StatutVehicule.PUBLIE, est_coup_de_coeur=True)[:4]
+    coups_de_coeur = inventory.filter(est_coup_de_coeur=True)[:4]
 
     return render(request, "auto_cameroun/liste_vehicules.html", {
         "vehicules": page,
         "form": form,
         "coups_de_coeur": coups_de_coeur,
         "total": paginator.count,
+        **market_filters(request, code),
     })
 
 
@@ -104,11 +113,11 @@ def detail_vehicule(request, slug):
             messages.success(request, "Votre demande d'essai a été envoyée ! Le vendeur vous contactera.")
             return redirect("auto:detail_vehicule", slug=slug)
 
-    similaires = Vehicule.objects.filter(
+    similaires = market_inventory(Vehicule.objects.filter(
         statut=StatutVehicule.PUBLIE,
         type_carrosserie=vehicule.type_carrosserie,
         type_transaction=vehicule.type_transaction,
-    ).exclude(pk=vehicule.pk).order_by("-est_mis_en_avant")[:3]
+    )).exclude(pk=vehicule.pk).order_by("-est_mis_en_avant")[:3]
 
     stats = {}
     if request.user == vehicule.proprietaire or (request.user.is_authenticated and request.user.is_superuser):

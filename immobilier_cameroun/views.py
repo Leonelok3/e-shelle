@@ -14,6 +14,10 @@ from django.views.decorators.http import require_GET, require_POST
 from django.conf import settings
 from django.contrib.auth import get_user_model
 
+from business.locations import (
+    PROFILE_COUNTRY_CODES, country_code, market_filters, market_inventory, native_city_choices,
+)
+
 from .models import (
     Bien, ProfilImmo, FavorisBien,
     DemandeVisite, StatutBien,
@@ -36,7 +40,7 @@ def offres_agences(request):
     from business.models import ProviderPlan
     from .models import PhotoBien
 
-    listings = public_agency_properties().select_related("agence").prefetch_related(
+    listings = market_inventory(public_agency_properties(), agency_field="agence").select_related("agence").prefetch_related(
         Prefetch("photos", queryset=PhotoBien.objects.order_by("-est_photo_principale", "ordre", "pk"), to_attr="sales_photos"),
     )[:6]
     return render(request, "immobilier_cameroun/agences.html", {
@@ -66,7 +70,11 @@ def _check_ownership(bien, user):
 def liste_biens(request):
     """Page principale : catalogue paginé et filtrable."""
     form = RechercheForm(request.GET or None)
-    biens_qs = Bien.objects.filter(statut=StatutBien.PUBLIE).select_related(
+    code = country_code(request.GET.get("country", "").strip()[:100])
+    inventory = market_inventory(Bien.objects.filter(statut=StatutBien.PUBLIE), code, agency_field="agence")
+    if code in PROFILE_COUNTRY_CODES and code != "CM":
+        form.fields["ville"].choices = native_city_choices(inventory, code, english=request.LANGUAGE_CODE == "en")
+    biens_qs = inventory.select_related(
         "proprietaire"
     ).prefetch_related("photos", "equipements")
 
@@ -100,9 +108,7 @@ def liste_biens(request):
         biens_qs = biens_qs.order_by("-est_mis_en_avant", "-est_coup_de_coeur", "-date_publication")
 
     # Biens coups de cœur (sidebar / bandeau)
-    coups_de_coeur = Bien.objects.filter(
-        statut=StatutBien.PUBLIE, est_coup_de_coeur=True
-    ).prefetch_related("photos")[:4]
+    coups_de_coeur = inventory.filter(est_coup_de_coeur=True).prefetch_related("photos")[:4]
 
     paginator = Paginator(biens_qs, BIENS_PAR_PAGE)
     page_obj  = paginator.get_page(request.GET.get("page"))
@@ -120,6 +126,7 @@ def liste_biens(request):
         "coups_de_coeur": coups_de_coeur,
         "favoris_ids":    favoris_ids,
         "nb_resultats":   biens_qs.count(),
+        **market_filters(request, code),
     })
 
 
@@ -156,11 +163,11 @@ def detail_bien(request, slug):
         est_favori = FavorisBien.objects.filter(user=request.user, bien=bien).exists()
 
     # Biens similaires
-    similaires = Bien.objects.filter(
+    similaires = market_inventory(Bien.objects.filter(
         statut=StatutBien.PUBLIE,
         type_bien=bien.type_bien,
         ville=bien.ville,
-    ).exclude(pk=bien.pk).prefetch_related("photos")[:4]
+    ), agency_field="agence").exclude(pk=bien.pk).prefetch_related("photos")[:4]
 
     return render(request, "immobilier_cameroun/detail_bien.html", {
         "bien":        bien,

@@ -8,12 +8,12 @@ from .locations import country_code, country_label, location_key
 from .models import BusinessCatalogItem
 from .oasis_showcase import OASIS_SLUG
 from .product_seo import offer_path
-from .public_directory import DIRECTORY_COUNTRY_CODES, country_directory_path, published_providers
+from .public_directory import DIRECTORY_COUNTRY_CODES, country_directory_path, discoverable_providers
 
 
 def home_country_directories():
     counts = Counter()
-    rows = published_providers().exclude(country="").order_by().values("country").annotate(total=Count("pk"))
+    rows = discoverable_providers().order_by().values("country").annotate(total=Count("pk"))
     for row in rows:
         value = row["country"]
         # The directory matches stored aliases without trimming database values.
@@ -32,7 +32,7 @@ def home_country_directories():
 
 def home_listing_example():
     """Pick a still-published listing for the homepage and use its actual contact."""
-    providers = published_providers()
+    providers = discoverable_providers()
     business = providers.filter(public_slug=OASIS_SLUG).first()
     if business is None:
         items = BusinessCatalogItem.objects.filter(business_id=OuterRef("pk"), is_active=True)

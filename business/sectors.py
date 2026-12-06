@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from django.urls import reverse
 
+from .locations import market_country_filter
 from .models import BusinessProfile
 
 
@@ -62,4 +63,4 @@ def public_sector_profiles(key):
         module=SECTORS[key].module,
         content_type__isnull=True,
         object_id__isnull=True,
-    ).exclude(public_slug="").exclude(public_slug__isnull=True)
+    ).filter(market_country_filter()).exclude(public_slug="").exclude(public_slug__isnull=True)

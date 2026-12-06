@@ -70,10 +70,11 @@
       <h1 class="immo-hero-catalogue__titre">{% if LANGUAGE_CODE == 'en' %}Find your next home with E-Shelle Real Estate Africa{% else %}Trouve ton prochain chez-toi avec E-Shelle Immobilier Afrique{% endif %}</h1>
       <p class="immo-hero-catalogue__sous-titre">{% if LANGUAGE_CODE == 'en' %}{{ nb_resultats }} available listing{{ nb_resultats|pluralize }}{% else %}{{ nb_resultats }} bien{{ nb_resultats|pluralize }} disponible{{ nb_resultats|pluralize }} dans le catalogue{% endif %}</p>
       <p class="immo-hero-copy-text">{% if LANGUAGE_CODE == 'en' %}For Africa and the diaspora. Compare published listings and contact the advertiser to confirm availability or arrange a visit.{% else %}Pour l’Afrique et la diaspora. Compare les annonces publiées et contacte directement l’annonceur pour confirmer la disponibilité ou organiser une visite.{% endif %}</p>
-      <p>{% include "business/discovery_entry.html" with assistant_sector='immobilier' %}</p>
+      <p>{% include "business/discovery_entry.html" with assistant_sector='immobilier' assistant_country=market_country %}</p>
 
       <!-- Recherche réelle du catalogue : filtres transmis à la vue existante. -->
       <form method="get" action="{% url 'immobilier:liste_biens' %}" class="immo-hero-catalogue__search">
+        {% include "business/market_country_select.html" with select_class="immo-hero-catalogue__select" %}
         <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% if LANGUAGE_CODE == 'en' %}City, neighbourhood, property type…{% else %}Ville, quartier, type de bien…{% endif %}" class="immo-hero-catalogue__input" aria-label="{% if LANGUAGE_CODE == 'en' %}City, neighbourhood or property type{% else %}Ville, quartier ou type de bien{% endif %}">
         <select name="type_transaction" class="immo-hero-catalogue__select" aria-label="{% if LANGUAGE_CODE == 'en' %}Transaction type{% else %}Type de transaction{% endif %}">
           <option value="">{% if LANGUAGE_CODE == 'en' %}Rentals and sales{% else %}Location et vente{% endif %}</option>
@@ -118,9 +119,9 @@
   </div>
 
   <nav class="immo-transaction-links" aria-label="Explorer par transaction">
-    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=LOCATION#annonces">Locations</a>
-    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=VENTE#annonces">Biens à vendre</a>
-    <a href="{% url 'immobilier:liste_biens' %}?type_transaction=COLOCATION#annonces">Colocations</a>
+    <a href="{% url 'immobilier:liste_biens' %}{% querystring type_transaction='LOCATION' page=None %}#annonces">Locations</a>
+    <a href="{% url 'immobilier:liste_biens' %}{% querystring type_transaction='VENTE' page=None %}#annonces">Biens à vendre</a>
+    <a href="{% url 'immobilier:liste_biens' %}{% querystring type_transaction='COLOCATION' page=None %}#annonces">Colocations</a>
   </nav>
 
   <div class="immo-results-layout" id="annonces">

@@ -259,8 +259,10 @@ def _business_qs(city_slug, service_slug, country="", city_name=""):
 
 
 def _available_cities():
+    from .locations import market_country_filter
+
     rows = (
-        BusinessProfile.publicly_visible()
+        BusinessProfile.publicly_visible().filter(market_country_filter())
         .exclude(city="")
         .values("city", "country")
         .annotate(total=Count("id"))

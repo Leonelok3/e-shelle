@@ -1,5 +1,11 @@
 from django.db.models import Q
 
+from business.locations import country_code, market_country_filter
+
+
+def agro_country(params):
+    return country_code((params.get("country") or params.get("pays") or "").strip()[:100])
+
 
 def filtrer_produits(queryset, params):
     """
@@ -44,9 +50,7 @@ def filtrer_produits(queryset, params):
         )
 
     # Pays du producteur
-    pays = params.get('pays')
-    if pays:
-        queryset = queryset.filter(acteur__pays__icontains=pays)
+    queryset = queryset.filter(market_country_filter("acteur__pays", agro_country(params)))
 
     # Devise
     devise = params.get('devise')

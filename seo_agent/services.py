@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from business.models import BusinessNewsEdition, BusinessProfile
-from business.locations import country_code, country_filter, country_label
+from business.locations import country_code, country_filter, country_label, market_country_filter
 from business.public_directory import (
     DIRECTORY_COUNTRY_CODES, DIRECTORY_PAGE_SIZE, country_directory_path, directory_path,
     published_catalogue_items, published_providers,
@@ -242,7 +242,7 @@ class LocalSEOAgent:
             return self._fallback_priorities(request, limit)
 
         pages = []
-        providers = BusinessProfile.publicly_visible()
+        providers = BusinessProfile.publicly_visible().filter(market_country_filter())
         if country:
             providers = providers.filter(country_filter(country))
         if module:
@@ -463,7 +463,7 @@ def search_catalogue_status():
 def _provider_directory_entries(published, base):
     counts = defaultdict(int)
     sector_modules = set()
-    for row in published.order_by().values("country", "module").annotate(
+    for row in published.filter(market_country_filter()).order_by().values("country", "module").annotate(
         total=Count("pk"), standalone=Count("pk", filter=Q(content_type__isnull=True, object_id__isnull=True)),
     ):
         counts[country_code(row["country"])] += row["total"]

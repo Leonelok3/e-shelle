@@ -6,8 +6,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.contrib.contenttypes.models import ContentType
-from django.db.models import Case, Q, Subquery, Value, When
+from django.db.models import Case, Q, Value, When
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -20,10 +19,10 @@ from immobilier_cameroun.models import Bien, StatutBien
 from resto.models import Dish, Restaurant
 from whatsapp_commerce.catalog_messages import format_price
 
-from .locations import COUNTRIES, RANKED_CITIES, country_code, country_filter, country_label
-from .models import BusinessCatalogItem, BusinessProfile
+from .locations import COUNTRIES, RANKED_CITIES, country_code, country_filter, country_label, market_inventory
+from .models import BusinessCatalogItem
 from .product_seo import catalogue_price, offer_path
-from .public_directory import published_providers
+from .public_directory import discoverable_providers
 
 
 logger = logging.getLogger(__name__)
@@ -108,7 +107,7 @@ def _location_from_question(question, country, city, district, ai):
     if not country:
         names = [row[language] for row in COUNTRIES for language in ("fr", "en")]
         country = country_code(_mentioned(text, names))
-    profiles = published_providers().order_by()
+    profiles = discoverable_providers().order_by()
     if country:
         profiles = profiles.filter(country_filter(country))
     for field, chosen in (("city", city), ("district", district)):
@@ -310,21 +309,6 @@ def _business_results(providers, criteria):
     return offers, results
 
 
-def _native_location(rows, model, criteria, city_field, district_field, *, linked_country=None):
-    rows = _locality(rows, criteria, city_field, district_field)
-    source = BusinessProfile.objects.filter(content_type=ContentType.objects.get_for_model(model))
-    if criteria.country:
-        matches = source.filter(country_filter(criteria.country))
-        location = Q(pk__in=Subquery(matches.values("object_id")))
-        if criteria.country == "CM":
-            location |= ~Q(pk__in=Subquery(source.exclude(country="").exclude(object_id=None).values("object_id")))
-        if linked_country:
-            agency_match = BusinessProfile.objects.filter(country_filter(criteria.country)).values("pk")
-            location |= Q(**{f"{linked_country}__in": Subquery(agency_match)})
-        rows = rows.filter(location)
-    return rows
-
-
 def _native_listings_in_area(criteria, model):
     if model is Vehicule:
         rows = model.objects.filter(statut=StatutVehicule.PUBLIE)
@@ -332,7 +316,8 @@ def _native_listings_in_area(criteria, model):
         rows = model.objects.filter(statut=StatutBien.PUBLIE).filter(
             Q(agence__isnull=True) | Q(pk__in=public_agency_properties().values("pk")),
         )
-    return _native_location(rows, model, criteria, "ville", "quartier", linked_country=None if model is Vehicule else "agence_id")
+    rows = market_inventory(rows, criteria.country, agency_field="agence" if model is Bien else None)
+    return _locality(rows, criteria, "ville", "quartier")
 
 
 def _native_listings(criteria, model):
@@ -357,14 +342,14 @@ def _native_listings(criteria, model):
 
 
 def _restaurants_in_area(criteria):
-    return _native_location(Restaurant.objects.visible(), Restaurant, criteria, "city__name", "neighborhood__name")
+    return _locality(market_inventory(Restaurant.objects.visible(), criteria.country), criteria, "city__name", "neighborhood__name")
 
 
 def confirmed_empty_area(criteria):
     if not (criteria.country or criteria.city or criteria.district):
         return False
     return not (
-        _providers_in_area(published_providers(), criteria).exists()
+        _providers_in_area(discoverable_providers(), criteria).exists()
         or _restaurants_in_area(criteria).exists()
         or _native_listings_in_area(criteria, Vehicule).exists()
         or _native_listings_in_area(criteria, Bien).exists()
@@ -383,7 +368,7 @@ def _legacy_menu(criteria):
 
 
 def search_public_offers(criteria):
-    offers, providers = _business_results(published_providers(), criteria)
+    offers, providers = _business_results(discoverable_providers(), criteria)
     native = []
     if criteria.sector == "resto":
         native = _legacy_menu(criteria)

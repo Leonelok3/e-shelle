@@ -54,7 +54,8 @@ class RestaurantDirectoryTests(TestCase):
         self.assertEqual(self.client.get(menu).status_code, 302)
 
     def test_only_public_restaurants_appear_and_contact_uses_declared_number(self):
-        visible = self.business("Table des Lumières", country="France", whatsapp="+33 612 345 678")
+        visible = self.business("Table des Lumières", country="Sénégal", whatsapp="+221 77 123 45 67")
+        overseas = self.business("Table hors zone", country="France", whatsapp="+33 612 345 678")
         self.business("Fiche privée unique", is_active=False)
         expired = self.business("Fiche expirée unique")
         BusinessProfile.objects.filter(pk=expired.pk).update(free_visibility_expires_at=timezone.now() - timedelta(days=1))
@@ -66,7 +67,8 @@ class RestaurantDirectoryTests(TestCase):
         self.assertContains(response, visible.get_absolute_url())
         self.assertContains(response, reverse("resto:restaurant_detail", args=[legacy.slug]))
         self.assertEqual([card["name"] for card in response.context["cards"]].count(legacy.name), 1)
-        for name in ("Fiche privée unique", "Fiche expirée unique", "Brouillon restaurant unique", hidden.name, self.owner.email, no_whatsapp.phone):
+        for name in ("Fiche privée unique", "Fiche expirée unique", "Brouillon restaurant unique", overseas.name,
+                     hidden.name, self.owner.email, no_whatsapp.phone):
             self.assertNotContains(response, name)
         home = self.client.get(reverse("home"))
         self.assertContains(home, 'id="dir-preview-title"')
@@ -85,7 +87,7 @@ class RestaurantDirectoryTests(TestCase):
         token = client.cookies["csrftoken"].value
         contact = client.post(self.url, {"kind": "business", "restaurant_id": visible.pk}, HTTP_X_CSRFTOKEN=token)
         target = urlsplit(contact["Location"])
-        self.assertEqual((target.netloc, target.path), ("wa.me", "/33612345678"))
+        self.assertEqual((target.netloc, target.path), ("wa.me", "/221771234567"))
         self.assertIn(visible.name, parse_qs(target.query)["text"][0])
         self.assertTrue(BusinessLeadEvent.objects.filter(business=visible, source="restaurant_directory", event_type="whatsapp").exists())
         self.assertEqual(client.post(self.url, {"kind": "resto", "restaurant_id": legacy.pk}, HTTP_X_CSRFTOKEN=token).status_code, 302)

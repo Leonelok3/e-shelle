@@ -1,11 +1,13 @@
 from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
 from django.conf import settings
+
+from business.locations import market_country_filter, market_filters
 from ..models import (
     CategorieAgro, ProduitAgro, ActeurAgro,
     OffreCommerciale, AppelOffre,
 )
-from ..utils.recherche import filtrer_produits
+from ..utils.recherche import agro_country, filtrer_produits
 
 PRODUITS_PAR_PAGE = getattr(settings, 'AGRO_SETTINGS', {}).get('PRODUITS_PAR_PAGE', 24)
 
@@ -16,32 +18,32 @@ def accueil_agro(request):
         est_active=True, parent__isnull=True
     ).prefetch_related('sous_categories')
 
-    produits_vedette = ProduitAgro.objects.filter(
-        statut='publie', est_mis_en_avant=True
-    ).select_related('acteur', 'categorie').prefetch_related('photos')[:8]
+    market_actors = ActeurAgro.objects.filter(market_country_filter("pays"))
+    market_products = ProduitAgro.objects.filter(statut='publie', acteur__in=market_actors)
+    produits_vedette = market_products.filter(est_mis_en_avant=True).select_related(
+        'acteur', 'categorie',
+    ).prefetch_related('photos')[:8]
 
     if produits_vedette.count() < 4:
-        produits_vedette = ProduitAgro.objects.filter(
-            statut='publie'
-        ).select_related('acteur', 'categorie').order_by('-nb_vues')[:8]
+        produits_vedette = market_products.select_related('acteur', 'categorie').order_by('-nb_vues')[:8]
 
-    acteurs_vedettes = ActeurAgro.objects.filter(
+    acteurs_vedettes = market_actors.filter(
         est_actif=True, est_verifie=True
     ).order_by('-score_confiance')[:6]
 
     appels_urgents = AppelOffre.objects.filter(
-        est_publie=True, est_urgent=True
+        est_publie=True, est_urgent=True, acheteur__in=market_actors,
     ).select_related('acheteur', 'categorie')[:5]
 
     offres_recentes = OffreCommerciale.objects.filter(
-        est_active=True
+        est_active=True, acteur__in=market_actors,
     ).select_related('acteur', 'produit').order_by('-est_urgente', '-date_publication')[:5]
 
     # Stats globales
     stats = {
-        'nb_producteurs':  ActeurAgro.objects.filter(est_actif=True).count(),
-        'nb_produits':     ProduitAgro.objects.filter(statut='publie').count(),
-        'nb_pays':         ActeurAgro.objects.values('pays').distinct().count(),
+        'nb_producteurs':  market_actors.filter(est_actif=True).count(),
+        'nb_produits':     market_products.count(),
+        'nb_pays':         market_actors.values('pays').distinct().count(),
     }
 
     context = {
@@ -75,6 +77,7 @@ def catalogue(request):
         'categories':  categories,
         'params':      request.GET,
         'total':       produits_qs.count(),
+        **market_filters(request, agro_country(request.GET)),
         'page_title':  'Catalogue Produits Agroalimentaires | E-Shelle Agro',
     }
     return render(request, 'agro/catalogue.html', context)
@@ -103,6 +106,7 @@ def categorie(request, slug):
         'categorie':  cat,
         'page_obj':   page_obj,
         'total':      produits_qs.count(),
+        **market_filters(request, agro_country(request.GET)),
         'page_title': f"{cat.nom} — E-Shelle Agro",
     }
     return render(request, 'agro/catalogue.html', context)
@@ -121,6 +125,7 @@ def detail_produit(request, slug):
 
     # Produits similaires
     similaires = ProduitAgro.objects.filter(
+        market_country_filter("acteur__pays"),
         statut='publie',
         categorie=produit.categorie,
     ).exclude(pk=produit.pk).select_related('acteur')[:6]

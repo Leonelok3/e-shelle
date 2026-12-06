@@ -1,0 +1,6 @@
+<select name="country" class="{{ select_class }}" aria-label="{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}">
+  <option value="">{% if LANGUAGE_CODE == 'en' %}All countries{% else %}Tous les pays{% endif %}</option>
+  {% for code, label in market_countries %}
+    <option value="{{ code }}"{% if code == market_country %} selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+</select>

@@ -16,18 +16,25 @@ from core.whatsapp import whatsapp_url
 from whatsapp_commerce.catalog_messages import format_price
 
 from .models import BusinessCatalogItem, BusinessProfile
-from .locations import COUNTRIES, country_code, country_filter, country_label, directory_countries
+from .locations import (
+    PROFILE_COUNTRY_CODES, country_code, country_filter, country_label, directory_countries,
+    market_country_choices, market_country_filter,
+)
 from .product_seo import catalogue_price, catalogue_price_label, json_ld, offer_path
 from .restaurant_directory import public_whatsapp_number
 from .sectors import SECTORS, public_sector_profiles, sector_directory_url
 
 
 DIRECTORY_PAGE_SIZE = 24
-DIRECTORY_COUNTRY_CODES = {row["code"] for row in COUNTRIES}
+DIRECTORY_COUNTRY_CODES = PROFILE_COUNTRY_CODES
 
 
 def published_providers():
     return BusinessProfile.publicly_visible().exclude(public_slug="").exclude(public_slug__isnull=True)
+
+
+def discoverable_providers():
+    return published_providers().filter(market_country_filter())
 
 
 def published_catalogue_items():
@@ -53,6 +60,7 @@ def catalogue_path(slug, page=1):
 def _render_directory(request, rows, page, path_for, business=None, order_url="", sector=None, directory_country=""):
     filters = {}
     countries = []
+    published_countries = []
     filter_url = path_for(1)
     if business is None:
         filters = {
@@ -60,8 +68,13 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
             for field, limit in (("country", 100), ("city", 100), ("district", 120))
         }
         filters["country"] = directory_country or country_code(filters["country"])
-        countries = directory_countries(rows, filters["country"])
-        if filters["country"]:
+        countries = market_country_choices(english=request.LANGUAGE_CODE == "en")
+        if not sector and not directory_country:
+            published_countries = directory_countries(rows)
+        if filters["country"] and filters["country"] not in DIRECTORY_COUNTRY_CODES:
+            rows = rows.none()
+            filters["country"] = ""
+        elif filters["country"]:
             rows = rows.filter(country_filter(filters["country"]))
         for field in ("city", "district"):
             if filters[field]:
@@ -105,13 +118,13 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
     }
     if business is not None:
         return render(request, "business/public_directory.html", context)
-    context.update(_provider_directory_metadata(request, context, directory_country))
+    context.update(_provider_directory_metadata(request, context, directory_country, published_countries))
     if directory_country:
         context["filter_url"] = directory_path()
     return render(request, "business/provider_directory.html", context)
 
 
-def _provider_directory_metadata(request, context, directory_country):
+def _provider_directory_metadata(request, context, directory_country, published_countries):
     from seo_agent.services import LocalSEOAgent
 
     english = request.LANGUAGE_CODE == "en"
@@ -161,8 +174,7 @@ def _provider_directory_metadata(request, context, directory_country):
     return {
         "heading": heading, "directory_label": label, "seo_title": title, "seo_description": Truncator(description).chars(160),
         "indexable": indexable, "directory_schema": schema, "directory_country": directory_country,
-        "country_links": [(name, country_directory_path(code)) for code, name in context["countries"]
-                          if code in DIRECTORY_COUNTRY_CODES] if show_discovery and not sector and not directory_country else [],
+        "country_links": [(name, country_directory_path(code)) for code, name in published_countries] if show_discovery else [],
         "local_links": LocalSEOAgent().prioritized_pages(limit=8, country=directory_country, module=sector.module if sector else "")
         if show_discovery else [],
     }
@@ -172,7 +184,7 @@ def _provider_directory_metadata(request, context, directory_country):
 def provider_directory(request, page=1):
     if page == 1 and request.resolver_match.url_name == "provider_directory_page":
         return redirect(directory_path() + ("?" + request.GET.urlencode() if request.GET else ""), permanent=True)
-    return _render_directory(request, published_providers().order_by("-pk"), page, directory_path)
+    return _render_directory(request, discoverable_providers().order_by("-pk"), page, directory_path)
 
 
 @require_safe
@@ -183,7 +195,7 @@ def country_provider_directory(request, country, page=1):
     if country != code.lower() or (page == 1 and request.resolver_match.url_name == "provider_country_page"):
         return redirect(country_directory_path(code, page) + ("?" + request.GET.urlencode() if request.GET else ""), permanent=True)
     return _render_directory(
-        request, published_providers().order_by("-pk"), page,
+        request, discoverable_providers().order_by("-pk"), page,
         lambda number: country_directory_path(code, number), directory_country=code,
     )
 

@@ -4,6 +4,8 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponseForbidden
 
+from business.locations import market_country_filter
+
 from ..models import (
     ActeurAgro, OffreCommerciale, AppelOffre, ReponseAppelOffre,
     CategorieAgro,
@@ -13,6 +15,7 @@ from ..models import (
 def liste_offres(request):
     """Liste des offres commerciales actives."""
     offres_qs = OffreCommerciale.objects.filter(
+        market_country_filter("acteur__pays"),
         est_active=True
     ).select_related('acteur', 'produit').order_by('-est_urgente', '-date_publication')
 
@@ -80,6 +83,7 @@ def creer_offre(request):
 def liste_ao(request):
     """Liste des appels d'offre publics."""
     ao_qs = AppelOffre.objects.filter(
+        market_country_filter("acheteur__pays"),
         est_publie=True
     ).select_related('acheteur', 'categorie').order_by('-est_urgent', '-date_creation')
 

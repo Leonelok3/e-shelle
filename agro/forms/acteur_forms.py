@@ -1,8 +1,28 @@
 from django import forms
+from django.utils.translation import get_language, gettext_lazy as _
+
+from business.locations import country_code, country_label, market_country_choices
 from ..models import ActeurAgro, TypeActeur
 
 
-class InscriptionActeurForm(forms.ModelForm):
+class ActeurCountryForm(forms.ModelForm):
+    pays = forms.ChoiceField(label=_("Pays"), widget=forms.Select(attrs={"class": "form-select"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = dict(market_country_choices(english=get_language() == "en", stored=True))
+        if self.instance.pk and self.instance.pays:
+            current = self.instance.pays
+            canonical = next((value for value in choices if country_code(value) == country_code(current)), current)
+            choices.setdefault(canonical, country_label(current))
+            self.initial["pays"] = canonical
+            if self.is_bound and self.data.get("pays") == current:
+                self.data = self.data.copy()
+                self.data["pays"] = canonical
+        self.fields["pays"].choices = [("", _("Choisir un pays")), *choices.items()]
+
+
+class InscriptionActeurForm(ActeurCountryForm):
     """Formulaire d'inscription acteur (onboarding simplifié)."""
 
     class Meta:
@@ -23,9 +43,6 @@ class InscriptionActeurForm(forms.ModelForm):
             }),
             'poste_contact':  forms.TextInput(attrs={
                 'class': 'form-control', 'placeholder': 'Directeur, Gérant, Président GIC...'
-            }),
-            'pays':           forms.TextInput(attrs={
-                'class': 'form-control', 'placeholder': 'Cameroun, Côte d\'Ivoire...'
             }),
             'region':         forms.TextInput(attrs={'class': 'form-control'}),
             'ville':          forms.TextInput(attrs={'class': 'form-control'}),
@@ -51,7 +68,7 @@ class InscriptionActeurForm(forms.ModelForm):
         return nom
 
 
-class ActeurAgroForm(forms.ModelForm):
+class ActeurAgroForm(ActeurCountryForm):
     """Formulaire complet de modification du profil acteur."""
 
     class Meta:
@@ -72,7 +89,6 @@ class ActeurAgroForm(forms.ModelForm):
             'description':     forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
             'annee_creation':  forms.NumberInput(attrs={'class': 'form-control', 'min': 1900, 'max': 2026}),
             'nb_employes':     forms.Select(attrs={'class': 'form-select'}),
-            'pays':            forms.TextInput(attrs={'class': 'form-control'}),
             'region':          forms.TextInput(attrs={'class': 'form-control'}),
             'ville':           forms.TextInput(attrs={'class': 'form-control'}),
             'adresse':         forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),

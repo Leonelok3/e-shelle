@@ -1,4 +1,4 @@
-from datetime import time, timedelta
+from datetime import date, time, timedelta
 from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
@@ -6,10 +6,15 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from resto.models import City, Neighborhood, Restaurant
+from agro.forms import InscriptionActeurForm
+from agro.models import ActeurAgro
+from auto_cameroun.models import StatutVehicule, Vehicule
+from immobilier_cameroun.models import Bien, StatutBien
+from resto.models import City, Neighborhood, Restaurant, Subscription
 
-from .locations import COUNTRIES, RANKED_CITIES
+from .locations import COUNTRIES, PROFILE_COUNTRY_CODES, RANKED_CITIES
 from .models import BusinessProfile
+from .sectors import SECTORS, sector_directory_url
 from .services import ensure_business_for_object
 
 
@@ -131,13 +136,13 @@ class BusinessLocationTests(TestCase):
         self.assertEqual((profile.name, profile.country, profile.city), ("New name", "Former label", ""))
 
     def test_public_directory_distinguishes_countries_with_the_same_city_name(self):
-        for country, name in (("France", "Paris France"), ("États-Unis", "Paris Texas")):
+        for country, name in (("Cameroun", "Atelier camerounais"), ("Nigeria", "Atelier nigérian")):
             BusinessProfile.objects.create(
-                owner=self.owner, module="services", name=name, city="Paris", country=country,
+                owner=self.owner, module="services", name=name, city="Victoria", country=country,
             )
-        response = self.client.get(reverse("business:provider_directory"), {"country": "US", "city": "Paris"})
-        self.assertContains(response, "Paris Texas")
-        self.assertNotContains(response, "Paris France")
+        response = self.client.get(reverse("business:provider_directory"), {"country": "NG", "city": "Victoria"})
+        self.assertContains(response, "Atelier nigérian")
+        self.assertNotContains(response, "Atelier camerounais")
 
     def test_products_page_accepts_country_names_and_displays_localized_countries(self):
         for country, name in (("Cameroun", "Studio Douala"), ("Canada", "Studio Québec")):
@@ -149,6 +154,88 @@ class BusinessLocationTests(TestCase):
         self.assertEqual(response.context["selected_country"], "CM")
         self.assertContains(response, "Offer for Studio Douala")
         self.assertNotContains(response, "Offer for Studio Québec")
+
+    def test_all_sector_directories_offer_only_eligible_markets_and_keep_old_direct_links(self):
+        for key, sector in SECTORS.items():
+            with self.subTest(sector=key):
+                legacy = BusinessProfile.objects.create(
+                    owner=self.owner, module=sector.module, name=f"Hors zone {key}", city="Victoria", country="Maroc",
+                )
+                eligible = BusinessProfile.objects.create(
+                    owner=self.owner, module=sector.module, name=f"Offre Angola {key}", city="Victoria", country="Angola",
+                )
+                route = sector_directory_url(key)
+                self.assertContains(self.client.get(route), eligible.name)
+                self.assertNotContains(self.client.get(route), legacy.name)
+                blocked = self.client.get(route, {"country": "MA"})
+                self.assertNotContains(blocked, legacy.name)
+                self.assertNotContains(blocked, eligible.name)
+                self.assertNotIn("MA", dict(blocked.context["countries"]))
+        self.assertContains(self.client.get(legacy.get_absolute_url()), legacy.name)
+
+    def test_native_catalogues_use_linked_country_and_keep_unlinked_cameroon_inventory(self):
+        local_city = City.objects.create(name="Douala")
+        angolan_city = City.objects.create(name="Luanda")
+        for title, country, city in (
+            ("Historique", "", local_city), ("Angola", "Angola", angolan_city), ("Hors zone", "Canada", angolan_city),
+        ):
+            vehicle = Vehicule.objects.create(
+                proprietaire=self.owner, titre=f"Auto {title}", marque="Auto", modele=title,
+                annee=2022, ville=city.name, prix=4000000, statut=StatutVehicule.PUBLIE,
+            )
+            home = Bien.objects.create(
+                proprietaire=self.owner, titre=f"Immo {title}", ville=city.name, prix=300000, statut=StatutBien.PUBLIE,
+            )
+            restaurant = Restaurant.objects.create(
+                owner=self.owner, name=f"Resto {title}", city=city, is_approved=True,
+                opening_time=time(8), closing_time=time(21),
+            )
+            Subscription.objects.create(restaurant=restaurant, is_active=True, expiry_date=date.today() + timedelta(days=7))
+            if country:
+                ensure_business_for_object(vehicle, "auto", {"country": country, "city": city.name})
+                home.agence = BusinessProfile.objects.create(
+                    owner=self.owner, module="immobilier", name=f"Agence {title}", country=country, city=city.name,
+                )
+                home.save(update_fields=["agence"])
+                ensure_business_for_object(restaurant, "resto", {"country": country, "city": city.name})
+        for route, name in (
+            ("auto:liste_vehicules", "Auto"), ("immobilier:liste_biens", "Immo"), ("resto:restaurant_list", "Resto"),
+        ):
+            with self.subTest(route=route):
+                path = reverse(route)
+                for lang, cameroon in (("fr", "Cameroun"), ("en", "Cameroon")):
+                    response = self.client.get(path, {"country": "AO"}, HTTP_ACCEPT_LANGUAGE=lang)
+                    self.assertEqual(set(dict(response.context["market_countries"])), PROFILE_COUNTRY_CODES)
+                    self.assertContains(response, f'<option value="CM">{cameroon}</option>')
+                    self.assertContains(response, '<option value="AO" selected>Angola</option>')
+                    self.assertContains(response, f"{name} Angola")
+                    self.assertNotContains(response, f"{name} Historique")
+                    self.assertNotContains(response, f"{name} Hors zone")
+                    if name != "Resto":
+                        self.assertIn(("Luanda", "Luanda"), response.context["form"].fields["ville"].choices)
+                self.assertContains(self.client.get(path, {"country": "CM"}), f"{name} Historique")
+                self.assertNotContains(self.client.get(path), f"{name} Hors zone")
+                self.assertNotContains(self.client.get(path, {"country": "CA"}), f"{name} Historique")
+        response = self.client.get(reverse("resto:restaurant_list"), {"country": "AO"}, HTTP_HX_REQUEST="true")
+        self.assertContains(response, "Resto Angola")
+        self.assertNotContains(response, "Resto Historique")
+
+    def test_agro_country_form_uses_the_same_policy(self):
+        form = InscriptionActeurForm({"pays": "Canada"})
+        self.assertEqual(len(form.fields["pays"].choices), len(PROFILE_COUNTRY_CODES) + 1)
+        self.assertIn("Angola", dict(form.fields["pays"].choices))
+        self.assertIn("pays", form.errors)
+        for country, name in (("Angola", "Coopérative Luanda"), ("Canada", "Coopérative Montréal")):
+            ActeurAgro.objects.create(
+                user=get_user_model().objects.create_user(username=country), type_acteur="cooperative",
+                nom_entreprise=name, pays=country, ville="Victoria",
+            )
+        annuaire = self.client.get(reverse("agro:annuaire"), {"country": "AO"})
+        self.assertContains(annuaire, '<option value="AO" selected>Angola</option>')
+        self.assertContains(annuaire, "Coopérative Luanda")
+        self.assertNotContains(annuaire, "Coopérative Montréal")
+        results = self.client.get(reverse("agro:ajax_recherche"), {"q": "Coopérative"}).json()
+        self.assertEqual([actor["pays"] for actor in results["acteurs"]], ["Angola"])
 
     def test_provider_catalogue_keeps_offer_location_and_ownership_through_a_move(self):
         response = self.client.post(self.onboarding, {
@@ -215,13 +302,13 @@ class BusinessLocationTests(TestCase):
 
     def test_marketplace_excludes_inactive_items_and_expired_profiles_with_or_without_filters(self):
         profile = BusinessProfile.objects.create(
-            owner=self.owner, module="services", name="Boutique de Montréal", country="Canada",
-            city="Montréal", district="Saint-Michel",
+            owner=self.owner, module="services", name="Boutique de Dakar", country="Sénégal",
+            city="Dakar", district="Médina",
         )
         visible = profile.catalog_items.create(title="Article public")
         inactive = profile.catalog_items.create(title="Article masqué", is_active=False)
         marketplace = reverse("products_services")
-        filters = {"country": "CA", "city": profile.city, "district": profile.district}
+        filters = {"country": "SN", "city": profile.city, "district": profile.district}
         self.assertContains(self.client.get(marketplace, filters), visible.title)
         self.assertNotContains(self.client.get(marketplace, filters), inactive.title)
 
@@ -250,16 +337,16 @@ class BusinessLocationTests(TestCase):
         self.assertEqual((profile.country, profile.city, profile.district), ("Nigeria", "Lagos", "Yaba"))
 
     def test_restaurant_filters_are_localized_and_use_country_before_city(self):
-        for country, name in (("France", "Bistro Paris France"), ("Canada", "Bistro Paris Ontario")):
+        for country, name in (("Cameroun", "Bistro Cameroun"), ("Nigeria", "Bistro Nigeria")):
             BusinessProfile.objects.create(
-                owner=self.owner, module="resto", name=name, city="Paris", country=country,
+                owner=self.owner, module="resto", name=name, city="Victoria", country=country,
             )
-        response = self.client.get(reverse("restaurant_directory"), {"country": "CA", "city": "Paris"},
+        response = self.client.get(reverse("restaurant_directory"), {"country": "NG", "city": "Victoria"},
                                    HTTP_ACCEPT_LANGUAGE="en")
-        self.assertContains(response, "Restaurants in Paris")
+        self.assertContains(response, "Restaurants in Victoria")
         self.assertContains(response, "All countries")
-        self.assertContains(response, "Bistro Paris Ontario")
-        self.assertNotContains(response, "Bistro Paris France")
+        self.assertContains(response, "Bistro Nigeria")
+        self.assertNotContains(response, "Bistro Cameroun")
 
     def test_local_service_page_keeps_country_with_an_accented_city(self):
         for country, name in (("France", "Restaurant Quebec France"), ("Canada", "Restaurant Quebec Canada")):

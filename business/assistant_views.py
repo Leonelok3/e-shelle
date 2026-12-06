@@ -17,7 +17,7 @@ from whatsapp_commerce.offer_tracking import direct_catalogue_whatsapp_url, offe
 from whatsapp_commerce.services import normalize_phone
 
 from .customer_assistant import confirmed_empty_area, interpret_request, provider_is_primary, search_public_offers
-from .locations import COUNTRIES, country_label
+from .locations import PROFILE_COUNTRY_CODES, country_code, country_label, market_country_choices
 from .models import BusinessProfile
 from .product_seo import offer_path
 from .public_directory import published_providers
@@ -53,7 +53,7 @@ class DiscoveryForm(forms.Form):
         self.fields["sector"].choices = [("", _word(english, "All sectors", "Tous les secteurs")), *(
             (value, SECTORS_EN.get(value, label) if english else label) for value, label in BusinessProfile.Module.choices
         )]
-        countries = sorted(((row["code"], country_label(row["code"])) for row in COUNTRIES), key=lambda choice: choice[1].casefold())
+        countries = market_country_choices(english=english)
         self.fields["country"].choices = [("", _word(english, "Any country", "Tous les pays")), *countries]
         for field, en, fr in (
             ("question", "What are you looking for?", "Que cherches-tu ?"), ("sector", "Sector", "Secteur"),
@@ -91,6 +91,8 @@ def _can_parse_with_ai(request, question):
 def discover(request):
     english = request.LANGUAGE_CODE == "en"
     initial = {field: request.GET.get(field, "")[:120] for field in ("sector", "country", "city", "district")}
+    chosen_country = country_code(initial["country"])
+    initial["country"] = chosen_country if chosen_country in PROFILE_COUNTRY_CODES else ""
     initial["question"] = request.GET.get("question", "")[:320]
     form = DiscoveryForm(request.POST if request.method == "POST" else None, initial=initial, english=english)
     location = [str(form[field].value() or "").strip()[:120] for field in ("country", "city", "district")]

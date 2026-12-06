@@ -276,7 +276,10 @@ class CentralAgentService:
         if not mapped_module and module not in {"general"}:
             return []
 
+        from business.locations import market_country_filter
+
         qs = BusinessProfile.objects.filter(
+            market_country_filter(),
             is_active=True,
             plan__in=[BusinessProfile.Plan.PREMIUM, BusinessProfile.Plan.BUSINESS],
         )

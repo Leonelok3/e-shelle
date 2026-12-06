@@ -10,7 +10,7 @@
   <!-- Page header -->
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-gray-900">Restaurants</h1>
-    <p class="mt-2">{% include "business/discovery_entry.html" with assistant_sector='resto' %}</p>
+    <p class="mt-2">{% include "business/discovery_entry.html" with assistant_sector='resto' assistant_country=market_country %}</p>
     <p class="text-sm text-gray-500 mt-1">
       {% if LANGUAGE_CODE == 'en' %}Discover the best restaurants in your city{% else %}Découvrez les meilleurs établissements de votre ville{% endif %}
     </p>
@@ -20,6 +20,14 @@
   <div class="sticky top-14 z-30 bg-white border border-gray-200 rounded-2xl shadow-sm p-4 mb-6"
        x-data="{ showFilters: false }">
 
+    <form method="get" action="{% url 'resto:restaurant_list' %}" class="flex gap-2 mb-3">
+      {% include "business/market_country_select.html" with select_class="rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-900" %}
+      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+      <button type="submit" class="rounded-xl bg-gray-900 px-3 py-2 text-sm text-white">
+        {% if LANGUAGE_CODE == 'en' %}Apply{% else %}Appliquer{% endif %}
+      </button>
+    </form>
+
     <!-- Search + toggle -->
     <div class="flex gap-3 items-center">
       <div class="flex-1 relative">
@@ -28,7 +36,7 @@
                value="{{ q }}"
                placeholder="{% if LANGUAGE_CODE == 'en' %}Search for a restaurant...{% else %}Rechercher un restaurant...{% endif %}"
                class="w-full pl-9 pr-4 py-2.5 text-sm bg-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-resto-primary focus:bg-white transition"
-               hx-get="{% url 'resto:restaurant_list' %}"
+               hx-get="{% url 'resto:restaurant_list' %}{% if market_country %}?country={{ market_country }}{% endif %}"
                hx-trigger="keyup changed delay:400ms"
                hx-target="#restaurant-grid"
                hx-include="[name='city'],[name='category'],[name='status']"
@@ -55,16 +63,16 @@
       <div>
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{% if LANGUAGE_CODE == 'en' %}City{% else %}Ville{% endif %}</p>
         <div class="flex flex-wrap gap-2">
-          <a href="{% url 'resto:restaurant_list' %}{% if q %}?q={{ q }}{% endif %}"
+          <a href="{% url 'resto:restaurant_list' %}{% querystring city=None page=None %}"
              class="px-3 py-1.5 text-xs rounded-full font-medium transition
                     {% if not active_city %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
             {% if LANGUAGE_CODE == 'en' %}All{% else %}{% if LANGUAGE_CODE == 'en' %}All{% else %}Tout{% endif %}es{% endif %}
           </a>
           {% for city in cities %}
-          <a href="?city={{ city.slug }}{% if q %}&q={{ q }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}{% if active_status %}&status={{ active_status }}{% endif %}"
+          <a href="?{% if market_country %}country={{ market_country }}&amp;{% endif %}city={{ city.slug }}{% if q %}&q={{ q }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}{% if active_status %}&status={{ active_status }}{% endif %}"
              class="px-3 py-1.5 text-xs rounded-full font-medium transition
                     {% if active_city == city.slug %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}"
-             hx-get="{% url 'resto:restaurant_list' %}"
+             hx-get="{% url 'resto:restaurant_list' %}{% if market_country %}?country={{ market_country }}{% endif %}"
              hx-vals='{"city": "{{ city.slug }}"}'
              hx-target="#restaurant-grid"
              hx-indicator="#htmx-indicator">
@@ -78,14 +86,14 @@
       <div>
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{% if LANGUAGE_CODE == 'en' %}Category{% else %}Catégorie{% endif %}</p>
         <div class="flex flex-wrap gap-2">
-          <a href="?{% if active_city %}city={{ active_city }}&{% endif %}{% if q %}q={{ q }}&{% endif %}{% if active_status %}status={{ active_status }}{% endif %}"
+          <a href="?{% if market_country %}country={{ market_country }}&amp;{% endif %}{% if active_city %}city={{ active_city }}&{% endif %}{% if q %}q={{ q }}&{% endif %}{% if active_status %}status={{ active_status }}{% endif %}"
              class="px-3 py-1.5 text-xs rounded-full font-medium transition
                     {% if not active_category %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
             {% if LANGUAGE_CODE == 'en' %}All{% else %}Tout{% endif %}
           </a>
           {% for cat in food_categories %}
-          <a href="?{% if active_city %}city={{ active_city }}&{% endif %}category={{ cat.slug }}{% if q %}&q={{ q }}{% endif %}{% if active_status %}&status={{ active_status }}{% endif %}"
-             hx-get="{% url 'resto:restaurant_list' %}"
+          <a href="?{% if market_country %}country={{ market_country }}&amp;{% endif %}{% if active_city %}city={{ active_city }}&{% endif %}category={{ cat.slug }}{% if q %}&q={{ q }}{% endif %}{% if active_status %}&status={{ active_status }}{% endif %}"
+             hx-get="{% url 'resto:restaurant_list' %}{% if market_country %}?country={{ market_country }}{% endif %}"
              hx-vals='{"category": "{{ cat.slug }}"}'
              hx-target="#restaurant-grid"
              hx-include="[name='q'],[name='city']"
@@ -103,8 +111,8 @@
         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{% if LANGUAGE_CODE == 'en' %}Status{% else %}Statut{% endif %}</p>
         <div class="flex gap-2">
           {% for val, label in statuses %}
-          <a href="?{% if active_city %}city={{ active_city }}&{% endif %}{% if active_category %}category={{ active_category }}&{% endif %}{% if q %}q={{ q }}&{% endif %}status={{ val }}"
-             hx-get="{% url 'resto:restaurant_list' %}"
+          <a href="?{% if market_country %}country={{ market_country }}&amp;{% endif %}{% if active_city %}city={{ active_city }}&{% endif %}{% if active_category %}category={{ active_category }}&{% endif %}{% if q %}q={{ q }}&{% endif %}status={{ val }}"
+             hx-get="{% url 'resto:restaurant_list' %}{% if market_country %}?country={{ market_country }}{% endif %}"
              hx-vals='{"status": "{{ val }}"}'
              hx-target="#restaurant-grid"
              hx-indicator="#htmx-indicator"
@@ -122,7 +130,7 @@
       {% for cat in food_categories %}
       <button class="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full font-medium transition
                      {% if active_category == cat.slug %}bg-resto-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}"
-              hx-get="{% url 'resto:restaurant_list' %}"
+              hx-get="{% url 'resto:restaurant_list' %}{% if market_country %}?country={{ market_country }}{% endif %}"
               hx-vals='{"category": "{{ cat.slug }}"}'
               hx-target="#restaurant-grid"
               hx-include="[name='q'],[name='city']"

@@ -111,19 +111,20 @@ class ProductSearchTests(TestCase):
                 self.assertIn(base + path, locs)
 
     def test_international_geo_sitemap_and_schema_distinguish_same_named_cities(self):
-        for country, name in (("France", "Bistro Paris France"), ("États-Unis", "Bistro Paris Texas")):
+        for country, name in (("Cameroun", "Bistro Victoria Cameroun"), ("Nigeria", "Bistro Victoria Nigeria"), ("France", "Bistro Victoria France")):
             BusinessProfile.objects.create(
-                owner=self.owner, module=BusinessProfile.Module.RESTO, name=name, country=country, city="Paris",
+                owner=self.owner, module=BusinessProfile.Module.RESTO, name=name, country=country, city="Victoria",
             )
-        path = reverse("business:geo_landing", args=["paris", "restaurants"])
-        response = self.client.get(path, {"country": "US"})
-        self.assertContains(response, "Bistro Paris Texas")
-        self.assertNotContains(response, "Bistro Paris France")
-        self.assertEqual(json.loads(response.context["schema_json"])["@graph"][2]["itemListElement"][0]["item"]["address"]["addressCountry"], "US")
+        path = reverse("business:geo_landing", args=["victoria", "restaurants"])
+        response = self.client.get(path, {"country": "NG"})
+        self.assertContains(response, "Bistro Victoria Nigeria")
+        self.assertNotContains(response, "Bistro Victoria Cameroun")
+        self.assertEqual(json.loads(response.context["schema_json"])["@graph"][2]["itemListElement"][0]["item"]["address"]["addressCountry"], "NG")
         sitemap_root = ElementTree.fromstring(self.client.get(reverse("sitemap_xml")).content)
         locs = [node.text for node in sitemap_root.findall(".//{*}url/{*}loc")]
-        self.assertIn("https://e-shelle.com" + path + "?country=US", locs)
-        self.assertIn("https://e-shelle.com" + path + "?country=FR", locs)
+        self.assertIn("https://e-shelle.com" + path + "?country=NG", locs)
+        self.assertIn("https://e-shelle.com" + path + "?country=CM", locs)
+        self.assertNotIn("https://e-shelle.com" + path + "?country=FR", locs)
 
     def test_restaurant_menu_and_other_services_use_their_own_schema_types(self):
         self.business.module = BusinessProfile.Module.RESTO

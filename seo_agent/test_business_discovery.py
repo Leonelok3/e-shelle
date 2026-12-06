@@ -79,25 +79,25 @@ class BusinessDiscoveryTests(TestCase):
         ])
 
     def test_country_directories_are_indexable_and_keep_manual_filters_out_of_sitemaps(self):
-        france = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Paris France", module="boutique",
-                                                city="Paris", country="France", logo="business/logo-france.png")
-        texas = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Paris Texas", module="boutique",
-                                               city="Paris", country="États-Unis")
-        country = reverse("business:provider_country", args=["fr"])
+        senegal = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Dakar", module="boutique",
+                                                 city="Dakar", country="Sénégal", logo="business/logo-dakar.png")
+        overseas = BusinessProfile.objects.create(owner=self.business.owner, name="Boutique Paris", module="boutique",
+                                                   city="Paris", country="France")
+        country = reverse("business:provider_country", args=["sn"])
         response = self.client.get(country, HTTP_ACCEPT_LANGUAGE="en")
-        self.assertContains(response, '<h1>Providers in France</h1>', html=True)
-        self.assertContains(response, "business/logo-france.png")
-        self.assertContains(response, france.get_absolute_url())
-        self.assertNotContains(response, texas.get_absolute_url())
+        self.assertContains(response, '<h1>Providers in Senegal</h1>', html=True)
+        self.assertContains(response, "business/logo-dakar.png")
+        self.assertContains(response, senegal.get_absolute_url())
+        self.assertNotContains(response, overseas.get_absolute_url())
         self.assertNotContains(response, "noindex, follow")
         sitemap = self.client.get(reverse("sitemap_xml"))
         self.assertContains(sitemap, f"https://e-shelle.com{country}</loc>")
         self.assertContains(sitemap, "https://e-shelle.com/boutique/prestataires/</loc>")
-        self.assertNotContains(sitemap, "?city=Paris")
-        filtered = self.client.get(country, {"city": "Paris"})
+        self.assertNotContains(sitemap, "?city=Dakar")
+        filtered = self.client.get(country, {"city": "Dakar"})
         self.assertContains(filtered, "noindex, follow")
         self.assertFalse(filtered.context["directory_schema"])
-        self.assertEqual(self.client.get(reverse("business:provider_country", args=["ca"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("business:provider_country", args=["fr"])).status_code, 404)
 
     def test_provider_pagination_links_and_schema_list_only_the_current_results(self):
         for number in range(24):

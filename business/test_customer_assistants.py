@@ -189,16 +189,16 @@ class CustomerAssistantTests(TestCase):
     @patch("business.assistant_views._can_parse_with_ai", return_value=False)
     def test_accent_independent_service_search_and_english_quote_link(self, quota):
         shop = BusinessProfile.objects.create(owner=self.owner, name="Atelier Couture", module="services",
-                                              country="Canada", city="Montréal", whatsapp="+15145550123")
+                                              country="Sénégal", city="Médina", whatsapp="+221771234567")
         offer = shop.catalog_items.create(title="Retouche de vêtements", title_en="Clothing alterations",
                                           item_type="service", price_label="Sur devis")
         url = reverse("business:discover_assistant")
-        self.assertContains(self.client.post(url, {"question": "vEtEmEnTs", "country": "CA", "city": "MONTREAL"}),
+        self.assertContains(self.client.post(url, {"question": "vEtEmEnTs", "country": "SN", "city": "MEDINA"}),
                             offer_path(shop.public_slug, offer.pk))
         contact = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[shop.public_slug, offer.pk], query={"lang": "en"})
         redirect_response = self.client.get(contact)
         destination = urlsplit(redirect_response["Location"])
-        self.assertEqual((destination.hostname, destination.path), ("wa.me", "/15145550123"))
+        self.assertEqual((destination.hostname, destination.path), ("wa.me", "/221771234567"))
         message = parse_qs(destination.query)["text"][0]
         self.assertIn("Clothing alterations", message)
         self.assertIn("Could you send me a quote?", message)

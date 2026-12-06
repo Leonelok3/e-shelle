@@ -15,7 +15,7 @@ from django.views.decorators.http import require_http_methods
 from core.whatsapp import public_whatsapp_number, whatsapp_url
 from resto.models import ContactLog, Dish, FoodCategory, Restaurant
 
-from .locations import country_code, country_filter, country_label, directory_countries, location_key
+from .locations import PROFILE_COUNTRY_CODES, country_code, market_country_choices, market_country_filter, market_inventory
 from .models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 from .services import create_tracking_event, record_event_hit
 
@@ -101,7 +101,8 @@ def _make_cards(entries, businesses, restaurants):
 
 
 def featured_cards():
-    businesses, restaurants = public_business_restaurants(), Restaurant.objects.visible()
+    businesses = public_business_restaurants().filter(market_country_filter())
+    restaurants = market_inventory(Restaurant.objects.visible())
     entries = list(_select_entries(businesses, restaurants)[:PREVIEW_SIZE])
     if len(entries) < PREVIEW_SIZE:
         return []
@@ -161,15 +162,12 @@ def directory_context(request, *, route_name="restaurant_directory", fragment=""
         for field, limit in (("country", 100), ("city", 100), ("district", 120), ("cuisine", 120), ("q", 140))
     }
     city, district, cuisine, search = (filters[field] for field in ("city", "district", "cuisine", "q"))
-    businesses, restaurants = public_business_restaurants(), Restaurant.objects.visible()
-    filters["country"] = country_code(filters["country"])
-    countries = directory_countries(businesses, filters["country"])
-    if not any(code == "CM" for code, _ in countries) and restaurants.exists():
-        countries = sorted([*countries, ("CM", country_label("CM"))], key=lambda choice: location_key(choice[1]))
-    if filters["country"]:
-        businesses = businesses.filter(country_filter(filters["country"]))
-        if filters["country"] != "CM":
-            restaurants = restaurants.none()
+    code = country_code(filters["country"])
+    invalid_country = bool(code and code not in PROFILE_COUNTRY_CODES)
+    filters["country"] = "" if invalid_country else code
+    countries = market_country_choices(english=request.LANGUAGE_CODE == "en")
+    businesses = public_business_restaurants().filter(market_country_filter(code=code))
+    restaurants = market_inventory(Restaurant.objects.visible(), code)
     cities = _facet(businesses, restaurants, "city", "city__name")
     city_label = next((label for label in cities if label.casefold() == city.casefold()), "")
     if city:
@@ -232,7 +230,7 @@ def directory_context(request, *, route_name="restaurant_directory", fragment=""
         "canonical": origin + page_url(page.number),
         "filter_url": path + fragment,
         "filtered": bool(params),
-        "noindex": bool(search or district or cuisine or (city and not city_label)),
+        "noindex": bool(invalid_country or search or district or cuisine or (city and not city_label) or not cards),
         "previous_url": page_url(page.previous_page_number()) + fragment if page.has_previous() else "",
         "next_url": page_url(page.next_page_number()) + fragment if page.has_next() else "",
         "item_list_json": json.dumps(item_list).replace("<", "\\u003c") if cards else "",

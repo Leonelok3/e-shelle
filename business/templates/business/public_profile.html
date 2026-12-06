@@ -10,7 +10,7 @@
 {% block og_description %}{{ business.display_promo_offer|default:business.display_description|truncatechars:150|default:"Contact this provider directly on E-Shelle via WhatsApp." }}{% endblock %}
 {% block og_image %}{% if business.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ business.logo.url }}">{% elif business.promo_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ business.promo_image.url }}">{% elif items.0.image %}<meta property="og:image" content="{% if 'http' in items.0.image %}{{ items.0.image }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ items.0.image }}{% endif %}">{% endif %}{% endblock %}
 
-{% block extra_css %}{% if directory_restaurant %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">{% endif %}{% endblock %}
+{% block extra_css %}{% if directory_restaurant %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">{% endif %}{% endblock %}
 {% block extra_head %}
 {% include "business/language_alternates.html" with languages=seo_languages only %}
 <!-- Données Structurées Schema.org (SEO & IA) -->

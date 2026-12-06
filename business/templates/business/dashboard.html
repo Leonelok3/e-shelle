@@ -180,8 +180,8 @@
         </details>
 
         {% if whatsapp_campaigns %}
-        <section style="margin-top:1.25rem;background:rgba(10,15,13,.72);border:1px solid rgba(168,255,83,.25);border-radius:14px;padding:1rem">
-          <h3 style="color:#a8ff53;margin:0 0 .75rem">{% if LANGUAGE_CODE == 'en' %}Recent WhatsApp campaigns{% else %}Campagnes WhatsApp récentes{% endif %}</h3>
+        <section style="margin-top:1.25rem;background:rgba(10,15,13,.72);border:1px solid color-mix(in srgb, var(--es-laterite) 25%, transparent);border-radius:14px;padding:1rem">
+          <h3 style="color:var(--es-laterite-highlight);margin:0 0 .75rem">{% if LANGUAGE_CODE == 'en' %}Recent WhatsApp campaigns{% else %}Campagnes WhatsApp récentes{% endif %}</h3>
           {% for campaign in whatsapp_campaigns %}
           <p style="color:rgba(255,255,255,.8);margin:.35rem 0">
             <strong>{{ campaign.nom }}</strong> — {{ campaign.total_envoyes }} {% if LANGUAGE_CODE == 'en' %}sent{% else %}envoyés{% endif %}, {{ campaign.clicked_count }} {% if LANGUAGE_CODE == 'en' %}clicks{% else %}clics{% endif %} · {{ campaign.get_statut_display }}
@@ -320,7 +320,7 @@
   transform:rotate(45deg);
 }
 .biz-tool-grid .biz-panel > a:focus-visible {
-  outline:2px solid #c9f392;
+  outline:2px solid var(--es-laterite-highlight);
   outline-offset:2px;
 }
 @media (hover:hover) {

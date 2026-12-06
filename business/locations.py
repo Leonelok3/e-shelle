@@ -3,7 +3,7 @@ import unicodedata
 from pathlib import Path
 
 from django import forms
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import get_language
 
 
@@ -16,6 +16,7 @@ PROFILE_COUNTRIES = tuple(
     country for country in COUNTRIES
     if country.get("africa") and country["code"] not in AFRICAN_ARAB_LEAGUE_MEMBERS | AFRICAN_NON_UN_MEMBER_CODES
 )
+PROFILE_COUNTRY_CODES = frozenset(country["code"] for country in PROFILE_COUNTRIES)
 
 
 def location_key(value):
@@ -63,12 +64,71 @@ def country_filter(value):
     return Q.create([("country__iexact", name) for name in values], connector=Q.OR)
 
 
+def market_country_choices(*, english=False, stored=False):
+    language = "en" if english else "fr"
+    return sorted(
+        ((stored_country(row) if stored else row["code"], row[language]) for row in PROFILE_COUNTRIES),
+        key=lambda option: location_key(option[1]),
+    )
+
+
+def market_country_filter(field="country", code=""):
+    if code and code not in PROFILE_COUNTRY_CODES:
+        return Q(pk__in=[])
+    rows = (row for row in PROFILE_COUNTRIES if not code or row["code"] == code)
+    values = {
+        value for row in rows for value in (row["code"], row["fr"], row["en"], stored_country(row))
+    }
+    return Q.create([(f"{field}__iexact", value) for value in sorted(values)], connector=Q.OR)
+
+
+def market_inventory(rows, code="", *, agency_field=None):
+    """Native records without a Business location keep their original Cameroon market."""
+    from django.contrib.contenttypes.models import ContentType
+
+    from .models import BusinessProfile
+
+    if code and code not in PROFILE_COUNTRY_CODES:
+        return rows.none()
+    linked = BusinessProfile.objects.filter(
+        content_type=ContentType.objects.get_for_model(rows.model), object_id=OuterRef("pk"),
+    ).exclude(country="")
+    rows = rows.alias(
+        has_market_location=Exists(linked),
+        matches_market=Exists(linked.filter(market_country_filter(code=code))),
+    )
+    native = Q(matches_market=True)
+    if not code or code == "CM":
+        native |= Q(has_market_location=False)
+    if agency_field:
+        native &= Q(**{f"{agency_field}__isnull": True}) | Q(**{f"{agency_field}__country": ""})
+        native |= market_country_filter(f"{agency_field}__country", code)
+    return rows.filter(native)
+
+
+def market_filters(request, code):
+    return {
+        "market_country": code if code in PROFILE_COUNTRY_CODES else "",
+        "market_countries": market_country_choices(english=request.LANGUAGE_CODE == "en"),
+    }
+
+
+def native_city_choices(rows, code, *, english=False):
+    cities = set(RANKED_CITIES.get(code, ()))
+    cities.update(rows.order_by().exclude(ville="").values_list("ville", flat=True).distinct())
+    return [
+        ("", "All cities" if english else "Toutes les villes"),
+        *((city, city) for city in sorted(cities, key=location_key)),
+    ]
+
+
 def directory_countries(profiles, selected=""):
     values = profiles.order_by().exclude(country="").values_list("country", flat=True).distinct()
     choices = {}
     for value in (*values, selected):
-        if value:
-            choices[country_code(value)] = country_label(value)
+        code = country_code(value)
+        if code in PROFILE_COUNTRY_CODES:
+            choices[code] = country_label(code)
     return sorted(choices.items(), key=lambda choice: location_key(choice[1]))
 
 

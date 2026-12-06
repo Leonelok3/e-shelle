@@ -4,8 +4,10 @@ from django.views.decorators.http import require_GET
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 
+from business.locations import market_country_filter
+
 from ..models import ProduitAgro, ActeurAgro
-from ..utils.recherche import filtrer_produits
+from ..utils.recherche import agro_country, filtrer_produits
 from ..utils.conversion import convertir_prix
 
 
@@ -33,6 +35,7 @@ def recherche(request):
     acteurs = []
     if q:
         acteurs = ActeurAgro.objects.filter(
+            market_country_filter("pays", agro_country(request.GET)),
             est_actif=True,
             nom_entreprise__icontains=q
         )[:6]
@@ -56,12 +59,14 @@ def ajax_recherche(request):
 
     from django.db.models import Q
     produits = ProduitAgro.objects.filter(
+        market_country_filter("acteur__pays", agro_country(request.GET)),
         statut='publie'
     ).filter(
         Q(nom__icontains=q) | Q(nom_local__icontains=q)
     ).select_related('acteur')[:6]
 
     acteurs = ActeurAgro.objects.filter(
+        market_country_filter("pays", agro_country(request.GET)),
         est_actif=True,
         nom_entreprise__icontains=q
     )[:4]

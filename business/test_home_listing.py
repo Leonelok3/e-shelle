@@ -52,6 +52,7 @@ class HomeListingTests(TestCase):
     def test_home_country_shortcuts_count_only_published_listings_and_open_the_directory(self):
         for country, slug, active in (
             ("Cameroon", "douala-workshop", True),
+            ("NG", "lagos-caterer", True),
             ("CA", "montreal-caterer", True),
             ("France", "private-paris-listing", False),
             (" France ", "legacy-france-location", True),
@@ -60,6 +61,7 @@ class HomeListingTests(TestCase):
                 owner=self.owner, name=slug, country=country, public_slug=slug, is_active=active,
             )
         cameroon_url = reverse("business:provider_country", args=["cm"])
+        nigeria_url = reverse("business:provider_country", args=["ng"])
         canada_url = reverse("business:provider_country", args=["ca"])
 
         for lang, cameroon, plural, singular in (
@@ -71,12 +73,14 @@ class HomeListingTests(TestCase):
                 home = self.client.get(reverse("home"), **headers)
                 self.assertEqual(home.context["home_country_directories"], [
                     {"label": cameroon, "url": cameroon_url, "count": 2},
-                    {"label": "Canada", "url": canada_url, "count": 1},
+                    {"label": "Nigeria", "url": nigeria_url, "count": 1},
                 ])
                 self.assertContains(home, plural)
                 self.assertContains(home, singular)
                 self.assertContains(home, 'href="#home-countries-title"')
-                for url, count in ((cameroon_url, 2), (canada_url, 1)):
+                self.assertNotContains(home, f'href="{canada_url}"')
+                self.assertEqual(self.client.get(canada_url, **headers).status_code, 404)
+                for url, count in ((cameroon_url, 2), (nigeria_url, 1)):
                     self.assertContains(home, f'href="{url}"')
                     directory = self.client.get(url, **headers)
                     self.assertEqual(directory.context["page"].paginator.count, count)
@@ -162,8 +166,9 @@ class HomeListingTests(TestCase):
                 home = self.client.get(reverse("home"), **headers)
                 self.assertContains(home, f'<a class="es-home-text-link" href="{url}">{link}</a>', html=True)
                 initial = self.client.get(url, **headers)
-                for code in ("CA", "CM"):
+                for code in ("SN", "CM"):
                     self.assertContains(initial, f'<option value="{code}">')
+                self.assertNotContains(initial, '<option value="CA">')
                 self.assertNotContains(initial, no_match)
                 self.assertNotContains(initial, no_area)
                 payload = {"country": "CM", "city": "Bafoussam", "question": "Oasis"}
@@ -174,11 +179,11 @@ class HomeListingTests(TestCase):
                 missing = self.client.post(url, {**payload, "question": "Extraterrestre"}, **headers)
                 self.assertContains(missing, no_match)
                 self.assertNotContains(missing, no_area)
-                canada = self.client.post(url, {"country": "CA", "city": "Montréal", "district": "Plateau", "question": "Oasis"}, **headers)
-                self.assertContains(canada, no_area)
-                self.assertContains(canada, '<option value="CA" selected>')
-                self.assertContains(canada, 'value="Montréal"')
-                self.assertContains(canada, 'value="Plateau"')
+                senegal = self.client.post(url, {"country": "SN", "city": "Dakar", "district": "Plateau", "question": "Oasis"}, **headers)
+                self.assertContains(senegal, no_area)
+                self.assertContains(senegal, '<option value="SN" selected>')
+                self.assertContains(senegal, 'value="Dakar"')
+                self.assertContains(senegal, 'value="Plateau"')
                 with patch("business.assistant_views.search_public_offers", side_effect=DatabaseError("test")):
                     failure = self.client.post(url, payload, **headers)
                 self.assertContains(failure, error, status_code=503)

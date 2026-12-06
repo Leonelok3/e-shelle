@@ -61,6 +61,7 @@
   {% block vendors_css %}{% endblock %}
 
   {# Design System E-Shelle — écrase les vendors #}
+  <link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=1">
   <link rel="stylesheet" href="{% static 'css/eshelle.css' %}?v={% now 'U' %}">
   {# Premium layer — micro-interactions, spotlight, glassmorphism #}
   <link rel="stylesheet" href="{% static 'css/eshelle-premium.css' %}?v={% now 'U' %}">
@@ -68,7 +69,7 @@
   <link rel="stylesheet" href="{% static 'css/lesson_engine.css' %}?v={% now 'U' %}">
 
   {# CSS spécifique à l'app — écrase le design system #}
-  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=demo-covers">
+  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=laterite">
   {% block extra_css %}{% endblock %}
   {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=canada-footer-brand"><link rel="stylesheet" href="{% static 'css/eshelle-canada.css' %}?v=20260921-logo-navy">{% endif %}
 
@@ -594,20 +595,20 @@
     .es-main-navbar .navbar-logo { display: inline-flex; font-family: 'Plus Jakarta Sans', sans-serif; }
     .es-main-navbar .navbar-logo img { width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
     .es-main-navbar .navbar-logo span { color: #f0f7f5; font-weight: 800; letter-spacing: -.035em; }
-    .es-main-navbar .es-agents-nav { color: #c9f392; font-weight: 750; }
-    .es-main-navbar .navbar-mobile .es-navbar-profiles { color: #c9f392; font-weight: 800; }
+    .es-main-navbar .es-agents-nav { color: var(--es-laterite-highlight); font-weight: 750; }
+    .es-main-navbar .navbar-mobile .es-navbar-profiles { color: var(--es-laterite-highlight); font-weight: 800; }
     .es-main-navbar .nav-link[aria-current="page"] {
-      color: #e1ffc2;
-      background: #b7f07819;
-      border-color: #b7f07842;
+      color: var(--es-laterite-highlight);
+      background: color-mix(in srgb, var(--es-laterite) 12%, transparent);
+      border-color: color-mix(in srgb, var(--es-laterite) 30%, transparent);
     }
-    .es-main-navbar :is(a, button, summary):focus-visible { outline: 2px solid #c9f392; outline-offset: 3px; }
+    .es-main-navbar :is(a, button, summary):focus-visible { outline: 2px solid var(--es-laterite-highlight); outline-offset: 3px; }
     .es-sector-menu { position: relative; }
     .es-sector-toggle { display: flex; align-items: center; gap: .4rem; list-style: none; cursor: pointer; }
     .es-sector-toggle::-webkit-details-marker { display: none; }
     .es-sector-menu[open] .es-sector-toggle svg { transform: rotate(180deg); }
     .es-sector-menu-current .es-sector-toggle,
-    .es-sector-menu[open] .es-sector-toggle { color: #e1ffc2; background: #b7f07819; border-color: #b7f07842; }
+    .es-sector-menu[open] .es-sector-toggle { color: var(--es-laterite-highlight); background: color-mix(in srgb, var(--es-laterite) 12%, transparent); border-color: color-mix(in srgb, var(--es-laterite) 30%, transparent); }
     .es-sector-list {
       position: absolute;
       inset: calc(100% + .35rem) auto auto 0;
@@ -632,7 +633,7 @@
       text-decoration: none;
     }
     .es-sector-link:hover,
-    .es-sector-link[aria-current="page"] { color: #e1ffc2; background: #b7f07819; }
+    .es-sector-link[aria-current="page"] { color: var(--es-laterite-highlight); background: color-mix(in srgb, var(--es-laterite) 12%, transparent); }
     .navbar-mobile .es-sector-list { position: static; margin: .15rem .75rem .55rem; box-shadow: none; }
     .navbar-mobile .es-sector-toggle { justify-content: space-between; }
     .es-main-navbar .es-agents-shortcut { display: none; }
@@ -640,8 +641,8 @@
     .es-main-navbar .navbar-mobile { background: #0b1625; max-height: calc(100dvh - 72px); }
     .esh-lang-toggle { display: inline-flex; gap: .1rem; padding: .15rem; margin: 0; border: 1px solid #4c605c; border-radius: .6rem; }
     .esh-lang-toggle button { min-height: 32px; min-width: 29px; padding: .15rem; border: 0; border-radius: .42rem; background: transparent; color: #d8e4df; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; }
-    .esh-lang-toggle button[aria-pressed="true"] { background: #d4f7ad; color: #183023; }
-    .esh-lang-toggle button:focus-visible { outline: 2px solid #d4f7ad; outline-offset: 2px; }
+    .esh-lang-toggle button[aria-pressed="true"] { background: var(--es-laterite); color: var(--es-laterite-ink); }
+    .esh-lang-toggle button:focus-visible { outline: 2px solid var(--es-laterite-highlight); outline-offset: 2px; }
 
     @media (max-width: 1650px) {
       .es-main-navbar .navbar-inner { gap: .55rem !important; }
@@ -1097,7 +1098,7 @@
         {% if user_has_business %}
         <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches" class="nav-link es-navbar-profiles"{% if request.resolver_match.namespace == 'dashboard' and current == 'index' and request.GET.espace == 'prestataire' and request.GET.vue == 'fiches' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
         {% else %}
-        <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:#c9f392;font-weight:800">{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}</a>
+        <a href="{% url 'business:onboarding' %}" class="nav-link" style="color:var(--es-laterite-highlight);font-weight:800">{% if LANGUAGE_CODE == 'en' %}Create my listing{% else %}Créer ma fiche{% endif %}</a>
         {% endif %}
 
         <div style="display:flex;gap:.75rem;padding:.75rem 1rem 1rem">
