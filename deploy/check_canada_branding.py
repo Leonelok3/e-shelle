@@ -1,5 +1,6 @@
 """Check the public homepage, Canada pages, protected guide and release assets."""
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -11,6 +12,7 @@ REMOVED_BRAND = "immigration97"
 CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Canada</a>'
 CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
 CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
+BRAND_ACCENT_CSS = "css/es-brand-accent.css"
 HOME_CSS = "css/es-home.css"
 NEWS_CSS = "css/es-morning-news.css"
 DIRECTORY_CSS = "css/es-provider-directory.css"
@@ -25,6 +27,18 @@ SOCIAL_PROFILES = (
     "x.com/eshelleja7",
 )
 RELEASE = sys.argv[1]
+
+
+class StylesheetLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "link":
+            attributes = dict(attrs)
+            if "stylesheet" in (attributes.get("rel") or "").split():
+                self.paths.add(urlparse(attributes.get("href") or "").path)
 
 
 def fetch(path, *, allow_redirects=True, language="fr"):
@@ -61,7 +75,10 @@ for path in ("/", "/tarifs/"):
     print("OK footer", path)
     if path == "/":
         assert "Fais découvrir ton entreprise en ligne" in response.text, path
-        assert f"{HOME_CSS}?v=parcours-anime" in response.text, path
+        stylesheets = StylesheetLinks()
+        stylesheets.feed(response.text)
+        for asset in (HOME_CSS, BRAND_ACCENT_CSS):
+            assert f"/static/{asset}" in stylesheets.paths, f"Feuille de style absente de l’accueil : {asset}"
         assert "data-home-journey" in response.text and 'href="/actualites/"' in response.text, path
         assert "/accounts/register/?next=/business/onboarding/?plan=free" in unquote(response.text), path
 
@@ -91,14 +108,18 @@ assert response.status_code == 302
 assert urlparse(response.headers["Location"]).path == "/admin/login/"
 print("OK guide admin protégé")
 
+checked_assets = (
+    CANADA_NAVIGATION_CSS, HOME_CSS, BRAND_ACCENT_CSS, NEWS_CSS, DIRECTORY_CSS,
+    BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
+)
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
-    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, NEWS_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
+    "css/admin-guide.css", *checked_assets,
 ):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
-    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, NEWS_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
+    if asset in checked_assets:
         source = Path(__file__).resolve().parents[1] / "static" / asset
         assert response.content == source.read_bytes(), asset
     print("OK static", asset)
