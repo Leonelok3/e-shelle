@@ -1,0 +1,58 @@
+{% load static %}
+<section class="es-home-section es-home-dark es-home-journey" aria-labelledby="steps-title" data-home-journey>
+  <div class="es-home-wrap">
+    <h2 id="steps-title">{% if LANGUAGE_CODE == 'en' %}From publishing to your first enquiry{% else %}De la publication à la première demande{% endif %}</h2>
+    <div class="es-home-journey-stage">
+      <div class="es-home-journey-controls" role="group" aria-label="{% if LANGUAGE_CODE == 'en' %}Choose a step{% else %}Choisir une étape{% endif %}" data-journey-controls hidden>
+        <button type="button" aria-controls="journey-publish" aria-pressed="false"><span aria-hidden="true">01</span>{% if LANGUAGE_CODE == 'en' %}Publish{% else %}Publier{% endif %}</button>
+        <button type="button" aria-controls="journey-share" aria-pressed="false"><span aria-hidden="true">02</span>{% if LANGUAGE_CODE == 'en' %}Share{% else %}Partager{% endif %}</button>
+        <button type="button" aria-controls="journey-receive" aria-pressed="false"><span aria-hidden="true">03</span>{% if LANGUAGE_CODE == 'en' %}Receive{% else %}Recevoir{% endif %}</button>
+      </div>
+      <div aria-live="polite">
+        <article class="es-home-journey-panel" id="journey-publish" data-journey-panel>
+          <div class="es-home-journey-copy">
+            <h3>{% if LANGUAGE_CODE == 'en' %}Publish your offers{% else %}Publie tes offres{% endif %}</h3>
+            <p>{% if LANGUAGE_CODE == 'en' %}Show your products, dishes or services on a public listing. Add photos, prices and where customers can find you.{% else %}Présente tes produits, plats ou services sur une fiche publique. Ajoute tes photos, tes prix et le lieu où te trouver.{% endif %}</p>
+          </div>
+          <figure class="es-home-journey-preview es-home-journey-publish">
+            <img src="{% static 'img/oasis-lounge/spot.webp' %}" alt="" width="480" height="854" loading="lazy" decoding="async">
+            <figcaption>
+              <strong>{% if LANGUAGE_CODE == 'en' %}Your menu online{% else %}Ton menu en ligne{% endif %}</strong>
+              <span>{% if LANGUAGE_CODE == 'en' %}Sample listing{% else %}Exemple de fiche{% endif %}</span>
+            </figcaption>
+          </figure>
+        </article>
+        <article class="es-home-journey-panel" id="journey-share" data-journey-panel>
+          <div class="es-home-journey-copy">
+            <h3>{% if LANGUAGE_CODE == 'en' %}Share your link{% else %}Partage ton lien{% endif %}</h3>
+            <p>{% if LANGUAGE_CODE == 'en' %}Put your listing in your social bio, send it to customers or post it to your WhatsApp status. One link gives them access to all your offers.{% else %}Ajoute ta fiche à ta bio, envoie-la à tes clients ou publie-la dans ton statut WhatsApp. Un seul lien donne accès à toutes tes offres.{% endif %}</p>
+          </div>
+          <div class="es-home-journey-preview es-home-journey-share" aria-hidden="true">
+            <div class="es-home-journey-link-card">
+              <span class="es-home-journey-link-icon">↗</span>
+              <div><strong>{% if LANGUAGE_CODE == 'en' %}Your E-Shelle listing{% else %}Ta fiche E-Shelle{% endif %}</strong><span>e-shelle.com</span></div>
+            </div>
+            <div class="es-home-journey-channels">
+              <span>{% if LANGUAGE_CODE == 'en' %}Social bio{% else %}Bio des réseaux{% endif %}</span>
+              <span>{% if LANGUAGE_CODE == 'en' %}WhatsApp status{% else %}Statut WhatsApp{% endif %}</span>
+            </div>
+          </div>
+        </article>
+        <article class="es-home-journey-panel" id="journey-receive" data-journey-panel>
+          <div class="es-home-journey-copy">
+            <h3>{% if LANGUAGE_CODE == 'en' %}Receive enquiries on WhatsApp{% else %}Reçois tes demandes sur WhatsApp{% endif %}</h3>
+            <p>{% if LANGUAGE_CODE == 'en' %}Customers can message your own WhatsApp number to ask a question, request a quote or place an order.{% else %}Tes clients peuvent t’écrire sur ton numéro WhatsApp pour poser une question, demander un devis ou passer commande.{% endif %}</p>
+          </div>
+          <div class="es-home-journey-preview es-home-journey-chat" aria-hidden="true">
+            <div class="es-home-journey-thread">
+              <strong>WhatsApp <small>{% if LANGUAGE_CODE == 'en' %}Sample conversation{% else %}Exemple de conversation{% endif %}</small></strong>
+              <div>{% if LANGUAGE_CODE == 'en' %}Hi! Can I order two lunches today?{% else %}Bonjour ! Puis-je commander deux plats pour midi ?{% endif %}</div>
+              <div>{% if LANGUAGE_CODE == 'en' %}Of course! What time would you like them?{% else %}Bien sûr ! Pour quelle heure ?{% endif %}</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+    <a class="es-home-btn es-home-btn-primary es-home-journey-cta" href="{{ free_listing_url }}" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %} <span aria-hidden="true">→</span></a>
+  </div>
+</section>

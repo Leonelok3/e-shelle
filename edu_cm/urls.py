@@ -10,6 +10,7 @@ from django.utils import timezone
 from business import views as business_views
 from business import public_directory as business_public_directory
 from business.agent_catalogue import public_agent_catalogue
+from business.news import morning_news
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
 from dashboard.admin_guide import admin_guide
@@ -149,7 +150,7 @@ def formation_view(request):
 
 def home_view(request):
     from django.templatetags.static import static
-    from business.home_showcase import home_listing_example
+    from business.home_showcase import home_country_directories, home_listing_example
     from business.models import BusinessProfile
     from core.whatsapp import whatsapp_url
 
@@ -177,6 +178,10 @@ def home_view(request):
         ctx["home_listing_example"] = home_listing_example()
     except DatabaseError:
         ctx["home_listing_example"] = None
+    try:
+        ctx["home_country_directories"] = home_country_directories()
+    except DatabaseError:
+        ctx["home_country_directories"] = []
     ctx["academy_formations"] = []
     try:
         from gaz.models import DepotGaz
@@ -1020,6 +1025,7 @@ urlpatterns = [
 
 
     # Page d'accueil
+    path("actualites/", morning_news, name="business_news"),
     path("", home_view, name="home"),
     path("exemple-fiche/", TemplateView.as_view(template_name="business/home_listing_demo.html"), name="home_listing_demo"),
     path("agents-ia/", public_agent_catalogue, name="public_agents"),

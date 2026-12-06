@@ -1,6 +1,37 @@
 <script>
   document.querySelectorAll('a[href="#connect-whatsapp"]').forEach((link) => link.addEventListener('click', () => { const panel = document.getElementById('connect-whatsapp'); if (panel) panel.open = true; }));
   (() => {
+    const journey = document.querySelector('[data-home-journey]');
+    if (!journey) return;
+    const controls = journey.querySelector('[data-journey-controls]');
+    const buttons = [...controls.querySelectorAll('button')];
+    const slides = journey.querySelectorAll('[data-journey-panel]');
+
+    const select = (button) => {
+      const selected = button.getAttribute('aria-controls');
+      slides.forEach((slide) => { slide.hidden = slide.id !== selected; });
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    };
+
+    buttons.forEach((button) => button.addEventListener('click', () => select(button)));
+    select(buttons[0]);
+    controls.hidden = false;
+    journey.classList.add('es-home-journey-ready');
+
+    const reveal = () => journey.classList.add('es-home-journey-visible');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        reveal();
+        observer.disconnect();
+      }, { threshold: 0.18 });
+      observer.observe(journey);
+    } else {
+      reveal();
+    }
+  })();
+
+  (() => {
     const carousel = document.querySelector('[data-hero-slides]');
     if (!carousel) return;
     const slides = [...carousel.querySelectorAll('[data-hero-slide]')];

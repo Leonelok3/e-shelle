@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 
-from business.models import BusinessProfile
+from business.models import BusinessNewsEdition, BusinessProfile
 from business.locations import country_code, country_filter, country_label
 from business.public_directory import (
     DIRECTORY_COUNTRY_CODES, DIRECTORY_PAGE_SIZE, country_directory_path, directory_path,
@@ -484,6 +484,10 @@ def _provider_directory_entries(published, base):
 def build_sitemap_entries(request):
     base = settings.SITE_URL.rstrip("/")
     entries = [{"loc": f"{base}{url}", "label": label, "kind": kind} for url, label, kind in PUBLIC_URLS]
+    news_date = BusinessNewsEdition.objects.values_list("date", flat=True).first()
+    if news_date:
+        entries.append({"loc": base + reverse("business_news"), "label": "Actualités IA et business",
+                        "kind": "Veille quotidienne", "lastmod": news_date.isoformat()})
     from rencontres.seo_content import public_routes
     love_origin = getattr(settings, 'RENCONTRES_PUBLIC_ORIGIN', 'https://e-shelle.com').rstrip('/')
     for route in public_routes():

@@ -24,7 +24,8 @@ class HomeListingTests(TestCase):
 
     def test_home_uses_live_listing_merchant_number_and_real_free_limits(self):
         response = self.client.get(reverse("home"))
-        self.assertContains(response, "Fais découvrir ton entreprise et <em>vends sur WhatsApp.</em>")
+        self.assertContains(response, "Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>")
+        self.assertContains(response, "référencement sur Google et la découverte via les assistants IA comme ChatGPT, Gemini, Claude et Meta AI")
         self.assertContains(response, f"{BusinessProfile.FREE_VISIBILITY_DAYS} jours de visibilité gratuite, jusqu’à 5 offres")
         self.assertContains(response, "Compte requis.")
         self.assertContains(response, "Plat de la maison")
@@ -38,7 +39,8 @@ class HomeListingTests(TestCase):
         self.client.post(reverse("set_language"), {"next": reverse("home"), "language": "en"})
         response = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="fr-CA")
         self.assertContains(response, '<html lang="en"')
-        self.assertContains(response, "Showcase your business and <em>sell on WhatsApp.</em>")
+        self.assertContains(response, "Showcase your business online and <em>sell on WhatsApp.</em>")
+        self.assertContains(response, "discovery on Google and through AI assistants like ChatGPT, Gemini, Claude and Meta AI")
         self.assertContains(response, "See an example listing")
         self.assertContains(response, "House special")
         self.assertContains(response, "Share your business listing and sell on WhatsApp")
@@ -46,6 +48,46 @@ class HomeListingTests(TestCase):
         directory = self.client.get(reverse("business:provider_directory"), {"country": "CM", "city": "Bafoussam"})
         self.assertContains(directory, self.oasis.name)
         self.assertContains(directory, 'country=CM&amp;city=Bafoussam')
+
+    def test_home_country_shortcuts_count_only_published_listings_and_open_the_directory(self):
+        for country, slug, active in (
+            ("Cameroon", "douala-workshop", True),
+            ("CA", "montreal-caterer", True),
+            ("France", "private-paris-listing", False),
+            (" France ", "legacy-france-location", True),
+        ):
+            BusinessProfile.objects.create(
+                owner=self.owner, name=slug, country=country, public_slug=slug, is_active=active,
+            )
+        cameroon_url = reverse("business:provider_country", args=["cm"])
+        canada_url = reverse("business:provider_country", args=["ca"])
+
+        for lang, cameroon, plural, singular in (
+            ("fr", "Cameroun", "2 fiches publiées", "1 fiche publiée"),
+            ("en", "Cameroon", "2 published listings", "1 published listing"),
+        ):
+            with self.subTest(lang=lang):
+                headers = {"HTTP_ACCEPT_LANGUAGE": lang}
+                home = self.client.get(reverse("home"), **headers)
+                self.assertEqual(home.context["home_country_directories"], [
+                    {"label": cameroon, "url": cameroon_url, "count": 2},
+                    {"label": "Canada", "url": canada_url, "count": 1},
+                ])
+                self.assertContains(home, plural)
+                self.assertContains(home, singular)
+                self.assertContains(home, 'href="#home-countries-title"')
+                for url, count in ((cameroon_url, 2), (canada_url, 1)):
+                    self.assertContains(home, f'href="{url}"')
+                    directory = self.client.get(url, **headers)
+                    self.assertEqual(directory.context["page"].paginator.count, count)
+                    self.assertTrue(directory.context["indexable"])
+
+    def test_home_hides_country_shortcuts_when_no_listings_are_published(self):
+        BusinessProfile.objects.filter(pk=self.oasis.pk).update(is_active=False)
+        home = self.client.get(reverse("home"))
+        self.assertNotContains(home, 'id="home-countries-title"')
+        self.assertNotContains(home, 'href="#home-countries-title"')
+        self.assertContains(home, f'href="{reverse("business:discover_assistant")}"')
 
     def test_when_live_listing_is_unavailable_the_public_demo_is_explicit(self):
         self.oasis.is_active = False
@@ -68,7 +110,7 @@ class HomeListingTests(TestCase):
             with self.subTest(lang=lang):
                 headers = {"HTTP_ACCEPT_LANGUAGE": lang}
                 home = self.client.get(reverse("home"), **headers)
-                self.assertContains(home, f'href="{signup_url}"', count=3)
+                self.assertContains(home, f'href="{signup_url}"', count=4)
                 signup_page = self.client.get(signup_url, **headers)
                 self.assertContains(signup_page, title)
                 self.assertContains(signup_page, 'name="next"')
@@ -81,7 +123,7 @@ class HomeListingTests(TestCase):
                 self.assertRedirects(self.client.post(login_url, {
                     "username": self.owner.username, "password": "home-test-only-23", "next": target,
                 }, **headers), target)
-                self.assertContains(self.client.get(reverse("home"), **headers), f'href="{target}"', count=3)
+                self.assertContains(self.client.get(reverse("home"), **headers), f'href="{target}"', count=4)
                 self.client.logout()
                 signup = self.client.post(signup_url, {
                     "username": f"home-new-merchant-{lang}", "email": f"merchant-{lang}@example.test",

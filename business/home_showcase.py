@@ -1,11 +1,33 @@
-from django.db.models import Exists, OuterRef, Q
+from collections import Counter
+
+from django.db.models import Count, Exists, OuterRef, Q
 from django.templatetags.static import static
 from django.utils.translation import get_language
 
+from .locations import country_code, country_label, location_key
 from .models import BusinessCatalogItem
 from .oasis_showcase import OASIS_SLUG
 from .product_seo import offer_path
-from .public_directory import published_providers
+from .public_directory import DIRECTORY_COUNTRY_CODES, country_directory_path, published_providers
+
+
+def home_country_directories():
+    counts = Counter()
+    rows = published_providers().exclude(country="").order_by().values("country").annotate(total=Count("pk"))
+    for row in rows:
+        value = row["country"]
+        # The directory matches stored aliases without trimming database values.
+        if value != value.strip():
+            continue
+        code = country_code(value)
+        if code in DIRECTORY_COUNTRY_CODES:
+            counts[code] += row["total"]
+
+    directories = [
+        {"label": country_label(code), "count": count, "url": country_directory_path(code)}
+        for code, count in counts.items()
+    ]
+    return sorted(directories, key=lambda entry: (-entry["count"], location_key(entry["label"])))[:6]
 
 
 def home_listing_example():

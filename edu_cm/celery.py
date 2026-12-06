@@ -268,6 +268,11 @@ app.conf.beat_schedule = {
     },
 
     # ── Business — Cycle de vie abonnement/essai ───────────────────────────
+    "business-morning-news": {
+        "task": "business.tasks.refresh_morning_news",
+        "schedule": crontab(hour=7, minute=0),
+        "options": {"expires": 10800},
+    },
     # Rappel avant expiration (essai ou abonnement) — chaque jour à 8h
     "business-remind-expiring": {
         "task": "business.tasks.remind_expiring_businesses",

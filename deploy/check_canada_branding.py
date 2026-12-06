@@ -12,6 +12,7 @@ CANADA_FOOTER_LINK = '<a class="canada-footer-brand" href="/canada/">E-Shelle Ca
 CANADA_FOOTER_PATHS = {"/canada/", "/prep/fr/tcf/", "/jobs/canada/"}
 CANADA_NAVIGATION_CSS = "css/canada-navigation.css"
 HOME_CSS = "css/es-home.css"
+NEWS_CSS = "css/es-morning-news.css"
 DIRECTORY_CSS = "css/es-provider-directory.css"
 BUSINESS_LOCATION_JS = "js/business-location.js"
 PROFILE_TRANSLATION_JS = "js/business-profile-translation.js"
@@ -59,14 +60,21 @@ for path in ("/", "/tarifs/"):
     assert all(profile in response.text for profile in SOCIAL_PROFILES), path
     print("OK footer", path)
     if path == "/":
-        assert "Fais découvrir ton entreprise" in response.text, path
-        assert "?v=fiche-whatsapp" in response.text, path
+        assert "Fais découvrir ton entreprise en ligne" in response.text, path
+        assert f"{HOME_CSS}?v=parcours-anime" in response.text, path
+        assert "data-home-journey" in response.text and 'href="/actualites/"' in response.text, path
         assert "/accounts/register/?next=/business/onboarding/?plan=free" in unquote(response.text), path
 
 response = fetch("/", language="en")
 response.raise_for_status()
-assert "Showcase your business" in response.text, "Accueil anglais"
+assert "Showcase your business online" in response.text, "Accueil anglais"
 print("OK accueil FR/EN")
+
+for language, heading in (("fr", "Actualités IA et business"), ("en", "AI and business news")):
+    response = fetch("/actualites/", language=language)
+    response.raise_for_status()
+    assert f"<h1>{heading}</h1>" in response.text and NEWS_CSS in response.text, "Actualités " + language
+    print("OK actualités", language)
 
 response = fetch("/business/recherche-assistee/")
 response.raise_for_status()
@@ -85,12 +93,12 @@ print("OK guide admin protégé")
 
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",
-    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
+    "css/admin-guide.css", CANADA_NAVIGATION_CSS, HOME_CSS, NEWS_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
 ):
     response = fetch(f"/static/{asset}")
     response.raise_for_status()
     assert response.content, asset
-    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
+    if asset in {CANADA_NAVIGATION_CSS, HOME_CSS, NEWS_CSS, DIRECTORY_CSS, BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS}:
         source = Path(__file__).resolve().parents[1] / "static" / asset
         assert response.content == source.read_bytes(), asset
     print("OK static", asset)

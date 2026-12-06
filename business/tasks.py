@@ -5,8 +5,18 @@ from celery import shared_task
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
+from openai import OpenAIError
 
 log = logging.getLogger(__name__)
+
+
+@shared_task(autoretry_for=(OpenAIError, RuntimeError), retry_kwargs={"max_retries": 2}, default_retry_delay=900)
+def refresh_morning_news():
+    from .news import publish_morning_news
+
+    status = publish_morning_news()
+    log.info("Morning business news: %s", status)
+    return status
 
 
 @shared_task

@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=fiche-whatsapp">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=parcours-anime">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation">
 {% endblock %}
@@ -35,18 +35,20 @@
     <div class="es-home-wrap es-home-hero-grid">
       <div>
         <h1 id="hero-title">
-          {% if LANGUAGE_CODE == 'en' %}Showcase your business and <em>sell on WhatsApp.</em>{% else %}Fais découvrir ton entreprise et <em>vends sur WhatsApp.</em>{% endif %}
+          {% if LANGUAGE_CODE == 'en' %}Showcase your business online and <em>sell on WhatsApp.</em>{% else %}Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>{% endif %}
         </h1>
-        <p class="es-home-lead">{% if LANGUAGE_CODE == 'en' %}Show your products, menu or services on a page you can share. Customers can browse your offers and message your business directly on WhatsApp.{% else %}Présente tes produits, ton menu ou tes services sur une page à partager. Tes clients découvrent tes offres et t’écrivent directement sur ton numéro WhatsApp.{% endif %}</p>
+        <p class="es-home-lead">{% if LANGUAGE_CODE == 'en' %}Publish your products, menu or services on a public listing designed for discovery on Google and through AI assistants like ChatGPT, Gemini, Claude and Meta AI. Your customers can browse your offers and message you directly on WhatsApp.{% else %}Publie tes produits, ton menu ou tes services sur une fiche publique pensée pour le référencement sur Google et la découverte via les assistants IA comme ChatGPT, Gemini, Claude et Meta AI. Tes clients peuvent consulter tes offres et t’écrire directement sur WhatsApp.{% endif %}</p>
         <p class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}For small businesses in Africa and entrepreneurs abroad.{% else %}Pour les PME en Afrique et les entrepreneurs de la diaspora.{% endif %}</p>
         <div class="es-home-actions">
           <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %}</a>
           <a class="es-home-btn es-home-btn-outline" href="{{ home_listing_example.url|default:example_fallback_url }}">{% if LANGUAGE_CODE == 'en' %}See an example listing{% else %}Voir une fiche en exemple{% endif %}</a>
+          <a class="es-home-btn es-home-btn-outline" href="{% url 'business_news' %}">{% if LANGUAGE_CODE == 'en' %}AI &amp; business news{% else %}Actus IA &amp; business{% endif %} <span aria-hidden="true">↗</span></a>
         </div>
         <p id="free-listing-terms" class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}{{ free_visibility_days }} days of free visibility, up to {{ free_offer_limit }} offers. Account required.{% else %}{{ free_visibility_days }} jours de visibilité gratuite, jusqu’à {{ free_offer_limit }} offres. Compte requis.{% endif %}</p>
         <div class="es-home-hero-links">
           <a class="es-home-text-link" href="{{ home_support_url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Get help on WhatsApp{% else %}Être accompagné sur WhatsApp{% endif %}</a>
           <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Find an offer with AI{% else %}Trouver une offre avec l’IA{% endif %}</a>
+          {% if home_country_directories %}<a class="es-home-text-link" href="#home-countries-title">{% if LANGUAGE_CODE == 'en' %}Browse by country{% else %}Parcourir par pays{% endif %}</a>{% endif %}
         </div>
       </div>
       <figure class="es-home-first-photo">
@@ -61,16 +63,7 @@
     </div>
   </section>
 
-  <section class="es-home-section es-home-dark" aria-labelledby="steps-title">
-    <div class="es-home-wrap">
-      <h2 id="steps-title">{% if LANGUAGE_CODE == 'en' %}From publishing to your first enquiry{% else %}De la publication à la première demande{% endif %}</h2>
-      <ol class="es-home-grid es-home-steps" role="list">
-        <li><h3>{% if LANGUAGE_CODE == 'en' %}Publish your offers{% else %}Publie tes offres{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Add your products, dishes or services with photos and any prices you know.{% else %}Ajoute tes produits, tes plats ou tes services, avec leurs photos et les prix que tu connais.{% endif %}</p></li>
-        <li><h3>{% if LANGUAGE_CODE == 'en' %}Share your link{% else %}Partage ton lien{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Share it on your social profiles, in messages or in your WhatsApp status.{% else %}Partage-le sur tes réseaux, dans tes messages ou sur ton statut WhatsApp.{% endif %}</p></li>
-        <li><h3>{% if LANGUAGE_CODE == 'en' %}Receive enquiries on WhatsApp{% else %}Reçois les demandes sur WhatsApp{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Customers reach your own number to ask a question or place an order.{% else %}Tes clients t’écrivent sur ton numéro pour poser une question ou passer commande.{% endif %}</p></li>
-      </ol>
-    </div>
-  </section>
+  {% include "partials/es_home/journey.html" %}
 
   <section class="es-home-section es-home-wrap" id="fiche-exemple" aria-labelledby="listing-example-title">
     <h2 id="listing-example-title">{% if LANGUAGE_CODE == 'en' %}What your customers see{% else %}Ce que voient tes clients{% endif %}</h2>
@@ -111,6 +104,21 @@
       </div>
       <p>{% if LANGUAGE_CODE == 'en' %}Visitors choose the site language and where they want to search. They can browse a Bafoussam listing from Montréal and read the English version if the business has provided one.{% else %}Les visiteurs choisissent la langue du site et le lieu de leur recherche. Depuis Montréal, ils peuvent consulter une fiche à Bafoussam et lire sa version anglaise si le commerçant l’a publiée.{% endif %}</p>
       <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Search by country, city or neighbourhood{% else %}Chercher par pays, ville ou quartier{% endif %}</a>
+      {% if home_country_directories %}
+        <nav class="es-home-countries" aria-labelledby="home-countries-title">
+          <h3 id="home-countries-title">{% if LANGUAGE_CODE == 'en' %}Explore by country{% else %}Explorer par pays{% endif %}</h3>
+          <ul role="list">
+            {% for directory in home_country_directories %}
+              <li><a href="{{ directory.url }}">
+                <strong>{{ directory.label }}</strong>
+                <span class="es-home-country-count">{% if LANGUAGE_CODE == 'en' %}{{ directory.count }} published listing{{ directory.count|pluralize }}{% else %}{{ directory.count }} fiche{{ directory.count|pluralize }} publiée{{ directory.count|pluralize }}{% endif %}</span>
+                <span class="es-home-country-arrow" aria-hidden="true">→</span>
+              </a></li>
+            {% endfor %}
+          </ul>
+          <a class="es-home-text-link" href="{% url 'business:provider_directory' %}">{% if LANGUAGE_CODE == 'en' %}Browse the full directory{% else %}Voir tout l’annuaire{% endif %}</a>
+        </nav>
+      {% endif %}
     </div>
   </section>
 

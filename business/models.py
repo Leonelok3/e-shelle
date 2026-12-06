@@ -16,6 +16,14 @@ from core.whatsapp import public_whatsapp_number
 from .locations import country_label
 
 
+class BusinessNewsEdition(models.Model):
+    date = models.DateField(unique=True)
+    articles = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["-date"]
+
+
 class BusinessProfile(models.Model):
     """Profil economique global lie a une fiche prestataire d'un module."""
 

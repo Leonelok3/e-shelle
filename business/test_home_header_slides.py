@@ -53,6 +53,7 @@ class HomeHeaderSlideTests(TestCase):
         self.assertIn("image", HomeAdSlideForm({**fields, "media_type": "image"}).errors)
 
     def test_restaurant_demos_remain_available_after_primary_listing_sections(self):
+        HomeAdSlide.objects.filter(featured_page=HomeAdSlide.FeaturedPage.HOME).update(is_active=False)
         home = reverse("home")
         response = self.client.get(home)
         self.assertContains(response, 'href="#demos-restaurant"')
