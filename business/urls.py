@@ -9,6 +9,7 @@ from . import demo_tracking
 from . import restaurant_menu_views
 from . import profile_translation
 from . import assistant_views
+from . import first_results
 
 app_name = "business"
 
@@ -66,6 +67,8 @@ urlpatterns = [
     path("contact-assiste/<slug:public_slug>/<int:item_id>/", assistant_views.contact_draft, name="offer_contact_assistant"),
     path("fiche/suggestions-anglais/", profile_translation.suggest_english, name="suggest_profile_english"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("fiche/<int:business_id>/resultats/", first_results.first_results, name="first_results"),
+    path("fiche/<int:business_id>/resultats/qr/", first_results.first_results_qr, name="first_results_qr"),
     path("fiche/<int:business_id>/modifier/", views.business_edit, name="business_edit"),
     path("fiche/<int:business_id>/visibilite/", views.apply_visibility_description, name="business_visibility_apply"),
     path("fiche/<int:business_id>/bilan/", growth.business_progress, name="business_progress"),

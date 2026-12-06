@@ -13,7 +13,7 @@ from av import AudioFrame, AudioResampler
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
-from .voice_calls import MAX_CALL_SECONDS, business_instructions, find_offers, meta_call_action
+from .voice_calls import MAX_CALL_SECONDS, business_instructions, find_offers, meta_call_action, save_follow_up
 
 
 RATE = 24_000
@@ -118,6 +118,20 @@ async def configure_session(socket, call, voice):
                     "type": "object", "properties": {"query": {"type": "string"}},
                     "required": ["query"], "additionalProperties": False,
                 },
+            }, {
+                "type": "function", "name": "save_follow_up",
+                "description": "Save one short note for the team after the caller explicitly agrees.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string", "enum": ["quote", "booking", "order"]},
+                        "need": {"type": "string", "description": "Brief requested service or product without personal data."},
+                        "timing": {"type": "string", "description": "Stated deadline, or an empty string."},
+                        "permission": {"type": "boolean"},
+                    },
+                    "required": ["kind", "need", "timing", "permission"],
+                    "additionalProperties": False,
+                },
             }],
         },
     })
@@ -141,7 +155,7 @@ async def receive_caller(socket, track):
             })
 
 
-async def receive_assistant(socket, audio, business_id):
+async def receive_assistant(socket, audio, call):
     async for packet in socket:
         event = json.loads(packet)
         kind = event["type"]
@@ -156,7 +170,7 @@ async def receive_assistant(socket, audio, business_id):
             if response.get("status") == "failed":
                 raise VoiceError(realtime_error(response.get("status_details") or {}, "realtime_response"))
             if response.get("status") == "completed":
-                await return_tool_results(socket, business_id, response.get("output", []))
+                await return_tool_results(socket, call, response.get("output", []))
         elif kind == "error":
             # A truncate can race with a response being cancelled on the server.
             source = event.get("error", {}).get("event_id") or ""
@@ -165,21 +179,29 @@ async def receive_assistant(socket, audio, business_id):
     raise VoiceError("realtime_closed")
 
 
-async def return_tool_results(socket, business_id, items):
-    calls = [item for item in items if item["type"] == "function_call" and item["name"] == "find_offer"]
-    for item in calls:
+async def return_tool_results(socket, call, items):
+    tool_calls = [item for item in items if item["type"] == "function_call"]
+    for item in tool_calls:
         try:
-            query = json.loads(item["arguments"]).get("query")
-        except (ValueError, AttributeError):
-            query = None
-        results = await sync_to_async(find_offers)(business_id, query) if isinstance(query, str) else []
+            arguments = json.loads(item["arguments"])
+        except (ValueError, TypeError):
+            arguments = {}
+        arguments = arguments if isinstance(arguments, dict) else {}
+        if item["name"] == "find_offer":
+            query = arguments.get("query")
+            offers = await sync_to_async(find_offers)(call.connection.business_id, query) if isinstance(query, str) else []
+            results = {"offers": offers}
+        elif item["name"] == "save_follow_up":
+            results = await sync_to_async(save_follow_up)(call, arguments)
+        else:
+            results = {"error": "unsupported_tool"}
         await send_event(socket, {
             "type": "conversation.item.create", "item": {
                 "type": "function_call_output", "call_id": item["call_id"],
-                "output": json.dumps({"offers": results}, ensure_ascii=False),
+                "output": json.dumps(results, ensure_ascii=False),
             },
         })
-    if calls:
+    if tool_calls:
         await send_event(socket, {"type": "response.create"})
 
 
@@ -237,7 +259,7 @@ async def connect_audio(
             })
             tasks = [
                 asyncio.create_task(receive_caller(socket, incoming.result())),
-                asyncio.create_task(receive_assistant(socket, outgoing, call.connection.business_id)),
+                asyncio.create_task(receive_assistant(socket, outgoing, call)),
                 asyncio.create_task(transport_closed.wait()),
                 asyncio.create_task(wait_for_hangup()),
             ]

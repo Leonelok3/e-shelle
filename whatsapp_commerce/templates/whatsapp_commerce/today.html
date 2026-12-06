@@ -22,7 +22,9 @@
               <li class="es-wa-journey__step">
                 <div class="es-wa-journey__body">
                   <h3>{{ call.created_at|date:"DATETIME_FORMAT" }}</h3>
-                  <p>{% if call.status == 'failed' %}{% if LANGUAGE_CODE == 'en' %}Technical issue{% else %}Incident technique{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Ended without an answer{% else %}Terminé sans réponse{% endif %}{% endif %}</p>
+                  {% if call.status == 'failed' %}<p>{% if LANGUAGE_CODE == 'en' %}Technical issue{% else %}Incident technique{% endif %}</p>
+                  {% elif not call.answered_at %}<p>{% if LANGUAGE_CODE == 'en' %}Ended without an answer{% else %}Terminé sans réponse{% endif %}</p>{% endif %}
+                  {% include "whatsapp_commerce/call_follow_up.html" %}
                   {% if can_use_crm and call.contact and call.contact.consent_service and not call.contact.opted_out_at %}
                     <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ call.contact_id }}#conversation">{% if LANGUAGE_CODE == 'en' %}Open conversation{% else %}Ouvrir la conversation{% endif %}{% if call.contact.display_name %} · {{ call.contact.display_name }}{% endif %}</a>
                   {% endif %}
@@ -42,6 +44,7 @@
       {% if can_use_crm %}
         <article class="es-wa-setup__card">
           <h2>{% if LANGUAGE_CODE == 'en' %}Quotes to follow up{% else %}Devis à suivre{% endif %} · {{ quote_count }}</h2>
+          <a href="{% url 'whatsapp_commerce:quotes' business.pk %}#relances-devis">{% if LANGUAGE_CODE == 'en' %}Reminders to review{% else %}Relances à valider{% endif %} · {{ reminder_count }}</a>
           <a href="{% url 'whatsapp_commerce:quotes' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Open quotes{% else %}Ouvrir les devis{% endif %}</a>
         </article>
         <article class="es-wa-setup__card">

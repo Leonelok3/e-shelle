@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Agent quality checks{% else %}Contrôle qualité des agents{% endif %} | E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block content %}
+<main class="container py-4 mt-4">
+  {% include "business/provider_nav.html" with provider_tab="whatsapp" %}
+  <section class="es-wa-setup" aria-labelledby="quality-title">
+    <header class="es-wa-setup__header">
+      <div>
+        <h1 id="quality-title">{% if LANGUAGE_CODE == 'en' %}Agent quality checks{% else %}Contrôle qualité des agents{% endif %}</h1>
+        <p>{{ business.display_name }}</p>
+      </div>
+    </header>
+    <div class="es-wa-setup__grid">
+      <article class="es-wa-setup__card">
+        <h2>{% if LANGUAGE_CODE == 'en' %}Simulate two answers{% else %}Simuler deux réponses{% endif %}</h2>
+        <p>{% if LANGUAGE_CODE == 'en' %}The text simulation checks the greeting, hours and price against your published facts. Use the WhatsApp call pilot for a live audio test.{% else %}La simulation écrite compare l’accueil, les horaires et le prix aux informations de ta fiche. Le pilote WhatsApp permet de tester l’audio en conditions réelles.{% endif %}</p>
+        <form method="post">{% csrf_token %}
+          <label for="quality-language">{% if LANGUAGE_CODE == 'en' %}Test language{% else %}Langue du test{% endif %}</label>
+          <select id="quality-language" name="language">{% for code, choice in languages.items %}<option value="{{ code }}"{% if code == language %} selected{% endif %}>{{ choice.0 }}</option>{% endfor %}</select>
+          <button class="es-wa-setup__button">{% if LANGUAGE_CODE == 'en' %}Run the simulation{% else %}Lancer la simulation{% endif %}</button>
+        </form>
+        {% if error == "wait" %}<p role="status">{% if LANGUAGE_CODE == 'en' %}Wait a minute before running another check.{% else %}Attends une minute avant de relancer un test.{% endif %}</p>{% endif %}
+        {% if error == "unavailable" %}<p role="alert">{% if LANGUAGE_CODE == 'en' %}The simulation is temporarily unavailable.{% else %}La simulation est temporairement indisponible.{% endif %}</p>{% endif %}
+        <a href="{% url 'whatsapp_commerce:voice_pilot' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Open WhatsApp call pilot{% else %}Ouvrir le pilote d’appels WhatsApp{% endif %}</a>
+      </article>
+      <article class="es-wa-setup__card">
+        <h2>{% if LANGUAGE_CODE == 'en' %}Business facts used{% else %}Informations utilisées{% endif %}</h2>
+        <p>{% if LANGUAGE_CODE == 'en' %}Location{% else %}Localisation{% endif %} · {{ facts.location|default:"—" }}</p>
+        <p>{% if LANGUAGE_CODE == 'en' %}Hours{% else %}Horaires{% endif %} · {{ facts.hours|default:"—" }}</p>
+        <p>{% if LANGUAGE_CODE == 'en' %}Public offer and price{% else %}Offre publique et prix{% endif %} · {{ facts.offer|default:"—" }}{% if facts.price %} · {{ facts.price }}{% endif %}</p>
+        <a href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit the listing{% else %}Modifier la fiche{% endif %}</a>
+      </article>
+      {% for result in results %}
+        <article class="es-wa-setup__card">
+          <h3>{% if result.key == "hours" %}{% if LANGUAGE_CODE == 'en' %}Hours{% else %}Horaires{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Offer price{% else %}Prix de l’offre{% endif %}{% endif %}</h3>
+          <p><strong>{% if result.consistent %}{% if LANGUAGE_CODE == 'en' %}Automatic checks passed{% else %}Contrôles automatiques réussis{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Review this answer{% else %}Réponse à vérifier{% endif %}{% endif %}</strong></p>
+          <p lang="{{ language }}">{{ result.answer }}</p>
+          <p>{% if LANGUAGE_CODE == 'en' %}Source value{% else %}Valeur de la fiche{% endif %} · {{ result.expected|default:"—" }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

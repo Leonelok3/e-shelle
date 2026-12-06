@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Quote reminder{% else %}Relance de devis{% endif %} | E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block content %}
+<main class="container py-4 mt-4">
+  {% include "business/provider_nav.html" %}
+  <section class="es-wa-setup" aria-labelledby="quote-reminder-title">
+    <h1 id="quote-reminder-title">{% if LANGUAGE_CODE == 'en' %}Preview the quote reminder{% else %}Vérifier la relance de devis{% endif %}</h1>
+    <div class="es-wa-setup__grid">
+      <article class="es-wa-setup__card">
+        <p>{{ quote.contact }} · {{ quote.subject }}</p>
+        <form method="get">
+          <label for="reminder-language">{% if LANGUAGE_CODE == 'en' %}Message language{% else %}Langue du message{% endif %}</label>
+          <select id="reminder-language" name="language">{% for code, label in languages %}<option value="{{ code }}"{% if code == language %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Update preview{% else %}Actualiser l’aperçu{% endif %}</button>
+        </form>
+        <blockquote class="mb-0" lang="{{ language }}">{{ text|linebreaksbr }}</blockquote>
+        {% if can_send %}
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="language" value="{{ language }}">
+            <button class="es-wa-setup__button">{% if LANGUAGE_CODE == 'en' %}Approve and send this reminder{% else %}Valider et envoyer cette relance{% endif %}</button>
+          </form>
+        {% else %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Direct sending is unavailable. Open the conversation to check consent, quote status and approved templates.{% else %}L’envoi direct est indisponible. Ouvre la conversation pour vérifier le consentement, l’état du devis et les modèles approuvés.{% endif %}</p>
+          <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ quote.contact_id }}#conversation">{% if LANGUAGE_CODE == 'en' %}Open the conversation{% else %}Ouvrir la conversation{% endif %}</a>
+        {% endif %}
+        <a href="{% url 'whatsapp_commerce:quotes' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Back to quotes{% else %}Revenir aux devis{% endif %}</a>
+      </article>
+    </div>
+  </section>
+</main>
+{% endblock %}

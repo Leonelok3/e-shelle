@@ -257,6 +257,21 @@ class WhatsAppVoiceQueueTests(TestCase):
 
 @skipUnless(importlib.util.find_spec("aiortc") and importlib.util.find_spec("websockets"), "voice dependencies absent")
 class WhatsAppVoiceMediaTests(SimpleTestCase):
+    async def test_realtime_passes_follow_up_to_the_current_call(self):
+        from .voice_media import return_tool_results
+
+        call = SimpleNamespace()
+        socket = SimpleNamespace(send=AsyncMock())
+        arguments = {"kind": "quote", "need": "Menu", "timing": "", "permission": True}
+        with patch("whatsapp_commerce.voice_media.save_follow_up", return_value={"saved": True}) as save:
+            await return_tool_results(socket, call, [{
+                "type": "function_call", "name": "save_follow_up",
+                "call_id": "tool-call", "arguments": json.dumps(arguments),
+            }])
+        save.assert_called_once_with(call, arguments)
+        output = json.loads(socket.send.call_args_list[0].args[0])
+        self.assertEqual(json.loads(output["item"]["output"]), {"saved": True})
+
     async def test_bidirectional_webrtc_with_mocked_meta_and_realtime(self):
         from aiortc import AudioStreamTrack, RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 

@@ -8,6 +8,7 @@ from django.utils.translation import get_language
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_safe
 
+from business.first_results import campaign_channel, record_public_view
 from business.models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 from business.product_seo import catalogue_offer_facts, catalogue_price, catalogue_price_label
 from business.public_languages import localized_public_page
@@ -29,10 +30,12 @@ def catalogue_offer(request, public_slug, item_id):
     item = get_object_or_404(items)
     if request.method == "GET":
         items.update(views_count=F("views_count") + 1)
+        record_public_view(request, business, item=item)
     return render(request, "whatsapp_commerce/catalogue_offer.html", {
         "business": business, "item": item,
         "can_contact": bool(offer_connection(business) or business.clean_whatsapp_number),
         "campaign_token": request.GET.get("campagne", "")[:512],
+        "results_channel": campaign_channel(request),
         "seo": catalogue_offer_facts(business, item),
     })
 

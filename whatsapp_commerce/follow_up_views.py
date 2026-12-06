@@ -13,6 +13,7 @@ from .entitlements import require_whatsapp_entitlement
 from .follow_ups import booking_cases, payment_cases, review_cases
 from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, WhatsAppDraftOrder, WhatsAppQuote
 from .order_operations import orders_for_business, paid_orders
+from .quote_reminders import due_reminders
 from .views import _owned_business
 from .voice_pilot import calls_to_review, recent_calls
 
@@ -29,7 +30,7 @@ CASE_TYPES = (
 def today(request, business_id):
     business = _owned_business(request, business_id)
     connection = BusinessWhatsAppConnection.objects.filter(business=business).first()
-    calls = calls_to_review(connection).select_related("contact") if connection else None
+    calls = calls_to_review(connection).select_related("contact", "whatsappquote") if connection else None
     context = {
         "business": business, "can_use_crm": require_whatsapp_entitlement(business, "can_use_crm"),
         "calls": list(calls.order_by("created_at", "pk")[:10]) if calls is not None else [],
@@ -52,6 +53,7 @@ def today(request, business_id):
     return render(request, "whatsapp_commerce/today.html", {
         **context,
         "quote_count": quotes.count(), "booking_case_count": booking_cases(business).count(),
+        "reminder_count": due_reminders(quotes).count(),
         "appointments": list(pending_appointments[:5]), "appointment_count": pending_appointments.count(),
         "orders": list(orders.order_by("-confirmed_at")[:5]), "order_count": orders.count(),
         "paid_count": paid_orders(orders).count(),

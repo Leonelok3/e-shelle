@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
-from django.db import models, transaction as db_transaction
+from django.db import models, router, transaction as db_transaction
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import get_language
@@ -153,6 +153,7 @@ class BusinessProfile(models.Model):
     subscription_expires_at = models.DateTimeField(null=True, blank=True)
     subscription_started_at = models.DateTimeField(null=True, blank=True)
     free_visibility_expires_at = models.DateTimeField(null=True, blank=True)
+    free_visibility_pending = models.BooleanField(default=False)
     boost_expires_at = models.DateTimeField(null=True, blank=True)
     ai_credits = models.PositiveIntegerField(default=0)
 
@@ -230,9 +231,18 @@ class BusinessProfile(models.Model):
     def save(self, *args, **kwargs):
         if not self.public_slug:
             self.public_slug = self._build_unique_public_slug()
-        if self._state.adding and self.plan == self.Plan.FREE and not self.free_visibility_expires_at:
+        if self._state.adding and self.plan == self.Plan.FREE and not self.free_visibility_pending and not self.free_visibility_expires_at:
             self.free_visibility_expires_at = timezone.now() + timedelta(days=self.FREE_VISIBILITY_DAYS)
         super().save(*args, **kwargs)
+
+    @classmethod
+    def start_free_visibility(cls, business_id, *, using=None):
+        now = timezone.now()
+        return cls.objects.using(using).filter(
+            pk=business_id, plan=cls.Plan.FREE, is_active=True, free_visibility_pending=True,
+            free_visibility_expires_at__isnull=True,
+            activation_status__in=[cls.ActivationStatus.DEMO, cls.ActivationStatus.ACTIVE],
+        ).update(free_visibility_pending=False, free_visibility_expires_at=now + timedelta(days=cls.FREE_VISIBILITY_DAYS))
 
     def _build_unique_public_slug(self):
         base = slugify(self.slug or f"{self.name}-{self.city}" or self.name)[:210] or "business"
@@ -349,10 +359,11 @@ class BusinessProfile(models.Model):
             self.ai_credits = 0
             self.subscription_started_at = None
             self.free_visibility_expires_at = timezone.now() + timedelta(days=self.FREE_VISIBILITY_DAYS)
+            self.free_visibility_pending = False
             self.save(update_fields=[
                 "plan", "activation_status", "is_verified", "is_trial",
                 "boost_expires_at", "ai_credits", "subscription_started_at",
-                "free_visibility_expires_at", "updated_at",
+                "free_visibility_expires_at", "free_visibility_pending", "updated_at",
             ])
             return True
         if (
@@ -404,6 +415,7 @@ class BusinessProfile(models.Model):
         self.subscription_started_at = now
         self.subscription_expires_at = base + timedelta(days=days)
         self.free_visibility_expires_at = None
+        self.free_visibility_pending = False
         self.expiry_reminder_sent_at = None
         if ai_credits is None:
             ai_credits = {
@@ -414,7 +426,7 @@ class BusinessProfile(models.Model):
         self.ai_credits = ai_credits
         self.save(update_fields=[
             "plan", "activation_status", "subscription_started_at",
-            "subscription_expires_at", "free_visibility_expires_at",
+            "subscription_expires_at", "free_visibility_expires_at", "free_visibility_pending",
             "expiry_reminder_sent_at", "ai_credits", "is_active", "is_trial", "updated_at",
         ])
 
@@ -515,6 +527,17 @@ class BusinessCatalogItem(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.business.name}"
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        if not self.is_active or not self.title.strip() or (
+            fields is not None and not {"is_active", "title", "business", "business_id"}.intersection(fields)
+        ):
+            return super().save(*args, **kwargs)
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with db_transaction.atomic(using=using):
+            super().save(*args, **kwargs)
+            BusinessProfile.start_free_visibility(self.business_id, using=self._state.db)
 
     @property
     def image_url(self):
@@ -1015,6 +1038,24 @@ class BusinessLeadEvent(models.Model):
 
     def tracking_url(self):
         return reverse("business:track", kwargs={"public_id": self.public_id})
+
+
+class BusinessReportedOutcome(models.Model):
+    class Kind(models.TextChoices):
+        ENQUIRY = "enquiry", "Demande reçue"
+        SALE = "sale", "Vente confirmée"
+
+    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="reported_outcomes")
+    offer = models.ForeignKey(BusinessCatalogItem, on_delete=models.SET_NULL, null=True, blank=True)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    submission = models.UUIDField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["business", "submission"], name="business_reported_outcome_once"),
+        ]
+        indexes = [models.Index(fields=["business", "created_at"])]
 
 
 class PaymentRequest(models.Model):

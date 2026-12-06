@@ -117,6 +117,11 @@ class BusinessWhatsAppVoiceProfile(models.Model):
 
 
 class BusinessWhatsAppVoiceCall(models.Model):
+	class RequestKind(models.TextChoices):
+		QUOTE = "quote", "Devis"
+		BOOKING = "booking", "Rendez-vous"
+		ORDER = "order", "Commande"
+
 	class PilotLanguage(models.TextChoices):
 		FRENCH = "fr", "Français"
 		ENGLISH = "en", "English"
@@ -139,6 +144,9 @@ class BusinessWhatsAppVoiceCall(models.Model):
 	answered_at = models.DateTimeField(null=True, blank=True)
 	pilot_language = models.CharField(max_length=2, choices=PilotLanguage.choices, blank=True)
 	follow_up_closed_at = models.DateTimeField(null=True, blank=True)
+	follow_up_kind = models.CharField(max_length=12, choices=RequestKind.choices, blank=True)
+	follow_up_need = models.CharField(max_length=240, blank=True)
+	follow_up_timing = models.CharField(max_length=80, blank=True)
 	contact = models.ForeignKey("BusinessWhatsAppContact", on_delete=models.SET_NULL, null=True, blank=True)
 	created_at = models.DateTimeField(auto_now_add=True)
 	updated_at = models.DateTimeField(auto_now=True)
@@ -514,6 +522,9 @@ class WhatsAppQuote(models.Model):
 		CLOSED = "closed", "Clôturé"
 
 	contact = models.ForeignKey(BusinessWhatsAppContact, on_delete=models.CASCADE)
+	source_call = models.OneToOneField(BusinessWhatsAppVoiceCall, on_delete=models.SET_NULL, null=True, blank=True)
+	reminder_attempted_at = models.DateTimeField(null=True, blank=True)
+	reminder_sent_at = models.DateTimeField(null=True, blank=True)
 	reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 	subject = models.CharField(max_length=160)
 	description = models.CharField(max_length=500, blank=True)

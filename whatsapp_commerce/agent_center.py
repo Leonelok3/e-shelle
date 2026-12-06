@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import F
 from django.http import Http404, HttpResponseBadRequest
@@ -14,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from business.growth import weekly_business_summary, weekly_summary_text
 from business.sectors import inventory_url
@@ -35,6 +36,7 @@ from .models import (
 from .views import _owned_business
 from .voice import voice_available
 from .voice_pilot import recent_calls
+from .quality import LANGUAGES as QUALITY_LANGUAGES, quality_context, simulate_quality
 
 
 @dataclass(frozen=True)
@@ -212,11 +214,12 @@ def voice_pilot(request, business_id):
     verified_languages = set()
     if connection:
         events = recent_calls(connection)
-        calls = list(events.order_by("-created_at", "-pk")[:10])
+        calls = list(events.select_related("contact", "whatsappquote").order_by("-created_at", "-pk")[:10])
         last_answer = events.filter(answered_at__isnull=False).order_by("-answered_at").first()
         verified_languages = set(events.exclude(pilot_language="").values_list("pilot_language", flat=True))
     return render(request, "whatsapp_commerce/voice_pilot.html", {
         "business": business, "connected": connected, "configured": configured, "can_connect": can_connect,
+        "can_use_crm": can_connect,
         "business_number_url": f"https://wa.me/{number}" if number else "",
         "last_answer": last_answer, "calls": calls,
         "voice_profile": profile, "pilot_languages": [
@@ -254,6 +257,32 @@ def voice_pilot_consent(request, business_id):
     else:
         return HttpResponseBadRequest()
     return redirect("whatsapp_commerce:voice_pilot", business_id=business.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+def quality_checks(request, business_id):
+    business = _owned_business(request, business_id)
+    connection = BusinessWhatsAppConnection.objects.filter(business=business).select_related("call_assistant", "activation").first()
+    language = request.POST.get("language", request.LANGUAGE_CODE)
+    if language not in QUALITY_LANGUAGES:
+        language = "fr"
+    facts = quality_context(business, connection, language)
+    results = []
+    error = ""
+    if request.method == "POST":
+        if not cache.add(f"whatsapp-voice-quality:{business.pk}", True, timeout=60):
+            error = "wait"
+        else:
+            try:
+                results = simulate_quality(facts, language)
+            except (RuntimeError, ValueError):
+                error = "unavailable"
+    return render(request, "whatsapp_commerce/quality.html", {
+        "business": business, "facts": facts, "language": language, "languages": QUALITY_LANGUAGES,
+        "results": results, "error": error,
+    })
 
 
 @login_required

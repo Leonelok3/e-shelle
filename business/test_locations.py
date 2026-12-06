@@ -59,6 +59,8 @@ class BusinessLocationTests(TestCase):
         self.assertEqual(response.status_code, 302)
         profile = BusinessProfile.objects.get(owner=self.owner)
         self.assertEqual((profile.country, profile.city, profile.district), ("Nigeria", "Lagos", "Yaba"))
+        self.assertTrue(profile.free_visibility_pending)
+        profile.catalog_items.create(title="Première offre")
         self.client.logout()
         page = self.client.get(profile.get_absolute_url(), HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(page, "Lagos Design Studio")
@@ -168,8 +170,8 @@ class BusinessLocationTests(TestCase):
             "title": "Panier de Yaba", "price_label": "15 EUR", "business": other.pk,
             "country": "France", "city": "Paris", "district": "Belleville",
         })
-        self.assertRedirects(response, catalog_url)
         item = profile.catalog_items.get()
+        self.assertRedirects(response, reverse("business:first_results", args=[profile.pk], query={"offer": item.pk}))
         self.assertEqual(item.title, "Panier de Yaba")
         self.assertEqual(other.catalog_items.get().pk, other_item.pk)
         foreign_edit = reverse("business:catalog_item_edit", args=[profile.pk, other_item.pk])

@@ -1,9 +1,11 @@
 import re
+from datetime import timedelta
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -12,9 +14,11 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .entitlements import require_whatsapp_entitlement
 from .inbox import send_business_reply
-from .models import BusinessWhatsAppContact, WhatsAppQuote
+from .models import BusinessWhatsAppConnection, BusinessWhatsAppContact, BusinessWhatsAppVoiceCall, WhatsAppQuote
 from .onboarding import MetaOnboardingError
+from .quote_reminders import LANGUAGES, due_reminders, reminder_text
 from .views import _owned_business
+from .voice_pilot import recent_calls
 
 Status = WhatsAppQuote.Status
 
@@ -53,9 +57,33 @@ def quotes(request, business_id):
     business = _owned_business(request, business_id)
     if not require_whatsapp_entitlement(business, "can_use_crm"):
         return redirect("tarifs")
-    form = QuoteForm(request.POST if request.method == "POST" else None, business=business)
+    source = None
+    initial = {}
+    call_id = request.GET.get("appel")
+    if call_id:
+        if not call_id.isascii() or not call_id.isdecimal() or len(call_id) > 18:
+            raise Http404
+        connection = get_object_or_404(BusinessWhatsAppConnection, business=business)
+        source = get_object_or_404(recent_calls(connection).select_related("contact"), pk=int(call_id),
+                                   follow_up_kind=BusinessWhatsAppVoiceCall.RequestKind.QUOTE,
+                                   contact__business=business, contact__consent_service=True,
+                                   contact__opted_out_at__isnull=True)
+        if WhatsAppQuote.objects.filter(source_call=source).exists():
+            return redirect("whatsapp_commerce:quotes", business_id=business.pk)
+        initial = {"contact": source.contact_id, "subject": source.follow_up_need[:160],
+                   "description": "\n".join(filter(None, [source.follow_up_need, source.follow_up_timing]))}
+    form = QuoteForm(request.POST if request.method == "POST" else None, business=business, initial=initial)
+    if source:
+        form.fields["contact"].disabled = True
     if request.method == "POST" and form.is_valid():
-        form.save()
+        if source:
+            with transaction.atomic():
+                WhatsAppQuote.objects.get_or_create(source_call=source, defaults=form.cleaned_data)
+                BusinessWhatsAppVoiceCall.objects.filter(pk=source.pk, follow_up_closed_at__isnull=True).update(
+                    follow_up_closed_at=timezone.now(),
+                )
+        else:
+            form.save()
         messages.success(request, "Brouillon de devis enregistré.")
         return redirect("whatsapp_commerce:quotes", business_id=business.pk)
     records = WhatsAppQuote.objects.filter(contact__business=business).select_related("contact").order_by("-created_at", "-pk")
@@ -63,7 +91,48 @@ def quotes(request, business_id):
         business=business, next_follow_up_at__lte=timezone.localdate(), opted_out_at__isnull=True,
     ).exclude(pipeline_status__in=[BusinessWhatsAppContact.PipelineStatus.WON, BusinessWhatsAppContact.PipelineStatus.LOST])
     page = Paginator(records, 25).get_page(request.GET.get("page"))
-    return render(request, "whatsapp_commerce/quotes.html", {"business": business, "form": form, "page": page, "due": due[:20], "today": timezone.localdate()})
+    reminder_rows = due_reminders(records).order_by("updated_at", "pk")
+    return render(request, "whatsapp_commerce/quotes.html", {
+        "business": business, "form": form, "page": page, "due": due[:20], "today": timezone.localdate(),
+        "source_call": source, "reminders": reminder_rows[:10],
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+def quote_reminder(request, business_id, quote_id):
+    business = _owned_business(request, business_id)
+    if not require_whatsapp_entitlement(business, "can_use_crm"):
+        return redirect("tarifs")
+    rows = WhatsAppQuote.objects.filter(contact__business=business, pk=quote_id)
+    quote = get_object_or_404(rows.select_related("contact"))
+    language = (request.POST if request.method == "POST" else request.GET).get("language", business.language)
+    if language not in dict(LANGUAGES):
+        language = "fr"
+    cutoff = timezone.now() - timedelta(hours=24)
+    ready = due_reminders(rows).filter(contact__last_inbound_at__gte=cutoff)
+    text = reminder_text(quote, language)
+    if request.method == "POST":
+        if not ready.update(reminder_attempted_at=timezone.now()):
+            messages.error(request, "Cette relance ne peut plus être envoyée directement sur WhatsApp.")
+        else:
+            quote.contact.refresh_from_db()
+            if not quote.contact.consent_service or not rows.filter(status=Status.SENT).exists():
+                messages.error(request, "Le devis ou le consentement a changé. Vérifie la conversation.")
+            else:
+                try:
+                    send_business_reply(quote.contact, text)
+                except MetaOnboardingError:
+                    messages.error(request, "Envoi à vérifier dans la conversation WhatsApp.")
+                else:
+                    rows.update(reminder_sent_at=timezone.now())
+                    messages.success(request, "Relance remise à WhatsApp.")
+        return redirect("whatsapp_commerce:quotes", business_id=business.pk)
+    return render(request, "whatsapp_commerce/quote_reminder.html", {
+        "business": business, "quote": quote, "text": text, "language": language, "languages": LANGUAGES,
+        "can_send": ready.exists(),
+    })
 
 
 @login_required

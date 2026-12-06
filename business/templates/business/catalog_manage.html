@@ -20,6 +20,7 @@
       </div>
       <div class="catalog-actions d-flex flex-wrap gap-2">
         <a class="btn btn-primary" href="#catalog-add">{% if LANGUAGE_CODE == 'en' %}Add an offer{% else %}Ajouter une offre{% endif %}</a>
+        <a class="btn btn-outline-secondary" href="{% url 'business:first_results' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share and see results{% else %}Partager et voir mes résultats{% endif %}</a>
         {% if business.module == 'resto' %}
           <a class="btn btn-outline-secondary" href="{% url 'business:restaurant_menu_import' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Import a menu{% else %}Importer une carte{% endif %}</a>
         {% endif %}

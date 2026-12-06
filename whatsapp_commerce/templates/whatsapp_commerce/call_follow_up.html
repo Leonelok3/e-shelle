@@ -1,0 +1,14 @@
+{% if call.follow_up_kind and not call.pilot_language %}
+  <strong>{{ call.get_follow_up_kind_display }}</strong>
+  <p>{{ call.follow_up_need }}</p>
+  {% if call.follow_up_timing %}<p>{% if LANGUAGE_CODE == 'en' %}Requested timing{% else %}Délai demandé{% endif %} · {{ call.follow_up_timing }}</p>{% endif %}
+  {% if call.whatsappquote %}
+    <a href="{% url 'whatsapp_commerce:quotes' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Linked quote{% else %}Devis associé{% endif %} · {{ call.whatsappquote.get_status_display }}</a>
+  {% elif can_use_crm and call.follow_up_kind == "quote" and call.contact.consent_service and not call.contact.opted_out_at %}
+    <a href="{% url 'whatsapp_commerce:quotes' business.pk %}?appel={{ call.pk }}">{% if LANGUAGE_CODE == 'en' %}Prepare the quote{% else %}Préparer le devis{% endif %}</a>
+  {% elif can_use_crm and call.follow_up_kind == "booking" %}
+    <a href="{% url 'whatsapp_commerce:follow_up_list' business.pk %}?type=rendez-vous">{% if LANGUAGE_CODE == 'en' %}Open appointment follow-ups{% else %}Ouvrir le suivi des rendez-vous{% endif %}</a>
+  {% elif can_use_crm and call.follow_up_kind == "order" %}
+    <a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Open orders{% else %}Ouvrir les commandes{% endif %}</a>
+  {% endif %}
+{% endif %}

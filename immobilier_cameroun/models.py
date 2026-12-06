@@ -301,6 +301,12 @@ class Bien(models.Model):
             from .utils import generer_slug_unique
             self.slug = generer_slug_unique(self.titre, Bien)
         super().save(*args, **kwargs)
+        if self.agence_id and self.statut == StatutBien.PUBLIE:
+            from business.models import BusinessProfile
+            if BusinessProfile.objects.using(self._state.db).filter(pk=self.agence_id, owner_id=self.proprietaire_id,
+                                              module=BusinessProfile.Module.IMMOBILIER,
+                                              content_type__isnull=True, object_id__isnull=True).exists():
+                BusinessProfile.start_free_visibility(self.agence_id, using=self._state.db)
 
     def get_absolute_url(self):
         from django.urls import reverse

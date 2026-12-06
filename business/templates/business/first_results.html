@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}My listing results{% else %}Résultats de ma fiche{% endif %} · {{ business.display_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block content %}
+<main class="container py-4 mt-4">
+  {% include "business/provider_nav.html" %}
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <section class="es-wa-setup" aria-labelledby="first-results-title">
+    <header class="es-wa-setup__header">
+      <div>
+        <h1 id="first-results-title">{% if LANGUAGE_CODE == 'en' %}My listing results{% else %}Résultats de ma fiche{% endif %}</h1>
+        <p>{{ business.display_name }}{% if business.plan == 'free' and business.free_visibility_expires_at %} · {{ days_left }} {% if LANGUAGE_CODE == 'en' %}free days remaining{% else %}jours gratuits restants{% endif %}{% endif %}</p>
+      </div>
+    </header>
+    <div class="es-wa-setup__grid">
+      <article class="es-wa-setup__card" aria-labelledby="first-enquiry">
+        <h2 id="first-enquiry">{% if LANGUAGE_CODE == 'en' %}First enquiry{% else %}Première demande{% endif %}</h2>
+        {% if action == "publish" %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Publish your first offer to begin your 14 days of free visibility.{% else %}Publie ta première offre pour lancer tes 14 jours de visibilité gratuite.{% endif %}</p>
+          <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Add my first offer{% else %}Ajouter ma première offre{% endif %}</a>
+        {% elif action == "renew" %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Review your listing status to make it visible again.{% else %}Vérifie le statut de ta fiche pour la rendre à nouveau visible.{% endif %}</p>
+          <a href="{% url 'business:business_progress' business.pk %}">{% if LANGUAGE_CODE == 'en' %}View my plan{% else %}Voir ma formule{% endif %}</a>
+        {% elif action == "profile" %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Complete your location and WhatsApp number so customers can find and contact you.{% else %}Complète ta localisation et ton numéro WhatsApp pour que les clients puissent te trouver et t’écrire.{% endif %}</p>
+          <a href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Complete my listing{% else %}Compléter ma fiche{% endif %}</a>
+        {% elif action == "photo" or action == "price" %}
+          {% if action == "photo" %}<p>{% if LANGUAGE_CODE == 'en' %}Add a clear photo of {{ offer.display_title }} before sharing it.{% else %}Ajoute une photo claire de {{ offer.display_title }} avant de partager cette offre.{% endif %}</p>
+          {% else %}<p>{% if LANGUAGE_CODE == 'en' %}Add the price or indicate that a quote is needed, so customers know what to expect.{% else %}Renseigne le prix ou indique que l’offre est sur devis pour aider les clients à se décider.{% endif %}</p>{% endif %}
+          <a href="{% url 'business:catalog_item_edit' business.pk offer.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit this offer{% else %}Modifier cette offre{% endif %}</a>
+        {% elif action == "record" %}
+          <p>{% if LANGUAGE_CODE == 'en' %}People have clicked to message you. Record an enquiry or sale if one came through.{% else %}Des visiteurs ont cliqué pour t’écrire. Enregistre une demande ou une vente si tu en as reçu une.{% endif %}</p>
+          <a href="#report-outcome">{% if LANGUAGE_CODE == 'en' %}Record a result{% else %}Enregistrer un résultat{% endif %}</a>
+        {% elif action == "improve" %}
+          <p>{% if LANGUAGE_CODE == 'en' %}People are viewing offers. Add a clear reason to get in touch, such as where to pick up the item or how to request a quote.{% else %}Tes offres sont consultées. Précise ce que le client peut faire ensuite, par exemple où retirer le produit ou comment demander un devis.{% endif %}</p>
+          <a href="{% url 'business:catalog_item_edit' business.pk offer.pk %}">{% if LANGUAGE_CODE == 'en' %}Improve the offer description{% else %}Améliorer la description de l’offre{% endif %}</a>
+        {% else %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Start by sharing the link on your WhatsApp status and check how many visits came from it.{% else %}Commence par partager ton lien sur ton statut WhatsApp, puis regarde combien de visites viennent de ce partage.{% endif %}</p>
+          <a href="#share-first-offer">{% if LANGUAGE_CODE == 'en' %}Get my share link{% else %}Récupérer mon lien de partage{% endif %}</a>
+        {% endif %}
+      </article>
+      {% if public_link %}
+        <article class="es-wa-setup__card" id="share-first-offer">
+          <h2>{% if LANGUAGE_CODE == 'en' %}Share{% else %}Partager{% endif %}{% if offer %} · {{ offer.display_title }}{% endif %}</h2>
+          <a href="{{ public_link }}">{% if LANGUAGE_CODE == 'en' %}View the public page{% else %}Voir la page publique{% endif %}</a>
+          <a href="{{ whatsapp_share }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Share on WhatsApp{% else %}Partager sur WhatsApp{% endif %}</a>
+          {% if whatsapp_test %}<a href="{{ whatsapp_test }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Test my WhatsApp contact button{% else %}Tester mon contact WhatsApp{% endif %}</a>{% endif %}
+          <label for="first-share-link">{% if LANGUAGE_CODE == 'en' %}Copy this link for your social profiles{% else %}Copie ce lien pour tes réseaux sociaux{% endif %}</label>
+          <input id="first-share-link" class="form-control" readonly value="{{ social_link }}">
+          {% url 'business:first_results_qr' business.pk as qr_path %}
+          <img src="{{ qr_path }}{% if offer %}?offer={{ offer.pk }}{% endif %}" width="132" height="132" loading="lazy" alt="{% if LANGUAGE_CODE == 'en' %}QR code for your public page{% else %}QR code vers ta page publique{% endif %}">
+          <a href="{{ qr_path }}{% if offer %}?offer={{ offer.pk }}{% endif %}" download="e-shelle-qr.png">{% if LANGUAGE_CODE == 'en' %}Download QR code{% else %}Télécharger le QR code{% endif %}</a>
+        </article>
+      {% endif %}
+      {% if not business.free_visibility_pending %}
+        <article class="es-wa-setup__card">
+          <h2>{% if business.plan == 'free' and business.free_visibility_expires_at and days_left <= 3 %}{% if LANGUAGE_CODE == 'en' %}Free trial review{% else %}Bilan de la période gratuite{% endif %}{% elif LANGUAGE_CODE == 'en' %}Measured activity{% else %}Activité mesurée{% endif %}</h2>
+          <p>{{ start|date:"DATE_FORMAT" }} – {{ end|date:"DATE_FORMAT" }}</p>
+          <ul class="mb-0">
+            <li>{{ view_count }} · {% if LANGUAGE_CODE == 'en' %}Listing views{% else %}Vues de la fiche{% endif %}</li>
+            <li>{{ offer_view_count }} · {% if LANGUAGE_CODE == 'en' %}Offer views{% else %}Vues des offres{% endif %}</li>
+            <li>{{ click_count }} · {% if LANGUAGE_CODE == 'en' %}WhatsApp clicks{% else %}Clics WhatsApp{% endif %}</li>
+            <li>{{ enquiry_count }} · {% if LANGUAGE_CODE == 'en' %}Enquiries you recorded{% else %}Demandes que tu as enregistrées{% endif %}</li>
+            <li>{{ sale_count }} · {% if LANGUAGE_CODE == 'en' %}Sales you confirmed{% else %}Ventes que tu as confirmées{% endif %}</li>
+          </ul>
+          {% if sources %}
+            <h3>{% if LANGUAGE_CODE == 'en' %}Where views came from{% else %}Provenance des vues{% endif %}</h3>
+            <ul class="mb-0">{% for label, total in sources %}<li>{{ label }} · {{ total }}</li>{% endfor %}</ul>
+          {% endif %}
+        </article>
+        <article class="es-wa-setup__card">
+          <h2>{% if LANGUAGE_CODE == 'en' %}Most viewed offers{% else %}Offres les plus consultées{% endif %}</h2>
+          <ul class="mb-0">{% for item, views, clicks in rows %}<li>
+            <a href="{% url 'business:first_results' business.pk %}?offer={{ item.pk }}#share-first-offer">{{ item.display_title }}</a>
+            · {{ views }} {% if LANGUAGE_CODE == 'en' %}views{% else %}vues{% endif %} · {{ clicks }} {% if LANGUAGE_CODE == 'en' %}clicks{% else %}clics{% endif %}
+          </li>{% empty %}<li>{% if LANGUAGE_CODE == 'en' %}No active catalogue offers.{% else %}Aucune offre active dans le catalogue.{% endif %}</li>{% endfor %}</ul>
+        </article>
+      {% endif %}
+      {% if public_link %}
+        <article class="es-wa-setup__card" id="report-outcome">
+          <h2>{% if LANGUAGE_CODE == 'en' %}Record an enquiry or sale{% else %}Enregistrer une demande ou une vente{% endif %}</h2>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="submission" value="{{ submission }}">
+            {% if offer %}<input type="hidden" name="offer" value="{{ offer.pk }}"><p>{{ offer.display_title }}</p>{% endif %}
+            <button name="kind" value="enquiry" class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Enquiry received{% else %}Demande reçue{% endif %}</button>
+            <button name="kind" value="sale" class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Sale confirmed{% else %}Vente confirmée{% endif %}</button>
+          </form>
+        </article>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

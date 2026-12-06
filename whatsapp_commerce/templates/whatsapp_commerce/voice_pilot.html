@@ -13,6 +13,7 @@
         <p>{{ business.display_name }}</p>
       </div>
       <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:today' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
+      <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:quality_checks' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Quality checks{% else %}Contrôle qualité{% endif %}</a>
     </header>
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card">
@@ -62,6 +63,7 @@
                 {% elif call.status == 'ended' %}{% if LANGUAGE_CODE == 'en' %}Ended without an answer on record{% else %}Terminé sans réponse enregistrée{% endif %}
                 {% else %}{% if LANGUAGE_CODE == 'en' %}Connecting{% else %}Connexion en cours{% endif %}{% endif %}
                 </p>
+                {% include "whatsapp_commerce/call_follow_up.html" %}
                 {% if call.pilot_language %}
                   <strong>{% if LANGUAGE_CODE == 'en' %}Test verified{% else %}Test validé{% endif %} · {{ call.get_pilot_language_display }}</strong>
                 {% elif call.status == 'ended' and call.answered_at %}

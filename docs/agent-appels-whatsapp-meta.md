@@ -69,6 +69,9 @@ appels simultanés et limite chaque appel à cinq minutes. `WHATSAPP_VOICE_MODEL
 L’application ne conserve ni enregistrement audio ni transcription. L’audio est
 traité en direct par Meta et OpenAI. E-Shelle garde les états et les erreurs
 techniques jusqu’à sept jours pour le diagnostic et la déduplication.
+Lorsque l’appelant donne son accord, l’assistant peut transmettre une courte
+note de suivi indiquant un besoin et un délai. Elle suit la durée de conservation
+du journal des appels. Le devis créé et validé par l’équipe suit la conservation habituelle des devis.
 
 ## Activer un seul numéro pilote
 
@@ -106,6 +109,12 @@ numéro continue de recevoir les messages habituels.
   confirmées du jour. Pour un appelant déjà connu dont le contact reste autorisé,
   le lien ouvre sa conversation existante. Marquer l’appel comme traité le retire
   de la liste. Aucun rappel automatique n’est déclenché par cette page.
+- Une demande de devis issue d’un appel peut préremplir un brouillon pour le
+  contact reconnu. Dans **Devis**, les devis envoyés depuis au moins un jour et
+  toujours valides proposent une relance à relire. L’envoi direct utilise la
+  fenêtre WhatsApp existante et attend l’accord du prestataire.
+- **Mes agents → Contrôle qualité** permet de simuler des réponses écrites en
+  français, en anglais et en portugais et de les comparer aux faits de la fiche.
 - Le prestataire peut autoriser la publication depuis **Mes agents → Appels**.
   Dans **Administration → Connexions WhatsApp Business**, sélectionner la
   connexion, puis **Publier le bilan des appels après accord du prestataire**.

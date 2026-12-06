@@ -42,6 +42,7 @@
         </p>
       </div>
       <div class="biz-links">
+        <a class="btn btn-outline-white" href="{% url 'business:first_results' current.pk %}">{% if LANGUAGE_CODE == 'en' %}My listing results{% else %}Résultats de ma fiche{% endif %}</a>
         {% if not current.clean_whatsapp_number %}
           <a class="btn btn-primary" href="{% url 'business:business_edit' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Add my WhatsApp number{% else %}Renseigner mon numéro WhatsApp{% endif %}</a>
         {% elif not active_product_count %}
@@ -91,6 +92,7 @@
       <section class="biz-panel">
         <h3>{% if LANGUAGE_CODE == 'en' %}Customers &amp; agents{% else %}Clients et agents{% endif %}</h3>
         <a href="{% url 'whatsapp_commerce:today' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
+        <a href="{% url 'whatsapp_commerce:quality_checks' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Test my agent’s answers{% else %}Tester les réponses de mon agent{% endif %}</a>
         <a href="{% url 'whatsapp_commerce:agent_center' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Set up WhatsApp and agents{% else %}Configurer WhatsApp et mes agents{% endif %}</a>
         <a href="{% url 'whatsapp_commerce:voice_pilot' current.pk %}">{% if LANGUAGE_CODE == 'en' %}WhatsApp call setup and activity{% else %}Configuration et suivi des appels WhatsApp{% endif %}</a>
         {% if visibility %}<a href="#visibilite-locale">{% if LANGUAGE_CODE == 'en' %}Improve my local visibility{% else %}Améliorer ma visibilité locale{% endif %}</a>{% endif %}
@@ -134,7 +136,7 @@
         </div>
 
         <div class="biz-metrics" style="display:grid;gap:.75rem;margin-top:.75rem">
-          <div class="biz-stat biz-stat--blue"><span>{% if LANGUAGE_CODE == 'en' %}Days remaining{% else %}Jours restants{% endif %}</span><strong>{{ plan_days_remaining }}</strong><i></i></div>
+          <div class="biz-stat biz-stat--blue"><span>{% if LANGUAGE_CODE == 'en' %}Days remaining{% else %}Jours restants{% endif %}</span><strong>{% if current.free_visibility_pending %}{% if LANGUAGE_CODE == 'en' %}At first publication{% else %}À la première offre{% endif %}{% else %}{{ plan_days_remaining }}{% endif %}</strong><i></i></div>
           <div class="biz-stat biz-stat--amber">
             {% if is_agency %}
               <span>{% if LANGUAGE_CODE == 'en' %}Properties linked{% else %}Biens rattachés{% endif %}</span><strong>{{ product_count }}</strong>

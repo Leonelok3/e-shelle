@@ -614,9 +614,12 @@ def go_business(request, business_id, event_type):
     source = "facebook" if campaign else request.GET.get("source", "home")
     if source not in {"facebook", "profile", "home"}:
         source = "home"
+    metadata = {"campaign": campaign, "medium": "social"} if campaign else {}
+    if request.user.is_authenticated and request.user.pk == business.owner_id:
+        metadata["owner_test"] = True
     event = create_tracking_event(
         business, event_kind, target_url, source=source,
-        metadata={"campaign": campaign, "medium": "social"} if campaign else {},
+        metadata=metadata,
     )
     return redirect(record_event_hit(event, request=request))
 
@@ -674,6 +677,9 @@ def public_profile(request, public_slug):
     business.check_expiry()
     if not business.is_published:
         raise Http404("Cette fiche n'est plus visible.")
+    from .first_results import record_public_view
+
+    record_public_view(request, business)
     BusinessProfile.objects.filter(pk=business.pk).update(views_count=F("views_count") + 1)
     if request.GET.get("utm_source", "").lower() == "facebook":
         campaign = request.GET.get("utm_campaign", "")[:120]
@@ -785,7 +791,8 @@ def capture_whatsapp_consent(request, public_slug):
     )
     public_url = request.build_absolute_uri(business.get_absolute_url())
     whatsapp_url = _public_profile_whatsapp_url(request, business, public_url)
-    event = create_tracking_event(business, BusinessLeadEvent.EventType.WHATSAPP, whatsapp_url, source="profile")
+    metadata = {"owner_test": True} if request.user.is_authenticated and request.user.pk == business.owner_id else None
+    event = create_tracking_event(business, BusinessLeadEvent.EventType.WHATSAPP, whatsapp_url, source="profile", metadata=metadata)
     return redirect(record_event_hit(event, request=request))
 
 
@@ -2446,6 +2453,7 @@ def onboarding(request):
                 description_en=description_en,
                 logo=request.FILES.get("logo"),
                 plan=BusinessProfile.Plan.FREE,
+                free_visibility_pending=True,
                 is_active=True,
             )
             request.session["current_business_id"] = business.id
@@ -2865,6 +2873,7 @@ def catalog_manage(request, business_id, sector=None):
         if not title:
             messages.error(request, "A product or service name is required." if request.LANGUAGE_CODE == "en" else "Le nom du produit ou service est obligatoire.")
         else:
+            started_trial = False
             try:
                 with db_transaction.atomic():
                     business = get_object_or_404(profiles.select_for_update(), pk=business.pk)
@@ -2912,6 +2921,9 @@ def catalog_manage(request, business_id, sector=None):
                         order=order,
                         is_active=True,
                     )
+                    if business.free_visibility_pending:
+                        business.refresh_from_db(fields=["free_visibility_pending"])
+                        started_trial = not business.free_visibility_pending
                     extra_images = request.FILES.getlist("images")
                     photo_limit = business.catalog_extra_photo_limit
                     if photo_limit is not None and len(extra_images) > photo_limit:
@@ -2931,6 +2943,8 @@ def catalog_manage(request, business_id, sector=None):
                 return redirect(catalog_url)
 
             messages.success(request, "Offer added to your profile." if request.LANGUAGE_CODE == "en" else "Offre ajoutée à ta fiche.")
+            if started_trial:
+                return redirect(reverse("business:first_results", args=[business.pk], query={"offer": item.pk}))
             return redirect(catalog_url)
 
     items = business.catalog_items.all()

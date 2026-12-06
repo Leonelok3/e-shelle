@@ -26,7 +26,8 @@ def recent_calls(connection, now=None):
 
 def calls_to_review(connection):
     return recent_calls(connection).filter(pilot_language="", follow_up_closed_at__isnull=True).filter(
-        Q(status=Call.Status.FAILED) | Q(status=Call.Status.ENDED, answered_at__isnull=True),
+        Q(status=Call.Status.FAILED) | Q(status=Call.Status.ENDED, answered_at__isnull=True)
+        | (~Q(follow_up_kind="") & Q(status=Call.Status.ENDED)),
     )
 
 

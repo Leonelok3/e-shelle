@@ -72,7 +72,8 @@ def direct_catalogue_whatsapp_url(request, business, item, message):
         try:
             create_tracking_event(business, BusinessLeadEvent.EventType.WHATSAPP,
                                   catalogue_offer_path(business, item.pk), source="catalogue_whatsapp",
-                                  metadata={"catalog_item_id": item.pk})
+                                  metadata={"catalog_item_id": item.pk, "owner_test": request.user.is_authenticated
+                                            and request.user.pk == business.owner_id})
         except DatabaseError:
             logger.exception("Could not record the WhatsApp click for offer %s", item.pk)
     return target

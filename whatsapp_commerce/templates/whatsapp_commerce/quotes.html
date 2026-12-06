@@ -10,9 +10,16 @@
     <h1>Devis et relances</h1>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
-      <article class="es-wa-setup__card"><h2>Préparer un devis</h2><form method="post">{% csrf_token %}{{ form.as_div }}<button class="es-wa-setup__button">Enregistrer le brouillon</button></form></article>
+      <article class="es-wa-setup__card"><h2>Préparer un devis</h2>{% if source_call %}<p>{% if LANGUAGE_CODE == 'en' %}Draft prefilled from a WhatsApp call.{% else %}Brouillon prérempli à partir d’un appel WhatsApp.{% endif %}</p>{% endif %}<form method="post">{% csrf_token %}{{ form.as_div }}<button class="es-wa-setup__button">Enregistrer le brouillon</button></form></article>
       <article class="es-wa-setup__card"><h2>Contacts à rappeler</h2><ul>{% for contact in due %}<li>{{ contact.next_follow_up_at|date:'d/m/Y' }} · <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ contact.pk }}#conversation">{{ contact }}</a></li>{% empty %}<li>Aucun rappel CRM arrivé à échéance.</li>{% endfor %}</ul></article>
     </div>
+    <article class="es-wa-setup__card mt-3 mb-4" id="relances-devis">
+      <h2>{% if LANGUAGE_CODE == 'en' %}Reminders to review{% else %}Relances à valider{% endif %}</h2>
+      <ul class="mb-0">
+        {% for quote in reminders %}<li>{{ quote.subject }} · <a href="{% url 'whatsapp_commerce:quote_reminder' business.pk quote.pk %}">{% if LANGUAGE_CODE == 'en' %}Preview reminder{% else %}Voir le brouillon de relance{% endif %}</a></li>
+        {% empty %}<li>{% if LANGUAGE_CODE == 'en' %}No quote is due for a reminder.{% else %}Aucun devis à relancer pour le moment.{% endif %}</li>{% endfor %}
+      </ul>
+    </article>
     <h2>Devis</h2>
     <div class="es-wa-setup__grid">
       {% for quote in page %}
@@ -21,6 +28,8 @@
         <p>{{ quote.contact }} · {{ quote.amount }} {{ quote.currency }} · {{ quote.get_status_display }}{% if quote.valid_until < today %} · Échu{% endif %}</p>
         <p>Valable jusqu’au {{ quote.valid_until|date:'d/m/Y' }}{% if quote.description %} · {{ quote.description }}{% endif %}</p>
         {% if quote.status == 'sent' %}<p class="es-wa-setup__hint">En attente de réponse depuis le {{ quote.updated_at|date:'d/m/Y' }}.</p>{% endif %}
+        {% if quote.reminder_sent_at %}<p>{% if LANGUAGE_CODE == 'en' %}Reminder sent{% else %}Relance envoyée{% endif %} · {{ quote.reminder_sent_at|date:'d/m/Y' }}</p>
+        {% elif quote.reminder_attempted_at %}<p>{% if LANGUAGE_CODE == 'en' %}Check reminder delivery in the conversation{% else %}Vérifier l’envoi de la relance dans la conversation{% endif %}</p>{% endif %}
         <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ quote.contact_id }}#conversation">Conversation</a>
         {% if quote.status != 'closed' and quote.status != 'sending' %}
         <form method="post" action="{% url 'whatsapp_commerce:quote_update' business.pk quote.pk %}">{% csrf_token %}
