@@ -388,6 +388,12 @@ def process_business_whatsapp_webhook(payload):
 			if connection is None:
 				continue
 
+			if change.get("field") == "calls":
+				from .voice_calls import record_call_events
+
+				record_call_events(connection, value.get("calls"))
+				continue
+
 			names = {}
 			for item in value.get("contacts", []):
 				if isinstance(item, dict) and item.get("wa_id"):

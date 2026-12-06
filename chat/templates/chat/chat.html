@@ -287,11 +287,17 @@ async function sendMessage() {
 }
 
 async function clearChat() {
-  await fetch('{% url "chat:clear_session" %}', {
-    method: 'POST',
-    headers: { 'X-CSRFToken': CSRF_TOKEN },
-  });
-  location.reload();
+  if (sendBtn.disabled) return;
+  try {
+    const response = await fetch('{% url "chat:clear_session" %}', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF_TOKEN },
+    });
+    if (!response.ok) throw new Error();
+    location.reload();
+  } catch {
+    appendAIMessage({ message: "{% if LANGUAGE_CODE == 'en' %}Could not clear the conversation. Try again.{% else %}Impossible d’effacer la conversation. Réessaie.{% endif %}" });
+  }
 }
 
 input.focus();

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}WhatsApp calls{% else %}Appels WhatsApp{% endif %} · {{ business.display_name }} | E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=pilote-appels">{% endblock %}
+{% block content %}
+<main class="container py-4 mt-4">
+  {% include "business/provider_nav.html" with provider_tab="voice" %}
+  <section class="es-wa-setup" aria-labelledby="voice-pilot-title">
+    <header class="es-wa-setup__header">
+      <div>
+        <h1 id="voice-pilot-title">{% if LANGUAGE_CODE == 'en' %}WhatsApp call assistant{% else %}Assistant d’appels WhatsApp{% endif %}</h1>
+        <p>{{ business.display_name }}</p>
+      </div>
+      <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:today' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
+    </header>
+    <div class="es-wa-setup__grid">
+      <article class="es-wa-setup__card">
+        {% if configured %}
+          {% if last_answer %}
+            <h2>{% if LANGUAGE_CODE == 'en' %}Call answered{% else %}Appel pris par l’assistant{% endif %}</h2>
+            <p>{% if LANGUAGE_CODE == 'en' %}Last call accepted by Meta{% else %}Dernier appel accepté par Meta{% endif %} · {{ last_answer.answered_at|date:"DATETIME_FORMAT" }}</p>
+          {% else %}
+            <h2>{% if LANGUAGE_CODE == 'en' %}First call to verify{% else %}Premier appel à vérifier{% endif %}</h2>
+          {% endif %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Call the connected number from another WhatsApp account. Ask about opening hours and an offer price, then switch between French, English and Portuguese.{% else %}Appelle le numéro connecté depuis un autre compte WhatsApp. Demande les horaires et le prix d’une offre, puis essaie de passer du français à l’anglais ou au portugais.{% endif %}</p>
+          {% if business_number_url %}
+            <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{{ business_number_url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Open the number in WhatsApp{% else %}Ouvrir le numéro dans WhatsApp{% endif %}</a>
+          {% endif %}
+          <h3>{% if LANGUAGE_CODE == 'en' %}Language tests verified in the past 7 days{% else %}Tests de langue validés sur les 7 derniers jours{% endif %}</h3>
+          <ul class="mb-0">
+            {% for code, label, complete in pilot_languages %}
+              <li lang="{{ code }}">{{ label }} <span lang="{{ LANGUAGE_CODE }}">· {% if complete %}{% if LANGUAGE_CODE == 'en' %}Verified{% else %}Validé{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}To test{% else %}À tester{% endif %}{% endif %}</span></li>
+            {% endfor %}
+          </ul>
+        {% elif not connected %}
+          <h2>{% if LANGUAGE_CODE == 'en' %}Connect your WhatsApp number{% else %}Connecte ton numéro WhatsApp{% endif %}</h2>
+          {% if can_connect %}
+            <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}#whatsapp-connection">{% if LANGUAGE_CODE == 'en' %}Open Meta connection settings{% else %}Ouvrir les réglages de connexion Meta{% endif %}</a>
+          {% else %}
+            <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'tarifs' %}">{% if LANGUAGE_CODE == 'en' %}See plans for WhatsApp Business{% else %}Voir les formules WhatsApp Business{% endif %}</a>
+          {% endif %}
+        {% elif not business.is_published %}
+          <h2>{% if LANGUAGE_CODE == 'en' %}Check your listing’s publication status{% else %}Vérifie la publication de ta fiche{% endif %}</h2>
+          <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'business:business_progress' business.pk %}">{% if LANGUAGE_CODE == 'en' %}View listing status{% else %}Voir l’état de ma fiche{% endif %}</a>
+        {% else %}
+          <h2>{% if LANGUAGE_CODE == 'en' %}Request a call pilot{% else %}Demande un pilote d’appels{% endif %}</h2>
+          <p>{% if LANGUAGE_CODE == 'en' %}The team will check whether Meta Calling is available for your connected number.{% else %}L’équipe vérifiera si Meta Calling est disponible pour ton numéro connecté.{% endif %}</p>
+          <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'services:contact' %}?objectif=appels#contact-form-title">{% if LANGUAGE_CODE == 'en' %}Contact the team{% else %}Contacter l’équipe{% endif %}</a>
+        {% endif %}
+      </article>
+      <article class="es-wa-setup__card">
+        <h2>{% if LANGUAGE_CODE == 'en' %}Calls in the past 7 days{% else %}Appels des 7 derniers jours{% endif %}</h2>
+        {% if calls %}
+          <ul class="es-wa-journey__steps">
+            {% for call in calls %}
+              <li class="es-wa-journey__step"><div class="es-wa-journey__body">
+                <p>{{ call.created_at|date:"DATETIME_FORMAT" }} ·
+                {% if call.status == 'failed' %}{% if LANGUAGE_CODE == 'en' %}Technical issue{% else %}Incident technique{% endif %}
+                {% elif call.status == 'active' %}{% if LANGUAGE_CODE == 'en' %}In progress{% else %}En cours{% endif %}
+                {% elif call.status == 'ended' and call.answered_at %}{% if LANGUAGE_CODE == 'en' %}Answered{% else %}Pris en charge{% endif %}
+                {% elif call.status == 'ended' %}{% if LANGUAGE_CODE == 'en' %}Ended without an answer on record{% else %}Terminé sans réponse enregistrée{% endif %}
+                {% else %}{% if LANGUAGE_CODE == 'en' %}Connecting{% else %}Connexion en cours{% endif %}{% endif %}
+                </p>
+                {% if call.pilot_language %}
+                  <strong>{% if LANGUAGE_CODE == 'en' %}Test verified{% else %}Test validé{% endif %} · {{ call.get_pilot_language_display }}</strong>
+                {% elif call.status == 'ended' and call.answered_at %}
+                  <form method="post" action="{% url 'whatsapp_commerce:voice_pilot_verify' business.pk call.pk %}">
+                    {% csrf_token %}
+                    <label for="pilot-language-{{ call.pk }}">{% if LANGUAGE_CODE == 'en' %}Language you tested on this call{% else %}Langue que tu as testée pendant cet appel{% endif %}</label>
+                    <select name="language" id="pilot-language-{{ call.pk }}" required>
+                      <option value="">—</option>
+                      {% for code, label, complete in pilot_languages %}<option value="{{ code }}" lang="{{ code }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <button class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Confirm the test{% else %}Valider le test{% endif %}</button>
+                  </form>
+                {% endif %}
+              </div></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>{% if LANGUAGE_CODE == 'en' %}No call events for this number in the past 7 days.{% else %}Aucun événement d’appel pour ce numéro au cours des 7 derniers jours.{% endif %}</p>
+        {% endif %}
+      </article>
+      {% if voice_profile %}
+        <article class="es-wa-setup__card">
+          <h2>{% if LANGUAGE_CODE == 'en' %}Share pilot results{% else %}Partager les résultats du pilote{% endif %}</h2>
+          <p>{% if LANGUAGE_CODE == 'en' %}Allow E-Shelle to publish your business name, verified languages and aggregate WhatsApp results. Customer identities and conversations stay private.{% else %}Autorise E-Shelle à publier le nom de ton entreprise, les langues vérifiées et les chiffres agrégés sur WhatsApp. Les identités des clients et leurs échanges restent privés.{% endif %}</p>
+          <form method="post" action="{% url 'whatsapp_commerce:voice_pilot_consent' business.pk %}">
+            {% csrf_token %}
+            {% if voice_profile.publication_consent_at %}
+              <button name="publication" value="revoke" class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Withdraw permission{% else %}Retirer mon autorisation{% endif %}</button>
+            {% else %}
+              <button name="publication" value="allow" class="es-wa-setup__button es-wa-setup__button--secondary">{% if LANGUAGE_CODE == 'en' %}Allow publication{% else %}Autoriser la publication{% endif %}</button>
+            {% endif %}
+          </form>
+        </article>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

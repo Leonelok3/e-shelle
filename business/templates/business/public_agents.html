@@ -7,7 +7,7 @@
 {% block body_class %}es-home-page{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=parcours-agence">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=pilote-appels">
 {% endblock %}
 
 {% block content %}
@@ -43,10 +43,52 @@
         <div><dt>{% if LANGUAGE_CODE == 'en' %}What to measure{% else %}Indicateur à suivre{% endif %}</dt><dd>{{ selected_goal.measure }}</dd></div>
       </dl>
       <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{% url selected_goal.route %}">{{ selected_goal.demo }}</a>
+        <a class="es-home-btn es-home-btn-primary" href="{% url selected_goal.route %}{{ selected_goal.fragment }}">{{ selected_goal.demo }}</a>
         <a class="es-home-text-link" href="{% url 'services:contact' %}?objectif={{ selected_goal.key }}#contact-form-title">{% if LANGUAGE_CODE == 'en' %}Discuss my project{% else %}Parler de mon projet{% endif %} <span aria-hidden="true">→</span></a>
       </div>
     </section>
+  {% endif %}
+
+  {% if not query or selected_goal.key == 'appels' %}
+  <section class="es-agents-section es-agents-sales" id="appels-whatsapp" aria-labelledby="voice-example-title">
+    <div class="es-home-wrap">
+      <header class="es-agents-section-heading">
+        <h2 id="voice-example-title">{% if LANGUAGE_CODE == 'en' %}Your WhatsApp voice assistant{% else %}Ton assistant vocal sur WhatsApp{% endif %}</h2>
+        <p>{% if LANGUAGE_CODE == 'en' %}Take incoming WhatsApp calls in French, English or Portuguese. Your assistant can share the hours, location and prices you publish. The pilot is available for eligible Meta numbers.{% else %}Décroche sur WhatsApp en français, en anglais ou en portugais. Ton assistant peut donner les horaires, l’adresse et les prix que tu publies. Le pilote est proposé aux numéros éligibles chez Meta.{% endif %}</p>
+      </header>
+      <div class="es-agents-grid">
+        {% include "business/voice_demo.html" %}
+        <article class="es-agents-card">
+          <h3>{% if LANGUAGE_CODE == 'en' %}Try it with your business{% else %}Essaie avec ton entreprise{% endif %}</h3>
+          <p>{% if LANGUAGE_CODE == 'en' %}Connect your WhatsApp Business number, then check the first call in your business workspace.{% else %}Connecte ton numéro WhatsApp Business, puis vérifie le premier appel depuis ton espace prestataire.{% endif %}</p>
+          <a class="es-agents-card-action" href="{% url 'business:agents_home' %}">{% if LANGUAGE_CODE == 'en' %}Open My agents{% else %}Ouvrir Mes agents{% endif %} <span aria-hidden="true">→</span></a>
+          <a class="es-agents-card-action" href="{% url 'services:contact' %}?objectif=appels#contact-form-title">{% if LANGUAGE_CODE == 'en' %}Request a call pilot{% else %}Demander un pilote d’appels{% endif %} <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+      {% if voice_pilot_results %}
+        <section class="mt-4" aria-labelledby="voice-results-title">
+          <header class="es-agents-section-heading">
+            <h2 id="voice-results-title">{% if LANGUAGE_CODE == 'en' %}Pilot results shared by businesses{% else %}Résultats de pilotes partagés par les entreprises{% endif %}</h2>
+            <p>{% if LANGUAGE_CODE == 'en' %}Orders and appointments cover the business’s WhatsApp activity over the same period. They are counted separately from calls.{% else %}Les commandes et rendez-vous couvrent l’activité WhatsApp de la fiche sur la même période. Ces chiffres sont comptés séparément des appels.{% endif %}</p>
+          </header>
+          <div class="es-agents-grid">
+            {% for result in voice_pilot_results %}
+              <article class="es-agents-card">
+                <h3><a href="{{ result.business.get_absolute_url }}">{{ result.business.display_name }}</a></h3>
+                <p>{{ result.start|date:"DATE_FORMAT" }} – {{ result.end|date:"DATE_FORMAT" }}</p>
+                <p>{% if LANGUAGE_CODE == 'en' %}Verified test languages{% else %}Langues testées et validées{% endif %} · {{ result.languages|join:", "|upper }}</p>
+                <ul class="mb-0">
+                  <li>{{ result.calls }} · {% if LANGUAGE_CODE == 'en' %}Calls answered outside verified tests{% else %}Appels pris hors tests validés{% endif %}</li>
+                  <li>{{ result.orders }} · {% if LANGUAGE_CODE == 'en' %}Orders with verified payment{% else %}Commandes avec paiement vérifié{% endif %}</li>
+                  <li>{{ result.bookings }} · {% if LANGUAGE_CODE == 'en' %}Confirmed appointments{% else %}Rendez-vous confirmés{% endif %}</li>
+                </ul>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </section>
   {% endif %}
 
   {% page_demo "public_agents" as featured_demo %}

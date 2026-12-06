@@ -166,6 +166,11 @@ def public_agent_catalogue(request):
     is_staff = request.user.is_active and request.user.is_staff
     goals = agency_goals(request.LANGUAGE_CODE)
     selected_goal = goals.get(request.GET.get("objectif"))
+    pilot_results = []
+    if not query or (selected_goal and selected_goal["key"] == "appels"):
+        from whatsapp_commerce.voice_pilot import public_snapshots
+
+        pilot_results = public_snapshots()
     groups = []
     for group in GROUPS:
         entries = []
@@ -194,4 +199,5 @@ def public_agent_catalogue(request):
     return render(request, "business/public_agents.html", {
         "catalogue_groups": groups, "query": query, "result_count": sum(len(group["entries"]) for group in groups),
         "agency_goals": goals.values(), "selected_goal": selected_goal,
+        "voice_pilot_results": pilot_results,
     })

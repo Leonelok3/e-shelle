@@ -1,23 +1,76 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
+from salonhub.bookings.models import Appointment
 
 from .checkout import payment_status
 from .entitlements import require_whatsapp_entitlement
 from .follow_ups import booking_cases, payment_cases, review_cases
-from .models import BusinessWhatsAppReplyJob, WhatsAppDraftOrder
+from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, WhatsAppDraftOrder, WhatsAppQuote
+from .order_operations import orders_for_business, paid_orders
 from .views import _owned_business
+from .voice_pilot import calls_to_review, recent_calls
 
 CASE_TYPES = (
     ("paiements", "Paiements"),
     ("rendez-vous", "Rendez-vous"),
     ("conversations", "Conversations"),
 )
+
+
+@login_required
+@require_GET
+@never_cache
+def today(request, business_id):
+    business = _owned_business(request, business_id)
+    connection = BusinessWhatsAppConnection.objects.filter(business=business).first()
+    calls = calls_to_review(connection).select_related("contact") if connection else None
+    context = {
+        "business": business, "can_use_crm": require_whatsapp_entitlement(business, "can_use_crm"),
+        "calls": list(calls.order_by("created_at", "pk")[:10]) if calls is not None else [],
+        "call_count": calls.count() if calls is not None else 0,
+    }
+    if not context["can_use_crm"]:
+        return render(request, "whatsapp_commerce/today.html", context)
+    date = timezone.localdate()
+    quotes = WhatsAppQuote.objects.filter(
+        contact__business=business, contact__opted_out_at__isnull=True,
+        status__in=[WhatsAppQuote.Status.DRAFT, WhatsAppQuote.Status.SENT, WhatsAppQuote.Status.REVIEW],
+        valid_until__gte=date,
+    )
+    pending_appointments = BusinessWhatsAppBooking.objects.filter(
+        contact__business=business, appointment__date__gte=date, appointment__status=Appointment.Status.PENDING,
+    ).select_related("appointment").order_by("appointment__date", "appointment__time")
+    orders = orders_for_business(business).filter(confirmed_at__date=date).exclude(
+        boutique_order__statut__in=["annulee", "remboursee"],
+    )
+    return render(request, "whatsapp_commerce/today.html", {
+        **context,
+        "quote_count": quotes.count(), "booking_case_count": booking_cases(business).count(),
+        "appointments": list(pending_appointments[:5]), "appointment_count": pending_appointments.count(),
+        "orders": list(orders.order_by("-confirmed_at")[:5]), "order_count": orders.count(),
+        "paid_count": paid_orders(orders).count(),
+    })
+
+
+@login_required
+@require_POST
+def close_voice_follow_up(request, business_id, call_id):
+    business = _owned_business(request, business_id)
+    connection = get_object_or_404(BusinessWhatsAppConnection, business=business)
+    call = get_object_or_404(recent_calls(connection), pk=call_id)
+    if not call.follow_up_closed_at and not calls_to_review(connection).filter(pk=call.pk).update(
+        follow_up_closed_at=timezone.now(),
+    ):
+        call.refresh_from_db(fields=["follow_up_closed_at"])
+        if not call.follow_up_closed_at:
+            raise Http404
+    return redirect("whatsapp_commerce:today", business_id=business.pk)
 
 
 @login_required

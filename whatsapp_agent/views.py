@@ -1162,12 +1162,18 @@ def webhook_meta(request):
             value = change.get("value", {})
             if not isinstance(value, dict):
                 continue
+            metadata = value.get("metadata", {})
+            phone_id = str(metadata.get("phone_number_id", "")) if isinstance(metadata, dict) else ""
             if apps.is_installed("whatsapp_commerce"):
                 from whatsapp_commerce.inbox import is_business_whatsapp_connection
 
-                metadata = value.get("metadata", {})
-                phone_id = metadata.get("phone_number_id", "") if isinstance(metadata, dict) else ""
                 if is_business_whatsapp_connection(entry.get("id", ""), phone_id):
+                    continue
+            if change.get("field") == "calls":
+                staff_waba = getattr(settings, "WHATSAPP_WABA_ID", "")
+                if not phone_id or phone_id != getattr(settings, "WHATSAPP_PHONE_ID", ""):
+                    continue
+                if staff_waba and staff_waba != str(entry.get("id", "")):
                     continue
 
             # 1. Extraction des profils WhatsApp des contacts

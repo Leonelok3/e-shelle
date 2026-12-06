@@ -63,7 +63,7 @@
 
 <!-- Central AI Interactive Floating Widget -->
 <div id="chat-float" class="es-chat-float" data-business-id="{{ business.id|default:'' }}">
-  <button type="button" class="es-chat-float__link" onclick="toggleEshChatPanel()" aria-label="{% translate "Ouvrir E-Shelle AI" %}">
+  <button type="button" class="es-chat-float__link" onclick="toggleEshChatPanel()" aria-label="{% translate "Ouvrir E-Shelle AI" %}" aria-controls="esh-chat-window" aria-expanded="false">
     <span class="es-chat-float__icon">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
@@ -85,13 +85,13 @@
 </div>
 
 <!-- E-Shelle Live Chat Window Overlay -->
-<div id="esh-chat-window" class="esh-chat-window">
+<div id="esh-chat-window" class="esh-chat-window" inert>
   <div class="esh-chat-header">
     <div class="esh-chat-header-info">
       <span class="esh-chat-avatar">🟢</span>
       <div>
         <p class="esh-chat-title">{% translate "Assistant E-Shelle AI" %}</p>
-        <p class="esh-chat-status">{% translate "En ligne · Propulsé par IA" %}</p>
+        <p class="esh-chat-status">{% if LANGUAGE_CODE == 'en' %}Find offers and explore E-Shelle{% else %}Trouver des offres et explorer E-Shelle{% endif %}</p>
       </div>
     </div>
     <div class="esh-chat-header-actions">
@@ -100,7 +100,7 @@
     </div>
   </div>
 
-  <div id="esh-chat-messages" class="esh-chat-messages">
+  <div id="esh-chat-messages" class="esh-chat-messages" role="log" aria-live="polite">
     <!-- Messages loaded dynamically -->
     <div class="esh-msg esh-msg-assistant">
       <div class="esh-msg-bubble">
@@ -121,7 +121,7 @@
   </div>
 
   <form id="esh-chat-form" class="esh-chat-input-area" onsubmit="sendEshChatMessage(event)">
-    <input id="esh-chat-input" type="text" placeholder="{% translate "Décrivez votre besoin ici..." %}" autocomplete="off" required>
+    <input id="esh-chat-input" type="text" aria-label="{% translate "Décrivez votre besoin ici..." %}" placeholder="{% translate "Décrivez votre besoin ici..." %}" autocomplete="off" maxlength="1000" required>
     <button type="submit" aria-label="{% translate "Envoyer" %}">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -240,7 +240,7 @@
   left: auto;
   bottom: 6rem;
   width: 380px;
-  height: 520px;
+  height: min(520px, calc(100dvh - 7rem));
   background: rgba(7, 19, 12, 0.96);
   border: 1px solid rgba(34, 197, 94, 0.28);
   border-radius: 24px;
@@ -251,7 +251,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translateY(15px);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity .25s ease, transform .25s ease;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   overflow: hidden;
@@ -463,7 +463,7 @@
     right: 0;
     bottom: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     border-radius: 0;
     border: none;
   }
@@ -475,137 +475,173 @@
 {% translate "Erreur de communication avec le serveur." as connection_error %}
 {% translate "Visiter le lien" as default_link_label %}
 {% translate "⚠️ Désolé, une erreur est survenue lors de la communication avec l'assistant. Veuillez réessayer." as assistant_error_message %}
+<style>
+.esh-msg-bubble { overflow-wrap: anywhere; }
+.esh-chat-message-text { white-space: pre-line; }
+.esh-msg-bubble img { display: block; max-width: 100%; margin-top: .65rem; border-radius: .7rem; }
+.esh-chat-result { margin-top: .6rem; padding: .65rem; border: 1px solid #426357; border-radius: .65rem; }
+.esh-chat-result p { margin: .2rem 0 0; color: #d0ded8; font-size: .85em; }
+.esh-chat-result-title, .esh-chat-result-action { color: #d7fbbd; text-decoration: underline; }
+.esh-chat-result-title { font-weight: 700; }
+.esh-chat-result-action { display: inline-block; margin: .4rem .65rem 0 0; }
+.esh-chat-input-area button:disabled { opacity: .55; cursor: wait; }
+@media (prefers-reduced-motion: reduce) { .esh-chat-window { transition: none; } }
+</style>
 <script>
-function toggleEshChatPanel() {
+function toggleEshChatPanel(force) {
   const panel = document.getElementById('esh-chat-window');
-  if (panel) {
-    panel.classList.toggle('active');
-    if (panel.classList.contains('active')) {
-      const input = document.getElementById('esh-chat-input');
-      if (input) input.focus();
+  const trigger = document.querySelector('#chat-float > button');
+  const open = typeof force === 'boolean' ? force : !panel.classList.contains('active');
+  panel.classList.toggle('active', open);
+  panel.inert = !open;
+  trigger.setAttribute('aria-expanded', String(open));
+  requestAnimationFrame(() => {
+    if (panel.classList.contains('active') === open) {
+      (open ? document.getElementById('esh-chat-input') : trigger).focus({ preventScroll: true });
     }
-  }
-}
-
-function openChatWithQuery(query) {
-  toggleEshChatPanel();
-  const input = document.getElementById('esh-chat-input');
-  if (input) {
-    input.value = query;
-    document.getElementById('esh-chat-form').dispatchEvent(new Event('submit'));
-  }
-}
-
-function clearEshChatHistory() {
-  if (confirm("{{ clear_history_prompt|escapejs }}")) {
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-    
-    fetch('/chat/clear/', {
-      method: 'POST',
-      headers: {
-        'X-CSRFToken': csrfToken
-      }
-    })
-    .then(response => response.json())
-    .then(() => {
-      const messagesContainer = document.getElementById('esh-chat-messages');
-      if (messagesContainer) {
-        messagesContainer.innerHTML = `
-          <div class="esh-msg esh-msg-assistant">
-            <div class="esh-msg-bubble">
-              {{ history_cleared_message|escapejs }}
-            </div>
-          </div>
-        `;
-      }
-    })
-    .catch(error => console.error('Erreur:', error));
-  }
-}
-
-function sendEshChatMessage(event) {
-  event.preventDefault();
-  const input = document.getElementById('esh-chat-input');
-  if (!input) return;
-  const messageText = input.value.trim();
-  if (!messageText) return;
-  
-  // Clear input
-  input.value = '';
-  
-  // Append user message
-  appendEshChatMessage('user', messageText);
-  
-  // Show typing indicator
-  const typingIndicator = document.getElementById('esh-chat-typing');
-  if (typingIndicator) typingIndicator.style.display = 'flex';
-  
-  // Scroll to bottom
-  scrollToBottom();
-  
-  // Send message to server via AJAX
-  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-  const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  
-  fetch('/chat/send/', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRFToken': csrfToken
-    },
-    body: JSON.stringify({
-      message: messageText,
-      business_id: document.getElementById('chat-float')?.dataset.businessId || ''
-    })
-  })
-  .then(response => {
-    if (!response.ok) {
-      throw new Error("{{ connection_error|escapejs }}");
-    }
-    return response.json();
-  })
-  .then(data => {
-    // Hide typing
-    if (typingIndicator) typingIndicator.style.display = 'none';
-    
-    // Append assistant response
-    let finalHtml = data.message;
-    if (data.redirect_url) {
-      const label = data.redirect_label || "{{ default_link_label|escapejs }}";
-      finalHtml += `<br><a href="${data.redirect_url}" class="esh-chat-cta">🚀 ${label}</a>`;
-    }
-    appendEshChatMessage('assistant', finalHtml);
-    scrollToBottom();
-  })
-  .catch(error => {
-    if (typingIndicator) typingIndicator.style.display = 'none';
-    appendEshChatMessage('assistant', "{{ assistant_error_message|escapejs }}");
-    scrollToBottom();
-    console.error('Erreur Chat:', error);
   });
 }
 
-function appendEshChatMessage(role, htmlContent) {
-  const messagesContainer = document.getElementById('esh-chat-messages');
-  if (!messagesContainer) return;
-  
-  const msgDiv = document.createElement('div');
-  msgDiv.className = `esh-msg esh-msg-${role}`;
-  
-  const bubbleDiv = document.createElement('div');
-  bubbleDiv.className = 'esh-msg-bubble';
-  bubbleDiv.innerHTML = htmlContent;
-  
-  msgDiv.appendChild(bubbleDiv);
-  messagesContainer.appendChild(msgDiv);
+document.getElementById('esh-chat-window').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    toggleEshChatPanel(false);
+  }
+});
+
+function openChatWithQuery(query) {
+  toggleEshChatPanel(true);
+  document.getElementById('esh-chat-input').value = query;
+  document.getElementById('esh-chat-form').requestSubmit();
 }
 
-function scrollToBottom() {
-  const messagesContainer = document.getElementById('esh-chat-messages');
-  if (messagesContainer) {
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+async function eshChatRequest(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("{{ connection_error|escapejs }}");
+  return response.json();
+}
+
+async function clearEshChatHistory() {
+  if (document.querySelector('#esh-chat-form button').disabled ||
+      !confirm("{{ clear_history_prompt|escapejs }}")) return;
+  try {
+    await eshChatRequest('{% url "chat:clear_session" %}');
+    document.getElementById('esh-chat-messages').replaceChildren();
+    appendEshChatMessage('assistant', "{{ history_cleared_message|escapejs }}");
+  } catch {
+    appendEshChatMessage('assistant', "{{ assistant_error_message|escapejs }}");
   }
+}
+
+async function sendEshChatMessage(event) {
+  event.preventDefault();
+  const input = document.getElementById('esh-chat-input');
+  const button = event.currentTarget.querySelector('button');
+  const message = input.value.trim();
+  if (!message || button.disabled) return;
+  input.value = '';
+  button.disabled = true;
+  appendEshChatMessage('user', message);
+  const typing = document.getElementById('esh-chat-typing');
+  typing.style.display = 'flex';
+  try {
+    const data = await eshChatRequest('{% url "chat:send_message" %}', {
+      message,
+      business_id: document.getElementById('chat-float').dataset.businessId || '',
+    });
+    appendEshChatMessage('assistant', data.message, data);
+  } catch {
+    if (!input.value) input.value = message;
+    appendEshChatMessage('assistant', "{{ assistant_error_message|escapejs }}");
+  } finally {
+    typing.style.display = 'none';
+    button.disabled = false;
+  }
+}
+
+function eshSafeUrl(value, imageOnly = false) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    const schemes = imageOnly ? ['https:', 'http:'] : ['https:', 'http:', 'tel:'];
+    return schemes.includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function eshChatLink(value, label, className) {
+  const url = eshSafeUrl(value);
+  if (!url) return null;
+  const link = document.createElement('a');
+  link.href = url;
+  link.className = className;
+  link.textContent = label || "{{ default_link_label|escapejs }}";
+  return link;
+}
+
+function appendEshChatMessage(role, text, response = {}) {
+  const messages = document.getElementById('esh-chat-messages');
+  const row = document.createElement('div');
+  row.className = `esh-msg esh-msg-${role}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'esh-msg-bubble';
+  const message = document.createElement('span');
+  message.className = 'esh-chat-message-text';
+  message.textContent = text || '';
+  bubble.append(message);
+
+  const imageUrl = eshSafeUrl(response.image_url, true);
+  if (imageUrl) {
+    const photo = document.createElement('img');
+    photo.src = imageUrl;
+    photo.alt = "{% if LANGUAGE_CODE == 'en' %}Generated visual{% else %}Visuel généré{% endif %}";
+    photo.loading = 'lazy';
+    bubble.append(photo);
+  }
+  if (Array.isArray(response.results)) {
+    for (const item of response.results.slice(0, 5)) {
+      if (!item?.title) continue;
+      const card = document.createElement('div');
+      card.className = 'esh-chat-result';
+      const title = eshChatLink(item.url || item.primary_url, item.title, 'esh-chat-result-title');
+      if (title) card.append(title);
+      else {
+        const name = document.createElement('strong');
+        name.textContent = item.title;
+        card.append(name);
+      }
+      const details = [item.subtitle, item.details].filter(Boolean).join(' · ');
+      if (details) {
+        const detail = document.createElement('p');
+        detail.textContent = details;
+        card.append(detail);
+      }
+      if (item.primary_url !== (item.url || item.primary_url)) {
+        const primary = eshChatLink(item.primary_url, item.primary_label, 'esh-chat-result-action');
+        if (primary) card.append(primary);
+      }
+      if (item.secondary_url && item.secondary_url !== item.url && item.secondary_url !== item.primary_url) {
+        const secondary = eshChatLink(item.secondary_url, item.secondary_label, 'esh-chat-result-action');
+        if (secondary) card.append(secondary);
+      }
+      bubble.append(card);
+    }
+  }
+  if (response.redirect && response.redirect_url !== '/') {
+    const link = eshChatLink(response.redirect_url, response.redirect_label, 'esh-chat-cta');
+    if (link) bubble.append(link);
+  }
+  row.append(bubble);
+  messages.append(row);
+  messages.scrollTop = messages.scrollHeight;
 }
 </script>
 {% endif %}

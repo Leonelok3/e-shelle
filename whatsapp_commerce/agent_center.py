@@ -9,7 +9,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import F
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -17,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from business.growth import weekly_business_summary, weekly_summary_text
 from business.sectors import inventory_url
+from core.whatsapp import public_whatsapp_number
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from salonhub.bookings.models import Appointment
 
@@ -25,9 +27,14 @@ from .catalog_forwarding import receiver_number
 from .checkout import checkout_enabled, verified_order_payment
 from .entitlements import whatsapp_entitlements
 from .follow_ups import booking_cases, payment_cases, review_cases
-from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick
+from .models import (
+    BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, BusinessWhatsAppVoiceCall,
+    BusinessWhatsAppVoiceProfile,
+    ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick,
+)
 from .views import _owned_business
 from .voice import voice_available
+from .voice_pilot import recent_calls
 
 
 @dataclass(frozen=True)
@@ -184,6 +191,69 @@ def send_pilot_digest(request, business_id):
         else:
             messages.error(request, "Le récapitulatif n’a pas pu être envoyé. Les chiffres restent disponibles ici.")
     return redirect("whatsapp_commerce:agent_center", business_id=business.pk)
+
+
+@login_required
+@require_GET
+@never_cache
+def voice_pilot(request, business_id):
+    business = _owned_business(request, business_id)
+    connection = BusinessWhatsAppConnection.objects.filter(business=business).select_related("call_assistant").first()
+    can_connect = whatsapp_entitlements(business)["can_connect"]
+    connected = bool(
+        connection and connection.status == BusinessWhatsAppConnection.Status.ACTIVE
+        and connection.webhook_subscribed
+    )
+    profile = getattr(connection, "call_assistant", None)
+    configured = bool(connected and business.is_published and profile and profile.enabled)
+    number = public_whatsapp_number(connection.display_phone_number, business.country) if configured else ""
+    calls = []
+    last_answer = None
+    verified_languages = set()
+    if connection:
+        events = recent_calls(connection)
+        calls = list(events.order_by("-created_at", "-pk")[:10])
+        last_answer = events.filter(answered_at__isnull=False).order_by("-answered_at").first()
+        verified_languages = set(events.exclude(pilot_language="").values_list("pilot_language", flat=True))
+    return render(request, "whatsapp_commerce/voice_pilot.html", {
+        "business": business, "connected": connected, "configured": configured, "can_connect": can_connect,
+        "business_number_url": f"https://wa.me/{number}" if number else "",
+        "last_answer": last_answer, "calls": calls,
+        "voice_profile": profile, "pilot_languages": [
+            (code, label, code in verified_languages) for code, label in BusinessWhatsAppVoiceCall.PilotLanguage.choices
+        ],
+    })
+
+
+@login_required
+@require_POST
+def verify_voice_call(request, business_id, call_id):
+    business = _owned_business(request, business_id)
+    connection = get_object_or_404(BusinessWhatsAppConnection, business=business)
+    language = request.POST.get("language")
+    if language not in BusinessWhatsAppVoiceCall.PilotLanguage.values:
+        return HttpResponseBadRequest()
+    calls = recent_calls(connection).filter(
+        pk=call_id, status=BusinessWhatsAppVoiceCall.Status.ENDED, answered_at__isnull=False,
+    )
+    if not calls.filter(pilot_language="").update(pilot_language=language) and not calls.filter(pilot_language=language).exists():
+        raise Http404
+    return redirect("whatsapp_commerce:voice_pilot", business_id=business.pk)
+
+
+@login_required
+@require_POST
+def voice_pilot_consent(request, business_id):
+    business = _owned_business(request, business_id)
+    profiles = BusinessWhatsAppVoiceProfile.objects.filter(connection__business=business)
+    choice = request.POST.get("publication")
+    if choice == "allow":
+        profiles.filter(publication_consent_at__isnull=True).update(publication_consent_at=timezone.now())
+    elif choice == "revoke":
+        profiles.update(publication_consent_at=None, public_results={})
+    else:
+        return HttpResponseBadRequest()
+    return redirect("whatsapp_commerce:voice_pilot", business_id=business.pk)
 
 
 @login_required

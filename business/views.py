@@ -745,6 +745,7 @@ def public_profile(request, public_slug):
             "seo_menu_url": settings.SITE_URL.rstrip("/") + reverse("business_public_catalogue", args=[business.public_slug]) if has_menu else "",
             "nearby_providers_url": reverse("business:provider_directory", query=provider_filters) if provider_filters else "",
             "can_prepare_contact": bool(connection or business.clean_whatsapp_number),
+            "is_owner": is_owner,
             "share_text": share_text,
             "share_whatsapp_url": f"https://wa.me/?text={urllib.parse.quote(share_text)}",
             "whatsapp_url": whatsapp_url,
@@ -3388,7 +3389,7 @@ def business_edit(request, business_id):
         profile_data = request.POST
         phone = request.POST.get("phone", "").strip()
         whatsapp = request.POST.get("whatsapp", "").strip()
-        language = request.POST.get("language", BusinessProfile.Language.FRENCH)
+        language = request.POST.get("language", business.language)
         promo_headline = request.POST.get("promo_headline", "").strip()
         promo_headline_en = request.POST.get("promo_headline_en", "").strip()
         promo_offer = request.POST.get("promo_offer", "").strip()
@@ -3408,7 +3409,8 @@ def business_edit(request, business_id):
                 business.module = module
             for field, value in location_form.cleaned_data.items():
                 setattr(business, field, value)
-            business.language = language if language in dict(BusinessProfile.Language.choices) else BusinessProfile.Language.FRENCH
+            if language in BusinessProfile.Language.values:
+                business.language = language
             business.phone = phone
             business.whatsapp = whatsapp or phone
             business.promo_headline = promo_headline

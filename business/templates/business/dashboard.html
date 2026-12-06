@@ -90,7 +90,10 @@
       </section>
       <section class="biz-panel">
         <h3>{% if LANGUAGE_CODE == 'en' %}Customers &amp; agents{% else %}Clients et agents{% endif %}</h3>
+        <a href="{% url 'whatsapp_commerce:today' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
         <a href="{% url 'whatsapp_commerce:agent_center' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Set up WhatsApp and agents{% else %}Configurer WhatsApp et mes agents{% endif %}</a>
+        <a href="{% url 'whatsapp_commerce:voice_pilot' current.pk %}">{% if LANGUAGE_CODE == 'en' %}WhatsApp call setup and activity{% else %}Configuration et suivi des appels WhatsApp{% endif %}</a>
+        {% if visibility %}<a href="#visibilite-locale">{% if LANGUAGE_CODE == 'en' %}Improve my local visibility{% else %}Améliorer ma visibilité locale{% endif %}</a>{% endif %}
         {% if can_manage_whatsapp %}
           <a href="{% url 'whatsapp_commerce:business_dashboard' current.pk %}">WhatsApp CRM</a>
           {% if not is_agency %}<a href="{% url 'whatsapp_commerce:order_operations' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Orders and stock{% else %}Commandes et stock{% endif %}</a>{% endif %}

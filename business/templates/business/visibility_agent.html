@@ -1,6 +1,6 @@
 {% if visibility %}
 <section id="visibilite-locale" class="mb-4 p-4 rounded-4 text-light" style="background:#15263b;border:1px solid #39516a">
-  <h2 class="h4">Visibilité locale</h2>
+  <h2 class="h4">{% if LANGUAGE_CODE == 'en' %}Local visibility{% else %}Visibilité locale{% endif %}</h2>
   {% if visibility.search_public %}
     <p>{% if LANGUAGE_CODE == 'en' %}Your profile is public and discoverable by search engines. Published catalogue entries{% else %}Ta fiche est publique et accessible aux moteurs. Offres publiées dans le catalogue{% endif %} · <strong>{{ visibility.public_offer_count }}</strong></p>
     {% if visibility.search_expiry %}<p>{% if LANGUAGE_CODE == 'en' %}Visibility valid until{% else %}Visibilité valable jusqu’au{% endif %} {{ visibility.search_expiry|date:"d/m/Y" }}.</p>{% endif %}

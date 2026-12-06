@@ -15,6 +15,8 @@
     {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}
   </a>
   <a class="btn {% if provider_tab == 'whatsapp' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:agent_center' business.pk %}"{% if provider_tab == 'whatsapp' %} aria-current="page"{% endif %}>WhatsApp</a>
+  <a class="btn {% if provider_tab == 'voice' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:voice_pilot' business.pk %}"{% if provider_tab == 'voice' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Calls{% else %}Appels{% endif %}</a>
+  <a class="btn {% if provider_tab == 'today' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:today' business.pk %}"{% if provider_tab == 'today' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Today{% else %}Aujourd’hui{% endif %}</a>
   <a class="btn {% if provider_tab == 'results' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:business_progress' business.pk %}"{% if provider_tab == 'results' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Results{% else %}Bilan{% endif %}
   </a>

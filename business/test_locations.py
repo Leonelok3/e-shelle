@@ -51,7 +51,7 @@ class BusinessLocationTests(TestCase):
         form = self.client.get(self.onboarding, HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(form, "Select a country")
         self.assertContains(form, 'value="Nigeria"')
-        self.assertContains(form, "Other countries and territories")
+        self.assertNotContains(form, "Other countries and territories")
         response = self.client.post(self.onboarding, {
             "name": "Lagos Studio", "name_en": "Lagos Design Studio", "country": "NG",
             "city": "lagos", "district": "yaba", "phone": "+234 803 123 4567",
@@ -66,17 +66,55 @@ class BusinessLocationTests(TestCase):
         contact = self.client.get(reverse("business:go_business", args=[profile.pk, "whatsapp"]))
         self.assertEqual(urlparse(contact.url).path, "/2348031234567")
 
-    def test_edit_supports_a_diaspora_country_and_a_custom_city(self):
+    def test_new_profiles_offer_african_countries_and_portuguese_in_both_interfaces(self):
+        for language in ("fr", "en"):
+            with self.subTest(language=language):
+                response = self.client.get(self.onboarding, HTTP_ACCEPT_LANGUAGE=language)
+                choices = dict(response.context["location_form"].fields["country"].choices)
+                self.assertEqual(len(choices) - 1, 44)
+                for country in ("Angola", "Cap-Vert", "Guinée-Bissau", "Mozambique", "Sao Tomé-et-Principe"):
+                    self.assertIn(country, choices)
+                for country in ("Canada", "Brésil", "Portugal", "Algérie", "Comores", "Maroc", "Soudan"):
+                    self.assertNotIn(country, choices)
+                self.assertContains(response, 'value="pt"')
+                self.assertContains(response, "Português")
+                self.assertIn("Luanda", response.context["location_form"].suggestions["cities"]["Angola"])
+        for blocked in ("CA", "Morocco", "SO"):
+            response = self.client.post(self.onboarding, {
+                "name": "Studio", "phone": "+244923123456", "country": blocked, "city": "Cidade",
+            })
+            self.assertIn("country", response.context["location_form"].errors)
+            self.assertFalse(BusinessProfile.objects.filter(owner=self.owner).exists())
+        response = self.client.post(self.onboarding, {
+            "name": "Estúdio Luanda", "phone": "+244923123456", "country": "AO",
+            "city": "luanda", "district": "Maianga", "language": "pt",
+        })
+        self.assertEqual(response.status_code, 302)
+        business = BusinessProfile.objects.get(owner=self.owner)
+        self.assertEqual((business.country, business.city, business.district, business.language),
+                         ("Angola", "Luanda", "Maianga", BusinessProfile.Language.PORTUGUESE))
+
+    def test_edit_keeps_an_existing_diaspora_country_and_uses_a_custom_city(self):
         profile = BusinessProfile.objects.create(
-            owner=self.owner, module="services", name="Studio Abena", city="Accra", country="Ghana",
+            owner=self.owner, module="services", name="Studio Abena", city="Ottawa", country="Canada",
         )
-        response = self.client.post(reverse("business:business_edit", args=[profile.pk]), {
+        url = reverse("business:business_edit", args=[profile.pk])
+        response = self.client.get(url)
+        self.assertIn("Canada", dict(response.context["location_form"].fields["country"].choices))
+        response = self.client.post(url, {
             "module": profile.module, "name": profile.name, "phone": "+1 613 555 0100",
-            "country": "CA", "city": "Pembroke", "district": "",
+            "country": "CA", "city": "Pembroke", "district": "", "language": "pt",
         })
         self.assertEqual(response.status_code, 302)
         profile.refresh_from_db()
-        self.assertEqual((profile.country, profile.city, profile.district), ("Canada", "Pembroke", ""))
+        self.assertEqual((profile.country, profile.city, profile.district, profile.language), ("Canada", "Pembroke", "", "pt"))
+        response = self.client.post(url, {
+            "module": profile.module, "name": profile.name, "phone": profile.phone,
+            "country": "FR", "city": "Paris", "district": "",
+        })
+        self.assertIn("country", response.context["location_form"].errors)
+        profile.refresh_from_db()
+        self.assertEqual(profile.country, "Canada")
 
     def test_preserves_an_existing_unlisted_country_when_updating_other_fields(self):
         profile = BusinessProfile.objects.create(
@@ -155,23 +193,23 @@ class BusinessLocationTests(TestCase):
 
         edit = reverse("business:business_edit", args=[profile.pk])
         response = self.client.post(edit, {
-            "name": profile.name, "module": profile.module, "country": "CA", "city": "Montréal",
-            "phone": "+15145550101",
+            "name": profile.name, "module": profile.module, "country": "GH", "city": "Accra",
+            "phone": "+233241234567",
         })
         self.assertEqual(response.status_code, 302)
         profile.refresh_from_db()
         self.assertEqual(profile.district, "")
         response = self.client.post(edit, {
-            "name": profile.name, "module": profile.module, "country": "CA", "city": "Montréal",
-            "district": "Saint-Michel", "phone": "+15145550101",
+            "name": profile.name, "module": profile.module, "country": "GH", "city": "Accra",
+            "district": "Osu", "phone": "+233241234567",
         })
         self.assertEqual(response.status_code, 302)
         self.client.logout()
 
-        self.assertContains(self.client.get(offer_path), "Saint-Michel, Montréal, Canada")
+        self.assertContains(self.client.get(offer_path), "Osu, Accra, Ghana")
         self.assertNotContains(self.client.get(marketplace, lagos), item.title)
-        montreal = {"pays": "CA", "city": "Montréal", "district": "Saint-Michel"}
-        self.assertContains(self.client.get(marketplace, montreal), item.title)
+        accra = {"pays": "GH", "city": "Accra", "district": "Osu"}
+        self.assertContains(self.client.get(marketplace, accra), item.title)
 
     def test_marketplace_excludes_inactive_items_and_expired_profiles_with_or_without_filters(self):
         profile = BusinessProfile.objects.create(

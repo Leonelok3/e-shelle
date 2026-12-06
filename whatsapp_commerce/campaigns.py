@@ -220,6 +220,13 @@ def _vocal_campaign_script(business, product, lang):
         return f"{business.name}: {name} à {price}, {stock} unités disponibles." if stock is not None else f"{business.name}: {name} à {price}."
     if language == "en":
         return f"{business.name}: {name} at {price}, {stock} units available." if stock is not None else f"{business.name}: {name} at {price}."
+    if language == "pt":
+        if product.price_label or product.prix_gros_xaf:
+            price_text = f"Preço: {product.price_label or f'{product.prix_gros_xaf} XAF'}."
+        else:
+            price_text = "Preço sob consulta."
+        availability = "" if stock is None else f" Unidades disponíveis: {stock}."
+        return f"{business.name}: {name}. {price_text}{availability}"
     if language == "pidgin":
         return f"My broda, {name} don land for {business.district or business.city}, na {price}, e get {stock} units. You wan order?" if stock is not None else f"My broda, {name} don land, na {price}. You wan order?"
 

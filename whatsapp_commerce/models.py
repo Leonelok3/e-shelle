@@ -94,6 +94,64 @@ class BusinessWhatsAppActivation(models.Model):
 	)
 
 
+class BusinessWhatsAppVoiceProfile(models.Model):
+	connection = models.OneToOneField(
+		BusinessWhatsAppConnection, on_delete=models.CASCADE, related_name="call_assistant",
+	)
+	enabled = models.BooleanField(default=False, verbose_name="Répondre aux appels")
+	greeting_language = models.CharField(
+		max_length=2, blank=True, default="",
+		choices=[("", "Suivre la langue de la fiche"), ("fr", "Français"), ("en", "English"), ("pt", "Português")],
+	)
+	hours_fr = models.CharField(max_length=240, blank=True, verbose_name="Horaires (FR)")
+	hours_en = models.CharField(max_length=240, blank=True, verbose_name="Horaires (EN)")
+	publication_consent_at = models.DateTimeField(null=True, blank=True)
+	public_results = models.JSONField(default=dict, blank=True)
+
+	class Meta:
+		verbose_name = "Assistant d’appels WhatsApp"
+		verbose_name_plural = "Assistants d’appels WhatsApp"
+
+	def __str__(self):
+		return self.connection.business.display_name
+
+
+class BusinessWhatsAppVoiceCall(models.Model):
+	class PilotLanguage(models.TextChoices):
+		FRENCH = "fr", "Français"
+		ENGLISH = "en", "English"
+		PORTUGUESE = "pt", "Português"
+
+	class Status(models.TextChoices):
+		PENDING = "pending", "En attente"
+		CONNECTING = "connecting", "Connexion"
+		ACTIVE = "active", "En cours"
+		ENDED = "ended", "Terminé"
+		FAILED = "failed", "Échec"
+
+	connection = models.ForeignKey(BusinessWhatsAppConnection, on_delete=models.CASCADE)
+	meta_call_id = models.CharField(max_length=255)
+	phone_number_id = models.CharField(max_length=64)
+	waba_id = models.CharField(max_length=64)
+	status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+	sdp_offer = models.TextField(blank=True)
+	error_code = models.CharField(max_length=60, blank=True)
+	answered_at = models.DateTimeField(null=True, blank=True)
+	pilot_language = models.CharField(max_length=2, choices=PilotLanguage.choices, blank=True)
+	follow_up_closed_at = models.DateTimeField(null=True, blank=True)
+	contact = models.ForeignKey("BusinessWhatsAppContact", on_delete=models.SET_NULL, null=True, blank=True)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
+
+	class Meta:
+		verbose_name = "Journal d’appel WhatsApp"
+		verbose_name_plural = "Journal des appels WhatsApp"
+		constraints = [
+			models.UniqueConstraint(fields=["connection", "meta_call_id"], name="wa_voice_call_unique"),
+		]
+		indexes = [models.Index(fields=["status", "created_at"], name="wa_voice_call_queue_idx")]
+
+
 class WhatsAppCatalogSender(models.Model):
 	business = models.OneToOneField(
 		"business.BusinessProfile", on_delete=models.CASCADE, related_name="whatsapp_catalog_sender",

@@ -20,6 +20,7 @@
             <h2><a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">{{ business.display_name }}</a></h2>
             <p>{{ business.display_module }}{% if business.city %} · {{ business.city }}{% endif %}</p>
             <a class="es-wa-setup__button" href="{% url 'business:pilotage' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Business command centre{% else %}Pilotage PME{% endif %}</a>
+            <a href="{% url 'whatsapp_commerce:voice_pilot' business.pk %}">{% if LANGUAGE_CODE == 'en' %}WhatsApp calls{% else %}Appels WhatsApp{% endif %}</a>
           </article>
         {% endfor %}
       </div>

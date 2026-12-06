@@ -234,9 +234,10 @@ def _providers_in_area(providers, criteria):
     return providers.filter(country_filter(criteria.country)) if criteria.country else providers
 
 
-def _result(name, url, location, price=None, source="", description="", *, contact_url="", price_label="", boost=False):
+def _result(name, url, location, price=None, source="", description="", *, contact_url="", draft_url="", price_label="", boost=False):
     return {"name": name, "url": url, "location": location, "price": format_price(*price) if price else "",
-            "source": source, "description": description, "contact_url": contact_url, "price_label": price_label, "boost": boost}
+            "source": source, "description": description, "contact_url": contact_url, "draft_url": draft_url,
+            "price_label": price_label, "boost": boost}
 
 
 def _rank_shared(rows, criteria, name_fields, boost_field, *tie_breakers):
@@ -281,16 +282,18 @@ def _business_results(providers, criteria):
     )).select_related("business")
     items = _rank_shared(items, criteria, ("title", "title_en"), "business__boost_expires_at", "order", "-pk")
     offers = []
+    language_query = {"lang": get_language()}
     candidates = items.iterator(chunk_size=200) if criteria.budget is not None else items[:RESULT_LIMIT]
     for item in candidates:
         price = catalogue_price(item.display_price_label)
         if _accepts_price(criteria, price):
             can_contact = item.business.clean_whatsapp_number or offer_connection(item.business)
-            contact = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[item.business.public_slug, item.pk],
-                              query={"lang": get_language()}) if can_contact else ""
+            args = [item.business.public_slug, item.pk]
+            contact = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=args, query=language_query) if can_contact else ""
+            draft = reverse("business:offer_contact_assistant", args=args, query=language_query) if can_contact else ""
             offers.append(_result(item.display_title, offer_path(item.business.public_slug, item.pk),
                                   item.business.display_location, price, item.business.display_name, item.display_description,
-                                  contact_url=contact, price_label=item.display_price_label, boost=item.search_boost))
+                                  contact_url=contact, draft_url=draft, price_label=item.display_price_label, boost=item.search_boost))
         if len(offers) == RESULT_LIMIT:
             break
     if criteria.budget is not None:
@@ -300,8 +303,9 @@ def _business_results(providers, criteria):
     results = []
     for row in profiles[:RESULT_LIMIT]:
         contact = reverse("business:go_business", args=[row.pk, "whatsapp"], query={"source": "profile"}) if row.clean_whatsapp_number else ""
+        draft = reverse("business:contact_assistant", args=[row.public_slug], query=language_query) if contact else ""
         results.append({**_result(row.display_name, row.get_absolute_url(), row.display_location,
-                                  source=row.display_module, description=row.display_description, contact_url=contact),
+                                  source=row.display_module, description=row.display_description, contact_url=contact, draft_url=draft),
                         "names": (row.name, row.name_en)})
     return offers, results
 

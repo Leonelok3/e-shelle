@@ -150,7 +150,7 @@ class BusinessAgentsTests(TestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.post(url, {"description": "Intrus", "version": version}).status_code, 404)
 
-    def test_home_uses_new_brand_promise(self):
+    def test_home_describes_the_whatsapp_business_offer(self):
         response = self.client.get("/")
-        self.assertContains(response, "E‑Shelle, la plateforme qui transforme votre conversation WhatsApp")
-        self.assertContains(response, "commande payée ou en rendez-vous confirmé")
+        self.assertContains(response, "Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>")
+        self.assertContains(response, "préparer des commandes ou proposer des créneaux")

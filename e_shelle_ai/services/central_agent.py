@@ -11,6 +11,10 @@ import urllib.parse
 
 from django.conf import settings
 from django.db.models import Q
+from django.utils.translation import get_language
+
+from ai_engine.services.availability import failed
+from ai_engine.services.openai_adapter import _client
 
 logger = logging.getLogger(__name__)
 
@@ -23,14 +27,17 @@ class CentralAgentService:
 
         from chat import services as legacy
 
+        from chat.navigation import guided_route
+
         fallback = legacy._fallback_route(user_message)
+        guided = guided_route(user_message, user, fallback["module"])
+        if guided is not None:
+            return guided
         fallback = self._attach_results(fallback, user_message)
 
-        api_key = getattr(settings, "OPENAI_API_KEY", "")
-        if not api_key:
-            return fallback
-
         system_prompt = self._system_prompt(legacy.SYSTEM_PROMPT, user)
+        if (get_language() or "fr").startswith("en"):
+            system_prompt += " Answer in English, including the redirect label."
         messages = [{"role": "system", "content": system_prompt}]
         for msg in conversation_history[-10:]:
             role = msg.get("role")
@@ -40,9 +47,9 @@ class CentralAgentService:
         messages.append({"role": "user", "content": user_message})
 
         try:
-            from openai import OpenAI
-
-            client = OpenAI(api_key=api_key)
+            client = _client()
+            if client is None:
+                return fallback
             response = client.chat.completions.create(
                 model=getattr(settings, "OPENAI_CHAT_MODEL", "gpt-4o"),
                 messages=messages,
@@ -59,78 +66,16 @@ class CentralAgentService:
                 result["image_url"] = ""
             return result
         except Exception as exc:
-            logger.exception("Central agent routing error: %s", exc)
-            fallback["error"] = str(exc)
-            return fallback
-"""Service central de routage pour E-Shelle AI.
-
-Ce module devient le cerveau commun du chat public et, progressivement, de
-l'agent IA avance. Il garde la compatibilite avec le routeur existant tout en
-ajoutant la priorite aux prestataires Premium/Business.
-"""
-
-import json
-import logging
-import urllib.parse
-
-from django.conf import settings
-from django.db.models import Q
-
-logger = logging.getLogger(__name__)
-
-
-class CentralAgentService:
-    """Route les demandes utilisateur vers le bon module E-Shelle."""
-
-    def route_message(self, user_message: str, conversation_history: list | None = None, user=None) -> dict:
-        conversation_history = conversation_history or []
-
-        from chat import services as legacy
-
-        fallback = legacy._fallback_route(user_message)
-        fallback = self._attach_results(fallback, user_message)
-
-        api_key = getattr(settings, "OPENAI_API_KEY", "")
-        if not api_key:
-            return fallback
-
-        system_prompt = self._system_prompt(legacy.SYSTEM_PROMPT, user)
-        messages = [{"role": "system", "content": system_prompt}]
-        for msg in conversation_history[-10:]:
-            role = msg.get("role")
-            content = msg.get("content")
-            if role in {"user", "assistant"} and content:
-                messages.append({"role": role, "content": content})
-        messages.append({"role": "user", "content": user_message})
-
-        try:
-            from openai import OpenAI
-
-            client = OpenAI(api_key=api_key)
-            response = client.chat.completions.create(
-                model=getattr(settings, "OPENAI_CHAT_MODEL", "gpt-4o"),
-                messages=messages,
-                response_format={"type": "json_object"},
-                max_tokens=500,
-                temperature=0.7,
-            )
-            result = json.loads(response.choices[0].message.content)
-            result = legacy._normalize_result(result, fallback)
-            result = self._attach_results(result, user_message)
-            if result.get("generate_image") and result.get("image_prompt"):
-                result["image_url"] = legacy.generate_image(result["image_prompt"])
-            else:
-                result["image_url"] = ""
-            return result
-        except Exception as exc:
-            logger.exception("Central agent routing error: %s", exc)
-            fallback["error"] = str(exc)
+            failed("openai", exc)
+            logger.warning("Central agent provider unavailable (%s)", type(exc).__name__)
             return fallback
 
     def _attach_results(self, route: dict, query: str) -> dict:
         from chat import services as legacy
 
         module = route.get("module", "general")
+        if module == "adgen":
+            return route
         premium_results = self._premium_business_results(query, module=module, limit=3)
         
         # Multi-app search: search resto dishes and business catalog items
@@ -990,7 +935,7 @@ class CentralAgentService:
         return route
 
     def _external_search_cards(self, query: str) -> list:
-        q = urllib.parse.quote_plus(f"{query} Cameroun")
+        q = urllib.parse.quote_plus(query)
         google = f"https://www.google.com/search?q={q}"
         images = f"https://www.google.com/search?tbm=isch&q={q}"
         facebook = f"https://www.facebook.com/search/top?q={urllib.parse.quote_plus(query)}"

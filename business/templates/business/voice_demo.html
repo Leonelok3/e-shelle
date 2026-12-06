@@ -1,0 +1,24 @@
+{% load static %}
+<article class="es-agents-card es-agents-card-featured" data-voice-demo>
+  <h3>{% if LANGUAGE_CODE == 'en' %}Sample call{% else %}Exemple d’appel{% endif %}</h3>
+  <p>{% if LANGUAGE_CODE == 'en' %}Simulated conversation{% else %}Mise en situation{% endif %}</p>
+  <details name="voice-demo-language" lang="fr"{% if LANGUAGE_CODE != 'en' %} open{% endif %}>
+    <summary>Français</summary>
+    <p data-demo-line>Êtes-vous ouverts samedi et où puis-je retirer ma commande ?</p>
+    <p data-demo-line>Je suis l’assistant virtuel. Le samedi, notre boutique de Bonapriso à Douala est ouverte de neuf heures à dix-sept heures.</p>
+    <button type="button" class="es-home-btn es-home-btn-outline mt-2" data-demo-speak data-stop="Arrêter" hidden>Écouter</button>
+  </details>
+  <details name="voice-demo-language" lang="en"{% if LANGUAGE_CODE == 'en' %} open{% endif %}>
+    <summary>English</summary>
+    <p data-demo-line>Are you open on Saturday, and where can I pick up my order?</p>
+    <p data-demo-line>I’m the virtual assistant. We’re open on Saturday from nine a.m. to five p.m. at our shop in Bonapriso, Douala.</p>
+    <button type="button" class="es-home-btn es-home-btn-outline mt-2" data-demo-speak data-stop="Stop" hidden>Listen</button>
+  </details>
+  <details name="voice-demo-language" lang="pt">
+    <summary>Português</summary>
+    <p data-demo-line>A que horas abre a loja em Luanda?</p>
+    <p data-demo-line>Sou a assistente virtual. A loja abre às nove. Para confirmar a disponibilidade, pode escrever à equipa neste WhatsApp.</p>
+    <button type="button" class="es-home-btn es-home-btn-outline mt-2" data-demo-speak data-stop="Parar" hidden>Ouvir</button>
+  </details>
+</article>
+<script defer src="{% static 'js/es-voice-demo.js' %}"></script>

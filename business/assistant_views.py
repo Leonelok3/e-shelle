@@ -91,6 +91,7 @@ def _can_parse_with_ai(request, question):
 def discover(request):
     english = request.LANGUAGE_CODE == "en"
     initial = {field: request.GET.get(field, "")[:120] for field in ("sector", "country", "city", "district")}
+    initial["question"] = request.GET.get("question", "")[:320]
     form = DiscoveryForm(request.POST if request.method == "POST" else None, initial=initial, english=english)
     location = [str(form[field].value() or "").strip()[:120] for field in ("country", "city", "district")]
     location[0] = country_label(location[0])

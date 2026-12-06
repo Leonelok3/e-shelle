@@ -1,6 +1,24 @@
 """Starting points for clients exploring the E-Shelle AI agency."""
 
 GOALS = {
+    "appels": {
+        "route": "public_agents",
+        "fragment": "#appels-whatsapp",
+        "fr": {
+            "title": "Faire répondre aux appels WhatsApp",
+            "summary": "Un assistant vocal accueille tes clients en français, en anglais ou en portugais et répond à partir de ta fiche.",
+            "setup": "Connecte ton numéro WhatsApp Business puis demande un pilote à E-Shelle.",
+            "measure": "Les appels pris et les réponses vérifiées pendant le pilote.",
+            "demo": "Voir un exemple d’appel",
+        },
+        "en": {
+            "title": "Answer WhatsApp calls",
+            "summary": "A voice assistant greets customers in French, English or Portuguese and answers using your listing.",
+            "setup": "Connect your WhatsApp Business number and ask E-Shelle to set up a pilot.",
+            "measure": "Calls answered and answers verified during the pilot.",
+            "demo": "See a sample call",
+        },
+    },
     "commandes": {
         "route": "whatsapp_seller_landing",
         "fr": {
@@ -58,6 +76,6 @@ GOALS = {
 def agency_goals(language):
     language = "en" if language == "en" else "fr"
     return {
-        key: {"key": key, "route": goal["route"], **goal[language]}
+        key: {"key": key, "route": goal["route"], "fragment": goal.get("fragment", ""), **goal[language]}
         for key, goal in GOALS.items()
     }

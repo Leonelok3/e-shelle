@@ -28,6 +28,22 @@ class PublicAgentCatalogueTests(TestCase):
                     self.assertContains(response, title[language == "en"])
         self.assertFalse(ContactMessage.objects.exists())
 
+    def test_whatsapp_calls_link_home_diagnostic_demo_and_contact_in_both_languages(self):
+        catalogue = reverse("public_agents")
+        for language, title in (
+            ("fr", "Faire répondre aux appels WhatsApp"), ("en", "Answer WhatsApp calls"),
+        ):
+            with self.subTest(language=language):
+                headers = {"HTTP_ACCEPT_LANGUAGE": language}
+                self.assertContains(self.client.get(reverse("home"), **headers), f'href="{catalogue}#appels-whatsapp"')
+                response = self.client.get(catalogue, {"objectif": "appels"}, **headers)
+                self.assertContains(response, 'id="appels-whatsapp"')
+                self.assertContains(response, f'href="{catalogue}#appels-whatsapp"')
+                contact = reverse("services:contact", query={"objectif": "appels"})
+                self.assertContains(response, f'href="{contact}#contact-form-title"')
+                self.assertContains(self.client.get(contact, **headers), title)
+        self.assertFalse(ContactMessage.objects.exists())
+
     def test_unknown_diagnostic_goal_keeps_the_catalogue_and_contact_empty(self):
         response = self.client.get(reverse("public_agents"), {"objectif": "inconnu", "q": "simplo"})
         self.assertIsNone(response.context["selected_goal"])

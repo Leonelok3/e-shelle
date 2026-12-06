@@ -70,7 +70,7 @@ MODULE_LABELS = {
 
 SYSTEM_PROMPT = """Tu es E-Shelle AI, l'assistant intelligent de la plateforme E-Shelle.
 
-Tu parles francais naturellement, avec une touche africaine chaleureuse. Tu es rapide, precis, utile.
+Tu reponds naturellement dans la langue de l'utilisateur, en francais ou en anglais. Tu es rapide, precis, utile.
 
 Ta mission : comprendre ce que l'utilisateur veut, lui donner une reponse courte et le rediriger vers le bon module E-Shelle.
 
@@ -96,7 +96,7 @@ Modules disponibles :
 Reponds toujours en JSON strict avec ce format :
 {
   "module": "nom_du_module",
-  "message": "Reponse naturelle en francais, 2 a 4 phrases max.",
+  "message": "Reponse naturelle dans la langue de la demande, 2 a 4 phrases max.",
   "redirect": true,
   "redirect_label": "Voir le module ->",
   "generate_image": false,
@@ -263,7 +263,7 @@ def _external_result_card(module: str, query: str) -> dict:
 
 
 def _google_search_url(query: str) -> str:
-    q = f"{query} Cameroun Douala"
+    q = query
     return f"https://www.google.com/search?q={urllib.parse.quote_plus(q)}"
 
 

@@ -42,6 +42,9 @@ class CustomerAssistantTests(TestCase):
         }, HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(response, "Catering in Yaba")
         self.assertContains(response, offer_path(self.business.public_slug, self.offer.pk))
+        draft_url = reverse("business:offer_contact_assistant", args=[self.business.public_slug, self.offer.pk], query={"lang": "en"})
+        self.assertContains(response, f'href="{draft_url}"')
+        self.assertContains(response, "Prepare a quote or order")
         self.assertContains(response, "capacity for 30 guests")
         self.assertNotContains(response, "Catering abroad")
         self.assertNotContains(response, "Catering hidden")
@@ -52,6 +55,7 @@ class CustomerAssistantTests(TestCase):
     def test_french_query_works_without_an_ai_provider(self, quota):
         response = self.client.post(reverse("business:discover_assistant"), {"question": "Traiteur pour 30 personnes à Yaba"})
         self.assertContains(response, "Service traiteur de Yaba")
+        self.assertContains(response, "Préparer un devis ou une commande")
         self.assertEqual(response.context["criteria"].district, "Yaba")
         self.assertEqual(response.context["criteria"].guests, 30)
 

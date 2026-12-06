@@ -30,6 +30,7 @@ class BusinessProfile(models.Model):
     class Language(models.TextChoices):
         FRENCH = "fr", "Français"
         ENGLISH = "en", "English"
+        PORTUGUESE = "pt", "Português"
         PIDGIN = "pidgin", "Cameroonian Pidgin"
         EWONDO = "ewondo", "Ewondo"
         BASSA = "bassa", "Bassa"

@@ -13,11 +13,12 @@ from business.models import BusinessCatalogItem, BusinessProfile
 from business.tasks import notify_weekly_business_summary
 from dashboard.models import Notification
 from immobilier_cameroun.models import Bien, StatutBien
+from salonhub.bookings.models import Appointment
 from salonhub.salons.models import OpeningHour, Salon, Service
 from whatsapp_agent.models import Campagne
 
 from .automations import send_scheduled_template_message
-from .models import BusinessWhatsAppActivation, BusinessWhatsAppConnection, BusinessWhatsAppContact, BusinessWhatsAppMessage, BusinessWhatsAppReplyJob, BusinessWhatsAppWorkflow, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick, WhatsAppQuote, WhatsAppStockHold, WhatsAppWatch
+from .models import BusinessWhatsAppActivation, BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppContact, BusinessWhatsAppMessage, BusinessWhatsAppReplyJob, BusinessWhatsAppWorkflow, ScheduledBusinessWhatsAppMessage, WhatsAppCatalogChange, WhatsAppDraftOrder, WhatsAppOfferClick, WhatsAppQuote, WhatsAppStockHold, WhatsAppWatch
 from .orchestrator import confirm_draft_order
 from .order_operations import customer_order_reply, receipt_token
 from .quote_views import accept_quote
@@ -77,6 +78,25 @@ class AgentCenterTests(TestCase):
         plan = reverse("business:business_progress", args=[business.pk])
         self.assertContains(response, f'href="{plan}#bilan-abonnement"')
         self.assertContains(self.client.get(plan), 'id="bilan-abonnement"')
+
+    def test_today_uses_open_quotes_pending_appointments_and_confirmed_orders(self):
+        date = timezone.localdate()
+        for status in (WhatsAppQuote.Status.SENT, WhatsAppQuote.Status.CLOSED):
+            WhatsAppQuote.objects.create(contact=self.contact, subject=status, amount=2500, valid_until=date, status=status)
+        salon = Salon.objects.create(owner=self.owner, name="Agenda", city="Douala", whatsapp_number=self.contact.phone)
+        for status in (Appointment.Status.PENDING, Appointment.Status.CONFIRMED):
+            appointment = Appointment.objects.create(
+                salon=salon, client_phone=self.contact.phone, date=date, time=time(10), status=status,
+            )
+            BusinessWhatsAppBooking.objects.create(appointment=appointment, contact=self.contact)
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Offre suivie")
+        self.draft(self.contact, item, 1)
+        result = confirm_draft_order(self.contact.phone, "oui", business=self.business)
+        response = self.client.get(reverse("whatsapp_commerce:today", args=[self.business.pk]))
+        self.assertContains(response, "À traiter aujourd’hui")
+        self.assertEqual((response.context["quote_count"], response.context["appointment_count"],
+                          response.context["order_count"], response.context["paid_count"]), (1, 1, 1, 0))
+        self.assertContains(response, result["order"].reference)
 
     def test_weekly_summary_counts_verified_orders_and_highlights_backlog(self):
         today = timezone.localdate()
@@ -188,7 +208,8 @@ class AgentCenterTests(TestCase):
         self.assertContains(response, "Conseiller immobilier")
         self.assertContains(response, 'id="main-navbar"', count=1)
         self.assertContains(response, f'<a href="{public}" class="nav-link es-agents-nav" aria-current="page">Agents IA</a>', html=True)
-        self.assertContains(response, '<article class="es-agents-card', count=sum(len(group.entries) for group in GROUPS))
+        self.assertEqual(response.context["result_count"], sum(len(group.entries) for group in GROUPS))
+        self.assertContains(response, 'id="appels-whatsapp"')
         self.assertContains(response, reverse("business:agents_home"))
         self.assertNotContains(response, f'href="{reverse("business:ai_arsenal")}"')
 

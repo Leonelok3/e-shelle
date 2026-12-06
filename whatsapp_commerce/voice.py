@@ -31,6 +31,6 @@ def transcribe_voice(connection, message):
         result = client.audio.transcriptions.create(
             model=getattr(settings, "OPENAI_TRANSCRIBE_MODEL", "whisper-1"),
             file=(f"note.{EXTENSIONS[mime]}", audio, mime),
-            prompt="Transcris fidèlement sans traduire, y compris si le message est en français, anglais ou pidgin.",
+            prompt="Transcris fidèlement sans traduire, y compris si le message est en français, anglais, portugais ou pidgin.",
         )
         return (result.text or "").strip()[:2000]

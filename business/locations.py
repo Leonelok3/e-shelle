@@ -10,6 +10,13 @@ from django.utils.translation import get_language
 COUNTRIES = json.loads(Path(__file__).with_name("locations.json").read_text(encoding="utf-8"))
 RANKED_CITIES = json.loads(Path(__file__).with_name("location_cities.json").read_text(encoding="utf-8"))["cities"]
 
+AFRICAN_ARAB_LEAGUE_MEMBERS = frozenset({"DJ", "DZ", "EG", "KM", "LY", "MA", "MR", "SD", "SO", "TN"})
+AFRICAN_NON_UN_MEMBER_CODES = frozenset({"EH", "IO", "RE", "SH", "YT"})
+PROFILE_COUNTRIES = tuple(
+    country for country in COUNTRIES
+    if country.get("africa") and country["code"] not in AFRICAN_ARAB_LEAGUE_MEMBERS | AFRICAN_NON_UN_MEMBER_CODES
+)
+
 
 def location_key(value):
     return unicodedata.normalize("NFC", value.strip()).casefold()
@@ -76,7 +83,6 @@ class BusinessLocationForm(forms.Form):
 
     def __init__(self, data=None, *, business=None, english=False):
         language = "en" if english else "fr"
-        self.suggestions = {"cities": CITY_SUGGESTIONS, "districts": DISTRICT_SUGGESTIONS}
         self.district_submitted = data is not None and "district" in data
         self.original = {field: getattr(business, field, "") for field in self.base_fields}
         current_country = COUNTRY_ALIASES.get(location_key(self.original["country"]))
@@ -97,24 +103,19 @@ class BusinessLocationForm(forms.Form):
         self.fields["country"].label = "Country" if english else "Pays"
         self.fields["city"].label = "City" if english else "Ville"
         self.fields["district"].label = "Neighbourhood (optional)" if english else "Quartier (facultatif)"
-        self.fields["country"].choices = [
-            ("", "Select a country" if english else "Choisir un pays"),
-            ("Africa" if english else "Afrique", self._choices(language, africa=True)),
-            ("Other countries and territories" if english else "Autres pays et territoires", self._choices(language, africa=False)),
-        ]
-        if initial["country"] and not current_country:
-            self.fields["country"].choices.append((initial["country"], initial["country"]))
+        countries = {stored_country(country): country[language] for country in PROFILE_COUNTRIES}
+        if initial["country"] and initial["country"] not in countries:
+            countries[initial["country"]] = current_country[language] if current_country else initial["country"]
+        choices = sorted(countries.items(), key=lambda item: unicodedata.normalize("NFKD", item[1].casefold()))
+        self.fields["country"].choices = [("", "Select a country" if english else "Choisir un pays"), *choices]
+        self.suggestions = {
+            "cities": {country: CITY_SUGGESTIONS[country] for country in countries if country in CITY_SUGGESTIONS},
+            "districts": {country: DISTRICT_SUGGESTIONS[country] for country in countries if country in DISTRICT_SUGGESTIONS},
+        }
         if business is not None:
             # Existing incomplete profiles remain editable without guessing their location.
             for field in ("country", "city"):
                 self.fields[field].required = bool(initial[field])
-
-    @staticmethod
-    def _choices(language, *, africa):
-        return sorted(
-            ((stored_country(country), country[language]) for country in COUNTRIES if country.get("africa", False) == africa),
-            key=lambda item: unicodedata.normalize("NFKD", item[1].casefold()),
-        )
 
     def clean(self):
         values = super().clean()

@@ -8,7 +8,10 @@
   {% include "business/provider_nav.html" with provider_tab="whatsapp" %}
   {% if request.user.is_staff %}<p><a href="{% url 'business:ai_arsenal' %}">Arsenal IA</a></p>{% endif %}
   <section class="es-wa-setup" aria-labelledby="agents-title">
-    <header class="es-wa-setup__header"><div><h1 id="agents-title">Mes agents</h1><p>{{ business.display_name }}</p></div></header>
+    <header class="es-wa-setup__header">
+      <div><h1 id="agents-title">Mes agents</h1><p>{{ business.display_name }}</p></div>
+      <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:today' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
+    </header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card es-wa-journey" id="mise-en-route" aria-labelledby="setup-journey-title">
@@ -60,6 +63,11 @@
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card"><h3>{% if estate %}Conseiller immobilier{% else %}Catalogue{% endif %}</h3><p>{{ offers }} offre{{ offers|pluralize }} disponible{{ offers|pluralize }}.</p><a href="{{ inventory }}">Gérer les offres</a>{% if can_import and not estate %}<a href="{% url 'whatsapp_commerce:catalog_forwarding' business.pk %}">Importer depuis WhatsApp</a>{% endif %}</article>
       <article class="es-wa-setup__card"><h3>Vendeur WhatsApp et vocal</h3><p>Réponses, conversations, test et réglage des notes vocales.</p><p>Notes vocales {% if voice_ready %}activées{% else %}à configurer{% endif %}.</p><a href="{{ dashboard }}#activation-agent">Ouvrir les réglages WhatsApp</a></article>
+      <article class="es-wa-setup__card">
+        <h3>{% if LANGUAGE_CODE == 'en' %}WhatsApp call assistant{% else %}Assistant d’appels WhatsApp{% endif %}</h3>
+        <p>{% if LANGUAGE_CODE == 'en' %}Check your connected number, test the voice assistant and review recent calls.{% else %}Vérifie ton numéro connecté, teste l’assistant vocal et consulte les appels récents.{% endif %}</p>
+        <a href="{% url 'whatsapp_commerce:voice_pilot' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Open WhatsApp calls{% else %}Ouvrir les appels WhatsApp{% endif %}</a>
+      </article>
       <article class="es-wa-setup__card"><h3>Rendez-vous</h3><p>{% if agenda %}Agenda relié{% else %}Agenda à relier{% endif %}.</p><a href="{{ dashboard }}#agent-booking-service">Choisir l’agenda</a>{% if eligible %}<a href="{% url 'whatsapp_commerce:business_workflows' business.pk %}">Rappels et suivis</a>{% endif %}</article>
       {% if eligible %}
         <article class="es-wa-setup__card">

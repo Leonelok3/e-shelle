@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -8,6 +9,8 @@ from .models import ConversationSession, Message
 from business.models import BusinessProfile
 from business.services import handle_ai_phone_capture
 from e_shelle_ai.services.central_agent import log_central_agent_query, route_message
+
+logger = logging.getLogger(__name__)
 
 
 def get_or_create_session(request):
@@ -28,8 +31,6 @@ def chat_view(request):
     """Page principale du chat universel."""
     session = get_or_create_session(request)
     initial_query = request.GET.get("q", "").strip()[:500]
-    if initial_query:
-        session.messages.all().delete()
     messages = session.messages.all()
     return render(
         request,
@@ -43,20 +44,28 @@ def send_message(request):
     """Recoit un message, appelle le routeur IA, sauvegarde et retourne la reponse."""
     try:
         data = json.loads(request.body or "{}")
-        user_input = data.get("message", "").strip()
-        business_id = data.get("business_id")
+    except (UnicodeDecodeError, ValueError):
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("message"), str):
+        return JsonResponse({"error": "invalid_message"}, status=400)
+    user_input = data["message"].strip()
+    if not user_input or len(user_input) > 1000:
+        return JsonResponse({"error": "invalid_message"}, status=400)
+    business_id = data.get("business_id")
+    if business_id not in (None, ""):
+        digits = str(business_id)
+        if not (digits.isascii() and digits.isdecimal() and len(digits) <= 19 and 0 < int(digits) < 2**63):
+            return JsonResponse({"error": "invalid_business"}, status=400)
+        business_id = int(digits)
 
-        if not user_input or len(user_input) > 1000:
-            return JsonResponse({"error": "Message invalide"}, status=400)
-
+    try:
         session = get_or_create_session(request)
+        history = list(reversed(session.messages.order_by("-created_at", "-pk").values("role", "content")[:10]))
         Message.objects.create(session=session, role="user", content=user_input)
-
-        history = list(session.messages.values("role", "content").order_by("created_at"))
         user = request.user if request.user.is_authenticated else None
         ai_response = None
         if business_id:
-            business = BusinessProfile.objects.filter(pk=business_id, is_active=True).first()
+            business = BusinessProfile.publicly_visible().filter(pk=business_id).first()
             if business:
                 captured_reply = handle_ai_phone_capture(user_input, business)
                 if captured_reply:
@@ -100,8 +109,9 @@ def send_message(request):
                 "results": ai_message.results,
             }
         )
-    except Exception as exc:
-        return JsonResponse({"error": str(exc)}, status=500)
+    except Exception:
+        logger.exception("Public chat response failed")
+        return JsonResponse({"error": "assistant_unavailable"}, status=500)
 
 
 @require_http_methods(["POST"])
