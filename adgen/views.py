@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.conf import settings
 
 from accounts.models import AppSubscription
-from .models import AdCampaign, AdContent, AdModule, AdUsageStat, SoraCreditWallet
+from .models import AdCampaign, AdContent, AdModule, AdUsageStat, SoraCreditWallet, STATUS_CHOICES
 from .forms import CampaignForm
 from .services.studio_usage import StudioLimitError
 
@@ -79,7 +79,7 @@ class DashboardView(PaidAdGenRequiredMixin, TemplateView):
         stat, _ = AdUsageStat.objects.get_or_create(user=user)
 
         ctx.update({
-            "campaigns": campaigns[:20],
+            "campaigns": campaigns[:6],
             "stat": stat,
             "total": campaigns.count(),
             "done": campaigns.filter(status="done").count(),
@@ -135,7 +135,12 @@ class CampaignCreateView(PaidAdGenRequiredMixin, UsageLimitMixin, CreateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["modules"] = AdModule.get_active_modules()
+        modules = list(AdModule.get_active_modules())
+        ctx["modules"] = modules
+        ctx["selected_modules"] = (
+            self.request.POST.getlist("modules") if self.request.method == "POST"
+            else [module.slug for module in modules if not module.is_premium]
+        )
         from .services.studio_offers import owned_offers
         ctx["offers"] = owned_offers(self.request.user)
         ctx["selected_offer"] = self.get_offer()
@@ -189,7 +194,20 @@ class CampaignListView(PaidAdGenRequiredMixin, ListView):
     paginate_by         = 20
 
     def get_queryset(self):
-        return AdCampaign.objects.filter(user=self.request.user).order_by("-created_at")
+        self.search_query = self.request.GET.get("q", "").strip()[:100]
+        status = self.request.GET.get("status", "")
+        self.selected_status = status if status in dict(STATUS_CHOICES) else ""
+        campaigns = AdCampaign.objects.filter(user=self.request.user).order_by("-created_at", "-pk")
+        if self.search_query:
+            campaigns = campaigns.filter(nom_produit__icontains=self.search_query)
+        if self.selected_status:
+            campaigns = campaigns.filter(status=self.selected_status)
+        return campaigns
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(search_query=self.search_query, selected_status=self.selected_status, status_choices=STATUS_CHOICES)
+        return context
 
 
 # ── Détail campagne ────────────────────────────────────────────────────────────

@@ -1,33 +1,50 @@
 {% extends "adgen/base_adgen.html" %}
 {% load es_home %}
-{% block title %}Abonnements — AdGen Studio{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Plans and usage{% else %}Forfaits et utilisation{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-<header class="adgen-hero-bg text-white px-4 py-12 text-center">
-  <p class="uppercase tracking-widest text-sm mb-3">AdGen Studio · par E-Shelle</p>
-  <h1 class="text-3xl sm:text-5xl font-black">Des publicités adaptées à votre activité.</h1>
-  <p class="max-w-2xl mx-auto mt-5 text-lg">Textes, voix-off et montages à partir de vos photos, dans un seul abonnement. Choisissez votre volume, gardez le contrôle.</p>
-</header>
-{% include "adgen/studio_usage.html" %}
-<main class="max-w-7xl mx-auto px-4 py-10">
-  <div class="grid md:grid-cols-3 gap-6">
-  {% for plan in plans %}
-    <article class="bg-white rounded-2xl border {% if plan.is_popular %}border-purple-500 shadow-lg{% else %}border-gray-200{% endif %} p-6 flex flex-col">
-      {% if plan.is_popular %}<p class="text-purple-700 font-bold mb-2">Pour publier régulièrement</p>{% endif %}
-      <h2 class="text-xl font-bold">{{ plan.name }}</h2>
-      <p class="text-3xl font-black my-5">{{ plan.price_xaf|home_dual_price }}<span class="text-sm text-gray-500 font-normal"> / 30 jours</span></p>
-      <ul class="space-y-3 mb-6 text-sm text-gray-700">{% for feature in plan.features %}<li>✓ {{ feature }}</li>{% endfor %}</ul>
-      <a class="mt-auto block text-center bg-purple-700 text-white font-bold rounded-xl px-4 py-3" href="{% url 'accounts:upgrade' %}?app=adgen">Choisir et payer mon forfait</a>
-    </article>
-  {% empty %}<p>Les offres sont en cours d’activation. Contactez E-Shelle pour votre abonnement.</p>{% endfor %}
+<section class="studio-hero studio-hero--compact">
+  <div class="studio-wrap">
+    <p class="studio-kicker">AdGen Studio</p>
+    <h1>{% if LANGUAGE_CODE == 'en' %}Plans and usage{% else %}Forfaits et utilisation{% endif %}</h1>
+    <p>{% if LANGUAGE_CODE == 'en' %}Compare copy, voice-over and photo video allowances for your production needs.{% else %}Compare les volumes de textes, voix-off et montages photo selon tes besoins de production.{% endif %}</p>
+    <div class="studio-actions"><a class="studio-btn studio-btn--primary" href="#forfaits">{% if LANGUAGE_CODE == 'en' %}Compare plans{% else %}Comparer les forfaits{% endif %}</a></div>
   </div>
-  <section class="bg-white rounded-2xl border border-gray-200 p-6 mt-8 space-y-4">
-    <h2 class="text-xl font-bold">Un fonctionnement clair</h2>
-    <p>Un lot de textes correspond à une nouvelle génération de contenu pour une campagne. Une nouvelle voix-off consomme le nombre de caractères du script. Les quotas portent sur les 30 derniers jours, même si vous changez de forfait.</p>
-    <p>Les téléchargements et corrections manuelles ne consomment aucune nouvelle génération. Refaire un montage utilise un montage ; réutiliser sa voix-off déjà créée ne consomme pas de nouveaux caractères.</p>
-    <p>Le montage inclus est une vidéo verticale de 15 secondes à partir de vos photos. Préparez une narration de 15 secondes maximum. Les ambiances incluses sont des mélodies synthétiques simples.</p>
-    <p>Les scènes vidéo générées par une API externe et le clonage vocal ne sont pas inclus et ne sont pas vendus dans ces offres. Votre budget de diffusion sur Facebook, TikTok ou d’autres réseaux reste séparé.</p>
-    <p>Un échec du montage local restitue le quota. Une tentative de voix-off envoyée au fournisseur peut rester comptabilisée en cas d’erreur incertaine, jusqu’à vérification par le support.</p>
-    <p>Les clients déjà abonnés conservent les droits de leur ancien forfait pendant sa validité. Les paiements utilisent le parcours E-Shelle existant ; aucun nouvel abonnement n’est activé sans validation du paiement.</p>
-  </section>
-</main>
+</section>
+{% include "adgen/studio_usage.html" %}
+<section class="studio-wrap studio-section" id="forfaits" aria-labelledby="studio-plan-heading">
+  <h2 id="studio-plan-heading">{% if LANGUAGE_CODE == 'en' %}Choose a plan{% else %}Choisir un forfait{% endif %}</h2>
+  <div class="studio-grid studio-plan-grid">
+    {% for plan in plans %}
+      <article class="studio-panel studio-plan{% if plan.is_popular %} studio-plan--popular{% endif %}">
+        <h3>{{ plan.name }}</h3>
+        <p class="studio-plan-price">{{ plan.price_xaf|home_dual_price }} <small>/ 30 {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}</small></p>
+        <ul>{% for feature in plan.features %}<li>{{ feature }}</li>{% endfor %}</ul>
+        <a class="studio-btn{% if plan.is_popular %} studio-btn--primary{% endif %}" href="{% url 'accounts:upgrade' %}?app=adgen">{% if LANGUAGE_CODE == 'en' %}Choose and pay for a plan{% else %}Choisir et payer mon forfait{% endif %}</a>
+      </article>
+    {% empty %}
+      <p>{% if LANGUAGE_CODE == 'en' %}Plans are being configured. Contact E-Shelle for access.{% else %}Les offres sont en cours d’activation. Contacte E-Shelle pour ton abonnement.{% endif %}</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="studio-wrap studio-section">
+  <div class="studio-panel">
+    <h2>{% if LANGUAGE_CODE == 'en' %}How allowances work{% else %}Comment fonctionnent les quotas ?{% endif %}</h2>
+    <details class="studio-plan-faq" open>
+      <summary>{% if LANGUAGE_CODE == 'en' %}Copy and voice-over{% else %}Textes et voix-off{% endif %}</summary>
+      <p>{% if LANGUAGE_CODE == 'en' %}Each new campaign copy generation uses one batch. A new voice-over uses the script’s character count. Allowances cover the last 30 days, including after a change of plan.{% else %}Chaque nouvelle génération de textes pour une campagne utilise un lot. Une voix-off consomme les caractères du script. Les quotas couvrent les 30 derniers jours, même après un changement de forfait.{% endif %}</p>
+    </details>
+    <details class="studio-plan-faq">
+      <summary>{% if LANGUAGE_CODE == 'en' %}Photo edits and downloads{% else %}Montages et téléchargements{% endif %}</summary>
+      <p>{% if LANGUAGE_CODE == 'en' %}The included edit is a 15-second vertical video made from photos. Downloads and manual edits are free. A new render uses an edit allowance, while reusing an existing voice-over uses no extra characters.{% else %}Le montage inclus est une vidéo verticale de 15 secondes à partir de tes photos. Les téléchargements et les corrections manuelles sont gratuits. Refaire un montage utilise le quota de montage. Réutiliser une voix-off déjà créée ne consomme aucun caractère.{% endif %}</p>
+    </details>
+    <details class="studio-plan-faq">
+      <summary>{% if LANGUAGE_CODE == 'en' %}External renders and failed attempts{% else %}Rendus externes et tentatives échouées{% endif %}</summary>
+      <p>{% if LANGUAGE_CODE == 'en' %}External video renders, voice cloning and advertising spend are separate. A failed local edit restores its allowance. A chargeable voice attempt may remain counted until support checks the provider’s result.{% else %}Les scènes générées par une API externe, le clonage vocal et le budget de diffusion sont séparés. Un échec de montage local restitue le quota. Une tentative de voix facturée peut rester comptabilisée jusqu’à vérification par le support.{% endif %}</p>
+    </details>
+    <details class="studio-plan-faq">
+      <summary>{% if LANGUAGE_CODE == 'en' %}Changes and payment{% else %}Changements et paiement{% endif %}</summary>
+      <p>{% if LANGUAGE_CODE == 'en' %}Existing plan rights continue until expiry. New subscriptions use the E-Shelle payment flow and activate after payment validation.{% else %}Les droits d’un ancien forfait restent valables jusqu’à son échéance. Les nouveaux abonnements passent par le paiement E-Shelle et s’activent après validation du règlement.{% endif %}</p>
+    </details>
+  </div>
+</section>
 {% endblock %}

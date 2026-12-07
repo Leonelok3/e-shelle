@@ -1,200 +1,55 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{{ lecon.titre }} &mdash; {{ formation.titre }}</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-  <style>
-    body { font-family: 'Inter', sans-serif; }
-    .lecon-item.active { background: #8B5CF620; border-left: 3px solid #8B5CF6; }
-    .prose-content h1,.prose-content h2,.prose-content h3 { font-weight: 800; margin: 1.5rem 0 .75rem; }
-    .prose-content p { margin-bottom: 1rem; line-height: 1.75; }
-    .prose-content ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
-    .prose-content li { margin-bottom: .4rem; }
-    .prose-content strong { font-weight: 700; }
-    .prose-content code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: .875rem; }
-    .prose-content pre { background: #1e1e2e; color: #cdd6f4; padding: 1.25rem; border-radius: .75rem; overflow-x: auto; margin: 1.25rem 0; }
-    iframe.video-embed { width: 100%; aspect-ratio: 16/9; border-radius: .75rem; }
-  </style>
-</head>
-<body class="bg-gray-50 antialiased">
-
-<!-- Topbar compacte -->
-<nav class="bg-white border-b border-gray-100 h-14 flex items-center px-4 gap-4 sticky top-0 z-40 shadow-sm">
-  <a href="/" class="flex items-center gap-2 flex-shrink-0">
-    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-black text-sm"
-         style="background:linear-gradient(135deg,#1B6534,#2d9a55)">E</div>
-    <span class="font-black text-gray-900 hidden sm:block">E<span style="color:#1B6534">-Shelle</span></span>
-  </a>
-  <span class="text-gray-300">/</span>
-  <a href="{% url 'formations:detail' formation.slug %}"
-     class="text-sm font-semibold text-gray-600 hover:text-purple-700 transition truncate max-w-xs">
-    {{ formation.titre }}
-  </a>
-  <div class="ml-auto flex items-center gap-3">
-    <a href="{% url 'formations:mon_dashboard' %}" class="text-sm font-medium text-gray-500 hover:text-gray-700">Mon espace</a>
+{% extends "partials/digital_experience.html" %}
+{% block title %}{{ lecon.titre }} · E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block digital_content %}
+<section class="digital-hero digital-hero--compact">
+  <div class="digital-wrap">
+    <a class="digital-link" href="{% url 'formations:detail' formation.slug %}#programme">← {{ formation.titre }}</a>
+    <p class="digital-kicker">{{ lecon.chapitre.titre }}</p>
+    <h1>{{ lecon.titre }}</h1>
+    <p>{{ lecon.get_type_lecon_display }} · {{ lecon.duree }} min{% if progression.completee %} · {% if LANGUAGE_CODE == 'en' %}Completed{% else %}Terminée{% endif %}{% endif %}</p>
   </div>
-</nav>
-{% include "branding/eshelle_africa_bar.html" %}
-
-<!-- Layout lecteur -->
-<div class="flex h-[calc(100vh-3.5rem)] overflow-hidden">
-
-  <!-- Sidebar cours -->
-  <aside class="w-80 bg-white border-r border-gray-100 flex-shrink-0 overflow-y-auto hidden lg:block">
-    <div class="p-4 border-b border-gray-100">
-      <h2 class="font-black text-gray-900 text-sm leading-snug">{{ formation.titre }}</h2>
-      {% if inscription_pct %}
-      <div class="mt-2">
-        <div class="flex justify-between text-xs text-gray-400 mb-1">
-          <span>Progression</span>
-          <span class="font-semibold text-purple-600">{{ inscription_pct }}%</span>
-        </div>
-        <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full bg-purple-500 rounded-full" style="width:{{ inscription_pct }}%"></div>
-        </div>
-      </div>
-      {% endif %}
-    </div>
-    <div class="divide-y divide-gray-50">
-      {% for l in lecons_all %}
-      <a href="{% url 'formations:lecteur' formation.slug l.pk %}"
-         class="lecon-item flex items-start gap-3 px-4 py-3 hover:bg-gray-50 transition
-                {% if l.pk == lecon.pk %}active{% endif %}">
-        <div class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-xs
-                    {% if l.pk in completees %}bg-green-500 text-white{% elif l.pk == lecon.pk %}bg-purple-600 text-white{% else %}bg-gray-100 text-gray-400{% endif %}">
-          {% if l.pk in completees %}&#10003;{% elif l.pk == lecon.pk %}&bull;{% else %}{{ forloop.counter }}{% endif %}
-        </div>
-        <div class="min-w-0">
-          <div class="text-xs font-semibold text-gray-700 leading-snug truncate">{{ l.titre }}</div>
-          <div class="text-xs text-gray-400 mt-0.5">{{ l.duree }} min</div>
-        </div>
-      </a>
-      {% endfor %}
-    </div>
-  </aside>
-
-  <!-- Contenu lecon -->
-  <main class="flex-1 overflow-y-auto">
-    <div class="max-w-3xl mx-auto px-4 sm:px-8 py-8">
-
-      <!-- En-tete lecon -->
-      <div class="mb-6">
-        <div class="flex items-center gap-2 text-xs text-purple-600 font-semibold mb-2">
-          <span>{{ lecon.chapitre.titre }}</span>
-        </div>
-        <h1 class="text-2xl font-black text-gray-900 mb-2">{{ lecon.titre }}</h1>
-        <div class="flex items-center gap-3 text-sm text-gray-400">
-          <span>
-            {% if lecon.type_lecon == 'video' %}Video
-            {% elif lecon.type_lecon == 'quiz' %}Quiz
-            {% elif lecon.type_lecon == 'pdf' %}Document PDF
-            {% elif lecon.type_lecon == 'tp' %}TP Pratique
-            {% else %}Article{% endif %}
-          </span>
-          <span>&bull;</span>
-          <span>{{ lecon.duree }} min</span>
-          {% if progression.completee %}
-          <span class="ml-2 text-green-600 font-semibold">&#10003; Termine</span>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- Video si presente -->
-      {% if lecon.video_url %}
-      <div class="mb-8">
-        {% if 'youtube.com' in lecon.video_url or 'youtu.be' in lecon.video_url %}
-        <div class="rounded-2xl overflow-hidden shadow-lg">
-          <iframe class="video-embed" src="{{ lecon.video_url }}" allowfullscreen></iframe>
-        </div>
-        {% else %}
-        <video controls class="w-full rounded-2xl shadow-lg" style="max-height:450px">
-          <source src="{{ lecon.video_url }}">
-        </video>
-        {% endif %}
-      </div>
-      {% endif %}
-
-      <!-- Contenu texte -->
-      {% if lecon.contenu %}
-      <div class="prose-content bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 mb-8 text-gray-700 text-sm leading-relaxed">
-        {{ lecon.contenu|safe }}
-      </div>
-      {% endif %}
-
-      <!-- PDF -->
-      {% if lecon.fichier_pdf %}
-      <div class="mb-8">
-        <a href="{{ lecon.fichier_pdf.url }}" target="_blank"
-           class="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition">
-          <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">
-            &#128196;
-          </div>
-          <div>
-            <div class="font-bold text-gray-800 text-sm">Document PDF</div>
-            <div class="text-xs text-gray-400 mt-0.5">Cliquez pour telecharger</div>
-          </div>
-          <span class="ml-auto text-purple-600 font-bold text-sm">Telecharger</span>
-        </a>
-      </div>
-      {% endif %}
-
-      <!-- Marquer comme termine -->
-      {% if not progression.completee %}
-      <form method="post" class="mb-6">
-        {% csrf_token %}
-        <button type="submit" name="complete" value="1"
-                class="w-full py-4 rounded-2xl font-black text-white text-sm transition hover:opacity-90"
-                style="background:linear-gradient(135deg,#22c55e,#16a34a)">
-          &#10003; Marquer comme termine et continuer
-        </button>
-      </form>
+</section>
+<div class="digital-wrap digital-section digital-columns digital-columns--reader">
+  <details class="digital-panel digital-aside" open>
+    <summary>{% if LANGUAGE_CODE == 'en' %}Course lessons{% else %}Leçons de la formation{% endif %}</summary>
+    <nav class="digital-lesson-nav" aria-label="{% if LANGUAGE_CODE == 'en' %}Course syllabus{% else %}Programme de la formation{% endif %}">
+      <ul class="digital-list">
+        {% for lesson in lecons_all %}
+          <li>
+            {% if has_course_access or lesson.is_free %}
+              <a href="{% url 'formations:lecteur' formation.slug lesson.pk %}"{% if lesson.pk == lecon.pk %} aria-current="page"{% endif %}>{{ lesson.titre }}{% if lesson.pk in completees %} <span aria-label="{% if LANGUAGE_CODE == 'en' %}Completed{% else %}Terminée{% endif %}">✓</span>{% endif %}</a>
+            {% else %}
+              <span class="digital-row digital-muted">{{ lesson.titre }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </details>
+  <article class="digital-panel digital-stack">
+    {% if lecon.video_url %}
+      {% if 'youtube.com' in lecon.video_url or 'youtu.be' in lecon.video_url %}
+        <iframe class="digital-media" src="{{ lecon.video_url }}" title="{{ lecon.titre }}" allowfullscreen></iframe>
       {% else %}
-      <div class="mb-6 bg-green-50 border border-green-100 rounded-2xl p-4 text-center">
-        <span class="text-green-700 font-bold text-sm">&#10003; Lecon completee !</span>
-      </div>
+        <video class="digital-media" controls preload="metadata" src="{{ lecon.video_url }}"></video>
       {% endif %}
-
-      <!-- Navigation prev / next -->
-      <div class="flex gap-3 mb-10">
-        {% if lecon_prev %}
-        <a href="{% url 'formations:lecteur' formation.slug lecon_prev.pk %}"
-           class="flex-1 flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition group">
-          <span class="text-gray-400 group-hover:text-purple-600 font-black">&larr;</span>
-          <div class="min-w-0">
-            <div class="text-xs text-gray-400">Precedent</div>
-            <div class="text-sm font-semibold text-gray-700 truncate">{{ lecon_prev.titre }}</div>
-          </div>
-        </a>
-        {% else %}
-        <div class="flex-1"></div>
-        {% endif %}
-
-        {% if lecon_next %}
-        <a href="{% url 'formations:lecteur' formation.slug lecon_next.pk %}"
-           class="flex-1 flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition group justify-end text-right">
-          <div class="min-w-0">
-            <div class="text-xs text-gray-400">Suivant</div>
-            <div class="text-sm font-semibold text-gray-700 truncate">{{ lecon_next.titre }}</div>
-          </div>
-          <span class="text-gray-400 group-hover:text-purple-600 font-black">&rarr;</span>
-        </a>
-        {% else %}
-        <a href="{% url 'formations:mon_dashboard' %}"
-           class="flex-1 flex items-center justify-center gap-2 bg-purple-600 text-white rounded-2xl p-4 font-bold text-sm hover:bg-purple-700 transition">
-          Terminer le cours &#127881;
-        </a>
-        {% endif %}
-      </div>
-
-    </div>
-  </main>
-
+    {% endif %}
+    {% if lecon.contenu %}<div class="digital-prose">{{ lecon.contenu|safe }}</div>{% endif %}
+    {% if lecon.fichier_pdf %}
+      <div><a class="digital-btn" href="{{ lecon.fichier_pdf.url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Open the PDF{% else %}Ouvrir le document PDF{% endif %}</a></div>
+    {% endif %}
+    {% if not progression.completee %}
+      <form method="post">
+        {% csrf_token %}
+        <button class="digital-btn digital-btn--primary" type="submit" name="complete" value="1">{% if LANGUAGE_CODE == 'en' %}Mark as complete{% else %}Marquer comme terminée{% endif %}</button>
+      </form>
+    {% endif %}
+    <nav class="digital-actions" aria-label="{% if LANGUAGE_CODE == 'en' %}Lesson navigation{% else %}Navigation entre les leçons{% endif %}">
+      {% if lecon_prev and has_course_access or lecon_prev.is_free %}<a class="digital-btn" href="{% url 'formations:lecteur' formation.slug lecon_prev.pk %}">← {% if LANGUAGE_CODE == 'en' %}Previous lesson{% else %}Leçon précédente{% endif %}</a>{% endif %}
+      {% if lecon_next and has_course_access or lecon_next.is_free %}<a class="digital-btn" href="{% url 'formations:lecteur' formation.slug lecon_next.pk %}">{% if LANGUAGE_CODE == 'en' %}Next lesson{% else %}Leçon suivante{% endif %} →</a>{% endif %}
+      <a class="digital-link" href="{% url 'formations:mon_dashboard' %}">{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %}</a>
+    </nav>
+  </article>
 </div>
-
-</body>
-</html>
+{% endblock %}

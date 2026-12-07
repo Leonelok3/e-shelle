@@ -5,7 +5,8 @@ Catalogue, détail formation, lecteur de cours, dashboard apprenant.
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Prefetch, Q, Subquery
+from django.views.decorators.cache import never_cache
 
 from .models import (
     Categorie, Formation, Chapitre, Lecon, Inscription,
@@ -23,7 +24,7 @@ def catalogue(request):
     niveau    = request.GET.get("niveau", "")
     langue    = request.GET.get("langue", "")
     gratuit   = request.GET.get("gratuit", "")
-    recherche = request.GET.get("q", "")
+    recherche = request.GET.get("q", "").strip()
 
     if cat_slug:
         formations = formations.filter(categorie__slug=cat_slug)
@@ -40,18 +41,9 @@ def catalogue(request):
 
     # Tri
     tri = request.GET.get("tri", "-created_at")
+    if tri not in {"-created_at", "prix", "-prix", "-nb_inscrits", "-note_moyenne", "titre"}:
+        tri = "-created_at"
     formations = formations.order_by(tri)
-
-    classes_math = [
-        ("3eme",   "3ème"),
-        ("2nde",   "2nde"),
-        ("1ere_a", "1ère A"),
-        ("1ere_c", "1ère C"),
-        ("1ere_d", "1ère D"),
-        ("tle_a",  "Tle A"),
-        ("tle_c",  "Tle C"),
-        ("tle_d",  "Tle D"),
-    ]
 
     context = {
         "formations":   formations,
@@ -62,15 +54,20 @@ def catalogue(request):
         "recherche":    recherche,
         "niveaux":      Formation.NIVEAUX,
         "langues":      Formation.LANGUES,
-        "classes_math": classes_math,
+        "gratuit": gratuit,
+        "tri": tri,
     }
+    if not (cat_slug or niveau or langue or gratuit or recherche or tri != "-created_at"):
+        context["featured_course"] = formations.filter(is_featured=True).first() or formations.first()
     return render(request, "formations/catalogue.html", context)
 
 
 def detail(request, slug):
     """Page détail d'une formation."""
     formation = get_object_or_404(Formation, slug=slug, is_published=True)
-    chapitres = formation.chapitres.prefetch_related("lecons").order_by("ordre")
+    chapitres = formation.chapitres.filter(lecons__is_published=True).distinct().prefetch_related(
+        Prefetch("lecons", queryset=Lecon.objects.filter(is_published=True).order_by("ordre", "pk")),
+    ).order_by("ordre", "pk")
     avis      = formation.avis.select_related("utilisateur").order_by("-created_at")[:6]
 
     # Vérifier si l'utilisateur est inscrit
@@ -94,29 +91,26 @@ def detail(request, slug):
         "avis":       avis,
         "inscrit":    inscrit,
         "progression_pct": progression_pct,
+        "resume_lesson_id": _resume_lesson(request.user, formation.pk) if inscrit else None,
         "formations_similaires": formations_similaires,
     }
     return render(request, "formations/detail.html", context)
 
 
 @login_required
+@never_cache
 def lecteur(request, formation_slug, lecon_id):
     """Lecteur de cours — affiche une leçon et sa progression."""
     formation = get_object_or_404(Formation, slug=formation_slug, is_published=True)
-    lecon     = get_object_or_404(Lecon, pk=lecon_id, chapitre__formation=formation)
+    lecon = get_object_or_404(Lecon.objects.select_related("chapitre"), pk=lecon_id, chapitre__formation=formation, is_published=True)
 
     # Vérifier l'accès
-    if not lecon.is_free:
-        inscription = Inscription.objects.filter(
-            utilisateur=request.user, formation=formation
-        ).first()
-        if not inscription and not request.user.is_staff:
-            return redirect("formations:detail", slug=formation_slug)
+    has_course_access = request.user.is_staff or Inscription.objects.filter(utilisateur=request.user, formation=formation).exists()
+    if not lecon.is_free and not has_course_access:
+        return redirect("formations:detail", slug=formation_slug)
 
     # Toutes les leçons (pour la sidebar)
-    lecons_all = Lecon.objects.filter(
-        chapitre__formation=formation, is_published=True
-    ).select_related("chapitre").order_by("chapitre__ordre", "ordre")
+    lecons_all = _published_lessons(formation.pk).select_related("chapitre")
 
     # Progression existante
     progression, _ = Progression.objects.get_or_create(
@@ -152,6 +146,7 @@ def lecteur(request, formation_slug, lecon_id):
         "lecon_next":  lecon_next,
         "progression": progression,
         "completees":  completees,
+        "has_course_access": has_course_access,
     }
     return render(request, "formations/lecteur.html", context)
 
@@ -169,6 +164,7 @@ def _update_inscription_progress(user, formation):
     nb_completees = Progression.objects.filter(
         utilisateur=user,
         lecon__chapitre__formation=formation,
+        lecon__is_published=True,
         completee=True
     ).count()
     inscription.progression_pct = int(nb_completees / nb_total * 100)
@@ -179,11 +175,14 @@ def _update_inscription_progress(user, formation):
 
 
 @login_required
+@never_cache
 def mon_dashboard(request):
     """Dashboard de l'apprenant : inscriptions, progressions, badges."""
     inscriptions = Inscription.objects.filter(
         utilisateur=request.user
-    ).select_related("formation").order_by("-date_inscription")
+    ).select_related("formation", "formation__categorie").annotate(
+        next_lesson_id=Subquery(_remaining_lessons(request.user, OuterRef("formation_id")).values("pk")[:1]),
+    ).order_by("-date_inscription")
 
     certificats = Certificat.objects.filter(
         utilisateur=request.user
@@ -205,6 +204,11 @@ def mon_dashboard(request):
 def inscrire(request, slug):
     """Inscrire l'utilisateur à une formation (gratuite ou après paiement)."""
     formation = get_object_or_404(Formation, slug=slug, is_published=True)
+    if Inscription.objects.filter(utilisateur=request.user, formation=formation).exists():
+        lesson_id = _resume_lesson(request.user, formation.pk)
+        if lesson_id:
+            return redirect("formations:lecteur", formation_slug=slug, lecon_id=lesson_id)
+        return redirect("formations:mon_dashboard")
 
     if formation.prix > 0:
         return redirect("payments:payer_formation", formation_id=formation.pk)
@@ -217,13 +221,21 @@ def inscrire(request, slug):
         formation.nb_inscrits += 1
         formation.save(update_fields=["nb_inscrits"])
 
-    return redirect("formations:lecteur", formation_slug=slug,
-                    lecon_id=_premiere_lecon(formation))
+    lesson_id = _resume_lesson(request.user, formation.pk)
+    if lesson_id:
+        return redirect("formations:lecteur", formation_slug=slug, lecon_id=lesson_id)
+    return redirect("formations:mon_dashboard")
 
 
-def _premiere_lecon(formation):
-    """Retourne l'ID de la première leçon publiée."""
-    lecon = Lecon.objects.filter(
-        chapitre__formation=formation, is_published=True
-    ).order_by("chapitre__ordre", "ordre").first()
-    return lecon.pk if lecon else 0
+def _published_lessons(formation_id):
+    return Lecon.objects.filter(chapitre__formation_id=formation_id, is_published=True).order_by("chapitre__ordre", "chapitre_id", "ordre", "pk")
+
+
+def _remaining_lessons(user, formation_id):
+    completed = Progression.objects.filter(utilisateur=user, lecon_id=OuterRef("pk"), completee=True)
+    return _published_lessons(formation_id).filter(~Exists(completed))
+
+
+def _resume_lesson(user, formation_id):
+    return (_remaining_lessons(user, formation_id).values_list("pk", flat=True).first()
+            or _published_lessons(formation_id).values_list("pk", flat=True).first())

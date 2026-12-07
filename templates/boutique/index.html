@@ -1,98 +1,68 @@
-{% extends "base.html" %}
-{% load es_home %}
-{% load static %}
-
-{% block title %}{% if LANGUAGE_CODE == 'en' %}Digital store — E-Shelle Africa{% else %}Boutique numérique — E-Shelle Afrique{% endif %}{% endblock %}
-{% block nav_boutique %}active{% endblock %}
-
-{% block content %}
-<main class="digital-store" style="padding-top:5rem">
-  <section class="section" style="padding-bottom:2rem;background:linear-gradient(145deg,#0a1f16,#123b29);border-bottom:1px solid var(--border)">
-    <div class="container">
-      <span class="section-label" style="display:inline-flex">🛍️ Boutique numérique</span>
-      <h1 class="section-title" style="margin:.8rem 0;color:#fff">{% if LANGUAGE_CODE == 'en' %}Digital products for Africa and the diaspora{% else %}Produits numériques pour l’Afrique et la diaspora{% endif %}</h1>
-      <p style="max-width:720px;color:#e3eee6;line-height:1.7">{% if LANGUAGE_CODE == 'en' %}Browse ebooks, templates, tools and other resources published in the E-Shelle store.{% else %}Retrouve les ebooks, modèles, outils et autres ressources publiés dans la boutique E-Shelle.{% endif %}</p>
-      <form method="get" action="{% url 'boutique:index' %}" style="display:flex;gap:.6rem;max-width:650px;margin-top:1.4rem">
-        <input type="search" name="q" value="{{ recherche }}" class="form-control" placeholder="Rechercher un produit numérique…" aria-label="Rechercher un produit numérique">
-        <button type="submit" class="btn btn-primary">Rechercher</button>
-      </form>
+{% extends "partials/digital_experience.html" %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Digital store{% else %}Boutique digitale{% endif %} · E-Shelle{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Explore E-Shelle ebooks, templates and digital tools for Africa and the diaspora.{% else %}Explore les ebooks, modèles et outils numériques E-Shelle pour l’Afrique et la diaspora.{% endif %}{% endblock %}
+{% block digital_content %}
+{% url 'boutique:index' as catalogue_url %}
+<section class="digital-hero">
+  <div class="digital-wrap digital-hero-grid">
+    <div>
+      <p class="digital-kicker">{% if LANGUAGE_CODE == 'en' %}Digital store{% else %}Boutique digitale{% endif %}</p>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Resources you can <em>put to work.</em>{% else %}Des ressources <em>prêtes à utiliser.</em>{% endif %}</h1>
+      <p>{% if LANGUAGE_CODE == 'en' %}Find ebooks, templates and digital tools for Africa and the diaspora.{% else %}Retrouve des ebooks, des modèles et des outils numériques pour l’Afrique et la diaspora.{% endif %}</p>
+      <div class="digital-actions">
+        <a class="digital-btn digital-btn--primary" href="#catalogue">{% if LANGUAGE_CODE == 'en' %}Browse resources{% else %}Explorer les ressources{% endif %}</a>
+        <a class="digital-btn" href="{% url 'boutique:panier' %}">{% if LANGUAGE_CODE == 'en' %}My cart{% else %}Mon panier{% endif %}</a>
+      </div>
     </div>
-  </section>
-
-  <section class="section" style="padding-top:2rem">
-    <div class="container">
-      <div style="display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem">
-        <div>
-          <div class="section-label" style="display:inline-flex">Catalogue public</div>
-          <h2 class="section-title" style="margin:.5rem 0 0">Tous les produits publiés</h2>
-        </div>
-        <p style="margin:0;color:var(--text-muted)">{{ produits.count }} produit{{ produits.count|pluralize }}</p>
-      </div>
-
-      <form method="get" action="{% url 'boutique:index' %}" class="glass-card" style="display:flex;align-items:end;gap:.8rem;flex-wrap:wrap;margin-bottom:1.5rem">
-        {% if recherche %}<input type="hidden" name="q" value="{{ recherche }}">{% endif %}
-        <label style="display:grid;gap:.35rem;flex:1;min-width:150px;font-size:.8rem;color:var(--text-muted)">Catégorie
-          <select name="categorie" class="form-control">
-            <option value="">Toutes</option>
-            {% for categorie in categories %}<option value="{{ categorie.slug }}" {% if cat_slug == categorie.slug %}selected{% endif %}>{{ categorie.icone }} {{ categorie.display_name }}</option>{% endfor %}
-          </select>
-        </label>
-        <label style="display:grid;gap:.35rem;flex:1;min-width:150px;font-size:.8rem;color:var(--text-muted)">Type de produit
-          <select name="type" class="form-control">
-            <option value="">Tous les types</option>
-            {% for value, label in types %}<option value="{{ value }}" {% if type_prod == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-          </select>
-        </label>
-        <label style="display:grid;gap:.35rem;flex:1;min-width:150px;font-size:.8rem;color:var(--text-muted)">Trier par
-          <select name="tri" class="form-control">
-            <option value="-created_at" {% if tri == '-created_at' %}selected{% endif %}>Plus récents</option>
-            <option value="prix" {% if tri == 'prix' %}selected{% endif %}>Prix croissant</option>
-            <option value="-prix" {% if tri == '-prix' %}selected{% endif %}>Prix décroissant</option>
-            <option value="-nb_ventes" {% if tri == '-nb_ventes' %}selected{% endif %}>Meilleures ventes</option>
-            <option value="-note_moyenne" {% if tri == '-note_moyenne' %}selected{% endif %}>Mieux notés</option>
-          </select>
-        </label>
-        <label style="display:flex;align-items:center;gap:.5rem;min-height:42px;color:var(--text-primary)">
-          <input type="checkbox" name="gratuit" value="1" {% if gratuit %}checked{% endif %}> Gratuits
-        </label>
-        <button type="submit" class="btn btn-outline">Filtrer</button>
-      </form>
-
-      {% if produits %}
-      <div class="grid-3">
-        {% for produit in produits %}
-        <article class="product-card">
-          <a class="product-thumbnail" href="{% url 'boutique:detail' slug=produit.slug %}" style="display:block;text-decoration:none">
-            {% if produit.thumbnail %}<img src="{{ produit.thumbnail.url }}" alt="{{ produit.display_title }}" loading="lazy">
-            {% else %}<div style="width:100%;height:100%;min-height:180px;display:grid;place-items:center;font-size:3rem;background:linear-gradient(135deg,#eaf7f0,#fff4df)">📦</div>{% endif %}
-            <span class="product-badges">
-              {% if produit.is_featured %}<span class="badge badge-orange">⭐ À découvrir</span>{% endif %}
-              {% if produit.is_gratuit %}<span class="badge badge-green">Gratuit</span>{% endif %}
-              {% if produit.pourcentage_reduction %}<span class="badge badge-red">-{{ produit.pourcentage_reduction }}%</span>{% endif %}
-            </span>
-          </a>
-          <div class="product-body">
-            <div class="product-category">{{ produit.categorie.icone }} {{ produit.categorie.display_name }}</div>
-            <h3 class="product-title"><a href="{% url 'boutique:detail' slug=produit.slug %}" style="color:inherit">{{ produit.display_title }}</a></h3>
-            <p style="font-size:.85rem;color:var(--text-muted);line-height:1.55;margin:.5rem 0">{{ produit.display_short_description|truncatechars:130 }}</p>
-            {% if produit.note_moyenne > 0 %}<div class="course-stars">★ {{ produit.note_moyenne|floatformat:1 }} <span>({{ produit.nb_avis }} avis)</span></div>{% endif %}
-          </div>
-          <div class="product-footer">
-            <div class="product-price">{% if produit.prix_barre %}<span class="product-price-original">{{ produit.prix_barre|home_dual_price }}</span>{% endif %}{% if produit.is_gratuit %}Gratuit{% else %}{{ produit.prix|home_dual_price }}{% endif %}</div>
-            <form method="post" action="{% url 'boutique:ajouter' produit_id=produit.pk %}">{% csrf_token %}<button type="submit" class="add-to-cart" title="Ajouter au panier" aria-label="Ajouter {{ produit.display_title }} au panier">🛒</button></form>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="glass-card" style="padding:3rem 1.5rem;text-align:center">
-        <div style="font-size:3rem;margin-bottom:.8rem">📦</div>
-        <h3 style="margin:0 0 .6rem">Aucun produit publié dans cette sélection</h3>
-        <p style="color:var(--text-muted)">Essaie une autre recherche ou enlève certains filtres. Les produits apparaîtront ici après leur publication.</p>
-        <a href="{% url 'boutique:index' %}" class="btn btn-outline">Voir tous les produits</a>
-      </div>
-      {% endif %}
+    {% if featured_product.thumbnail %}
+      <a class="digital-feature" href="{% url 'boutique:detail' featured_product.slug %}">
+        <img src="{{ featured_product.thumbnail.url }}" alt="" width="300" height="300" fetchpriority="high">
+        <div><span>{% if LANGUAGE_CODE == 'en' %}From the store{% else %}À découvrir{% endif %}</span><strong>{{ featured_product.display_title }}</strong></div>
+      </a>
+    {% endif %}
+  </div>
+</section>
+<section class="digital-wrap digital-section" id="catalogue" aria-labelledby="digital-catalogue-title">
+  <div class="digital-heading">
+    <h2 id="digital-catalogue-title">{% if LANGUAGE_CODE == 'en' %}Find a resource{% else %}Trouver une ressource{% endif %}</h2>
+    <p class="digital-muted">{{ produits|length }} {% if LANGUAGE_CODE == 'en' %}product{{ produits|length|pluralize }}{% else %}produit{{ produits|length|pluralize }}{% endif %}</p>
+  </div>
+  <form method="get" action="{{ catalogue_url }}#catalogue" class="digital-filters" role="search">
+    <label class="digital-search">{% if LANGUAGE_CODE == 'en' %}Search the store{% else %}Rechercher dans la boutique{% endif %}
+      <input name="q" type="search" value="{{ recherche }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Ebook, template, topic…{% else %}Ebook, modèle, sujet…{% endif %}">
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Category{% else %}Catégorie{% endif %}
+      <select name="categorie">
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All categories{% else %}Toutes les catégories{% endif %}</option>
+        {% for categorie in categories %}<option value="{{ categorie.slug }}"{% if cat_slug == categorie.slug %} selected{% endif %}>{{ categorie.display_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Format
+      <select name="type">
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All formats{% else %}Tous les formats{% endif %}</option>
+        {% for value, label in types %}<option value="{{ value }}"{% if type_prod == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Sort by{% else %}Trier par{% endif %}
+      <select name="tri">
+        <option value="-created_at"{% if tri == '-created_at' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Newest{% else %}Plus récents{% endif %}</option>
+        <option value="prix"{% if tri == 'prix' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Lowest price{% else %}Prix croissant{% endif %}</option>
+        <option value="-prix"{% if tri == '-prix' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Highest price{% else %}Prix décroissant{% endif %}</option>
+        <option value="-nb_ventes"{% if tri == '-nb_ventes' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Best selling{% else %}Meilleures ventes{% endif %}</option>
+        <option value="-note_moyenne"{% if tri == '-note_moyenne' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Top rated{% else %}Mieux notés{% endif %}</option>
+      </select>
+    </label>
+    <label class="digital-check"><input type="checkbox" name="gratuit" value="1"{% if gratuit %} checked{% endif %}> {% if LANGUAGE_CODE == 'en' %}Free only{% else %}Gratuits uniquement{% endif %}</label>
+    <button class="digital-btn digital-btn--primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Apply filters{% else %}Appliquer les filtres{% endif %}</button>
+  </form>
+  {% if produits %}
+    <div class="digital-grid">{% for produit in produits %}{% include "boutique/product_card.html" %}{% endfor %}</div>
+  {% else %}
+    <div class="digital-panel digital-empty">
+      <h3>{% if LANGUAGE_CODE == 'en' %}No products found{% else %}Aucun produit trouvé{% endif %}</h3>
+      <p class="digital-muted">{% if LANGUAGE_CODE == 'en' %}Try another keyword or reset your filters.{% else %}Essaie un autre mot-clé ou réinitialise les filtres.{% endif %}</p>
+      <div class="digital-actions"><a class="digital-btn" href="{{ catalogue_url }}#catalogue">{% if LANGUAGE_CODE == 'en' %}See all products{% else %}Voir tous les produits{% endif %}</a></div>
     </div>
-  </section>
-</main>
+  {% endif %}
+</section>
 {% endblock %}

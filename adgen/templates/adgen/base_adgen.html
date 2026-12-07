@@ -1,178 +1,104 @@
 {% load i18n static %}
 {% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'fr' }}" class="scroll-smooth">
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{% block title %}AdGen — Générateur de publicités IA{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}Générez vos publicités en 20 secondes grâce à l'IA — titres, posts sociaux, scripts TikTok, messages WhatsApp.{% endblock %}"/>
-
-  <!-- Tailwind CDN -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AdGen Studio · E-Shelle{% endblock %}</title>
+  <meta name="robots" content="noindex, follow">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" href="{% static 'img/logo.png' %}">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            adgen: {
-              primary: '#6C3FE8',
-              light:   '#f5f3ff',
-              accent:  '#F5A623',
-              dark:    '#3b0764',
-            }
-          },
-          fontFamily: { sans: ['Inter','system-ui','sans-serif'] }
+    if (window.tailwind) {
+      const studioGreen = {
+        50: '#edf5ee', 100: '#deece0', 200: '#c3dbc9', 300: '#a2c5ad',
+        400: '#71a388', 500: '#4e8269', 600: '#33684f', 700: '#25543f',
+        800: '#194331', 900: '#103325', 950: '#0c2721'
+      };
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              adgen: { primary: '#25543f', light: '#edf5ee', accent: '#f4a259', dark: '#0c2721' },
+              purple: studioGreen, violet: studioGreen
+            },
+            fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          }
         }
-      }
+      };
     }
   </script>
-
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-
-  <!-- CSRF -->
-  <meta name="csrf-token" content="{{ csrf_token }}"/>
-
-  <style>
-    :root {
-      --adgen-primary: #6C3FE8;
-      --adgen-light:   #f5f3ff;
-      --adgen-accent:  #F5A623;
-    }
-    body { font-family: 'Inter', system-ui, sans-serif; }
-    [x-cloak] { display: none !important; }
-
-    /* Gradient hero */
-    .adgen-hero-bg {
-      background: linear-gradient(135deg, #3b0764 0%, #6C3FE8 55%, #F5A623 100%);
-    }
-
-    /* Glassmorphism card */
-    .glass-card {
-      background: rgba(255,255,255,.08);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,.15);
-      border-radius: 1.25rem;
-    }
-
-    /* Copy button flash */
-    @keyframes flash { 0%,100%{opacity:1} 50%{opacity:.5} }
-    .flash { animation: flash .3s ease; }
-  </style>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/es-adgen.css' %}?v=1">
   {% block extra_head %}{% endblock %}
 </head>
-
-<body class="bg-gray-50 text-gray-900 antialiased min-h-screen">
-
-  <!-- Django messages toast -->
-  {% if messages %}
-  <div class="fixed top-4 right-4 z-50 space-y-2 max-w-sm" id="toastContainer">
-    {% for m in messages %}
-    <div class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold
-      {% if m.tags == 'success' %}bg-green-600 text-white
-      {% elif m.tags == 'error' %}bg-red-600 text-white
-      {% elif m.tags == 'warning' %}bg-yellow-500 text-white
-      {% else %}bg-adgen-primary text-white{% endif %}"
-      id="toast-{{ forloop.counter }}">
-      <span class="flex-1">{{ m }}</span>
-      <button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 text-lg leading-none ml-2">&times;</button>
-    </div>
-    {% endfor %}
-  </div>
-  <script>
-    document.querySelectorAll('[id^="toast-"]').forEach(t => setTimeout(() => t.remove(), 5000));
-  </script>
-  {% endif %}
-
-  <!-- Navbar -->
-  <nav class="bg-white border-b border-gray-100 shadow-sm sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-
-      <!-- Logo -->
-      <a href="{% url 'adgen:dashboard' %}" class="flex items-center gap-2.5 flex-shrink-0">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-sm"
-             style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">✨</div>
-        <div class="leading-none">
-          <span class="font-black text-gray-900 text-lg">Ad</span><span class="font-black text-lg" style="color:var(--adgen-primary)">Gen</span>
-          <div class="text-xs text-gray-400 font-medium -mt-0.5">Studio · par E-Shelle</div>
-        </div>
+<body class="adgen-shell">
+  <a class="studio-skip" href="#studio-main">{% if LANGUAGE_CODE == 'en' %}Skip to content{% else %}Aller au contenu{% endif %}</a>
+  {% with current=request.resolver_match.url_name %}
+  {% url 'social_studio:index' as social_url %}
+  {% url 'video_ads_landing' as portfolio_url %}
+  <header class="studio-header">
+    <div class="studio-wrap studio-topbar">
+      <a href="{% url 'adgen:dashboard' %}" class="studio-brand">
+        <img src="{% static 'img/logo.png' %}" alt="" width="34" height="40">
+        <span><strong>AdGen Studio</strong><small>{% if LANGUAGE_CODE == 'en' %}E-Shelle · Africa &amp; diaspora{% else %}E-Shelle · Afrique &amp; diaspora{% endif %}</small></span>
       </a>
-
-      <!-- Nav links -->
-      <div class="hidden md:flex items-center gap-1 ml-4">
-        <a href="{% url 'adgen:dashboard' %}" class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
-          Tableau de bord
-        </a>
-        <a href="{% url 'adgen:list' %}" class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
-          Mes campagnes
-        </a>
-        <a href="{% url 'chat:home' %}" class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
-          Agent marketplace
-        </a>
-        <a href="{% url 'eshelle_ai:chat' %}" class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
-          Assistant avancé
-        </a>
-      </div>
-
-      <!-- Right -->
-      <div class="ml-auto flex items-center gap-3">
-        <a href="{% url 'adgen:create' %}"
-           class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-sm transition hover:opacity-90"
-           style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-          <span>✨</span> Nouvelle campagne
-        </a>
+      <div class="studio-account">
+        <a href="{% url 'adgen:create' %}" class="studio-btn studio-btn--primary">{% if LANGUAGE_CODE == 'en' %}New campaign{% else %}Nouvelle campagne{% endif %}</a>
         {% if user.is_authenticated %}
-        <div class="relative" x-data="{open:false}" xmlns:x="http://www.w3.org/1999/xhtml">
-          <button onclick="this.nextElementSibling.classList.toggle('hidden')"
-                  class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shadow"
-                  style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-            {{ user.get_full_name|default:user.username|first|upper }}
-          </button>
-          <div class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50">
-            <div class="px-4 py-2 text-xs text-gray-400 font-medium border-b border-gray-50">
-              {{ user.get_full_name|default:user.username }}
+          <details class="studio-menu">
+            <summary aria-label="{% if LANGUAGE_CODE == 'en' %}Account menu{% else %}Menu du compte{% endif %}">{{ user.get_full_name|default:user.username|first|upper }}</summary>
+            <div class="studio-menu-panel">
+              <strong>{{ user.get_full_name|default:user.username }}</strong>
+              <a href="{% url 'adgen:studio_pricing' %}">{% if LANGUAGE_CODE == 'en' %}Plans and usage{% else %}Forfait et utilisation{% endif %}</a>
+              <a href="{% url 'accounts:logout' %}">{% if LANGUAGE_CODE == 'en' %}Sign out{% else %}Déconnexion{% endif %}</a>
             </div>
-            <a href="{% url 'adgen:dashboard' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Dashboard</a>
-            <a href="{% url 'adgen:list' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Mes campagnes</a>
-            <div class="border-t border-gray-100 my-1"></div>
-            <a href="/" class="block px-4 py-2 text-sm text-gray-500 hover:bg-gray-50">← E-Shelle</a>
-            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2 text-sm text-red-500 hover:bg-red-50">Déconnexion</a>
-          </div>
-        </div>
+          </details>
         {% else %}
-        <a href="{% url 'accounts:login' %}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Connexion</a>
+          <a href="{% url 'accounts:login' %}" class="studio-btn">{% if LANGUAGE_CODE == 'en' %}Sign in{% else %}Connexion{% endif %}</a>
         {% endif %}
       </div>
     </div>
-  </nav>
-
-  <nav aria-label="AdGen Studio" class="bg-purple-50 border-b border-purple-100">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-purple-800">
-      <a href="{% url 'adgen:dashboard' %}">Mes projets</a>
-      <a href="{% url 'adgen:create' %}">Créer une publicité</a>
-      <a href="{% url 'adgen:films' %}" lang="{{ LANGUAGE_CODE }}"{% if request.resolver_match.url_name == 'films' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
-      <a href="{% url 'adgen:studio_audio' %}">Voix et musique</a>
-      <a href="{% url 'social_studio:index' %}">Studio Social</a>
-      <a href="{% url 'video_ads_landing' %}">Portfolio et packs vidéo</a>
-      <a href="{% url 'adgen:studio_pricing' %}">Abonnement et utilisation</a>
+    <div class="studio-nav-bar">
+      <div class="studio-wrap studio-navigation">
+        <nav aria-label="{% if LANGUAGE_CODE == 'en' %}Studio navigation{% else %}Navigation du studio{% endif %}" class="studio-nav">
+          <a href="{% url 'adgen:dashboard' %}"{% if current == 'dashboard' and request.resolver_match.namespace == 'adgen' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Overview{% else %}Vue d’ensemble{% endif %}</a>
+          <a href="{% url 'adgen:list' %}"{% if current == 'list' %} aria-current="page"{% elif current == 'detail' or current == 'create' %} aria-current="location"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Campaigns{% else %}Campagnes{% endif %}</a>
+          <a href="{% url 'adgen:films' %}"{% if current == 'films' %} aria-current="page"{% elif 'film_' in current %} aria-current="location"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
+          <a href="{% url 'adgen:studio_audio' %}"{% if current == 'studio_audio' %} aria-current="page"{% elif request.resolver_match.namespace == 'audio_studio' %} aria-current="location"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Voice and music{% else %}Voix et musique{% endif %}</a>
+          <a href="{% url 'adgen:studio_pricing' %}"{% if current == 'studio_pricing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Plans{% else %}Forfaits{% endif %}</a>
+        </nav>
+        <div class="studio-nav-utilities">
+          <details class="studio-tools">
+            <summary>{% if LANGUAGE_CODE == 'en' %}Other tools{% else %}Autres outils{% endif %}</summary>
+            <div class="studio-menu-panel">
+              {% if social_url %}<a href="{{ social_url }}">Studio Social</a>{% endif %}
+              {% if portfolio_url %}<a href="{{ portfolio_url }}">{% if LANGUAGE_CODE == 'en' %}Video portfolio and packs{% else %}Portfolio et packs vidéo{% endif %}</a>{% endif %}
+              <a href="{% url 'chat:home' %}">{% if LANGUAGE_CODE == 'en' %}AI agent marketplace{% else %}Catalogue des agents IA{% endif %}</a>
+              <a href="{% url 'eshelle_ai:chat' %}">{% if LANGUAGE_CODE == 'en' %}Advanced assistant{% else %}Assistant avancé{% endif %}</a>
+              <a href="/">{% if LANGUAGE_CODE == 'en' %}Back to E-Shelle{% else %}Retour à E-Shelle{% endif %}</a>
+            </div>
+          </details>
+          {% include "branding/eshelle_africa_bar.html" with compact=True %}
+        </div>
+      </div>
     </div>
-  </nav>
-  <!-- Content -->
-  {% include "branding/eshelle_africa_bar.html" %}
-  {% block adgen_content %}{% endblock %}
-
-  <!-- Footer -->
-  <footer class="border-t border-gray-100 bg-white mt-20 py-6 text-center text-sm text-gray-400">
-    <p>
-      <span class="font-bold" style="color:var(--adgen-primary)">AdGen</span>
-      &mdash; une app <a href="/" class="hover:underline" style="color:var(--adgen-primary)">E-Shelle</a>
-      &bull; Textes · Voix-off · Vidéos
-    </p>
+  </header>
+  {% endwith %}
+  {% if messages %}
+    <div class="studio-wrap studio-notices" aria-live="polite">
+      {% for message in messages %}<p class="studio-notice studio-notice--{{ message.level_tag }}">{{ message }}</p>{% endfor %}
+    </div>
+  {% endif %}
+  <div id="studio-main" tabindex="-1" role="main">
+    {% block adgen_content %}{% endblock %}
+  </div>
+  <footer class="studio-footer">
+    <div class="studio-wrap"><a href="/"><strong>E-Shelle</strong></a><span>AdGen Studio</span></div>
   </footer>
-
   {% block extra_js %}{% endblock %}
 </body>
 </html>

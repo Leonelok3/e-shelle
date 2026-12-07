@@ -1,0 +1,19 @@
+{% load es_home %}
+{% url 'formations:detail' formation.slug as course_url %}
+<article class="digital-card">
+  <a class="digital-cover" href="{{ course_url }}" aria-label="{{ formation.titre }}">
+    {% if formation.thumbnail %}<img src="{{ formation.thumbnail.url }}" alt="" width="400" height="250" loading="lazy" decoding="async">
+    {% else %}<span class="digital-cover-fallback">{{ formation.categorie.nom }}</span>{% endif %}
+    {% if formation.est_gratuite %}<span class="digital-badge digital-badge--accent">{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}</span>{% endif %}
+  </a>
+  <div class="digital-card-body">
+    <p class="digital-kicker">{{ formation.categorie.nom }}</p>
+    <h3><a href="{{ course_url }}">{{ formation.titre }}</a></h3>
+    <div class="digital-badges"><span class="digital-badge">{{ formation.get_niveau_display }}</span><span class="digital-badge">{{ formation.get_langue_display }}</span></div>
+    <p class="digital-muted">{{ formation.description_courte|default:formation.description|striptags|truncatechars:150 }}</p>
+    <div class="digital-card-footer">
+      <strong class="digital-price">{% if formation.est_gratuite %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ formation.prix|home_dual_price }}{% endif %}</strong>
+      <a class="digital-btn" href="{{ course_url }}">{% if LANGUAGE_CODE == 'en' %}View syllabus{% else %}Voir le programme{% endif %}<span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</article>

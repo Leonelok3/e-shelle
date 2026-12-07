@@ -1,223 +1,83 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Formations E-Shelle — IA, Marketing, Anglais, Entrepreneuriat</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-  <style>
-    body{font-family:'Inter',sans-serif;}
-    .card{transition:transform .2s,box-shadow .2s;}
-    .card:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(0,0,0,.08);}
-    .cat-pill.active{background:#8B5CF6;color:#fff;border-color:#8B5CF6;}
-  </style>
-</head>
-<body class="bg-gray-50 antialiased">
-
-<!-- Navbar -->
-<nav class="bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-    <a href="/" class="flex items-center gap-2.5 flex-shrink-0">
-      <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm"
-           style="background:linear-gradient(135deg,#1B6534,#2d9a55)">E</div>
-      <span class="font-black text-gray-900 text-lg">E<span style="color:#1B6534">-Shelle</span></span>
-    </a>
-    <div class="ml-auto flex items-center gap-3">
-      {% if user.is_authenticated %}
-      <a href="{% url 'formations:mon_dashboard' %}"
-         class="text-sm font-semibold text-purple-700 hover:text-purple-900 transition">Mon espace →</a>
-      <a href="{% url 'accounts:mon_compte' %}"
-         class="text-sm font-medium text-gray-500 hover:text-gray-700 transition">Compte</a>
-      {% else %}
-      <a href="{% url 'accounts:login' %}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Connexion</a>
-      <a href="{% url 'accounts:register' %}"
-         class="text-sm font-bold px-4 py-2 rounded-xl text-white"
-         style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)">S'inscrire</a>
-      {% endif %}
-    </div>
-  </div>
-</nav>
-{% include "branding/eshelle_africa_bar.html" %}
-
-<!-- Hero -->
-<div class="text-white py-14 px-4" style="background:linear-gradient(135deg,#1e0a3c 0%,#4c1d95 50%,#8B5CF6 100%)">
-  <div class="max-w-4xl mx-auto text-center">
-    <div class="text-5xl mb-4">📚</div>
-    <h1 class="text-3xl sm:text-4xl font-black mb-3">Formations Professionnelles</h1>
-    <p class="text-white/70 text-base max-w-xl mx-auto mb-6">
-      Développez vos compétences avec des formations adaptées au marché africain.
-      <br class="hidden sm:block">IA, Marketing Digital, Anglais, Entrepreneuriat.
-    </p>
-    <!-- Recherche -->
-    <form method="get" class="max-w-lg mx-auto">
-      <div class="flex bg-white/10 backdrop-blur rounded-2xl overflow-hidden border border-white/20">
-        <input type="search" name="q" value="{{ recherche }}"
-               placeholder="Rechercher une formation…"
-               class="flex-1 px-5 py-3.5 bg-transparent text-white placeholder-white/50 text-sm outline-none"/>
-        <button type="submit"
-                class="px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
-          🔍 Rechercher
-        </button>
+{% extends "partials/digital_experience.html" %}
+{% load business_sectors %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Online courses{% else %}Formations en ligne{% endif %} · E-Shelle{% endblock %}
+{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Explore E-Shelle courses by topic, level and language. Learn at your own pace and track your progress.{% else %}Explore les formations E-Shelle par sujet, niveau et langue. Apprends à ton rythme et suis ta progression.{% endif %}{% endblock %}
+{% block digital_content %}
+{% url 'formations:catalogue' as catalogue_url %}
+<section class="digital-hero">
+  <div class="digital-wrap digital-hero-grid">
+    <div>
+      <p class="digital-kicker">{% if LANGUAGE_CODE == 'en' %}E-Shelle courses{% else %}Formations E-Shelle{% endif %}</p>
+      <h1>{% if LANGUAGE_CODE == 'en' %}Build skills <em>at your own pace.</em>{% else %}Développe tes compétences <em>à ton rythme.</em>{% endif %}</h1>
+      <p>{% if LANGUAGE_CODE == 'en' %}Explore the programmes, choose your level and pick up each course where you left off.{% else %}Explore les programmes, choisis ton niveau et reprends tes cours là où tu t’es arrêté.{% endif %}</p>
+      <div class="digital-actions">
+        <a class="digital-btn digital-btn--primary" href="#catalogue">{% if LANGUAGE_CODE == 'en' %}Browse courses{% else %}Explorer les formations{% endif %}</a>
+        <a class="digital-btn" href="{% url 'formations:mon_dashboard' %}">{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %}</a>
       </div>
-    </form>
-  </div>
-</div>
-
-<!-- Catégories pills -->
-<div class="bg-white border-b border-gray-100 sticky top-16 z-30">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6">
-    <div class="flex items-center gap-2 py-3 overflow-x-auto scrollbar-hide">
-      <a href="{% url 'formations:catalogue' %}"
-         class="cat-pill flex-shrink-0 text-sm font-semibold px-4 py-2 rounded-full border border-gray-200 text-gray-600 hover:border-purple-400 hover:text-purple-700 transition {% if not cat_slug %}active{% endif %}">
-        Toutes
-      </a>
-      {% for cat in categories %}
-      <a href="?categorie={{ cat.slug }}"
-         class="cat-pill flex-shrink-0 text-sm font-semibold px-4 py-2 rounded-full border border-gray-200 text-gray-600 hover:border-purple-400 hover:text-purple-700 transition {% if cat_slug == cat.slug %}active{% endif %}">
-        {{ cat.icone }} {{ cat.nom }}
-      </a>
-      {% endfor %}
     </div>
+    {% if featured_course.thumbnail %}
+      <a class="digital-feature" href="{% url 'formations:detail' featured_course.slug %}">
+        <img src="{{ featured_course.thumbnail.url }}" alt="" width="300" height="300" fetchpriority="high">
+        <div><span>{% if LANGUAGE_CODE == 'en' %}Featured course{% else %}Formation à découvrir{% endif %}</span><strong>{{ featured_course.titre }}</strong></div>
+      </a>
+    {% endif %}
   </div>
-</div>
-
-<!-- Filtres + grille -->
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-
-  <!-- Filtres secondaires -->
-  <div class="flex flex-wrap items-center gap-3 mb-6">
-    <form method="get" class="flex flex-wrap gap-2 flex-1">
-      {% if cat_slug %}<input type="hidden" name="categorie" value="{{ cat_slug }}">{% endif %}
-      {% if recherche %}<input type="hidden" name="q" value="{{ recherche }}">{% endif %}
-      <select name="niveau" onchange="this.form.submit()"
-              class="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white text-gray-600 focus:outline-none focus:border-purple-400">
-        <option value="">Tous niveaux</option>
-        {% for val, lbl in niveaux %}
-        <option value="{{ val }}" {% if niveau == val %}selected{% endif %}>{{ lbl }}</option>
-        {% endfor %}
-      </select>
-      <select name="langue" onchange="this.form.submit()"
-              class="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white text-gray-600 focus:outline-none focus:border-purple-400">
-        <option value="">Toutes langues</option>
-        {% for val, lbl in langues %}
-        <option value="{{ val }}" {% if langue == val %}selected{% endif %}>{{ lbl }}</option>
-        {% endfor %}
-      </select>
-      <label class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 rounded-xl px-3 py-2 bg-white cursor-pointer hover:border-purple-400 transition">
-        <input type="checkbox" name="gratuit" value="1" onchange="this.form.submit()"
-               {% if request.GET.gratuit %}checked{% endif %} class="accent-purple-600">
-        Gratuit uniquement
-      </label>
-    </form>
-    <span class="text-sm text-gray-400 font-medium">{{ formations|length }} formation{{ formations|length|pluralize }}</span>
+</section>
+<section class="digital-wrap digital-section" id="catalogue" aria-labelledby="digital-courses-title">
+  <div class="digital-heading">
+    <h2 id="digital-courses-title">{% if LANGUAGE_CODE == 'en' %}Find a course{% else %}Trouver une formation{% endif %}</h2>
+    <p class="digital-muted">{{ formations|length }} {% if LANGUAGE_CODE == 'en' %}course{{ formations|length|pluralize }}{% else %}formation{{ formations|length|pluralize }}{% endif %}</p>
   </div>
-
+  <form method="get" action="{{ catalogue_url }}#catalogue" class="digital-filters digital-filters--courses" role="search">
+    <label class="digital-search">{% if LANGUAGE_CODE == 'en' %}Search courses{% else %}Rechercher une formation{% endif %}
+      <input name="q" type="search" value="{{ recherche }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Topic or course title…{% else %}Sujet ou titre de formation…{% endif %}">
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Topic{% else %}Thème{% endif %}
+      <select name="categorie">
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All topics{% else %}Tous les thèmes{% endif %}</option>
+        {% for categorie in categories %}<option value="{{ categorie.slug }}"{% if cat_slug == categorie.slug %} selected{% endif %}>{{ categorie.nom }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Level{% else %}Niveau{% endif %}
+      <select name="niveau">
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All levels{% else %}Tous les niveaux{% endif %}</option>
+        {% for value, label in niveaux %}<option value="{{ value }}"{% if niveau == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Course language{% else %}Langue du cours{% endif %}
+      <select name="langue">
+        <option value="">{% if LANGUAGE_CODE == 'en' %}All languages{% else %}Toutes les langues{% endif %}</option>
+        {% for value, label in langues %}<option value="{{ value }}"{% if langue == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Sort by{% else %}Trier par{% endif %}
+      <select name="tri">
+        <option value="-created_at"{% if tri == '-created_at' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Newest{% else %}Plus récentes{% endif %}</option>
+        <option value="prix"{% if tri == 'prix' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Lowest price{% else %}Prix croissant{% endif %}</option>
+        <option value="-nb_inscrits"{% if tri == '-nb_inscrits' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Most enrolled{% else %}Les plus suivies{% endif %}</option>
+        <option value="-prix"{% if tri == '-prix' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Highest price{% else %}Prix décroissant{% endif %}</option>
+        <option value="-note_moyenne"{% if tri == '-note_moyenne' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Top rated{% else %}Mieux notées{% endif %}</option>
+        <option value="titre"{% if tri == 'titre' %} selected{% endif %}>{% if LANGUAGE_CODE == 'en' %}Title{% else %}Titre{% endif %}</option>
+      </select>
+    </label>
+    <label class="digital-check"><input type="checkbox" name="gratuit" value="1"{% if gratuit %} checked{% endif %}> {% if LANGUAGE_CODE == 'en' %}Free only{% else %}Gratuites uniquement{% endif %}</label>
+    <button class="digital-btn digital-btn--primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Apply filters{% else %}Appliquer les filtres{% endif %}</button>
+  </form>
   {% if formations %}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-    {% for f in formations %}
-    <a href="{% url 'formations:detail' f.slug %}"
-       class="card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col group">
-      <!-- Thumbnail -->
-      <div class="relative h-44 bg-gradient-to-br from-purple-100 to-indigo-100 flex items-center justify-center overflow-hidden">
-        {% if f.thumbnail %}
-        <img src="{{ f.thumbnail.url }}" alt="{{ f.titre }}"
-             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
-        {% else %}
-        <div class="text-5xl">{{ f.categorie.icone }}</div>
-        {% endif %}
-        {% if f.est_gratuite %}
-        <span class="absolute top-3 left-3 text-xs font-black px-2.5 py-1 rounded-full bg-green-500 text-white">Gratuit</span>
-        {% elif f.is_featured %}
-        <span class="absolute top-3 left-3 text-xs font-black px-2.5 py-1 rounded-full bg-amber-500 text-white">⭐ Vedette</span>
-        {% endif %}
-        <span class="absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-black/50 text-white capitalize">{{ f.get_niveau_display }}</span>
-      </div>
-      <!-- Infos -->
-      <div class="p-4 flex flex-col flex-1">
-        <div class="text-xs text-purple-600 font-semibold mb-1">{{ f.categorie.icone }} {{ f.categorie.nom }}</div>
-        <h3 class="font-bold text-gray-900 text-sm leading-snug mb-2 line-clamp-2">{{ f.titre }}</h3>
-        {% if f.description_courte %}
-        <p class="text-xs text-gray-500 mb-3 line-clamp-2 flex-1">{{ f.description_courte }}</p>
-        {% endif %}
-        <div class="flex items-center justify-between mt-auto pt-2 border-t border-gray-50">
-          <div>
-            {% if f.est_gratuite %}
-            <span class="text-sm font-black text-green-600">Gratuit</span>
-            {% else %}
-            <span class="text-sm font-black text-gray-900">{{ f.prix|floatformat:0 }} FCFA</span>
-            {% if f.prix_barre %}
-            <span class="text-xs text-gray-400 line-through ml-1">{{ f.prix_barre|floatformat:0 }}</span>
-            {% endif %}
-            {% endif %}
-          </div>
-          <div class="flex items-center gap-1 text-xs text-gray-400">
-            <span>👥</span>
-            <span>{{ f.nb_inscrits }}</span>
-          </div>
-        </div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-
+    <div class="digital-grid">{% for formation in formations %}{% include "formations/course_card.html" %}{% endfor %}</div>
   {% else %}
-  <div class="text-center py-20">
-    <div class="text-6xl mb-4">🔍</div>
-    <h3 class="text-xl font-bold text-gray-700 mb-2">Aucune formation trouvée</h3>
-    <p class="text-gray-400 mb-6">Essayez de modifier vos filtres ou votre recherche.</p>
-    <a href="{% url 'formations:catalogue' %}"
-       class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white text-sm"
-       style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)">
-      Voir toutes les formations
-    </a>
-  </div>
-  {% endif %}
-
-</div>
-
-<!-- CTA section -->
-<div class="bg-gradient-to-br from-purple-900 to-indigo-900 text-white py-14 px-4 text-center mt-10">
-  <div class="max-w-2xl mx-auto">
-    <div class="text-4xl mb-4">🚀</div>
-    <h2 class="text-2xl font-black mb-3">Pas encore abonné ?</h2>
-    <p class="text-white/70 text-sm mb-6">
-      Accédez à toutes nos formations avec un abonnement E-Shelle.
-      Paiement simple via Orange Money ou MTN Money.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-3 justify-center">
-      <a href="{% url 'accounts:upgrade' %}?app=formations"
-         class="px-8 py-3.5 rounded-2xl font-black text-sm bg-white text-purple-900 hover:bg-purple-50 transition">
-        Voir les offres →
-      </a>
-      <a href="https://wa.me/237680625082?text=Bonjour, je veux accéder aux formations E-Shelle."
-         target="_blank" rel="noopener noreferrer"
-         class="px-8 py-3.5 rounded-2xl font-bold text-sm text-white transition hover:opacity-90"
-         style="background:#25D366">
-        💬 WhatsApp
-      </a>
+    <div class="digital-panel digital-empty">
+      <h3>{% if LANGUAGE_CODE == 'en' %}No courses found{% else %}Aucune formation trouvée{% endif %}</h3>
+      <p class="digital-muted">{% if LANGUAGE_CODE == 'en' %}Try another keyword, level or language.{% else %}Essaie un autre mot-clé, niveau ou une autre langue.{% endif %}</p>
+      <div class="digital-actions"><a class="digital-btn" href="{{ catalogue_url }}#catalogue">{% if LANGUAGE_CODE == 'en' %}See all courses{% else %}Voir toutes les formations{% endif %}</a></div>
     </div>
+  {% endif %}
+</section>
+{% sector_profiles %}
+<section class="digital-wrap digital-section">
+  <div class="digital-panel digital-heading">
+    <h2>{% if LANGUAGE_CODE == 'en' %}Explore learning plans{% else %}Découvrir les formules de formation{% endif %}</h2>
+    <a class="digital-btn" href="{% url 'accounts:upgrade' %}?app=formations">{% if LANGUAGE_CODE == 'en' %}View plans{% else %}Voir les formules{% endif %}</a>
   </div>
-</div>
-
-{% load business_sectors %}{% sector_profiles %}
-<footer class="border-t border-gray-100 bg-white py-6 text-center text-sm text-gray-400">
-  <p>
-    <a href="/" class="font-bold hover:underline" style="color:#1B6534">E-Shelle</a>
-    &mdash; Formations professionnelles
-  </p>
-</footer>
-
-{% if user.is_authenticated %}
-<a href="{% url 'dashboard:index' %}"
-   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:linear-gradient(135deg,#2E7D32,#F57C00);color:#fff;font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;white-space:nowrap;transition:transform .2s,box-shadow .2s"
-   onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 28px rgba(46,125,50,0.7)'"
-   onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(46,125,50,0.5)'">
-  🏠 Mon espace
-</a>
-{% endif %}
-
-</body>
-</html>
+</section>
+{% endblock %}

@@ -1,17 +1,17 @@
 {% extends "adgen/base_adgen.html" %}
-
-{% block title %}AdGen Studio - E-Shelle{% endblock %}
-
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Audio Studio{% else %}Studio audio{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-<section style="padding:3rem 1rem;background:#f5f3ff;min-height:80vh;color:#241341">
-  <div style="max-width:720px;margin:0 auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:1.2rem">
-    <a href="{% url 'adgen:studio_audio' %}" style="color:#7cf6ca;text-decoration:none;font-weight:850">Retour AdGen Studio</a>
-    <h1 style="font-family:var(--font-display);font-size:2.4rem;margin:.8rem 0">AdGen Studio</h1>
-    <form method="post" enctype="multipart/form-data" style="display:grid;gap:.8rem">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button style="border:0;border-radius:12px;padding:.85rem 1rem;background:linear-gradient(135deg,#22c55e,#14b8a6);color:#04120f;font-weight:950" type="submit">Valider</button>
-    </form>
+<section class="studio-hero studio-hero--compact">
+  <div class="studio-wrap">
+    <p class="studio-kicker"><a href="{% url 'adgen:studio_audio' %}">← {% if LANGUAGE_CODE == 'en' %}Voice and music{% else %}Voix et musique{% endif %}</a></p>
+    <h1>{% if LANGUAGE_CODE == 'en' %}Audio settings{% else %}Réglages audio{% endif %}</h1>
   </div>
 </section>
+<div class="studio-wrap studio-section">
+  <form class="studio-form studio-panel" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="studio-btn studio-btn--primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Confirm{% else %}Valider{% endif %}</button>
+  </form>
+</div>
 {% endblock %}

@@ -1,85 +1,47 @@
 {% extends "adgen/base_adgen.html" %}
-
-{% block title %}AdGen — Mes campagnes{% endblock %}
-
+{% block title %}{% if LANGUAGE_CODE == 'en' %}My campaigns{% else %}Mes campagnes{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-<div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-  <div class="flex items-center justify-between mb-8">
-    <div>
-      <a href="{% url 'adgen:dashboard' %}" class="text-sm text-gray-400 hover:text-gray-600 transition mb-2 inline-block">← Dashboard</a>
-      <h1 class="text-2xl font-black text-gray-900">Mes campagnes</h1>
-    </div>
-    <a href="{% url 'adgen:create' %}"
-       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-sm hover:opacity-90 transition"
-       style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-      ✨ Nouvelle
-    </a>
+<section class="studio-hero studio-hero--compact">
+  <div class="studio-wrap">
+    <h1>{% if LANGUAGE_CODE == 'en' %}My campaigns{% else %}Mes campagnes{% endif %}</h1>
+    <p>{% if LANGUAGE_CODE == 'en' %}Find a project and get back to its copy, video or publication.{% else %}Retrouve un projet et reprends son texte, son montage ou sa publication.{% endif %}</p>
+    <div class="studio-actions"><a class="studio-btn studio-btn--primary" href="{% url 'adgen:create' %}">{% if LANGUAGE_CODE == 'en' %}Create a campaign{% else %}Créer une campagne{% endif %}</a></div>
   </div>
-
+</section>
+<section class="studio-wrap studio-section" aria-labelledby="studio-project-list">
+  <div class="studio-heading">
+    <h2 id="studio-project-list">{% if LANGUAGE_CODE == 'en' %}Your projects{% else %}Tes projets{% endif %}</h2>
+    <p class="studio-muted">{{ paginator.count }} {% if LANGUAGE_CODE == 'en' %}result{{ paginator.count|pluralize }}{% else %}résultat{{ paginator.count|pluralize }}{% endif %}</p>
+  </div>
+  <form method="get" class="studio-panel studio-filter" role="search">
+    <label>{% if LANGUAGE_CODE == 'en' %}Search campaigns{% else %}Rechercher une campagne{% endif %}
+      <input type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="{% if LANGUAGE_CODE == 'en' %}Product name{% else %}Nom du produit{% endif %}">
+    </label>
+    <label>{% if LANGUAGE_CODE == 'en' %}Status{% else %}Statut{% endif %}
+      <select name="status"><option value="">{% if LANGUAGE_CODE == 'en' %}All statuses{% else %}Tous les statuts{% endif %}</option>
+      {% for key, label in status_choices %}<option value="{{ key }}"{% if key == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <button class="studio-btn studio-btn--primary" type="submit">{% if LANGUAGE_CODE == 'en' %}Apply filters{% else %}Appliquer les filtres{% endif %}</button>
+  </form>
   {% if campaigns %}
-  <div class="space-y-3">
-    {% for c in campaigns %}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 hover:shadow-md hover:border-purple-100 transition">
-      <div class="flex items-start gap-4 justify-between">
-        {% if c.photo_url %}
-        <img src="{{ c.photo_url }}" alt="{{ c.nom_produit }}" class="w-20 h-20 rounded-2xl object-cover border border-purple-100 flex-shrink-0">
-        {% endif %}
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="font-bold text-gray-800">{{ c.nom_produit }}</h3>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full
-              {% if c.status == 'done' %}bg-green-100 text-green-700
-              {% elif c.status == 'failed' %}bg-red-100 text-red-600
-              {% elif c.status == 'processing' %}bg-blue-100 text-blue-700
-              {% else %}bg-yellow-100 text-yellow-700{% endif %}">
-              {{ c.get_status_display }}
-            </span>
-          </div>
-          <p class="text-sm text-gray-400 mt-1">{{ c.pays_label }} · {{ c.ville_label }} · {{ c.prix }} · {{ c.created_at|date:"d/m/Y" }}</p>
-          <div class="flex flex-wrap gap-1 mt-2">
-            {% for m in c.modules_selected %}
-            <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background:#f5f3ff;color:var(--adgen-primary)">{{ m }}</span>
-            {% endfor %}
-          </div>
-        </div>
-        <div class="flex-shrink-0">
-          {% if c.status == 'done' %}
-          <a href="{% url 'adgen:detail' pk=c.pk %}" class="text-sm font-bold px-4 py-2 rounded-xl text-white" style="background:var(--adgen-primary)">Voir →</a>
-          {% elif c.status == 'failed' or c.status == 'pending' %}
-          <a href="{% url 'adgen:generate' pk=c.pk %}" class="text-sm font-bold px-4 py-2 rounded-xl text-white bg-yellow-500">Générer</a>
-          {% else %}
-          <span class="inline-block w-5 h-5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></span>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-
-  {% if is_paginated %}
-  <div class="flex justify-center gap-2 mt-8">
-    {% if page_obj.has_previous %}
-    <a href="?page={{ page_obj.previous_page_number }}" class="px-4 py-2 rounded-xl border text-sm font-semibold hover:bg-gray-50">← Préc.</a>
+    <ul class="studio-campaigns">{% for campaign in campaigns %}{% include "adgen/partials/campaign_row.html" %}{% endfor %}</ul>
+    {% if is_paginated %}
+      <nav class="studio-actions" aria-label="{% if LANGUAGE_CODE == 'en' %}Campaign pages{% else %}Pages de campagnes{% endif %}">
+        {% if page_obj.has_previous %}<a class="studio-btn" href="{% querystring page=page_obj.previous_page_number %}">← {% if LANGUAGE_CODE == 'en' %}Previous{% else %}Précédente{% endif %}</a>{% endif %}
+        <span>{{ page_obj.number }} / {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="studio-btn" href="{% querystring page=page_obj.next_page_number %}">{% if LANGUAGE_CODE == 'en' %}Next{% else %}Suivante{% endif %} →</a>{% endif %}
+      </nav>
     {% endif %}
-    <span class="px-4 py-2 rounded-xl text-sm font-semibold text-white" style="background:var(--adgen-primary)">
-      {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-    </span>
-    {% if page_obj.has_next %}
-    <a href="?page={{ page_obj.next_page_number }}" class="px-4 py-2 rounded-xl border text-sm font-semibold hover:bg-gray-50">Suiv. →</a>
-    {% endif %}
-  </div>
-  {% endif %}
-
   {% else %}
-  <div class="text-center py-20">
-    <div class="text-6xl mb-4">📭</div>
-    <h3 class="text-xl font-bold text-gray-700 mb-2">Aucune campagne</h3>
-    <a href="{% url 'adgen:create' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white mt-4" style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-      ✨ Créer une campagne
-    </a>
-  </div>
+    <div class="studio-panel studio-empty">
+      {% if search_query or selected_status %}
+        <h3>{% if LANGUAGE_CODE == 'en' %}No campaigns match{% else %}Aucune campagne ne correspond{% endif %}</h3>
+        <p><a class="studio-link" href="{% url 'adgen:list' %}">{% if LANGUAGE_CODE == 'en' %}Reset filters{% else %}Réinitialiser les filtres{% endif %}</a></p>
+      {% else %}
+        <h3>{% if LANGUAGE_CODE == 'en' %}No campaigns yet{% else %}Aucune campagne pour le moment{% endif %}</h3>
+        <p><a class="studio-link" href="{% url 'adgen:create' %}">{% if LANGUAGE_CODE == 'en' %}Create a campaign{% else %}Créer une campagne{% endif %}</a></p>
+      {% endif %}
+    </div>
   {% endif %}
-
-</div>
+</section>
 {% endblock %}

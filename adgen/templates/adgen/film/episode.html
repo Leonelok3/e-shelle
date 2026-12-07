@@ -1,7 +1,7 @@
 {% extends "adgen/film/base.html" %}
 {% block film_breadcrumb %}<span aria-hidden="true"> / </span><a href="{% url 'adgen:film_project' episode.project_id %}" class="font-semibold text-violet-800 underline">{{ episode.project.title }}</a>{% endblock %}
 {% block film_content %}
-<header class="rounded-3xl bg-slate-950 px-6 py-8 text-white">
+<header class="studio-film-header adgen-hero-bg">
   <p class="text-sm font-semibold text-violet-200">{{ episode.get_state_display }}{% if episode.scheduled_for %} · Programmé le {{ episode.scheduled_for|date:"d/m/Y à H:i" }} ({{ zone }}){% endif %}</p>
   <h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ episode.title }}</h1>
   <p class="mt-3 text-slate-200">{{ episode.duration }} secondes prévues · {{ ready_count }} / {{ shot_count }} plans avec une prise retenue</p>

@@ -1,186 +1,62 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Mon Espace Formations &mdash; E-Shelle</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-  <style>body{font-family:'Inter',sans-serif;}.card{transition:transform .2s,box-shadow .2s;}.card:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(0,0,0,.08);}</style>
-</head>
-<body class="bg-gray-50 antialiased">
-
-<nav class="bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-    <a href="/" class="flex items-center gap-2.5 flex-shrink-0">
-      <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-base" style="background:linear-gradient(135deg,#1B6534,#2d9a55)">E</div>
-      <span class="font-black text-gray-900 text-lg">E<span style="color:#1B6534">-Shelle</span></span>
-    </a>
-    <a href="{% url 'formations:catalogue' %}" class="text-sm font-medium text-gray-600 hover:text-purple-700 px-3 py-2 ml-1">Catalogue</a>
-    <div class="ml-auto flex items-center gap-3">
-      <a href="{% url 'accounts:mon_compte' %}" class="text-sm font-medium text-gray-500 hover:text-gray-700">Mon Compte</a>
-      <a href="{% url 'accounts:logout' %}" class="text-sm font-medium text-red-500 hover:text-red-700 px-3 py-2 rounded-lg hover:bg-red-50">Deconnexion</a>
-    </div>
+{% extends "partials/digital_experience.html" %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %} · E-Shelle{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block digital_content %}
+<section class="digital-hero digital-hero--compact">
+  <div class="digital-wrap">
+    <h1>{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %}</h1>
+    <p>{% if LANGUAGE_CODE == 'en' %}Continue your courses and review your progress.{% else %}Reprends tes formations et retrouve ta progression.{% endif %}</p>
+    <div class="digital-actions"><a class="digital-btn digital-btn--primary" href="{% url 'formations:catalogue' %}#catalogue">{% if LANGUAGE_CODE == 'en' %}Browse courses{% else %}Parcourir le catalogue{% endif %}</a></div>
   </div>
-</nav>
-{% include "branding/eshelle_africa_bar.html" %}
-
-<!-- Hero -->
-<div class="text-white py-10 px-4" style="background:linear-gradient(135deg,#1e0a3c 0%,#4c1d95 60%,#8B5CF6 100%)">
-  <div class="max-w-5xl mx-auto flex items-center gap-5">
-    <div class="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">
-      {{ user.username|first|upper }}
-    </div>
-    <div>
-      <h1 class="text-2xl font-black">Mon Espace Formations</h1>
-      <p class="text-white/70 text-sm mt-1">
-        {{ inscriptions|length }} formation{{ inscriptions|length|pluralize }} &bull;
-        {{ certificats|length }} certificat{{ certificats|length|pluralize }}
-      </p>
-    </div>
-    <div class="ml-auto">
-      <a href="{% url 'formations:catalogue' %}"
-         class="px-5 py-2.5 rounded-xl font-bold text-sm bg-white/15 hover:bg-white/25 transition text-white">
-        Decouvrir +
-      </a>
-    </div>
-  </div>
-</div>
-
-<div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-
-  <!-- Formations en cours -->
-  <div>
-    <h2 class="text-lg font-black text-gray-900 mb-4">Mes formations</h2>
-    {% if inscriptions %}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {% for insc in inscriptions %}
-      <div class="card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
-        <!-- Thumbnail / icone -->
-        <div class="h-32 bg-gradient-to-br from-purple-100 to-indigo-100 flex items-center justify-center text-4xl">
-          {{ insc.formation.categorie.icone }}
+</section>
+<section class="digital-wrap digital-section" aria-labelledby="enrolled-courses">
+  <h2 id="enrolled-courses">{% if LANGUAGE_CODE == 'en' %}My courses{% else %}Mes formations{% endif %}</h2>
+  {% if inscriptions %}
+    <div class="digital-grid">{% for insc in inscriptions %}
+      <article class="digital-card">
+        <div class="digital-cover">
+          {% if insc.formation.thumbnail %}<img src="{{ insc.formation.thumbnail.url }}" alt="" width="400" height="250" loading="lazy">
+          {% else %}<span class="digital-cover-fallback">{{ insc.formation.categorie.nom }}</span>{% endif %}
         </div>
-        <div class="p-4 flex flex-col flex-1">
-          <div class="text-xs text-purple-600 font-semibold mb-1">{{ insc.formation.categorie.nom }}</div>
-          <h3 class="font-bold text-gray-800 text-sm leading-snug mb-2">{{ insc.formation.titre }}</h3>
-          <!-- Barre de progression -->
-          <div class="mb-3">
-            <div class="flex justify-between text-xs text-gray-400 mb-1">
-              <span>Progression</span>
-              <span class="font-semibold {% if insc.progression_pct >= 100 %}text-green-600{% else %}text-purple-600{% endif %}">
-                {{ insc.progression_pct }}%
-              </span>
-            </div>
-            <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all"
-                   style="width:{{ insc.progression_pct }}%;background:{% if insc.progression_pct >= 100 %}#22c55e{% else %}#8B5CF6{% endif %}">
-              </div>
-            </div>
-          </div>
-          <div class="mt-auto">
-            {% if insc.termine %}
-            <div class="w-full text-center py-2.5 rounded-xl text-xs font-black bg-green-50 text-green-700">
-              &#127941; Formation terminee !
-            </div>
+        <div class="digital-card-body">
+          <p class="digital-kicker">{{ insc.formation.categorie.nom }}</p>
+          <h3>{{ insc.formation.titre }}</h3>
+          <p>{% if insc.termine %}{% if LANGUAGE_CODE == 'en' %}Completed{% else %}Formation terminée{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Progress{% else %}Progression{% endif %} · {{ insc.progression_pct }} %{% endif %}</p>
+          <progress class="digital-progress" value="{{ insc.progression_pct }}" max="100" aria-label="{{ insc.formation.titre }}"></progress>
+          <div class="digital-card-footer">
+            {% if insc.formation.is_published %}
+              {% if insc.next_lesson_id and not insc.termine %}
+                <a class="digital-btn digital-btn--primary" href="{% url 'formations:lecteur' insc.formation.slug insc.next_lesson_id %}">{% if LANGUAGE_CODE == 'en' %}Continue course{% else %}Reprendre le cours{% endif %}</a>
+              {% else %}
+                <a class="digital-btn" href="{% url 'formations:detail' insc.formation.slug %}">{% if LANGUAGE_CODE == 'en' %}View course{% else %}Voir la formation{% endif %}</a>
+              {% endif %}
             {% else %}
-            <a href="{% url 'formations:catalogue' %}"
-               class="w-full block text-center py-2.5 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-               style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)">
-              Continuer le cours &rarr;
-            </a>
+              <span class="digital-muted">{% if LANGUAGE_CODE == 'en' %}Course currently unavailable{% else %}Formation momentanément indisponible{% endif %}</span>
             {% endif %}
           </div>
         </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="bg-white rounded-2xl border border-dashed border-gray-200 p-12 text-center">
-      <div class="text-5xl mb-4">&#128214;</div>
-      <h3 class="text-lg font-bold text-gray-700 mb-2">Aucune formation commencee</h3>
-      <p class="text-gray-400 text-sm mb-6">Explorez notre catalogue pour commencer a apprendre.</p>
-      <a href="{% url 'formations:catalogue' %}"
-         class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white text-sm"
-         style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)">
-        Explorer le catalogue
-      </a>
-    </div>
-    {% endif %}
-  </div>
-
-  <!-- Certificats -->
-  {% if certificats %}
-  <div>
-    <h2 class="text-lg font-black text-gray-900 mb-4">Mes certificats</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {% for cert in certificats %}
-      <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-100 rounded-2xl p-5 flex items-start gap-4">
-        <div class="text-3xl flex-shrink-0">&#127941;</div>
-        <div class="flex-1 min-w-0">
-          <div class="font-black text-amber-900 text-sm">{{ cert.formation.titre }}</div>
-          <div class="text-xs text-amber-600 mt-0.5">Obtenu le {{ cert.date_obtenu|date:"d/m/Y" }}</div>
-          <code class="text-xs text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md mt-1 inline-block">{{ cert.code_unique }}</code>
-        </div>
-        {% if cert.pdf %}
-        <a href="{{ cert.pdf.url }}" target="_blank"
-           class="flex-shrink-0 text-xs font-bold text-amber-800 bg-amber-200 hover:bg-amber-300 px-3 py-1.5 rounded-lg transition">
-          PDF
-        </a>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
+      </article>
+    {% endfor %}</div>
+  {% else %}
+    <div class="digital-panel digital-empty"><p>{% if LANGUAGE_CODE == 'en' %}Your courses will appear here once you enrol.{% else %}Tes formations apparaîtront ici après ton inscription.{% endif %}</p></div>
   {% endif %}
-
-  <!-- Derniers resultats quiz -->
-  {% if resultats %}
-  <div>
-    <h2 class="text-lg font-black text-gray-900 mb-4">Derniers resultats</h2>
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="bg-gray-50 border-b border-gray-100">
-            <th class="text-left px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider">Quiz</th>
-            <th class="text-center px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider">Score</th>
-            <th class="text-right px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider">Date</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-50">
-          {% for r in resultats %}
-          <tr class="hover:bg-gray-50 transition">
-            <td class="px-5 py-3 font-semibold text-gray-700">{{ r.quiz.titre }}</td>
-            <td class="px-5 py-3 text-center">
-              <span class="text-sm font-black px-3 py-1 rounded-full
-                {% if r.score >= 70 %}bg-green-50 text-green-700{% else %}bg-red-50 text-red-700{% endif %}">
-                {{ r.score|floatformat:0 }}%
-              </span>
-            </td>
-            <td class="px-5 py-3 text-right text-xs text-gray-400">{{ r.created_at|date:"d/m/Y" }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-  {% endif %}
-
-</div>
-
-<footer class="border-t border-gray-100 bg-white py-6 text-center text-sm text-gray-400 mt-10">
-  <p><a href="/" class="font-bold hover:underline" style="color:#1B6534">E-Shelle</a> &mdash; Formations professionnelles</p>
-</footer>
-
-
-{% if user.is_authenticated %}
-<a href="{% url 'dashboard:index' %}"
-   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:linear-gradient(135deg,#2E7D32,#F57C00);color:#fff;font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;white-space:nowrap;transition:transform .2s"
-   onmouseover="this.style.transform='translateY(-2px)'"
-   onmouseout="this.style.transform=''">
-  🏠 Mon espace
-</a>
+</section>
+{% if certificats %}
+  <section class="digital-wrap digital-section">
+    <h2>{% if LANGUAGE_CODE == 'en' %}My certificates{% else %}Mes certificats{% endif %}</h2>
+    <ul class="digital-list digital-panel">{% for cert in certificats %}
+      <li class="digital-row"><div class="digital-row-info"><strong>{{ cert.formation.titre }}</strong><span>{{ cert.date_obtenu|date:"DATE_FORMAT" }} · {{ cert.code_unique }}</span></div>
+        {% if cert.pdf %}<a class="digital-btn" href="{{ cert.pdf.url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Open certificate{% else %}Ouvrir le certificat{% endif %}</a>{% endif %}
+      </li>
+    {% endfor %}</ul>
+  </section>
 {% endif %}
-</body>
-</html>
+{% if resultats %}
+  <section class="digital-wrap digital-section">
+    <h2>{% if LANGUAGE_CODE == 'en' %}Recent quiz results{% else %}Derniers résultats de quiz{% endif %}</h2>
+    <ul class="digital-list digital-panel">{% for result in resultats %}
+      <li class="digital-row"><div class="digital-row-info"><strong>{{ result.quiz.titre }}</strong><span>{{ result.created_at|date:"DATE_FORMAT" }}</span></div><span class="digital-badge">{{ result.score|floatformat:0 }} %</span></li>
+    {% endfor %}</ul>
+  </section>
+{% endif %}
+{% endblock %}

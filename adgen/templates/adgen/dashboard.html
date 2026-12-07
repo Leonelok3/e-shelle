@@ -1,189 +1,80 @@
 {% extends "adgen/base_adgen.html" %}
-
-{% block title %}AdGen — Tableau de bord{% endblock %}
-
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Studio overview{% else %}Vue d’ensemble du studio{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-<!-- Hero header -->
-<div class="adgen-hero-bg text-white px-4 py-10 sm:py-14">
-  <div class="max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <h1 class="text-3xl sm:text-4xl font-black mb-1">Bonjour, {{ user.get_full_name|default:user.username }} 👋</h1>
-        <p class="text-white/70 text-base">Transformez vos photos en publicités avec textes, voix-off et musique.</p>
+<section class="studio-hero" aria-labelledby="studio-overview-title">
+  <div class="studio-wrap studio-hero-grid">
+    <div>
+      <p class="studio-kicker">{% if LANGUAGE_CODE == 'en' %}Advertising studio{% else %}Studio publicitaire{% endif %}</p>
+      <h1 id="studio-overview-title">{% if LANGUAGE_CODE == 'en' %}Turn your offers into <em>ads worth watching.</em>{% else %}Crée des publicités <em>qui donnent envie.</em>{% endif %}</h1>
+      <p>{% if LANGUAGE_CODE == 'en' %}Start with a product photo or an E-Shelle listing. Prepare copy, add a voice-over and create a video for your channels.{% else %}Pars d’une photo produit ou d’une offre E-Shelle. Prépare le texte, ajoute une voix-off et crée une vidéo pour tes canaux de vente.{% endif %}</p>
+      <div class="studio-actions">
+        <a class="studio-btn studio-btn--primary" href="{% url 'adgen:create' %}">{% if LANGUAGE_CODE == 'en' %}Create an ad{% else %}Créer une publicité{% endif %} <span aria-hidden="true">↗</span></a>
+        <a class="studio-btn" href="#campagnes">{% if LANGUAGE_CODE == 'en' %}Resume a campaign{% else %}Reprendre une campagne{% endif %}</a>
       </div>
-      <a href="{% url 'adgen:create' %}"
-         class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-base shadow-xl hover:scale-105 transition-transform flex-shrink-0"
-         style="background:var(--adgen-accent);color:#111">
-        Créer une vidéo
-      </a>
     </div>
-
-    <!-- Stats glassmorphism -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8">
-      <div class="glass-card px-5 py-4">
-        <div class="text-3xl font-black">{{ total }}</div>
-        <div class="text-white/70 text-sm mt-0.5">Campagnes total</div>
-      </div>
-      <div class="glass-card px-5 py-4">
-        <div class="text-3xl font-black text-green-300">{{ done }}</div>
-        <div class="text-white/70 text-sm mt-0.5">Campagnes avec contenu</div>
-      </div>
-      <div class="glass-card px-5 py-4">
-        <div class="text-3xl font-black" style="color:var(--adgen-accent)">{{ studio_voice_count|default:0 }}</div>
-        <div class="text-white/70 text-sm mt-0.5">Voix-off prêtes</div>
-      </div>
-      <div class="glass-card px-5 py-4">
-        <div class="text-lg font-black text-white">{% if user.is_staff or user.is_superuser %}Accès équipe{% else %}{{ studio_subscription.plan.name|default:"Essai Studio" }}{% endif %}</div>
-        <a class="text-white/80 text-sm underline" href="{% url 'adgen:studio_pricing' %}">Abonnement et utilisation</a>
-      </div>
+    <figure class="studio-image">
+      <img src="{% static 'img/video-studio-cover.webp' %}" width="1600" height="900" alt="{% if LANGUAGE_CODE == 'en' %}A presenter demonstrates a product in an advertising studio.{% else %}Une présentatrice montre un produit en studio publicitaire.{% endif %}" fetchpriority="high">
+    </figure>
+  </div>
+</section>
+<section class="studio-wrap studio-section" aria-label="{% if LANGUAGE_CODE == 'en' %}Studio activity{% else %}Activité du studio{% endif %}">
+  <div class="studio-grid studio-grid--stats">
+    <div class="studio-panel studio-stat"><strong>{{ total }}</strong><span>{% if LANGUAGE_CODE == 'en' %}Campaigns{% else %}Campagnes{% endif %}</span></div>
+    <div class="studio-panel studio-stat"><strong>{{ done }}</strong><span>{% if LANGUAGE_CODE == 'en' %}Campaigns with content{% else %}Campagnes avec contenu{% endif %}</span></div>
+    <div class="studio-panel studio-stat"><strong>{{ studio_voice_count|default:0 }}</strong><span>{% if LANGUAGE_CODE == 'en' %}Voice-overs ready{% else %}Voix-off prêtes{% endif %}</span></div>
+    <div class="studio-panel studio-stat">
+      <strong>{% if user.is_staff or user.is_superuser %}{% if LANGUAGE_CODE == 'en' %}Team access{% else %}Accès équipe{% endif %}{% elif studio_subscription %}{{ studio_subscription.plan.name }}{% elif LANGUAGE_CODE == 'en' %}Studio trial{% else %}Essai Studio{% endif %}</strong>
+      <a class="studio-link" href="{% url 'adgen:studio_pricing' %}">{% if LANGUAGE_CODE == 'en' %}Plans and usage{% else %}Forfait et utilisation{% endif %}</a>
     </div>
   </div>
-</div>
-
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-
-  <!-- Modules -->
-  <div class="mb-10">
-    <h2 class="text-lg font-bold text-gray-800 mb-4">Modules disponibles</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-      {% for mod in modules %}
-      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 hover:shadow-md hover:border-purple-200 transition">
-        <div class="text-2xl mb-2">{{ mod.icon }}</div>
-        <div class="font-semibold text-gray-800 text-sm">
-          {{ mod.name }}
-          {% if mod.is_premium %}
-          <span class="ml-1 text-xs font-bold px-1.5 py-0.5 rounded-full" style="background:var(--adgen-accent);color:#111">PRO</span>
-          {% endif %}
-        </div>
-        <p class="text-xs text-gray-400 mt-1 leading-relaxed">{{ mod.description|truncatechars:55 }}</p>
-      </div>
-      {% endfor %}
-    </div>
+</section>
+<section class="studio-wrap studio-section" aria-labelledby="studio-workflows">
+  <div class="studio-heading"><h2 id="studio-workflows">{% if LANGUAGE_CODE == 'en' %}What would you like to create?{% else %}Que veux-tu créer ?{% endif %}</h2></div>
+  <div class="studio-grid">
+    <a class="studio-panel studio-tool" href="{% url 'adgen:create' %}">
+      <span class="studio-tool-icon" aria-hidden="true">▣</span>
+      <h3>{% if LANGUAGE_CODE == 'en' %}A product campaign{% else %}Une campagne produit{% endif %}</h3>
+      <p>{% if LANGUAGE_CODE == 'en' %}Write your sales copy and build a short video from your product photos.{% else %}Prépare ton texte de vente et une vidéo courte à partir de tes photos.{% endif %}</p>
+      <span class="studio-link">{% if LANGUAGE_CODE == 'en' %}Start a campaign{% else %}Démarrer une campagne{% endif %} →</span>
+    </a>
+    <a class="studio-panel studio-tool" href="{% url 'adgen:films' %}">
+      <span class="studio-tool-icon" aria-hidden="true">▶</span>
+      <h3>{% if LANGUAGE_CODE == 'en' %}A film or series{% else %}Un film ou une série{% endif %}</h3>
+      <p>{% if LANGUAGE_CODE == 'en' %}Organise your script, cast and shots in a production project.{% else %}Organise ton scénario, tes personnages et tes plans dans un projet de production.{% endif %}</p>
+      <span class="studio-link">{% if LANGUAGE_CODE == 'en' %}Open Film Studio{% else %}Ouvrir le Studio Film{% endif %} →</span>
+    </a>
+    <a class="studio-panel studio-tool" href="{% url 'adgen:studio_audio' %}">
+      <span class="studio-tool-icon" aria-hidden="true">♫</span>
+      <h3>{% if LANGUAGE_CODE == 'en' %}A voice-over or soundtrack{% else %}Une voix-off ou une musique{% endif %}</h3>
+      <p>{% if LANGUAGE_CODE == 'en' %}Turn a script into narration and prepare audio you can reuse in your videos.{% else %}Transforme un script en narration et prépare des sons réutilisables dans tes vidéos.{% endif %}</p>
+      <span class="studio-link">{% if LANGUAGE_CODE == 'en' %}Open the audio studio{% else %}Ouvrir le studio audio{% endif %} →</span>
+    </a>
   </div>
-
-  <!-- Campagnes -->
-  <div>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-bold text-gray-800">Mes campagnes récentes</h2>
-      {% if campaigns %}
-      <a href="{% url 'adgen:list' %}" class="text-sm font-semibold hover:underline" style="color:var(--adgen-primary)">Tout voir →</a>
-      {% endif %}
-    </div>
-
-    {% if campaigns %}
-    <!-- Mobile cards -->
-    <div class="sm:hidden space-y-3">
-      {% for c in campaigns %}
-      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-        <div class="flex items-start justify-between gap-3">
-          {% if c.photo_url %}
-          <img src="{{ c.photo_url }}" alt="{{ c.nom_produit }}" class="w-16 h-16 rounded-xl object-cover border border-purple-100 flex-shrink-0">
-          {% endif %}
-          <div class="min-w-0">
-            <p class="font-semibold text-gray-800 truncate">{{ c.nom_produit }}</p>
-            <p class="text-xs text-gray-400 mt-0.5">{{ c.pays_label }} · {{ c.ville_label }} · {{ c.created_at|date:"d/m/Y" }}</p>
-            <div class="flex flex-wrap gap-1 mt-2">
-              {% for m in c.modules_selected %}
-              <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background:#f5f3ff;color:var(--adgen-primary)">{{ m }}</span>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="flex flex-col items-end gap-2 flex-shrink-0">
-            <span class="text-xs font-semibold px-2 py-1 rounded-full
-              {% if c.status == 'done' %}bg-green-100 text-green-700
-              {% elif c.status == 'failed' %}bg-red-100 text-red-600
-              {% elif c.status == 'processing' %}bg-blue-100 text-blue-700
-              {% else %}bg-yellow-100 text-yellow-700{% endif %}">
-              {{ c.get_status_display }}
-            </span>
-            {% if c.status == 'done' %}
-            <a href="{% url 'adgen:detail' pk=c.pk %}" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style="background:var(--adgen-primary)">Voir →</a>
-            {% elif c.status == 'failed' or c.status == 'pending' %}
-            <a href="{% url 'adgen:generate' pk=c.pk %}" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white bg-yellow-500">Générer</a>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-
-    <!-- Desktop table -->
-    <div class="hidden sm:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
-            <th class="px-5 py-3.5 text-left font-semibold">Produit</th>
-            <th class="px-4 py-3.5 text-left font-semibold">Zone</th>
-            <th class="px-4 py-3.5 text-left font-semibold">Modules</th>
-            <th class="px-4 py-3.5 text-center font-semibold">Statut</th>
-            <th class="px-4 py-3.5 text-right font-semibold">Date</th>
-            <th class="px-5 py-3.5"></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-50">
-          {% for c in campaigns %}
-          <tr class="hover:bg-gray-50/60 transition">
-            <td class="px-5 py-3.5">
-              <div class="flex items-center gap-3">
-                {% if c.photo_url %}
-                <img src="{{ c.photo_url }}" alt="{{ c.nom_produit }}" class="w-12 h-12 rounded-xl object-cover border border-purple-100 flex-shrink-0">
-                {% endif %}
-                <div>
-                  <div class="font-semibold text-gray-800">{{ c.nom_produit|truncatechars:35 }}</div>
-                  <div class="text-xs text-gray-400 mt-0.5">{{ c.cible|truncatechars:40 }}</div>
-                </div>
-              </div>
-            </td>
-            <td class="px-4 py-3.5 text-gray-600 text-sm">
-              <div>{{ c.pays_label }}</div>
-              <div class="text-xs text-gray-400">{{ c.ville_label }}</div>
-            </td>
-            <td class="px-4 py-3.5">
-              <div class="flex flex-wrap gap-1">
-                {% for m in c.modules_selected %}
-                <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background:#f5f3ff;color:var(--adgen-primary)">{{ m }}</span>
-                {% endfor %}
-              </div>
-            </td>
-            <td class="px-4 py-3.5 text-center">
-              <span class="text-xs font-semibold px-3 py-1 rounded-full
-                {% if c.status == 'done' %}bg-green-100 text-green-700
-                {% elif c.status == 'failed' %}bg-red-100 text-red-600
-                {% elif c.status == 'processing' %}bg-blue-100 text-blue-700
-                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
-                {{ c.get_status_display }}
-              </span>
-            </td>
-            <td class="px-4 py-3.5 text-right text-xs text-gray-400">{{ c.created_at|date:"d/m/Y H:i" }}</td>
-            <td class="px-5 py-3.5 text-right">
-              {% if c.status == 'done' %}
-              <a href="{% url 'adgen:detail' pk=c.pk %}" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style="background:var(--adgen-primary)">Voir →</a>
-              {% elif c.status == 'processing' %}
-              <span class="inline-block w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></span>
-              {% else %}
-              <a href="{% url 'adgen:generate' pk=c.pk %}" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white bg-yellow-500 hover:bg-yellow-600">
-                {% if c.status == 'failed' %}Relancer{% else %}Générer{% endif %}
-              </a>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    {% else %}
-    <!-- Empty state -->
-    <div class="bg-white rounded-2xl border border-dashed border-purple-200 p-12 text-center">
-      <div class="text-6xl mb-4">✨</div>
-      <h3 class="text-xl font-bold text-gray-800 mb-2">Aucune campagne encore</h3>
-      <p class="text-gray-400 mb-6 max-w-sm mx-auto">Décrivez votre produit et l'IA génère tout votre contenu publicitaire en quelques secondes.</p>
-      <a href="{% url 'adgen:create' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white shadow-sm hover:opacity-90 transition"
-         style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-        ✨ Créer ma première campagne
-      </a>
-    </div>
-    {% endif %}
+</section>
+<section class="studio-wrap studio-section" id="campagnes" aria-labelledby="recent-studio-campaigns">
+  <div class="studio-heading">
+    <h2 id="recent-studio-campaigns">{% if LANGUAGE_CODE == 'en' %}Recent campaigns{% else %}Campagnes récentes{% endif %}</h2>
+    {% if campaigns %}<a class="studio-link" href="{% url 'adgen:list' %}">{% if LANGUAGE_CODE == 'en' %}All campaigns{% else %}Toutes les campagnes{% endif %} →</a>{% endif %}
   </div>
-</div>
+  {% if campaigns %}
+    <ul class="studio-campaigns">{% for campaign in campaigns %}{% include "adgen/partials/campaign_row.html" %}{% endfor %}</ul>
+  {% else %}
+    <div class="studio-panel studio-empty">
+      <h3>{% if LANGUAGE_CODE == 'en' %}Your first campaign starts here{% else %}Ta première campagne commence ici{% endif %}</h3>
+      <p>{% if LANGUAGE_CODE == 'en' %}Choose an offer or add a photo to start.{% else %}Choisis une offre ou ajoute une photo pour démarrer.{% endif %}</p>
+      <a class="studio-btn studio-btn--primary" href="{% url 'adgen:create' %}">{% if LANGUAGE_CODE == 'en' %}Create my first campaign{% else %}Créer ma première campagne{% endif %}</a>
+    </div>
+  {% endif %}
+</section>
+{% if modules %}
+  <section class="studio-wrap studio-section">
+    <details class="studio-panel">
+      <summary>{% if LANGUAGE_CODE == 'en' %}See the available copywriting modules{% else %}Voir les modules de rédaction disponibles{% endif %}</summary>
+      <ul class="studio-grid studio-module-list">
+        {% for module in modules %}<li><strong>{{ module.name }}</strong>{% if module.is_premium %} <span class="studio-state">Pro</span>{% endif %}<p>{{ module.description }}</p></li>{% endfor %}
+      </ul>
+    </details>
+  </section>
+{% endif %}
 {% endblock %}

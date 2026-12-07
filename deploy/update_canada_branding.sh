@@ -51,7 +51,7 @@ manage migrate --noinput
 manage migrate --check
 manage import_immigration97_french --rebrand-audio
 manage collectstatic --noinput
-for asset in css/admin-guide.css css/eshelle.css css/es-brand-accent.css css/es-home.css css/es-morning-news.css css/es-provider-directory.css css/canada-navigation.css css/eshelle-canada.css js/eshelle-canada-drafts.js js/business-location.js js/business-profile-translation.js img/logo.png; do
+for asset in css/admin-guide.css css/eshelle.css css/es-brand-accent.css css/es-home.css css/es-morning-news.css css/es-provider-directory.css css/canada-navigation.css css/eshelle-canada.css css/es-digital.css css/es-adgen.css js/eshelle-canada-drafts.js js/business-location.js js/business-profile-translation.js img/logo.png; do
     if ! cmp -s -- "static/$asset" "staticfiles/$asset"; then
         install -D -m 0644 -o "$app_user" -- "static/$asset" "staticfiles/$asset"
     fi

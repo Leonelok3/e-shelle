@@ -1,4 +1,4 @@
-"""Check the public homepage, Canada pages, protected guide and release assets."""
+"""Check the public pages, protected entry points and release assets."""
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -16,6 +16,8 @@ BRAND_ACCENT_CSS = "css/es-brand-accent.css"
 HOME_CSS = "css/es-home.css"
 NEWS_CSS = "css/es-morning-news.css"
 DIRECTORY_CSS = "css/es-provider-directory.css"
+DIGITAL_CSS = "css/es-digital.css"
+ADGEN_CSS = "css/es-adgen.css"
 BUSINESS_LOCATION_JS = "js/business-location.js"
 PROFILE_TRANSLATION_JS = "js/business-profile-translation.js"
 SOCIAL_PROFILES = (
@@ -103,6 +105,21 @@ response.raise_for_status()
 assert DIRECTORY_CSS in response.text, "Annuaire des prestataires"
 print("OK annuaire des prestataires")
 
+for path, heading_id in (("/boutique/", "digital-catalogue-title"), ("/formations/", "digital-courses-title")):
+    for language in ("fr", "en"):
+        response = fetch(path, language=language)
+        response.raise_for_status()
+        stylesheets = StylesheetLinks()
+        stylesheets.feed(response.text)
+        assert f'id="{heading_id}"' in response.text, (path, language)
+        assert f"/static/{DIGITAL_CSS}" in stylesheets.paths, (path, language)
+        print("OK", path, language)
+
+response = fetch("/pub/", allow_redirects=False)
+assert response.status_code == 302
+assert urlparse(response.headers["Location"]).path == "/accounts/login/"
+print("OK Studio AdGen protégé")
+
 response = fetch("/admin/guide/", allow_redirects=False)
 assert response.status_code == 302
 assert urlparse(response.headers["Location"]).path == "/admin/login/"
@@ -110,7 +127,7 @@ print("OK guide admin protégé")
 
 checked_assets = (
     CANADA_NAVIGATION_CSS, HOME_CSS, BRAND_ACCENT_CSS, NEWS_CSS, DIRECTORY_CSS,
-    BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS,
+    BUSINESS_LOCATION_JS, PROFILE_TRANSLATION_JS, DIGITAL_CSS, ADGEN_CSS,
 )
 for asset in (
     "img/logo.png", "css/eshelle-canada.css", "js/eshelle-canada-drafts.js",

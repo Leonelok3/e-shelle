@@ -1,366 +1,114 @@
 {% extends "adgen/base_adgen.html" %}
-
-{% block title %}AdGen — Nouvelle campagne{% endblock %}
-
-{% block extra_head %}
-<style>
-  .module-card {
-    border: 2px solid #e5e7eb;
-    border-radius: 1rem;
-    padding: 1rem;
-    cursor: pointer;
-    transition: all .2s ease;
-    background: white;
-    user-select: none;
-  }
-  .module-card:hover {
-    border-color: var(--adgen-primary);
-    background: #f5f3ff;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(108,63,232,.15);
-  }
-  .module-card.selected {
-    border-color: var(--adgen-primary);
-    background: #ede9fe;
-    box-shadow: 0 0 0 3px rgba(108,63,232,.15);
-  }
-  .module-card input[type=checkbox] { display: none; }
-  .check-icon {
-    width: 20px; height: 20px;
-    border: 2px solid #d1d5db;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: all .2s;
-  }
-  .module-card.selected .check-icon {
-    background: var(--adgen-primary);
-    border-color: var(--adgen-primary);
-    color: white;
-  }
-  .form-field {
-    width: 100%;
-    border: 1.5px solid #e5e7eb;
-    border-radius: .875rem;
-    padding: .75rem 1rem;
-    font-size: .9rem;
-    color: #111;
-    background: white;
-    outline: none;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  .form-field:focus {
-    border-color: var(--adgen-primary);
-    box-shadow: 0 0 0 3px rgba(108,63,232,.12);
-  }
-  .form-field::placeholder { color: #9ca3af; }
-  .spinner-overlay {
-    display: none;
-    position: fixed; inset: 0;
-    background: rgba(15,7,35,.75);
-    backdrop-filter: blur(4px);
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    color: white;
-    text-align: center;
-  }
-  .spinner-overlay.active { display: flex; }
-  .photo-upload {
-    border: 1.5px dashed #c4b5fd;
-    border-radius: 1rem;
-    background: linear-gradient(135deg,#faf7ff,#fff);
-    padding: 1rem;
-  }
-  .photo-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .75rem;
-  }
-  .photo-slot {
-    border: 1px solid #ede9fe;
-    border-radius: .875rem;
-    background: white;
-    padding: .75rem;
-  }
-  .photo-slot.featured {
-    border-color: #a78bfa;
-    box-shadow: 0 10px 24px rgba(108,63,232,.10);
-  }
-  .photo-slot input {
-    font-size: .78rem;
-    padding: .55rem;
-  }
-  .photo-preview {
-    display: none;
-    margin-top: .85rem;
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    border-radius: .875rem;
-    object-fit: cover;
-    border: 1px solid #ede9fe;
-  }
-  .photo-preview.active { display: block; }
-  @media(max-width:700px){.photo-grid{grid-template-columns:1fr}}
-</style>
-{% endblock %}
-
+{% block title %}{% if LANGUAGE_CODE == 'en' %}New campaign{% else %}Nouvelle campagne{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-
-<!-- Spinner -->
-<div class="spinner-overlay" id="spinnerOverlay">
-  <div class="relative mb-6">
-    <div class="w-20 h-20 rounded-full border-4 border-white/20 border-t-white animate-spin mx-auto"></div>
-    <div class="absolute inset-0 flex items-center justify-center text-3xl">✨</div>
+<section class="studio-hero studio-hero--compact">
+  <div class="studio-wrap">
+    <p class="studio-kicker">{% if LANGUAGE_CODE == 'en' %}Advertising studio{% else %}Studio publicitaire{% endif %}</p>
+    <h1>{% if LANGUAGE_CODE == 'en' %}Create a campaign{% else %}Créer une campagne{% endif %}</h1>
+    <p>{% if LANGUAGE_CODE == 'en' %}Choose the product you want to promote, then select the content to generate.{% else %}Choisis le produit à mettre en avant, puis les contenus à générer.{% endif %}</p>
   </div>
-  <h3 class="text-2xl font-black mb-2">Génération en cours...</h3>
-  <p class="text-white/60 text-sm max-w-xs">Google Gemini Pro analyse votre produit et crée votre contenu publicitaire professionnel</p>
-  <div class="flex gap-1.5 mt-6">
-    <div class="w-2 h-2 rounded-full bg-white/60 animate-bounce" style="animation-delay:0s"></div>
-    <div class="w-2 h-2 rounded-full bg-white/60 animate-bounce" style="animation-delay:.15s"></div>
-    <div class="w-2 h-2 rounded-full bg-white/60 animate-bounce" style="animation-delay:.3s"></div>
-  </div>
-</div>
-
-<!-- Progress bar top -->
-<div class="adgen-hero-bg h-1.5"></div>
-
-<div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-  <!-- Header -->
-  <div class="mb-8">
-    <a href="{% url 'adgen:dashboard' %}" class="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition mb-4">
-      ← Retour au dashboard
-    </a>
-    <h1 class="text-2xl sm:text-3xl font-black text-gray-900">✨ Nouvelle campagne</h1>
-    <p class="text-gray-400 mt-1.5">Renseignez votre produit, choisissez les modules, et l'IA génère votre contenu.</p>
-  </div>
-
-  {% if offers %}
-  <form method="get" class="bg-white rounded-2xl border border-gray-100 p-5 mb-5 flex flex-wrap items-end gap-3">
-    <label for="adgen-offer" class="grid gap-1 font-semibold">Partir d’une offre E-Shelle
-      <select name="offer" id="adgen-offer" class="form-select">
-        <option value="">Choisir une offre publiée</option>
-        {% for offer in offers %}<option value="{{ offer.key }}"{% if offer.key == selected_offer.key %} selected{% endif %}>{{ offer.title }} · {{ offer.business.display_name }}</option>{% endfor %}
-      </select>
-    </label>
-    <button class="bg-purple-700 text-white rounded-xl px-4 py-2">Reprendre l’offre</button>
-  </form>
-  {% endif %}
-  <form method="post" id="campaignForm" enctype="multipart/form-data" novalidate>
-    {% csrf_token %}
-    {% if selected_offer %}
-      <input type="hidden" name="offer" value="{{ selected_offer.key }}">
-      <p class="text-sm text-purple-800 mb-4">Les photos de l’offre sont reprises automatiquement si tu ne les remplaces pas.</p>
+</section>
+<div class="studio-wrap studio-section studio-create-layout">
+  <aside class="studio-panel studio-create-aside">
+    {% if offers %}
+      <h2>{% if LANGUAGE_CODE == 'en' %}Start with an existing offer{% else %}Partir d’une offre E-Shelle{% endif %}</h2>
+      <form method="get" class="studio-form">
+        <label for="adgen-offer">{% if LANGUAGE_CODE == 'en' %}Published offer{% else %}Offre publiée{% endif %}</label>
+        <select name="offer" id="adgen-offer">
+          <option value="">{% if LANGUAGE_CODE == 'en' %}Choose an offer{% else %}Choisir une offre{% endif %}</option>
+          {% for offer in offers %}<option value="{{ offer.key }}"{% if offer.key == selected_offer.key %} selected{% endif %}>{{ offer.title }} · {{ offer.business.display_name }}</option>{% endfor %}
+        </select>
+        <div class="studio-actions"><button class="studio-btn" type="submit">{% if LANGUAGE_CODE == 'en' %}Use this offer{% else %}Reprendre l’offre{% endif %}</button></div>
+      </form>
+    {% else %}
+      <h2>{% if LANGUAGE_CODE == 'en' %}Prepare the campaign{% else %}Préparer la campagne{% endif %}</h2>
+      <p>{% if LANGUAGE_CODE == 'en' %}Have your product information, selling price and a photo ready. A campaign can also generate copy without a photo.{% else %}Prépare les informations du produit, son prix et une photo. Tu peux aussi générer des textes sans photo.{% endif %}</p>
     {% endif %}
-
-    <!-- Étape 1 -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 mb-5">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-             style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">1</div>
-        <h2 class="font-bold text-gray-800 text-lg">Votre produit</h2>
-      </div>
-
-      <div class="space-y-5">
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nom du produit *</label>
-          <input type="text" name="nom_produit" class="form-field"
-                 placeholder="Ex: Huile de palme rouge naturelle bio"
-                 value="{{ form.nom_produit.value|default:'' }}">
-          {% if form.nom_produit.errors %}
-          <p class="text-red-500 text-xs mt-1.5">{{ form.nom_produit.errors.0 }}</p>
-          {% endif %}
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Description du produit *</label>
-          <textarea name="description" rows="4" class="form-field resize-none"
-                    placeholder="Décrivez votre produit : composition, avantages, comment ça marche, pourquoi l'acheter...">{{ form.description.value|default:'' }}</textarea>
-          <p class="text-xs text-gray-400 mt-1.5">Plus c'est détaillé, plus le contenu sera précis et vendeur.</p>
-          {% if form.description.errors %}
-          <p class="text-red-500 text-xs mt-1">{{ form.description.errors.0 }}</p>
-          {% endif %}
-        </div>
-
-        <div class="photo-upload">
-          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Photos du produit</label>
-          <p class="text-xs text-gray-400 mb-3">Ajoutez 1 à 3 photos : plan principal, détail, ambiance ou utilisation. AdGen les transforme en plans vidéo plus professionnels.</p>
-          <div class="photo-grid">
-            <div class="photo-slot featured">
-              <label class="block text-xs font-extrabold text-gray-600 uppercase mb-2">Photo principale</label>
-              <input type="file" name="photo_produit" accept="image/*" class="form-field photo-input" data-preview="photoPreview1">
-              <img id="photoPreview1" class="photo-preview" alt="Apercu photo principale">
+    <div class="studio-actions"><a class="studio-link" href="{% url 'adgen:list' %}">{% if LANGUAGE_CODE == 'en' %}My campaigns{% else %}Mes campagnes{% endif %}</a></div>
+  </aside>
+  <form method="post" id="campaignForm" enctype="multipart/form-data" class="studio-form studio-form-sections" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="studio-notice studio-notice--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% if selected_offer %}<input type="hidden" name="offer" value="{{ selected_offer.key }}">{% endif %}
+    <section class="studio-panel" aria-labelledby="studio-product-title">
+      <h2 id="studio-product-title">{% if LANGUAGE_CODE == 'en' %}Product and audience{% else %}Produit et public cible{% endif %}</h2>
+      <div class="studio-field-grid">
+        {% for field in form.visible_fields %}
+          {% if field.field.widget.input_type != 'file' %}
+            <div{% if field.name == 'nom_produit' or field.name == 'description' %} class="studio-field-wide"{% endif %}>
+              {{ field.label_tag }}{{ field }}
+              {{ field.errors }}
             </div>
-            <div class="photo-slot">
-              <label class="block text-xs font-extrabold text-gray-600 uppercase mb-2">Détail produit</label>
-              <input type="file" name="photo_produit_2" accept="image/*" class="form-field photo-input" data-preview="photoPreview2">
-              <img id="photoPreview2" class="photo-preview" alt="Apercu photo detail">
-            </div>
-            <div class="photo-slot">
-              <label class="block text-xs font-extrabold text-gray-600 uppercase mb-2">Ambiance / usage</label>
-              <input type="file" name="photo_produit_3" accept="image/*" class="form-field photo-input" data-preview="photoPreview3">
-              <img id="photoPreview3" class="photo-preview" alt="Apercu photo ambiance">
-            </div>
-          </div>
-          {% if form.photo_produit.errors %}
-          <p class="text-red-500 text-xs mt-1">{{ form.photo_produit.errors.0 }}</p>
           {% endif %}
-          {% if form.photo_produit_2.errors %}
-          <p class="text-red-500 text-xs mt-1">{{ form.photo_produit_2.errors.0 }}</p>
-          {% endif %}
-          {% if form.photo_produit_3.errors %}
-          <p class="text-red-500 text-xs mt-1">{{ form.photo_produit_3.errors.0 }}</p>
-          {% endif %}
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Prix de vente *</label>
-            <input type="text" name="prix" class="form-field"
-                   placeholder="Ex: 2 500 FCFA"
-                   value="{{ form.prix.value|default:'' }}">
-            {% if form.prix.errors %}
-            <p class="text-red-500 text-xs mt-1">{{ form.prix.errors.0 }}</p>
-            {% endif %}
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Avantage du produit / Offre (facultatif)</label>
-            <input type="text" name="ancien_prix" class="form-field"
-                   placeholder="Ex: Livraison Gratuite, Satisfait ou Remboursé, Promo -50%"
-                   value="{{ form.ancien_prix.value|default:'' }}">
-            {% if form.ancien_prix.errors %}
-            <p class="text-red-500 text-xs mt-1">{{ form.ancien_prix.errors.0 }}</p>
-            {% endif %}
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Pays cible</label>
-            <select name="pays" class="form-field">
-              {% for val, label in form.fields.pays.choices %}
-              <option value="{{ val }}" {% if form.pays.value == val %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Ville cible</label>
-            <select name="ville" class="form-field">
-              {% for val, label in form.fields.ville.choices %}
-              <option value="{{ val }}" {% if form.ville.value == val %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-            <p class="text-xs text-gray-400 mt-1.5">Choisissez la ville où la publicité doit parler le plus fort.</p>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Numéro WhatsApp *</label>
-            <input type="text" name="cible" class="form-field"
-                   placeholder="Ex: +237 699 99 99 99"
-                   value="{{ form.cible.value|default:'' }}">
-            {% if form.cible.errors %}
-            <p class="text-red-500 text-xs mt-1">{{ form.cible.errors.0 }}</p>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Étape 2 -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 mb-6">
-      <div class="flex items-center gap-3 mb-2">
-        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-             style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">2</div>
-        <h2 class="font-bold text-gray-800 text-lg">Choisissez vos modules</h2>
-      </div>
-      <p class="text-sm text-gray-400 mb-5 ml-11">Sélectionnez le(s) type(s) de contenu à générer</p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="modulesGrid">
-        {% for mod in modules %}
-        <label class="module-card {% if not mod.is_premium %}selected{% endif %}" onclick="toggleModule(this)">
-          <input type="checkbox" name="modules" value="{{ mod.slug }}" {% if not mod.is_premium %}checked{% endif %}>
-          <div class="flex items-start gap-3">
-            <span class="text-2xl flex-shrink-0">{{ mod.icon }}</span>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="font-semibold text-sm text-gray-800">{{ mod.name }}</span>
-                {% if mod.is_premium %}
-                <span class="text-xs font-bold px-1.5 py-0.5 rounded-full leading-none" style="background:var(--adgen-accent);color:#111">PRO</span>
-                {% endif %}
-              </div>
-              <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">{{ mod.description }}</p>
-            </div>
-            <div class="check-icon">
-              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-              </svg>
-            </div>
-          </div>
-        </label>
         {% endfor %}
       </div>
-
-      <p class="text-red-500 text-xs mt-3 hidden" id="modulesError">Sélectionnez au moins un module.</p>
-    </div>
-
-    <!-- Submit -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-gray-50 rounded-2xl p-5 border border-gray-100">
-      <div class="text-sm text-gray-400 text-center sm:text-left">
-        <span class="font-semibold text-gray-600">15 secondes</span> · Montage vertical à partir de vos médias
+    </section>
+    <section class="studio-panel" aria-labelledby="studio-photos-title">
+      <h2 id="studio-photos-title">{% if LANGUAGE_CODE == 'en' %}Product photos{% else %}Photos du produit{% endif %}</h2>
+      {% if selected_offer %}<p>{% if LANGUAGE_CODE == 'en' %}Photos from the offer are used unless you upload replacements.{% else %}Les photos de l’offre sont reprises automatiquement si tu ne les remplaces pas.{% endif %}</p>{% endif %}
+      <div class="studio-photo-grid">
+        {% for field in form.visible_fields %}
+          {% if field.field.widget.input_type == 'file' %}
+            <div class="studio-photo-slot">
+              {{ field.label_tag }}{{ field }}
+              {{ field.errors }}
+              <img id="preview-{{ field.id_for_label }}" class="studio-photo-preview" alt="{% if LANGUAGE_CODE == 'en' %}Selected photo preview{% else %}Aperçu de la photo choisie{% endif %}" hidden>
+            </div>
+          {% endif %}
+        {% endfor %}
       </div>
-      <button type="submit" id="submitBtn"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-base text-white shadow-lg hover:opacity-90 hover:scale-[1.02] active:scale-100 transition-all"
-              style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-        <span>✨</span>
-        <span>Générer le contenu</span>
-      </button>
-    </div>
+    </section>
+    <section class="studio-panel" aria-labelledby="studio-modules-title">
+      <h2 id="studio-modules-title">{% if LANGUAGE_CODE == 'en' %}Content to generate{% else %}Contenus à générer{% endif %}</h2>
+      <div class="studio-grid studio-module-options">
+        {% for mod in modules %}
+          <label class="studio-module-option">
+            <input type="checkbox" name="modules" value="{{ mod.slug }}"{% if mod.slug in selected_modules %} checked{% endif %}>
+            <span><strong>{{ mod.name }}</strong>{% if mod.is_premium %} <span class="studio-state">Pro</span>{% endif %}<small>{{ mod.description }}</small></span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="studio-notice studio-notice--error" role="alert" id="modulesError" hidden>{% if LANGUAGE_CODE == 'en' %}Choose at least one content module.{% else %}Sélectionne au moins un module.{% endif %}</p>
+      <div class="studio-actions"><button type="submit" id="submitBtn" class="studio-btn studio-btn--primary">{% if LANGUAGE_CODE == 'en' %}Generate content{% else %}Générer le contenu{% endif %}</button></div>
+    </section>
   </form>
-
+</div>
+<div class="studio-busy" id="spinnerOverlay" role="status" hidden>
+  <p>{% if LANGUAGE_CODE == 'en' %}Generating your campaign content…{% else %}Génération du contenu de ta campagne…{% endif %}</p>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-  // Init état visuel des modules
-  document.querySelectorAll('.module-card').forEach(card => {
-    const cb = card.querySelector('input[type=checkbox]');
-    if (cb && cb.checked) card.classList.add('selected');
-  });
+  const campaignForm = document.getElementById('campaignForm');
+  const moduleError = document.getElementById('modulesError');
 
-  function toggleModule(label) {
-    const cb = label.querySelector('input[type=checkbox]');
-    if (!cb) return;
-    setTimeout(() => {
-      label.classList.toggle('selected', cb.checked);
-    }, 0);
-  }
-
-  // Validation + spinner
-  document.getElementById('campaignForm').addEventListener('submit', function(e) {
-    const checked = document.querySelectorAll('input[name="modules"]:checked');
-    const errEl = document.getElementById('modulesError');
-
-    if (!checked.length) {
-      e.preventDefault();
-      errEl.classList.remove('hidden');
-      errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  campaignForm.addEventListener('submit', (event) => {
+    if (!campaignForm.querySelector('input[name="modules"]:checked')) {
+      event.preventDefault();
+      moduleError.hidden = false;
+      campaignForm.querySelector('input[name="modules"]')?.focus();
       return;
     }
-    errEl.classList.add('hidden');
-    document.getElementById('spinnerOverlay').classList.add('active');
+    moduleError.hidden = true;
+    document.getElementById('spinnerOverlay').hidden = false;
     document.getElementById('submitBtn').disabled = true;
   });
 
-  document.querySelectorAll('.photo-input').forEach(photoInput => {
-    const photoPreview = document.getElementById(photoInput.dataset.preview);
-    if (!photoPreview) return;
-    photoInput.addEventListener('change', function() {
-      const file = this.files && this.files[0];
-      if (!file) {
-        photoPreview.removeAttribute('src');
-        photoPreview.classList.remove('active');
-        return;
+  campaignForm.querySelectorAll('input[type="file"]').forEach((input) => {
+    const preview = document.getElementById('preview-' + input.id);
+    if (!preview) return;
+    let objectUrl;
+    input.addEventListener('change', () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      const file = input.files[0];
+      preview.hidden = !file;
+      if (file) {
+        objectUrl = URL.createObjectURL(file);
+        preview.src = objectUrl;
+      } else {
+        preview.removeAttribute('src');
       }
-      photoPreview.src = URL.createObjectURL(file);
-      photoPreview.classList.add('active');
     });
   });
 </script>

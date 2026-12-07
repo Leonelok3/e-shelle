@@ -1,0 +1,21 @@
+<li class="studio-panel studio-campaign">
+  {% if campaign.photo_url %}
+    <img src="{{ campaign.photo_url }}" alt="" width="64" height="64" loading="lazy">
+  {% else %}
+    <span class="studio-tool-icon" aria-hidden="true">▣</span>
+  {% endif %}
+  <div>
+    <h3 class="studio-campaign-name"><a href="{% url 'adgen:detail' campaign.pk %}">{{ campaign.nom_produit }}</a></h3>
+    <p>{{ campaign.pays_label }}{% if campaign.ville_label %} · {{ campaign.ville_label }}{% endif %} · <time datetime="{{ campaign.created_at|date:'c' }}">{{ campaign.created_at|date:'DATE_FORMAT' }}</time></p>
+  </div>
+  <div class="studio-campaign-actions">
+    <span class="studio-state studio-state--{{ campaign.status }}">{{ campaign.get_status_display }}</span>
+    {% if campaign.status == 'pending' or campaign.status == 'failed' %}
+      <a class="studio-btn studio-btn--primary studio-btn--small" href="{% url 'adgen:generate' campaign.pk %}">
+        {% if campaign.status == 'failed' %}{% if LANGUAGE_CODE == 'en' %}Retry{% else %}Relancer{% endif %}{% elif LANGUAGE_CODE == 'en' %}Generate{% else %}Générer{% endif %}
+      </a>
+    {% else %}
+      <a class="studio-btn studio-btn--small" href="{% url 'adgen:detail' campaign.pk %}">{% if LANGUAGE_CODE == 'en' %}Open campaign{% else %}Ouvrir la campagne{% endif %}</a>
+    {% endif %}
+  </div>
+</li>

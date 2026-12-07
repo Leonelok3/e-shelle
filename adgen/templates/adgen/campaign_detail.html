@@ -9,7 +9,7 @@
     border-radius: .75rem;
     font-weight: 600;
     font-size: .875rem;
-    color: #6b7280;
+    color: var(--studio-muted);
     border: none;
     background: transparent;
     cursor: pointer;
@@ -20,24 +20,25 @@
   .tab-btn.active {
     background: var(--adgen-primary);
     color: white;
-    box-shadow: 0 4px 12px rgba(108,63,232,.35);
   }
-  .tab-pane { display: none; }
-  .tab-pane.active { display: block; }
+  .copy-tab-enabled .tab-pane:not(.active) { display: none; }
 
   .content-block {
-    background: #fafafa;
+    background: var(--studio-paper);
     border-left: 4px solid var(--adgen-primary);
     border-radius: 0 1rem 1rem 0;
     padding: 1.25rem 1.5rem 1.25rem 1.25rem;
     font-size: .9rem;
     line-height: 1.75;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     color: #1f2937;
     position: relative;
   }
   .copy-btn {
-    position: absolute; top: .75rem; right: .75rem;
+    position: static;
+    display: block;
+    margin-top: .55rem;
     background: var(--adgen-primary); color: white;
     border: none; border-radius: .625rem;
     padding: .3rem .875rem; font-size: .72rem; font-weight: 700;
@@ -46,39 +47,6 @@
   }
   .copy-btn:hover { opacity: .85; }
   .copy-btn.copied { background: #10b981; }
-  .product-photo {
-    width: 100%;
-    max-height: 320px;
-    object-fit: cover;
-    border-radius: 1.25rem;
-    border: 1px solid #ede9fe;
-    box-shadow: 0 16px 42px rgba(17,24,39,.08);
-    margin-bottom: 1rem;
-  }
-  .campaign-summary {
-    background: linear-gradient(135deg,#fff,#faf7ff);
-    border: 1px solid #ede9fe;
-    border-radius: 1.25rem;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1rem;
-    align-items: center;
-  }
-  .campaign-summary p { color: #6b7280; margin-top: .35rem; font-size: .9rem; }
-  .mode-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: .35rem;
-    border-radius: 999px;
-    padding: .42rem .7rem;
-    font-size: .72rem;
-    font-weight: 800;
-    background: #ecfdf5;
-    color: #047857;
-    white-space: nowrap;
-  }
   .quick-actions { display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem; }
   .quick-actions a {
     display:inline-flex;
@@ -91,78 +59,46 @@
     color:#fff;
     text-decoration:none;
   }
-  .quick-actions .wa{background:#22c55e}
+  .quick-actions .wa{background:#1c6348}
   .quick-actions .fb{background:#1877f2}
   .quick-actions .new{background:var(--adgen-primary)}
-  @media(max-width:700px){.campaign-summary{grid-template-columns:1fr}.product-photo{max-height:240px}}
 </style>
 {% endblock %}
 
 {% block adgen_content %}
-<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
+<header class="studio-hero studio-hero--compact">
+  <div class="studio-wrap{% if campaign.photo_url %} studio-hero-grid{% endif %}">
     <div>
-      <a href="{% url 'adgen:dashboard' %}" class="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition mb-3">
-        ← Dashboard
-      </a>
-      <h1 class="text-2xl sm:text-3xl font-black text-gray-900">{{ campaign.nom_produit }}</h1>
-      <div class="flex flex-wrap gap-2 mt-2.5">
-        <span class="text-xs font-semibold px-3 py-1 rounded-full" style="background:#f5f3ff;color:var(--adgen-primary)">{{ campaign.pays_label }}</span>
-        <span class="text-xs font-semibold px-3 py-1 rounded-full" style="background:#eefdf5;color:#047857">{{ campaign.ville_label }}</span>
-        <span class="text-xs font-semibold px-3 py-1 rounded-full" style="background:#f5f3ff;color:var(--adgen-primary)">{{ campaign.prix }}</span>
-        {% if campaign.ancien_prix %}
-        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">🎁 {{ campaign.ancien_prix }}</span>
-        {% endif %}
-        {% for m in campaign.modules_selected %}
-        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-600">{{ m }}</span>
-        {% endfor %}
+      <p class="studio-kicker"><a href="{% url 'adgen:list' %}">← {% if LANGUAGE_CODE == 'en' %}My campaigns{% else %}Mes campagnes{% endif %}</a></p>
+      <h1>{{ campaign.nom_produit }}</h1>
+      <p>{{ campaign.description|truncatechars:205 }}</p>
+      <div class="studio-actions">
+        <span class="studio-state studio-state--{{ campaign.status }}">{{ campaign.get_status_display }}</span>
+        <span class="studio-state">{{ campaign.pays_label }}{% if campaign.ville_label %} · {{ campaign.ville_label }}{% endif %}</span>
+        {% if campaign.prix %}<span class="studio-state">{{ campaign.prix }}</span>{% endif %}
+        {% if campaign.ancien_prix %}<span class="studio-state">{{ campaign.ancien_prix }}</span>{% endif %}
       </div>
-    </div>
-    <div class="flex flex-wrap gap-2 flex-shrink-0">
+      <div class="studio-actions">
       {% if campaign.status == 'done' %}
-      <a href="{% url 'social_studio:new_brief' %}?adgen={{ campaign.pk }}"
-         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-purple-200 text-purple-700 hover:bg-purple-50 transition">
-        Préparer les publications
-      </a>
-      <a href="{% url 'adgen:export' pk=campaign.pk %}"
-         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 transition">
-        ↓ Export JSON
-      </a>
+        <a class="studio-btn studio-btn--primary" href="{% url 'social_studio:new_brief' %}?adgen={{ campaign.pk }}">{% if LANGUAGE_CODE == 'en' %}Prepare posts{% else %}Préparer les publications{% endif %}</a>
+        <a class="studio-btn" href="{% url 'adgen:export' pk=campaign.pk %}">{% if LANGUAGE_CODE == 'en' %}Export JSON{% else %}Exporter le JSON{% endif %}</a>
       {% endif %}
       {% if campaign.status == 'pending' or campaign.status == 'failed' %}
-      <a href="{% url 'adgen:generate' pk=campaign.pk %}"
-         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-sm hover:opacity-90 transition"
-         style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
-        ✨ {% if campaign.status == 'failed' %}Relancer{% else %}Générer{% endif %}
-      </a>
+        <a class="studio-btn studio-btn--primary" href="{% url 'adgen:generate' pk=campaign.pk %}">{% if campaign.status == 'failed' %}{% if LANGUAGE_CODE == 'en' %}Retry generation{% else %}Relancer la génération{% endif %}{% elif LANGUAGE_CODE == 'en' %}Generate content{% else %}Générer le contenu{% endif %}</a>
       {% endif %}
+      </div>
     </div>
+    {% if campaign.photo_url %}<figure class="studio-image studio-product-photo"><img src="{{ campaign.photo_url }}" alt="{{ campaign.nom_produit }}" width="640" height="360"></figure>{% endif %}
   </div>
+</header>
 
-  <div class="campaign-summary">
-    <div>
-      <h2 class="text-lg font-black text-gray-900">{{ campaign.nom_produit }}</h2>
-      <p>{{ campaign.description|truncatechars:170 }}</p>
-    </div>
-    {% if content %}
-      {% if content.tokens_used == 0 %}
-      <span class="mode-badge" style="background:#111827;color:#facc15">AdGen Premium</span>
-      {% else %}
-        {% if content.raw_json.generation_model and "Gemini" in content.raw_json.generation_model %}
-        <span class="mode-badge" style="background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(147,51,234,0.1));color:#6b21a8;border:1px solid rgba(168,85,247,0.3)">
-          ✨ {{ content.raw_json.generation_model }}
-        </span>
-        {% else %}
-        <span class="mode-badge">Génération IA ({{ content.raw_json.generation_model|default:"IA" }})</span>
-        {% endif %}
-      {% endif %}
-    {% endif %}
-  </div>
-
-  {% if campaign.photo_url %}
-  <img class="product-photo" src="{{ campaign.photo_url }}" alt="Photo {{ campaign.nom_produit }}">
+<div class="studio-wrap studio-section">
+  {% if content %}
+    <nav class="studio-jump-links" aria-label="{% if LANGUAGE_CODE == 'en' %}Campaign sections{% else %}Sections de la campagne{% endif %}">
+      <a class="studio-btn studio-btn--small" href="#studio-copies">{% if LANGUAGE_CODE == 'en' %}Campaign copy{% else %}Textes publicitaires{% endif %}</a>
+      <a class="studio-btn studio-btn--small" href="#studio-montage">{% if LANGUAGE_CODE == 'en' %}Video editing{% else %}Montage vidéo{% endif %}</a>
+      {% if campaign.photo_url %}<a class="studio-btn studio-btn--small" href="#studio-campaign-audio">{% if LANGUAGE_CODE == 'en' %}Voice and music{% else %}Voix et musique{% endif %}</a>{% endif %}
+    </nav>
   {% endif %}
 
   {% if not content %}
@@ -186,7 +122,7 @@
     <h3 class="text-xl font-bold text-gray-800 mb-2">Contenu non généré</h3>
     <a href="{% url 'adgen:generate' pk=campaign.pk %}"
        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white mt-4"
-       style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
+       style="background:var(--adgen-primary)">
       ✨ Générer maintenant
     </a>
     {% endif %}
@@ -204,7 +140,7 @@
   </div>
 
   <!-- Tabs -->
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  <div id="studio-copies" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
     <!-- Tab nav -->
     <div class="border-b border-gray-100 px-4 py-3 overflow-x-auto">
@@ -356,8 +292,8 @@
   </div>
 
   <!-- Vidéo Publicitaire Générée par IA -->
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6">
-    <div class="bg-gradient-to-r from-purple-900 to-indigo-900 px-6 py-4 text-white flex items-center justify-between">
+  <div id="studio-montage" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6">
+    <div class="adgen-hero-bg px-6 py-4 text-white flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="text-xl">🎥</span>
         <div>
@@ -573,13 +509,13 @@
         {% endif %}
         <div class="mb-6 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4 items-start">
           <div class="flex flex-col sm:flex-row gap-3">
-            <button id="btn-generate-ad-video" onclick="startAdVideoGen()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl text-sm font-bold text-white shadow-lg hover:opacity-95 transition bg-gradient-to-r from-purple-600 to-indigo-600">
+            <button id="btn-generate-ad-video" onclick="startAdVideoGen()" class="studio-btn studio-btn--primary">
               Exporter cette version
             </button>
           </div>
           <p class="text-sm text-gray-600" aria-live="polite">{% if studio_render.status == 'reserved' or studio_render.status == 'running' %}En rendu{% elif content.ad_video_url %}Prêt à partager{% else %}Brouillon{% endif %} · 1 montage de 15 secondes par export</p>
         </div>
-        <section class="rounded-2xl border border-purple-200 bg-purple-50 p-5 mb-6">
+        <section id="studio-campaign-audio" class="rounded-2xl border border-purple-200 bg-purple-50 p-5 mb-6">
           <h3 class="font-bold text-lg mb-2">Voix et musique de cette publicité</h3>
           <p class="text-sm text-gray-600 mb-3">Choisissez une narration de 15 secondes maximum. La musique sera atténuée pour laisser entendre la voix.</p>
           <form method="post" action="{% url 'adgen:studio_media' pk=campaign.pk %}" class="space-y-3">
@@ -639,7 +575,7 @@
   <!-- Footer meta -->
   <div class="flex justify-between items-center mt-4 text-xs text-gray-400">
     <span>Généré le {{ content.generated_at|date:"d/m/Y à H:i" }}</span>
-    <span>{{ content.tokens_used }} tokens utilisés</span>
+    <span>{% if content.raw_json.generation_model %}{{ content.raw_json.generation_model }} · {% endif %}{{ content.tokens_used }} tokens utilisés</span>
   </div>
   {% endif %}
 
@@ -648,7 +584,7 @@
 <!-- Toast -->
 <div id="copyToast"
      class="fixed bottom-5 left-1/2 -translate-x-1/2 px-5 py-3 rounded-2xl text-white text-sm font-bold shadow-xl z-50 transition-all duration-200 opacity-0 pointer-events-none"
-     style="background:linear-gradient(135deg,#6C3FE8,#9b6dff)">
+     style="background:var(--adgen-primary)">
   ✓ Copié dans le presse-papier
 </div>
 {% endblock %}
@@ -657,10 +593,12 @@
 <script>
   function showTab(id, btn) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
     const pane = document.getElementById('tab-' + id);
     if (pane) pane.classList.add('active');
-    if (btn) btn.classList.add('active');
   }
 
   function copyText(text, btn) {
@@ -795,9 +733,10 @@
 
   // Activer le premier onglet si aucun n'est actif et init les inputs
   document.addEventListener('DOMContentLoaded', () => {
-    const firstBtn = document.querySelector('.tab-btn');
-    if (firstBtn && !document.querySelector('.tab-btn.active')) {
+    const firstBtn = document.querySelector('.tab-btn.active, .tab-btn');
+    if (firstBtn) {
       firstBtn.click();
+      document.getElementById('studio-copies').classList.add('copy-tab-enabled');
     }
     updateBgPreview();
     {% if studio_render.status == "reserved" or studio_render.status == "running" %}

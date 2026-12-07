@@ -1,19 +1,11 @@
 {% extends "adgen/base_adgen.html" %}
-{% block title %}Films et séries · AdGen{% endblock %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Film Studio{% else %}Studio Film{% endif %} · AdGen{% endblock %}
 {% block adgen_content %}
-<style>
-  .film-form p{margin:0 0 1rem}.film-form p label{display:block;font-weight:650;margin-bottom:.35rem}
-  .film-form :is(input:not([type=checkbox]),select,textarea){width:100%;border:1px solid #cbd5e1;border-radius:.65rem;padding:.65rem .75rem;background:white;color:#111827}
-  .film-form select[multiple]{min-height:6rem}.film-form .helptext{font-size:.82rem;color:#475569}
-  .film-form .errorlist{color:#9f1239;font-size:.9rem;margin:.4rem 0}.film-form :focus-visible{outline:2px solid #6d28d9;outline-offset:2px}
-  .film-button{display:inline-flex;justify-content:center;align-items:center;padding:.65rem 1rem;border-radius:.7rem;background:#5b21b6;color:white;font-weight:650}
-  .film-button:hover{background:#4c1d95}.film-card{background:white;border:1px solid #e2e8f0;border-radius:1rem;padding:1.25rem}
-</style>
-<main class="mx-auto max-w-7xl space-y-6 px-4 py-7 text-slate-900 sm:px-6">
-  <nav aria-label="Navigation Films et séries">
-    <a href="{% url 'adgen:films' %}" class="font-semibold text-violet-800 underline underline-offset-4">Films et séries</a>
+<div class="studio-wrap studio-section studio-film-layout">
+  <nav class="studio-breadcrumb" aria-label="{% if LANGUAGE_CODE == 'en' %}Film navigation{% else %}Navigation Films et séries{% endif %}">
+    <a href="{% url 'adgen:films' %}" class="studio-link">{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
     {% block film_breadcrumb %}{% endblock %}
   </nav>
   {% block film_content %}{% endblock %}
-</main>
+</div>
 {% endblock %}

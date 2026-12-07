@@ -25,7 +25,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         ctx["voices"] = VoiceProfile.objects.filter(owner=user)[:8]
         ctx["voice_jobs"] = VoiceOverJob.objects.filter(user=user)[:8]
         ctx["music_jobs"] = MusicTrackJob.objects.filter(user=user)[:8]
-        ctx["voice_form"] = VoiceProfileForm()
+        ctx["voice_form"] = VoiceProfileForm(auto_id="studio_voice_%s")
         initial = {}
         if self.request.GET.get("campaign"):
             campaign = get_object_or_404(AdCampaign, pk=self.request.GET["campaign"], user=user)
@@ -33,8 +33,8 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             content = AdContent.objects.filter(campaign=campaign).first()
             initial["script"] = content.voice_over if content else ""
             ctx["campaign"] = campaign
-        ctx["voiceover_form"] = VoiceOverForm(user=user, initial=initial)
-        ctx["music_form"] = MusicTrackForm(user=user, initial=initial)
+        ctx["voiceover_form"] = VoiceOverForm(user=user, initial=initial, auto_id="studio_voiceover_%s")
+        ctx["music_form"] = MusicTrackForm(user=user, initial=initial, auto_id="studio_music_%s")
         ctx["studio_usage"] = summary_for(user)
         return ctx
 
