@@ -1,8 +1,11 @@
+from hashlib import sha256
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
 from allauth.socialaccount.internal.statekit import STATES_SESSION_KEY
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.db import DatabaseError
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -21,6 +24,18 @@ class HomeListingTests(TestCase):
             module="resto", country="Cameroun", city="Bafoussam", whatsapp="+237699000001",
         )
         cls.oasis.catalog_items.create(title="Plat de la maison", title_en="House special", item_type="menu")
+
+    def test_home_reuses_shared_asset_urls_and_omits_lesson_assets(self):
+        home = self.client.get(reverse("home"))
+        pricing = self.client.get(reverse("tarifs"))
+        for asset in ("css/eshelle.css", "css/eshelle-premium.css", "js/eshelle.js"):
+            version = sha256(Path(finders.find(asset)).read_bytes()).hexdigest()[:12]
+            url = f"/static/{asset}?v={version}"
+            self.assertContains(home, url)
+            self.assertContains(pricing, url)
+        for asset in ("css/langues.css", "css/lesson_engine.css", "js/lesson_engine.js"):
+            self.assertNotContains(home, f"/static/{asset}")
+            self.assertContains(pricing, f"/static/{asset}")
 
     def test_home_uses_live_listing_merchant_number_and_real_free_limits(self):
         response = self.client.get(reverse("home"))

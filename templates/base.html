@@ -1,4 +1,4 @@
-{% load i18n static canada_navigation business_sectors %}{% canada_navigation as canada_menu %}
+{% load i18n static canada_navigation business_sectors versioned_assets %}{% canada_navigation as canada_menu %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'fr' }}" data-theme="dark">
 
@@ -62,11 +62,13 @@
 
   {# Design System E-Shelle — écrase les vendors #}
   <link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'css/eshelle.css' %}?v={% now 'U' %}">
+  <link rel="stylesheet" href="{% versioned_static 'css/eshelle.css' %}">
   {# Premium layer — micro-interactions, spotlight, glassmorphism #}
-  <link rel="stylesheet" href="{% static 'css/eshelle-premium.css' %}?v={% now 'U' %}">
-  <link rel="stylesheet" href="{% static 'css/langues.css' %}?v={% now 'U' %}">
-  <link rel="stylesheet" href="{% static 'css/lesson_engine.css' %}?v={% now 'U' %}">
+  <link rel="stylesheet" href="{% versioned_static 'css/eshelle-premium.css' %}">
+  {% block lesson_styles %}
+  <link rel="stylesheet" href="{% versioned_static 'css/langues.css' %}">
+  <link rel="stylesheet" href="{% versioned_static 'css/lesson_engine.css' %}">
+  {% endblock %}
 
   {# CSS spécifique à l'app — écrase le design system #}
   <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=laterite">
@@ -1621,8 +1623,10 @@
       updateProgress();
     })();
   </script>
-  <script src="{% static 'js/eshelle.js' %}?v={% now 'U' %}"></script>
+  <script src="{% versioned_static 'js/eshelle.js' %}"></script>
+  {% block lesson_scripts %}
   <script src="{% static 'js/lesson_engine.js' %}"></script>
+  {% endblock %}
 
   {# PWA Installation Script Allemagne uniquement #}
   {% if "/allemagne/" in request.path %}
