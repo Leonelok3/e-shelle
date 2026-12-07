@@ -69,9 +69,33 @@ class FirstResultsTests(TestCase):
         self.assertEqual([response.context[key] for key in ("view_count", "offer_view_count", "click_count", "enquiry_count", "sale_count")],
                          [1, 1, 1, 1, 1])
         self.assertEqual(response.context["rows"][0][1:], (1, 1))
-        self.assertEqual(dict(response.context["sources"]), {"Lien réseaux sociaux": 1, "QR code": 1})
+        self.assertEqual(dict((label, (views, clicks)) for label, views, clicks in response.context["channels"]), {
+            "Lien réseaux sociaux": (1, 0), "QR code": (1, 1),
+        })
         self.assertEqual(BusinessReportedOutcome.objects.count(), 2)
         outsider = get_user_model().objects.create_user(username="outside-results")
         self.client.force_login(outsider)
         self.assertEqual(self.client.get(self.results).status_code, 404)
         self.assertEqual(self.client.get(qr).status_code, 404)
+
+    def test_search_and_ai_referrals_carry_through_offer_clicks(self):
+        item = self.business.catalog_items.create(title="Traiteur", price_label="2500 XAF")
+        offer = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, item.pk])
+        click = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[self.business.public_slug, item.pk])
+        self.client.logout()
+        for referrer, channel in (
+            ("https://www.google.com/search?q=traiteur", "search"),
+            ("https://gemini.google.com/", "assistant"),
+            ("https://chatgpt.com.example.org/", "unknown"),
+        ):
+            with self.subTest(referrer=referrer):
+                self.assertContains(self.client.get(offer, HTTP_REFERER=referrer), f"&amp;via={channel}")
+                self.assertEqual(self.client.get(click, {"via": channel}).status_code, 302)
+        self.client.get(click, {"via": "search"}, HTTP_USER_AGENT="SomeCrawler")
+        self.client.get(click, {"via": "assistant"}, HTTP_SEC_PURPOSE="prefetch")
+        self.client.force_login(self.owner)
+        response = self.client.get(self.results, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "From discovery to WhatsApp")
+        self.assertCountEqual(response.context["channels"], [
+            ("Search engine", 1, 1), ("AI assistant", 1, 1), ("Unknown source", 1, 1),
+        ])

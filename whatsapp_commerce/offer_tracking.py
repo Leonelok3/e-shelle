@@ -10,6 +10,7 @@ from django.core import signing
 from django.db import DatabaseError
 from django.utils import timezone
 
+from business.first_results import CHANNELS, countable_visit
 from business.models import BusinessLeadEvent, BusinessProfile
 from business.product_seo import catalogue_price, offer_path, offer_uses_quote
 from business.public_languages import language_urls, localized_canonical
@@ -64,18 +65,25 @@ def catalogue_inquiry(business, item, *, english):
     return f'{OFFER_INTRO_FR} « {item.display_title} » sur E-Shelle. {question}\n{url}'
 
 
-def direct_catalogue_whatsapp_url(request, business, item, message):
+def record_catalogue_contact(request, business, item, *, source):
     from business.services import create_tracking_event
 
+    if not countable_visit(request, business):
+        return
+    channel = request.GET.get("via", "")
+    try:
+        create_tracking_event(
+            business, BusinessLeadEvent.EventType.WHATSAPP, catalogue_offer_path(business, item.pk),
+            source=source, metadata={"catalog_item_id": item.pk, "results_channel": channel if channel in CHANNELS else "unknown"},
+        )
+    except DatabaseError:
+        logger.exception("Could not record the WhatsApp click for offer %s", item.pk)
+
+
+def direct_catalogue_whatsapp_url(request, business, item, message):
     target = business.whatsapp_url(message)
-    if target and not is_prefetch(request):
-        try:
-            create_tracking_event(business, BusinessLeadEvent.EventType.WHATSAPP,
-                                  catalogue_offer_path(business, item.pk), source="catalogue_whatsapp",
-                                  metadata={"catalog_item_id": item.pk, "owner_test": request.user.is_authenticated
-                                            and request.user.pk == business.owner_id})
-        except DatabaseError:
-            logger.exception("Could not record the WhatsApp click for offer %s", item.pk)
+    if target:
+        record_catalogue_contact(request, business, item, source="catalogue_whatsapp")
     return target
 
 

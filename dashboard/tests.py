@@ -62,6 +62,12 @@ class WorkspaceTests(TestCase):
         self.assertEqual(partner.request["PATH_INFO"], self.dashboard)
         self.assertContains(partner, 'data-workspace="partenaire"')
         self.assertContains(partner, reverse("business:partner_sales"))
+        portfolio = reverse("business:partner_portfolio")
+        self.assertContains(partner, f'href="{portfolio}#catalogues-partenaire"')
+        self.assertContains(partner, f'href="{portfolio}#invitations-prestataires"')
+        partner_portfolio = self.client.get(portfolio)
+        self.assertContains(partner_portfolio, 'id="catalogues-partenaire"')
+        self.assertContains(partner_portfolio, 'id="invitations-prestataires"')
         self.assertContains(self.client.get(self.dashboard, {"espace": "personnel"}), 'data-workspace="personnel"')
 
     def test_provider_profile_list_shows_only_owned_profiles_with_direct_management_links(self):
@@ -72,11 +78,14 @@ class WorkspaceTests(TestCase):
         BusinessProfile.objects.create(owner=other, name="Hors de mon portefeuille", is_active=False)
         collection = reverse("dashboard:index", query={"espace": "prestataire", "vue": "fiches"})
         public_url = live.get_absolute_url()
+        partner_access = reverse("business:partner_catalogue_owner", args=[live.pk])
 
         self.assertEqual(self.client.get(collection).status_code, 302)
         self.assertNotContains(self.client.get(public_url), "vue=fiches")
+        self.assertNotContains(self.client.get(public_url), partner_access)
         self.client.force_login(other)
         self.assertContains(self.client.get(public_url), 'es-navbar-profiles"', count=2)
+        self.assertNotContains(self.client.get(public_url), partner_access)
         self.client.force_login(owner)
         response = self.client.get(collection, headers={"Accept-Language": "fr"})
         self.assertContains(response, 'es-navbar-profiles" aria-current="page"', count=2)
@@ -90,7 +99,10 @@ class WorkspaceTests(TestCase):
         self.assertNotContains(response, f'href="{draft.get_absolute_url()}"')
         self.assertContains(response, reverse("business:catalog_manage", args=[draft.pk]))
         self.assertContains(response, f"espace=prestataire&amp;business={draft.pk}")
-        self.assertContains(self.client.get(public_url), "vue=fiches")
+        self.assertContains(response, reverse("business:partner_catalogue_owner", args=[draft.pk]))
+        owner_public_profile = self.client.get(public_url)
+        self.assertContains(owner_public_profile, "vue=fiches")
+        self.assertContains(owner_public_profile, partner_access)
         self.assertContains(self.client.get(self.dashboard), "vue=fiches")
         self.assertContains(self.client.get(reverse("business:catalog_manage", args=[live.pk])), "vue=fiches")
 
@@ -108,6 +120,13 @@ class WorkspaceTests(TestCase):
         self.assertNotContains(collection, reverse("business:catalog_manage", args=[agency.pk]))
         agency_dashboard = self.client.get(self.dashboard, {"espace": "prestataire", "business": agency.pk})
         self.assertContains(agency_dashboard, reverse("immobilier:publier_bien", query={"agence": agency.pk}))
+        restaurant_dashboard = self.client.get(
+            self.dashboard, {"espace": "prestataire", "business": restaurant.pk}, headers={"Accept-Language": "en"},
+        )
+        self.assertContains(restaurant_dashboard, "Import a restaurant menu")
+        self.assertContains(restaurant_dashboard, reverse("business:restaurant_menu_import", args=[restaurant.pk]))
+        self.assertContains(restaurant_dashboard, reverse("whatsapp_commerce:catalog_forwarding", args=[restaurant.pk]))
+        self.assertContains(restaurant_dashboard, reverse("business:partner_catalogue_owner", args=[restaurant.pk]))
 
     def test_teacher_and_partner_open_their_default_workspaces(self):
         user = self.users.create_user(username="teacher", role=Role.TEACHER)

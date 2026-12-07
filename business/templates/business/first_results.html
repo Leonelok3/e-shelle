@@ -65,11 +65,23 @@
             <li>{{ enquiry_count }} · {% if LANGUAGE_CODE == 'en' %}Enquiries you recorded{% else %}Demandes que tu as enregistrées{% endif %}</li>
             <li>{{ sale_count }} · {% if LANGUAGE_CODE == 'en' %}Sales you confirmed{% else %}Ventes que tu as confirmées{% endif %}</li>
           </ul>
-          {% if sources %}
-            <h3>{% if LANGUAGE_CODE == 'en' %}Where views came from{% else %}Provenance des vues{% endif %}</h3>
-            <ul class="mb-0">{% for label, total in sources %}<li>{{ label }} · {{ total }}</li>{% endfor %}</ul>
-          {% endif %}
         </article>
+        {% if channels %}
+          <article class="es-wa-setup__card" aria-labelledby="visibility-channels">
+            <h2 id="visibility-channels">{% if LANGUAGE_CODE == 'en' %}From discovery to WhatsApp{% else %}De la visibilité à WhatsApp{% endif %}</h2>
+            <div class="table-responsive">
+              <table class="table table-dark table-sm mb-0">
+                <thead><tr>
+                  <th scope="col">{% if LANGUAGE_CODE == 'en' %}Source{% else %}Origine{% endif %}</th>
+                  <th scope="col">{% if LANGUAGE_CODE == 'en' %}Listing and offer views{% else %}Vues de la fiche et des offres{% endif %}</th>
+                  <th scope="col">{% if LANGUAGE_CODE == 'en' %}WhatsApp clicks from offers{% else %}Clics WhatsApp depuis les offres{% endif %}</th>
+                </tr></thead>
+                <tbody>{% for source, visits, clicks in channels %}<tr><th scope="row">{{ source }}</th><td>{{ visits }}</td><td>{{ clicks }}</td></tr>{% endfor %}</tbody>
+              </table>
+            </div>
+            <p>{% if LANGUAGE_CODE == 'en' %}Sources come from share links and referrers passed by browsers. Each click records use of the WhatsApp button on an offer.{% else %}Les origines proviennent des liens de partage et des informations transmises par les navigateurs. Chaque clic correspond à l’utilisation du bouton WhatsApp d’une offre.{% endif %}</p>
+          </article>
+        {% endif %}
         <article class="es-wa-setup__card">
           <h2>{% if LANGUAGE_CODE == 'en' %}Most viewed offers{% else %}Offres les plus consultées{% endif %}</h2>
           <ul class="mb-0">{% for item, views, clicks in rows %}<li>

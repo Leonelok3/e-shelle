@@ -18,6 +18,10 @@ from .product_seo import catalogue_price
 
 LOGPOM_MENU_URL = "https://alexbraise.com/Menu.html?loc=logpom"
 _CANONICAL_LOGPOM_MENU_URL = "https://www.alexbraise.com/Menu.html?loc=logpom"
+RICOS_MENU_URL = "https://www.ricoskitchen.org/"
+_RICOS_MENU_URLS = {host + suffix for host in ("https://www.ricoskitchen.org", "https://ricoskitchen.org")
+                   for suffix in ("", "/", "/#menu", "#menu")}
+PRICE_ON_REQUEST_EN = "Price on request"
 MAX_MENU_ROWS = 100
 MAX_PRICE = 999_999_999
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -96,8 +100,10 @@ def _checked_rows(rows):
 
 
 def preview_menu_url(url):
+    if url in _RICOS_MENU_URLS:
+        return _ricos_menu_rows(_read_public_text(RICOS_MENU_URL))
     if url not in {LOGPOM_MENU_URL, _CANONICAL_LOGPOM_MENU_URL}:
-        raise CatalogImportError("Pour l’instant, l’import par lien accepte la carte Alex Braise – Logpom.")
+        raise CatalogImportError("L’import par lien accepte actuellement Alex Braise – Logpom et Rico’s Kitchen.")
     html = _read_public_text(_CANONICAL_LOGPOM_MENU_URL)
     overrides = _logpom_overrides(_read_public_text("https://www.alexbraise.com/script.js"))
     sections = dict(_SECTION.findall(html))
@@ -131,6 +137,26 @@ def preview_menu_url(url):
             rows.append(_row("alexbraise-logpom", display_name or name, portion, category, amount, source_name=name))
     if matched != overrides.keys():
         raise CatalogImportError("Les plats et les tarifs de Logpom ne correspondent plus. Réessaie plus tard.")
+    return _checked_rows(rows)
+
+
+def _ricos_menu_rows(html):
+    menu = re.search(r'<section\b[^>]*\bid="menu"[^>]*>(.*?)</section>', html, re.S)
+    if not menu:
+        raise CatalogImportError("La section menu de Rico’s Kitchen est introuvable.")
+    cards = re.split(r'<h3 class="dish-card-name">', menu[1])[1:]
+    rows = []
+    for card in cards:
+        name = _text_from(r"^(.*?)</h3>", card)
+        label = _text_from(r'<span class="dish-price">(.*?)</span>', card)
+        price = _amount(label)
+        on_request = label.casefold() == "order to get price"
+        if price is None and not on_request:
+            raise CatalogImportError("Un prix de la carte Rico’s Kitchen n’a pas pu être confirmé.")
+        row = _row("ricoskitchen", name, "", "Menu", price)
+        row["on_request"] = on_request
+        row["description"] = _text_from(r'<p class="dish-card-desc">(.*?)</p>', card)
+        rows.append(row)
     return _checked_rows(rows)
 
 
@@ -205,8 +231,19 @@ def save_menu_rows(business, rows, *, owner_id=None, visible=False):
 
     updated = 0
     for row in rows:
-        fields = {"title": row["title"], "category": row["category"], "price_label": f'{row["price"]} FCFA'}
+        on_request = row.get("on_request", False)
+        fields = {
+            "title": row["title"],
+            "category": row["category"],
+            "price_label": "Prix sur demande" if on_request else f'{row["price"]} FCFA',
+        }
         item = existing.get(row["sku"])
+        if on_request:
+            fields["price_label_en"] = PRICE_ON_REQUEST_EN
+        elif item and item.price_label_en == PRICE_ON_REQUEST_EN:
+            fields["price_label_en"] = ""
+        if row.get("description") and (item is None or not item.description):
+            fields["description"] = row["description"]
         if item is None:
             items.create(sku=row["sku"], item_type=BusinessCatalogItem.ItemType.MENU, is_active=visible, **fields)
         elif any(getattr(item, field) != value for field, value in fields.items()):

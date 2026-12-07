@@ -50,6 +50,7 @@ class BusinessCatalogItemInline(admin.TabularInline):
 @admin.register(BusinessProfile)
 class BusinessProfileAdmin(admin.ModelAdmin):
     change_form_template = "admin/business/businessprofile/change_form.html"
+    autocomplete_fields = ("owner",)
     inlines = (BusinessCatalogItemInline,)
     list_display = (
         "name", "module", "public_slug", "plan", "subscription_expires_at",

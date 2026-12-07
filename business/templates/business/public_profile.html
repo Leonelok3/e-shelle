@@ -10,7 +10,71 @@
 {% block og_description %}{{ business.display_promo_offer|default:business.display_description|truncatechars:150|default:"Contact this provider directly on E-Shelle via WhatsApp." }}{% endblock %}
 {% block og_image %}{% if business.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ business.logo.url }}">{% elif business.promo_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ business.promo_image.url }}">{% elif items.0.image %}<meta property="og:image" content="{% if 'http' in items.0.image %}{{ items.0.image }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ items.0.image }}{% endif %}">{% endif %}{% endblock %}
 
-{% block extra_css %}{% if directory_restaurant %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">{% endif %}{% endblock %}
+{% block extra_css %}
+{% if directory_restaurant %}<link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">{% endif %}
+<style>
+  .public-profile-owner-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+  .public-profile-owner-nav .btn { min-height: 44px; line-height: 1.3; }
+  .public-profile-identity { min-width: 0; }
+  .public-profile-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    font-weight: 750;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .public-profile-tagline {
+    margin: 0 0 .5rem;
+    color: var(--es-laterite-highlight);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .public-profile-description {
+    max-inline-size: 66ch;
+    color: #e2e8f0;
+    font-size: clamp(1rem, .95rem + .25vw, 1.125rem);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .public-profile-description p { margin: 0; }
+  .public-profile-description p + p { margin-block-start: .85em; }
+  .public-profile-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .8rem; margin-top: 1.7rem; }
+  .public-profile-consent { display: grid; gap: .8rem; width: min(100%, 38rem); }
+  .public-profile-consent label { color: #e2e8f0; font-size: .9375rem; line-height: 1.5; }
+  .public-profile-choice { display: flex; align-items: flex-start; gap: .65rem; }
+  .public-profile-choice input { flex: none; width: 1rem; height: 1rem; margin-top: .2em; }
+  .public-profile-consent small { color: #cbd5e1; font-size: .875rem; line-height: 1.5; }
+  .public-product-title {
+    min-height: 2.6em;
+    margin: 0 0 .45rem;
+    color: #0f172a;
+    font: 700 1.125rem/1.3 var(--font-display);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .public-product-description {
+    min-height: 4.65em;
+    margin: 0 0 .8rem;
+    color: #334155;
+    font-size: .9375rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+</style>
+{% endblock %}
 {% block extra_head %}
 {% include "business/language_alternates.html" with languages=seo_languages only %}
 <!-- Données Structurées Schema.org (SEO & IA) -->
@@ -91,7 +155,7 @@
   <div class="container" style="max-width:1040px">
     {% if directory_restaurant %}<a class="es-dir-detail-link" href="{% url 'restaurant_landing' %}#annuaire">← Voir tous les restaurants</a>{% endif %}
     {% if user.is_authenticated and business.owner_id == user.pk %}
-      <nav class="d-flex flex-wrap gap-2 my-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this profile{% else %}Gérer cette fiche{% endif %}">
+      <nav class="public-profile-owner-nav" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this profile{% else %}Gérer cette fiche{% endif %}">
         <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}">{% if LANGUAGE_CODE == 'en' %}Business workspace{% else %}Espace prestataire{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">{% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'business:business_edit' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit profile{% else %}Modifier la fiche{% endif %}</a>
@@ -101,35 +165,40 @@
           {% sector_inventory business as inventory %}
           <a class="btn btn-outline-white" href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
         {% endif %}
+        <a class="btn btn-outline-white" href="{% url 'business:partner_catalogue_owner' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Partner access{% else %}Accès partenaire{% endif %}</a>
         <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:offer_report' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}</a>
       </nav>
     {% endif %}
 
 
-    <div style="display:grid;grid-template-columns:1fr;gap:1.5rem">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem">
       <div style="border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.05);padding:clamp(1.4rem,4vw,2.5rem)">
         <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem">
           <span style="display:inline-flex;padding:.38rem .75rem;border-radius:999px;background:rgba(34,197,94,.14);color:#86efac;font-weight:800;font-size:.78rem;text-transform:uppercase">{{ business.display_module }}</span>
-          {% if business.is_verified %}<span style="display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .75rem;border-radius:999px;background:rgba(59,130,246,.16);color:#93c5fd;font-weight:800;font-size:.78rem">&#10003; {% if LANGUAGE_CODE == 'en' %}Verified by E-Shelle{% else %}Verifie E-Shelle{% endif %}</span>{% endif %}
+          {% if business.is_verified %}<span style="display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .75rem;border-radius:999px;background:rgba(59,130,246,.16);color:#93c5fd;font-weight:800;font-size:.78rem">&#10003; {% if LANGUAGE_CODE == 'en' %}Verified by E-Shelle{% else %}Vérifiée par E-Shelle{% endif %}</span>{% endif %}
           {% if business.plan != "free" %}<span style="color:#facc15;font-weight:800;font-size:.85rem">{{ business.get_plan_display }}</span>{% endif %}
-          <span style="color:{% if business.activation_status == 'active' %}#86efac{% elif business.activation_status == 'pending' %}#fde68a{% else %}#cbd5e1{% endif %};font-weight:900;font-size:.85rem">{{ business.get_activation_status_display }}</span>
+          <span style="color:{% if business.activation_status == 'active' %}#86efac{% elif business.activation_status == 'pending' %}#fde68a{% else %}#cbd5e1{% endif %};font-weight:700;font-size:.875rem">{% if business.activation_status == 'active' %}Active{% elif business.activation_status == 'pending' %}{% if LANGUAGE_CODE == 'en' %}Payment pending{% else %}Paiement en attente{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Demo{% else %}Démo{% endif %}{% endif %}</span>
         </div>
 
         <div style="display:flex;align-items:center;gap:1.2rem;margin-bottom:1rem;flex-wrap:wrap;">
           {% if business.logo %}
             <img src="{{ business.logo.url }}" alt="{% if LANGUAGE_CODE == 'en' %}Logo{% else %}Logo{% endif %} {{ business.display_name }}" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid rgba(255,255,255,.15);background:#fff">
           {% endif %}
-          <div>
+          <div class="public-profile-identity">
             {% if business.display_promo_headline %}
-              <p style="margin:0 0 .45rem;color:#facc15;font-size:.86rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em">{{ business.display_promo_headline }}</p>
+              <p class="public-profile-tagline">{{ business.display_promo_headline }}</p>
             {% endif %}
-            <h1 style="font-family:var(--font-display);font-size:clamp(2.2rem,6vw,4.8rem);line-height:.95;margin:0">{{ business.display_name }}</h1>
+            <h1 class="public-profile-title">{{ business.display_name }}</h1>
             {% include "business/language_link.html" with languages=seo_languages %}
           </div>
         </div>
-        <p style="max-width:700px;color:rgba(255,255,255,.7);font-size:1.05rem;line-height:1.75">
-          {% if LANGUAGE_CODE == 'en' %}{{ business.display_description|default:business.display_promo_offer|default:"This business is listed on E-Shelle. Contact the provider directly for more information." }}{% else %}{{ business.display_description|default:business.display_promo_offer|default:"Cette activite est presente sur E-Shelle. Contactez directement le vendeur ou prestataire pour plus d'informations." }}{% endif %}
-        </p>
+        <div class="public-profile-description">
+          {% with description=business.display_description|default:business.display_promo_offer %}
+            {% if description %}{{ description|linebreaks }}
+            {% elif LANGUAGE_CODE == 'en' %}<p>Contact the business for more information about its offers.</p>
+            {% else %}<p>Contacte le prestataire pour en savoir plus sur ses offres.</p>{% endif %}
+          {% endwith %}
+        </div>
         {% if business.display_promo_offer %}
           <div style="margin-top:1rem;display:inline-flex;max-width:780px;padding:.85rem 1rem;border-radius:14px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.22);color:#fffbe8;font-weight:850;line-height:1.45">
             {{ business.display_promo_offer }}
@@ -141,23 +210,23 @@
           <span style="padding:.45rem .7rem;border-radius:999px;background:rgba(255,255,255,.08)">{{ business.views_count }} {% if LANGUAGE_CODE == 'en' %}views{% else %}vues{% endif %}</span>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.7rem">
+        <div class="public-profile-actions">
           {% if directory_restaurant %}
             {% if directory_contact %}{% include "partials/es_dir/contact.html" with card=directory_contact contact_source="profile" %}{% endif %}
           {% elif whatsapp_url %}
-            <form method="post" action="{% url 'business:whatsapp_consent' business.public_slug %}" style="display:flex;flex-direction:column;gap:.65rem;max-width:620px">
+            <form method="post" action="{% url 'business:whatsapp_consent' business.public_slug %}" class="public-profile-consent">
               {% csrf_token %}
-              <label style="display:flex;align-items:flex-start;gap:.55rem;color:rgba(255,255,255,.88);font-size:.85rem;line-height:1.45">
-                <input type="checkbox" name="consent_service" required checked style="margin-top:.2rem">
-                {% if LANGUAGE_CODE == 'en' %}I agree that {{ business.display_name }} may reply to me on WhatsApp about my order{% else %}J'accepte que {{ business.display_name }} me réponde sur WhatsApp pour ma commande{% endif %}
+              <label class="public-profile-choice">
+                <input type="checkbox" name="consent_service" required checked>
+                <span>{% if LANGUAGE_CODE == 'en' %}I agree that {{ business.display_name }} may reply to me on WhatsApp about my order{% else %}J'accepte que {{ business.display_name }} me réponde sur WhatsApp pour ma commande{% endif %}</span>
               </label>
-              <label style="display:flex;align-items:flex-start;gap:.55rem;color:rgba(255,255,255,.72);font-size:.85rem;line-height:1.45">
-                <input type="checkbox" name="consent_marketing" style="margin-top:.2rem">
-                {% if LANGUAGE_CODE == 'en' %}I also agree to receive up to 1 promotion per week from {{ business.display_name }} and e-shelle.com on WhatsApp (reply STOP at any time){% else %}J'accepte aussi de recevoir max 1 promo/semaine de {{ business.display_name }} et e-shelle.com sur WhatsApp (STOP à tout moment){% endif %}
+              <label class="public-profile-choice">
+                <input type="checkbox" name="consent_marketing">
+                <span>{% if LANGUAGE_CODE == 'en' %}I also agree to receive up to 1 promotion per week from {{ business.display_name }} and e-shelle.com on WhatsApp (reply STOP at any time){% else %}J'accepte aussi de recevoir max 1 promo/semaine de {{ business.display_name }} et e-shelle.com sur WhatsApp (STOP à tout moment){% endif %}</span>
               </label>
-              <label for="whatsapp-consent-phone" style="color:rgba(255,255,255,.72);font-size:.82rem">{% if LANGUAGE_CODE == 'en' %}Your WhatsApp number{% else %}Votre numéro WhatsApp{% endif %}</label>
+              <label for="whatsapp-consent-phone">{% if LANGUAGE_CODE == 'en' %}Your WhatsApp number{% else %}Votre numéro WhatsApp{% endif %}</label>
               <input id="whatsapp-consent-phone" type="tel" name="phone" required autocomplete="tel" placeholder="+237 6XX XXX XXX" style="min-height:42px;padding:.55rem .7rem;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.06);color:#fff">
-              <small style="color:rgba(255,255,255,.6);line-height:1.4">{% if LANGUAGE_CODE == 'en' %}Your number is kept for your order; promotions are sent only if you check the second box. Reply STOP to unsubscribe.{% else %}Vos données : numéro conservé pour la commande, promo seulement si vous cochez la 2e case. Répondez STOP pour vous désinscrire.{% endif %}</small>
+              <small>{% if LANGUAGE_CODE == 'en' %}Your number is kept for your order; promotions are sent only if you check the second box. Reply STOP to unsubscribe.{% else %}Vos données : numéro conservé pour la commande, promo seulement si vous cochez la 2e case. Répondez STOP pour vous désinscrire.{% endif %}</small>
               <button type="submit" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border:0;border-radius:12px;background:#7dec6c;color:#06120a;font-weight:900;cursor:pointer">{% if LANGUAGE_CODE == 'en' %}Contact on WhatsApp{% else %}Contacter WhatsApp{% endif %}</button>
             </form>
           {% endif %}
@@ -211,8 +280,8 @@
                     <span style="display:inline-flex;padding:.22rem .55rem;border-radius:999px;background:#dcfce7;color:#15803d;font-size:.68rem;font-weight:900;text-transform:uppercase;letter-spacing:.03em">{{ item.type }}</span>
                     {% if item.meta %}<span style="color:#94a3b8;font-size:.72rem;font-weight:750">📍 {{ item.meta }}</span>{% endif %}
                   </div>
-                  <h3 onclick="openProductModal({{ forloop.counter0 }})" style="margin:0 0 .45rem;color:#0f172a;font-family:var(--font-display);font-size:1.05rem;line-height:1.22;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.55rem">{{ item.title }}</h3>
-                  <p style="min-height:3.9rem;margin:0 0 .8rem;color:#475569;font-size:.86rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ item.description|truncatechars:120|default:"Available on E-Shelle." }}</p>
+                  <h3 onclick="openProductModal({{ forloop.counter0 }})" class="public-product-title">{{ item.title }}</h3>
+                  <p class="public-product-description">{% if item.description %}{{ item.description|truncatechars:120 }}{% elif LANGUAGE_CODE == 'en' %}Available on E-Shelle.{% else %}Disponible sur E-Shelle.{% endif %}</p>
                   <span id="catalogue-price-{{ forloop.counter0 }}" style="display:inline-flex;align-self:flex-start;margin-bottom:.9rem;padding:.3rem .7rem;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-weight:900;font-size:.92rem">{{ item.price|catalogue_dual_price|default:"Price negotiable" }}</span>
                   <div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:auto">
                     {% if item.contact_url %}

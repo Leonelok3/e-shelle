@@ -28,10 +28,12 @@ CHANNELS = {
     "qr": ("QR code", "QR code"),
     "social": ("Lien réseaux sociaux", "Social link"),
     "search": ("Moteur de recherche", "Search engine"),
+    "assistant": ("Assistant IA", "AI assistant"),
     "eshelle": ("Navigation E-Shelle", "E-Shelle navigation"),
     "unknown": ("Source inconnue", "Unknown source"),
 }
 SEARCH_DOMAINS = {"google.com", "google.fr", "bing.com", "search.yahoo.com", "duckduckgo.com", "qwant.com"}
+ASSISTANT_DOMAINS = {"chatgpt.com", "gemini.google.com", "claude.ai", "perplexity.ai", "meta.ai", "copilot.microsoft.com"}
 AUTOMATED_VISITOR = re.compile(r"bot|spider|crawler|facebookexternalhit|preview", re.I)
 
 
@@ -58,6 +60,8 @@ def visit_channel(request):
         hostname = urlsplit(request.headers.get("Referer", "")[:400]).hostname or ""
     except ValueError:
         return "unknown"
+    if any(hostname == domain or hostname.endswith("." + domain) for domain in ASSISTANT_DOMAINS):
+        return "assistant"
     if any(hostname == domain or hostname.endswith("." + domain) for domain in SEARCH_DOMAINS):
         return "search"
     if hostname == request.get_host().split(":")[0]:
@@ -125,10 +129,20 @@ def report(business, now, english):
         Q(metadata__owner_test=False) | Q(metadata__owner_test__isnull=True),
     )
     outcomes = business.reported_outcomes.filter(created_at__range=(start, end))
-    sources = [
-        (CHANNELS[row["source"].removeprefix("results_")][english], row["total"])
+    views_by_channel = {
+        row["source"].removeprefix("results_"): row["total"]
         for row in views.order_by().values("source").annotate(total=Count("pk")).order_by("-total")
         if row["source"].removeprefix("results_") in CHANNELS
+    }
+    clicks_by_channel = dict.fromkeys(CHANNELS, 0)
+    for row in clicks.filter(metadata__catalog_item_id__isnull=False).order_by().values("metadata__results_channel").annotate(total=Count("pk")):
+        channel = row["metadata__results_channel"]
+        if not isinstance(channel, str) or channel not in CHANNELS:
+            channel = "unknown"
+        clicks_by_channel[channel] += row["total"]
+    channels = [
+        (label[english], views_by_channel.get(channel, 0), clicks_by_channel[channel])
+        for channel, label in CHANNELS.items() if channel in views_by_channel or clicks_by_channel[channel]
     ]
     offer_views = dict(views.order_by().values_list("metadata__catalog_item_id").annotate(total=Count("pk")))
     offer_clicks = dict(clicks.order_by().values_list("metadata__catalog_item_id").annotate(total=Count("pk")))
@@ -137,7 +151,7 @@ def report(business, now, english):
     return {
         "start": start, "end": end, "view_count": views.filter(metadata__catalog_item_id__isnull=True).count(),
         "offer_view_count": views.filter(metadata__catalog_item_id__isnull=False).count(), "click_count": clicks.count(),
-        "sources": sources, "rows": rows,
+        "channels": channels, "rows": rows,
         "enquiry_count": outcomes.filter(kind=BusinessReportedOutcome.Kind.ENQUIRY).count(),
         "sale_count": outcomes.filter(kind=BusinessReportedOutcome.Kind.SALE).count(),
     }

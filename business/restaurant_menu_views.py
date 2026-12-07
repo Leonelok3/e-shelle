@@ -43,14 +43,20 @@ class MenuRowForm(forms.Form):
     include = forms.BooleanField(label="Importer cette offre", required=False)
     title = forms.CharField(label="Plat et portion", max_length=140, required=False)
     category = forms.CharField(label="Catégorie", max_length=120, required=False)
+    description = forms.CharField(label="Description", max_length=1200, required=False)
     price = forms.IntegerField(label="Prix en FCFA", min_value=1, max_value=MAX_PRICE, required=False)
+    on_request = forms.BooleanField(label="Prix sur demande", required=False)
 
     def clean(self):
         data = super().clean()
         if data.get("include"):
-            for field in ("title", "category", "price"):
+            for field in ("title", "category"):
                 if not data.get(field) and field not in self.errors:
                     self.add_error(field, "Renseigne ce champ ou décoche cette offre.")
+            if data.get("on_request") and data.get("price"):
+                self.add_error("on_request", "Choisis un prix en FCFA ou un prix sur demande.")
+            elif not data.get("on_request") and not data.get("price") and "price" not in self.errors:
+                self.add_error("price", "Renseigne un prix ou coche « Prix sur demande ».")
         return data
 
 

@@ -11,6 +11,9 @@
     {% if LANGUAGE_CODE == 'en' %}Profile{% else %}Fiche{% endif %}
   </a>
   <a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{{ inventory }}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>{% if business.module == 'immobilier' %}{% if LANGUAGE_CODE == 'en' %}Properties{% else %}Mes biens{% endif %}{% elif business.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>
+  {% if business.owner_id == user.pk %}
+    <a class="btn {% if provider_tab == 'partner' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:partner_catalogue_owner' business.pk %}"{% if provider_tab == 'partner' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Partner access and drafts{% else %}Accès et brouillons du partenaire{% endif %}</a>
+  {% endif %}
   <a class="btn {% if provider_tab == 'share' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:offer_report' business.pk %}"{% if provider_tab == 'share' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}
   </a>

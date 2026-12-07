@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from .catalog_import import CatalogImportError
 from .models import BusinessCatalogItem, BusinessProfile
-from .restaurant_menu import LOGPOM_MENU_URL, preview_menu_photo, preview_menu_url
+from .restaurant_menu import LOGPOM_MENU_URL, RICOS_MENU_URL, preview_menu_photo, preview_menu_url
 
 
 def card(title, price, portion=""):
@@ -118,6 +118,37 @@ class RestaurantMenuTests(TestCase):
         with self.assertRaises(CatalogImportError):
             preview_menu_url("https://example.com/menu")
         fetch.assert_not_called()
+
+    @patch("business.restaurant_menu._read_public_text")
+    def test_ricos_website_import_preserves_a_price_on_request(self, fetch):
+        fetch.return_value = """
+            <section id="menu" class="menu-section">
+              <h3 class="dish-card-name">Water Fufu &amp; Eru</h3>
+              <p class="dish-card-desc">Eru et water fufu.</p>
+              <span class="dish-price">Order to get price</span>
+            </section>
+        """
+        self.client.force_login(self.owner)
+        preview = self.client.post(self.url, {"action": "preview", "url": "https://ricoskitchen.org/#menu"})
+        fetch.assert_called_once_with(RICOS_MENU_URL)
+        self.assertContains(preview, "Water Fufu &amp; Eru")
+        self.assertContains(preview, "Prix sur demande")
+        self.assertFalse(self.business.catalog_items.exists())
+        data = {
+            "action": "confirm", "preview": preview.context["preview_token"],
+            "form-TOTAL_FORMS": 1, "form-INITIAL_FORMS": 1,
+            "form-0-include": "on", "form-0-title": "Water Fufu & Eru",
+            "form-0-category": "Menu", "form-0-description": "Eru et water fufu.",
+            "form-0-on_request": "on",
+        }
+        response = self.client.post(self.url, {**data, "form-0-price": 5000})
+        self.assertContains(response, "Choisis un prix en FCFA ou un prix sur demande.")
+        self.assertFalse(self.business.catalog_items.exists())
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        item = self.business.catalog_items.get()
+        self.assertEqual((item.price_label, item.price_label_en), ("Prix sur demande", "Price on request"))
+        self.assertEqual(item.description, "Eru et water fufu.")
+        self.assertFalse(item.is_active)
 
     @patch("e_shelle_ai.services.openai_service.EshelleAIService")
     @patch("phone_ocr_agent.services.extract_from_image")

@@ -8,7 +8,7 @@ from django.utils.translation import get_language
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_safe
 
-from business.first_results import campaign_channel, record_public_view
+from business.first_results import record_public_view, visit_channel
 from business.models import BusinessCatalogItem, BusinessLeadEvent, BusinessProfile
 from business.product_seo import catalogue_offer_facts, catalogue_price, catalogue_price_label
 from business.public_languages import localized_public_page
@@ -18,7 +18,10 @@ from salonhub.bookings.models import Appointment
 
 from .checkout import verified_order_payment
 from .models import BusinessWhatsAppBooking, WhatsAppDraftOrder, WhatsAppOfferClick
-from .offer_tracking import catalogue_inquiry, catalogue_offer_path, direct_catalogue_whatsapp_url, offer_connection, offer_whatsapp_url
+from .offer_tracking import (
+    catalogue_inquiry, catalogue_offer_path, direct_catalogue_whatsapp_url, offer_connection, offer_whatsapp_url,
+    record_catalogue_contact,
+)
 
 
 @require_safe
@@ -35,7 +38,7 @@ def catalogue_offer(request, public_slug, item_id):
         "business": business, "item": item,
         "can_contact": bool(offer_connection(business) or business.clean_whatsapp_number),
         "campaign_token": request.GET.get("campagne", "")[:512],
-        "results_channel": campaign_channel(request),
+        "results_channel": visit_channel(request),
         "seo": catalogue_offer_facts(business, item),
     })
 
@@ -49,7 +52,9 @@ def catalogue_offer_whatsapp(request, public_slug, item_id):
     message = catalogue_inquiry(business, item, english=get_language() == "en")
     connection = offer_connection(business)
     if connection:
-        return redirect(offer_whatsapp_url(request, connection, message=message, item=item))
+        target = offer_whatsapp_url(request, connection, message=message, item=item)
+        record_catalogue_contact(request, business, item, source="catalogue_connected_whatsapp")
+        return redirect(target)
     target = direct_catalogue_whatsapp_url(request, business, item, message)
     return redirect(target or catalogue_offer_path(business, item.pk))
 

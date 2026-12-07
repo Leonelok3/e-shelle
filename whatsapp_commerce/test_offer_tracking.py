@@ -259,6 +259,17 @@ class OfferTrackingTests(TestCase):
         OpeningHour.objects.create(salon=salon, weekday=day.weekday(), start_time=time(9), end_time=time(15))
         return day
 
+    def test_connected_catalogue_click_keeps_its_discovery_source(self):
+        path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
+        self.assertContains(self.client.get(path, {"via": "wa"}), "&amp;via=wa")
+        click = self.client.get(self.item_click(self.item), {"via": "wa"})
+        self.assertIn("ES-", click["Location"])
+        self.assertEqual(self.report_row(self.business, self.item).click_count, 1)
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("business:first_results", args=[self.business.pk]), HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertEqual(response.context["channels"], [("Statut WhatsApp", 1, 1)])
+        self.assertEqual(response.context["click_count"], 1)
+
     def test_restaurant_report_counts_only_received_conversations_and_verified_payments(self):
         path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
         self.assertContains(self.client.get(path), self.item.title)

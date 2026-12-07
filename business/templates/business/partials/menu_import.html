@@ -12,7 +12,7 @@
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <input type="hidden" name="action" value="preview">
-    <p>Colle le lien de la carte Alex Braise – Logpom ou ajoute une photo nette d’une carte.</p>
+    <p>Colle le lien de la carte Alex Braise – Logpom ou de Rico’s Kitchen. Pour une autre enseigne, tu peux ajouter une photo nette de sa carte.</p>
     {{ source.as_p }}
     <button class="btn btn-primary" type="submit">Préparer l’aperçu</button>
   </form>
@@ -28,14 +28,15 @@
       {{ review.non_form_errors }}
       <div class="menu-import-scroll">
         <table>
-          <thead><tr><th scope="col">Importer</th><th scope="col">Plat et portion</th><th scope="col">Catégorie</th><th scope="col">Prix en FCFA</th></tr></thead>
+          <thead><tr><th scope="col">Importer</th><th scope="col">Plat et portion</th><th scope="col">Catégorie</th><th scope="col">Description</th><th scope="col">Prix</th></tr></thead>
           <tbody>
             {% for row in review %}
               <tr>
                 <td><label>{{ row.include }} Offre {{ forloop.counter }}</label>{{ row.include.errors }}</td>
                 <td>{{ row.title.as_field_group }}</td>
                 <td>{{ row.category.as_field_group }}</td>
-                <td>{{ row.price.as_field_group }}</td>
+                <td>{{ row.description.as_field_group }}</td>
+                <td>{{ row.price.as_field_group }}{{ row.on_request.as_field_group }}</td>
               </tr>
             {% endfor %}
           </tbody>

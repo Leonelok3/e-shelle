@@ -43,6 +43,20 @@ class ProductSearchTests(TestCase):
         self.assertNotIn("availability", schema["offers"])
         self.assertContains(self.client.get(self.business.get_absolute_url()), f'href="{self.path}"')
 
+    def test_public_profile_preserves_storefront_description_paragraphs_in_both_languages(self):
+        self.business.description = "Tressé à Douala.\n\nConseils <b>du vendeur</b>."
+        self.business.description_en = "Woven in Douala.\n\nTips <b>from the seller</b>."
+        self.business.save(update_fields=["description", "description_en"])
+        for language, first, second in (
+            ("fr", "Tressé à Douala.", "Conseils &lt;b&gt;du vendeur&lt;/b&gt;."),
+            ("en", "Woven in Douala.", "Tips &lt;b&gt;from the seller&lt;/b&gt;."),
+        ):
+            with self.subTest(language=language):
+                response = self.client.get(self.business.get_absolute_url(), {"lang": language})
+                self.assertContains(response, '<h1 class="public-profile-title">Atelier Ndom</h1>', html=True)
+                self.assertContains(response, f"<p>{first}</p>")
+                self.assertContains(response, f"<p>{second}</p>")
+
     def test_unclear_prices_and_unpublished_items_do_not_become_search_facts(self):
         self.item.price_label = "Sur devis"
         self.item.description = "</script><script>texte du vendeur</script>"

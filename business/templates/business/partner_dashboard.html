@@ -17,7 +17,11 @@
 
     <div class="es-workspace-actions">
       <a class="es-workspace-action" href="{% url 'business:partner_sales' %}"><strong>Ventes et commissions</strong><small>Retrouver l’origine de chaque vente</small></a>
-      <a class="es-workspace-action" href="{% url 'business:partner_portfolio' %}"><strong>Portefeuille prestataires</strong><small>Suivre les fiches qui partagent leur suivi</small></a>
+      <a class="es-workspace-action" href="{% url 'business:partner_portfolio' %}#catalogues-partenaire"><strong>{% if LANGUAGE_CODE == 'en' %}My clients’ catalogues{% else %}Catalogues de mes clients{% endif %}</strong><small>{% if LANGUAGE_CODE == 'en' %}Draft offers for the listings you can access{% else %}Préparer des offres pour les fiches qui t’ont donné accès{% endif %}</small></a>
+      {% if profile.is_enabled %}
+        <a class="es-workspace-action" href="{% url 'business:partner_portfolio' %}#invitations-prestataires"><strong>{% if LANGUAGE_CODE == 'en' %}Invite businesses{% else %}Inviter des prestataires{% endif %}</strong><small>{% if LANGUAGE_CODE == 'en' %}Share your invitation links by sector{% else %}Partager tes liens d’invitation par secteur{% endif %}</small></a>
+      {% endif %}
+      <a class="es-workspace-action" href="{% url 'business:partner_portfolio' %}#suivi-prestataires"><strong>{% if LANGUAGE_CODE == 'en' %}Business portfolio{% else %}Portefeuille prestataires{% endif %}</strong><small>{% if LANGUAGE_CODE == 'en' %}Follow listings that share their progress{% else %}Suivre les fiches qui partagent leur progression{% endif %}</small></a>
       <a class="es-workspace-action" href="{% url 'business:business_key_crm' %}"><strong>CRM prospects</strong><small>Préparer les prochaines relances</small></a>
     </div>
     <div class="kd-status-card">

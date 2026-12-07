@@ -632,6 +632,45 @@ class BusinessCatalogItem(models.Model):
         }
 
 
+class PartnerCatalogueDelegation(models.Model):
+    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="catalogue_delegations")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    partner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    granted_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["business"], condition=models.Q(revoked_at__isnull=True),
+                name="business_one_open_catalogue_delegate",
+            ),
+        ]
+
+
+class PartnerOfferDraft(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "À vérifier"
+        PUBLISHED = "published", "Publiée"
+        REJECTED = "rejected", "Écartée"
+
+    delegation = models.ForeignKey(PartnerCatalogueDelegation, on_delete=models.CASCADE, related_name="drafts")
+    item_type = models.CharField(max_length=20, choices=BusinessCatalogItem.ItemType.choices,
+                                 default=BusinessCatalogItem.ItemType.PRODUCT)
+    title = models.CharField(max_length=140)
+    title_en = models.CharField(max_length=140, blank=True)
+    description = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
+    price_label = models.CharField(max_length=80, blank=True)
+    price_label_en = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    published_item = models.ForeignKey(BusinessCatalogItem, on_delete=models.SET_NULL, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+
+
 class BusinessCatalogItemImage(models.Model):
     """Photos supplementaires pour un produit/service du catalogue."""
 

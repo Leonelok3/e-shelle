@@ -10,6 +10,7 @@ from . import restaurant_menu_views
 from . import profile_translation
 from . import assistant_views
 from . import first_results
+from . import partner_catalogue
 
 app_name = "business"
 
@@ -58,6 +59,8 @@ urlpatterns = [
     path("command-center/", views.eshelle_command_center, name="eshelle_command_center"),
     path("partner/dashboard/", views.partner_dashboard, name="partner_dashboard"),
     path("partner/portefeuille/", growth.partner_portfolio, name="partner_portfolio"),
+    path("partner/portefeuille/<int:business_id>/catalogue/", partner_catalogue.partner_catalogue, name="partner_catalogue_drafts"),
+    path("partner/portefeuille/<int:business_id>/catalogue/<int:draft_id>/", partner_catalogue.partner_catalogue, name="partner_catalogue_edit"),
     path("partner/ventes/", growth.partner_sales, name="partner_sales"),
     path("commercial/", views.commercial, name="commercial"),
     path("commercial/admin-dashboard/", views.commercial_admin_dashboard, name="commercial_admin_dashboard"),
@@ -73,6 +76,8 @@ urlpatterns = [
     path("fiche/<int:business_id>/visibilite/", views.apply_visibility_description, name="business_visibility_apply"),
     path("fiche/<int:business_id>/bilan/", growth.business_progress, name="business_progress"),
     path("fiche/<int:business_id>/bilan/partenaire/", growth.update_partner_support, name="business_partner_support"),
+    path("fiche/<int:business_id>/catalogue/partenaire/", partner_catalogue.owner_catalogue, name="partner_catalogue_owner"),
+    path("fiche/<int:business_id>/catalogue/partenaire/<int:draft_id>/", partner_catalogue.review_draft, name="partner_catalogue_review"),
     path("catalogue/<int:business_id>/", views.catalog_manage, name="catalog_manage"),
     path("catalogue/<int:business_id>/importer-carte/", restaurant_menu_views.owner_menu_import, name="restaurant_menu_import"),
     path("catalogue/<int:business_id>/programmes-mapex/", views.catalog_import_mapex, name="catalog_import_mapex"),

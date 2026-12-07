@@ -26,6 +26,7 @@ from whatsapp_commerce.models import BusinessWhatsAppBooking, BusinessWhatsAppCo
 from whatsapp_commerce.order_operations import orders_for_business, paid_orders
 
 from .models import BusinessProfile, ProviderPlan
+from .partner_catalogue import partner_delegations
 from .services import provider_subscription_payments
 
 
@@ -238,7 +239,30 @@ def partner_portfolio(request):
     sums = ledger.filter(created_at__gte=now - timedelta(days=30)).order_by().values("currency", "status").annotate(total=Sum("amount"))
     renewals = ledger.filter(transaction__metadata__provider_payment_cycle="renewal", created_at__gte=now - timedelta(days=30)).count()
     invite = request.build_absolute_uri(reverse("public_ref_redirect", args=[profile.ref_code]) + "?" + urlencode({"next": reverse("business:onboarding")})) if profile else ""
-    return render(request, "business/partner_portfolio.html", {"page": page, "sums": sums, "renewals": renewals, "invite": invite})
+    sector_invites = []
+    if profile:
+        referral_path = reverse("public_ref_redirect", args=[profile.ref_code])
+        english = request.LANGUAGE_CODE == "en"
+        for module, french_label, english_label in (
+            (BusinessProfile.Module.RESTO, "Restaurant", "Restaurant"),
+            (BusinessProfile.Module.EDU, "École ou centre de soutien", "School or tutoring centre"),
+            (BusinessProfile.Module.BOUTIQUE, "Boutique", "Shop"),
+            (BusinessProfile.Module.SERVICES, "Services", "Services"),
+            (BusinessProfile.Module.IMMOBILIER, "Immobilier", "Real estate"),
+            (BusinessProfile.Module.AUTO, "Auto", "Vehicles"),
+        ):
+            onboarding = reverse("business:onboarding", query={"module": module})
+            signup = reverse("accounts:register", query={"next": onboarding})
+            sector_invites.append({
+                "label": english_label if english else french_label,
+                "url": request.build_absolute_uri(f"{referral_path}?{urlencode({'next': signup})}"),
+            })
+    return render(request, "business/partner_portfolio.html", {
+        "page": page, "sums": sums, "renewals": renewals, "invite": invite, "sector_invites": sector_invites,
+        "catalogue_delegations": Paginator(
+            partner_delegations(request.user).select_related("business").order_by("business__name", "pk"), 25,
+        ).get_page(request.GET.get("catalogues")),
+    })
 
 
 @login_required

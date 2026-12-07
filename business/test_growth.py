@@ -1,5 +1,6 @@
 from datetime import time, timedelta
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -93,6 +94,25 @@ class GrowthTests(TestCase):
         self.client.post(sharing, {"support": "no"})
         self.client.force_login(self.partner)
         self.assertNotContains(self.client.get(portfolio), self.business.name)
+
+    def test_sector_invite_keeps_referral_and_prefills_the_clients_own_listing(self):
+        self.client.force_login(self.partner)
+        response = self.client.get(reverse("business:partner_portfolio"), HTTP_ACCEPT_LANGUAGE="fr")
+        invite = next(link["url"] for link in response.context["sector_invites"] if link["label"] == "Restaurant")
+        self.client.logout()
+        location = urlsplit(invite)
+        onboarding = reverse("business:onboarding", query={"module": BusinessProfile.Module.RESTO})
+        signup = reverse("accounts:register", query={"next": onboarding})
+        self.assertRedirects(self.client.get(f"{location.path}?{location.query}"), signup, fetch_redirect_response=False)
+        self.assertRedirects(self.client.post(signup, {
+            "username": "restaurant-invite", "email": "restaurant-invite@example.com",
+            "password1": "verified-demo-42", "password2": "verified-demo-42", "next": onboarding,
+        }), onboarding, fetch_redirect_response=False)
+        merchant = get_user_model().objects.get(username="restaurant-invite")
+        self.assertEqual(Referral.objects.get(referred_user=merchant).affiliate_id, self.affiliate.pk)
+        self.assertEqual(self.client.get(onboarding).context["selected_module"], BusinessProfile.Module.RESTO)
+        self.client.post(onboarding, {"module": "resto", "name": "Restaurant invité", "country": "CM", "city": "Douala", "phone": "+237699000001"})
+        self.assertEqual(BusinessProfile.objects.get(name="Restaurant invité").owner_id, merchant.pk)
 
     def test_first_result_and_expiry_notices_are_once_and_lead_to_correct_fiche(self):
         now = timezone.now()

@@ -69,7 +69,12 @@
           <a href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage properties{% else %}Gérer les biens{% endif %}</a>
         {% else %}
           <a href="{{ inventory }}">{% if LANGUAGE_CODE == 'en' %}Manage catalogue{% else %}Gérer le catalogue{% endif %}</a>
+          {% if current.module == 'resto' %}
+            <a href="{% url 'business:restaurant_menu_import' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Import a restaurant menu{% else %}Importer une carte de restaurant{% endif %}</a>
+          {% endif %}
+          <a href="{% url 'whatsapp_commerce:catalog_forwarding' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Import offers from WhatsApp{% else %}Importer des offres depuis WhatsApp{% endif %}</a>
         {% endif %}
+        <a href="{% url 'business:partner_catalogue_owner' current.pk %}">{% if LANGUAGE_CODE == 'en' %}Partner access and drafts{% else %}Accès et brouillons du partenaire{% endif %}</a>
         {% if current.is_published and current.public_slug %}
           {% if is_agency %}
             <a href="{{ public_url }}#profile-offers">{% if LANGUAGE_CODE == 'en' %}See public properties{% else %}Voir les biens en ligne{% endif %}</a>

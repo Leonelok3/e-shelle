@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if LANGUAGE_CODE == 'en' %}Partner catalogue{% else %}Catalogue partenaire{% endif %} · {{ business.display_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
+{% block content %}
+<main class="container py-4 mt-4">
+  {% if owner_mode %}
+    {% include "business/provider_nav.html" with provider_tab="partner" %}
+  {% else %}
+    <a class="btn btn-outline-white mb-3" href="{% url 'business:partner_portfolio' %}#catalogues-partenaire">{% if LANGUAGE_CODE == 'en' %}Back to my client catalogues{% else %}Retour aux catalogues de mes clients{% endif %}</a>
+  {% endif %}
+  <section class="es-wa-setup">
+    <h1>{% if LANGUAGE_CODE == 'en' %}Partner catalogue{% else %}Catalogue partenaire{% endif %} · {{ business.display_name }}</h1>
+    {% if owner_mode %}
+      <article class="es-wa-setup__card">
+        <h2>{% if LANGUAGE_CODE == 'en' %}Catalogue access{% else %}Accès au catalogue{% endif %}</h2>
+        <p>{% if LANGUAGE_CODE == 'en' %}Your partner can prepare offers for this listing. You choose which drafts to publish. You can revoke access at any time.{% else %}Ton partenaire peut préparer des offres pour cette fiche. Tu choisis les brouillons à publier. Tu peux retirer cet accès à tout moment.{% endif %}</p>
+        {% if active_grant %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Partner with catalogue access{% else %}Partenaire autorisé pour le catalogue{% endif %} <strong>{{ active_grant.partner.username }}</strong></p>
+          <form method="post">{% csrf_token %}
+            <button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="revoke">{% if LANGUAGE_CODE == 'en' %}Revoke access{% else %}Retirer l’accès{% endif %}</button>
+          </form>
+        {% elif referral %}
+          <form method="post">{% csrf_token %}
+            <button class="es-wa-setup__button" name="action" value="grant">{% if LANGUAGE_CODE == 'en' %}Allow {{ referral.affiliate.user.username }} to prepare offers{% else %}Autoriser {{ referral.affiliate.user.username }} à préparer des offres{% endif %}</button>
+          </form>
+        {% else %}
+          <p>{% if LANGUAGE_CODE == 'en' %}Your account has no active partner.{% else %}Aucun partenaire actif associé à ton compte.{% endif %}</p>
+        {% endif %}
+      </article>
+    {% else %}
+      <article class="es-wa-setup__card">
+        <h2>{% if editing %}{% if LANGUAGE_CODE == 'en' %}Edit draft{% else %}Modifier le brouillon{% endif %}{% elif LANGUAGE_CODE == 'en' %}Draft a new offer{% else %}Préparer une offre{% endif %}</h2>
+        <p>{% if LANGUAGE_CODE == 'en' %}The owner reviews and publishes offers.{% else %}Le propriétaire vérifie les offres et décide de les publier.{% endif %}</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="es-wa-setup__button" type="submit">{% if LANGUAGE_CODE == 'en' %}Save draft{% else %}Enregistrer le brouillon{% endif %}</button>
+          {% if editing %}<a href="{% url 'business:partner_catalogue_drafts' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Cancel{% else %}Annuler{% endif %}</a>{% endif %}
+        </form>
+      </article>
+    {% endif %}
+
+    <h2>{% if LANGUAGE_CODE == 'en' %}Prepared offers{% else %}Offres préparées{% endif %}</h2>
+    {% for draft in page %}
+      <article class="es-wa-setup__card">
+        <h3>{{ draft.title }}</h3>
+        <p>{% if LANGUAGE_CODE == 'en' %}{% if draft.status == 'published' %}Published{% elif draft.status == 'rejected' %}Rejected{% else %}Awaiting review{% endif %}{% else %}{{ draft.get_status_display }}{% endif %} · {{ draft.updated_at|date:"d/m/Y H:i" }}</p>
+        {% if draft.price_label %}<p>{{ draft.price_label }}</p>{% endif %}
+        {% if draft.description %}{{ draft.description|linebreaks }}{% endif %}
+        {% if draft.title_en or draft.description_en or draft.price_label_en %}
+          <div lang="en">
+            {% if draft.title_en %}<p><strong>{{ draft.title_en }}</strong></p>{% endif %}
+            {% if draft.price_label_en %}<p>{{ draft.price_label_en }}</p>{% endif %}
+            {% if draft.description_en %}{{ draft.description_en|linebreaks }}{% endif %}
+          </div>
+        {% endif %}
+        {% if draft.status == 'pending' %}
+          {% if owner_mode %}
+            <form method="post" action="{% url 'business:partner_catalogue_review' business.pk draft.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="version" value="{{ draft.updated_at.isoformat }}">
+              <button class="es-wa-setup__button" name="action" value="publish">{% if LANGUAGE_CODE == 'en' %}Publish offer{% else %}Publier l’offre{% endif %}</button>
+              <button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="reject">{% if LANGUAGE_CODE == 'en' %}Reject draft{% else %}Écarter le brouillon{% endif %}</button>
+            </form>
+          {% else %}
+            <a href="{% url 'business:partner_catalogue_edit' business.pk draft.pk %}">{% if LANGUAGE_CODE == 'en' %}Edit draft{% else %}Modifier le brouillon{% endif %}</a>
+          {% endif %}
+        {% endif %}
+      </article>
+    {% empty %}
+      <p>{% if LANGUAGE_CODE == 'en' %}No offers prepared yet.{% else %}Aucune offre préparée pour le moment.{% endif %}</p>
+    {% endfor %}
+    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{% if LANGUAGE_CODE == 'en' %}Previous{% else %}Précédente{% endif %}</a>{% endif %}
+    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">{% if LANGUAGE_CODE == 'en' %}Next{% else %}Suivante{% endif %}</a>{% endif %}
+  </section>
+</main>
+{% endblock %}

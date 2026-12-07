@@ -39,6 +39,7 @@
           {% else %}
             <a class="btn btn-outline-white" href="{{ inventory }}">{% if profile.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>
           {% endif %}
+          <a class="btn btn-outline-white" href="{% url 'business:partner_catalogue_owner' profile.pk %}">{% if LANGUAGE_CODE == 'en' %}Partner access{% else %}Accès partenaire{% endif %}</a>
           {% if profile.is_published and profile.public_slug %}
             <a href="{{ profile.get_absolute_url }}">{% if LANGUAGE_CODE == 'en' %}View public profile{% else %}Voir la fiche publique{% endif %}</a>
           {% endif %}
