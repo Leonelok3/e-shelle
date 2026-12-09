@@ -1,6 +1,7 @@
 import time
 from datetime import timedelta
 
+from django.utils.translation import gettext as _
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
@@ -96,18 +97,22 @@ def business_campaign_template_catalog(business):
 
 def validate_business_campaign_template(business, name, language, params):
     connection = _connection_for_business(business)
+    return connection, validate_connection_campaign_template(connection, name, language, params)
+
+
+def validate_connection_campaign_template(connection, name, language, params):
     if not connection.get_access_token():
         raise MetaOnboardingError("Le jeton WhatsApp Business est indisponible.")
     key = f"{name}|{language}"
     template = next((item for item in _template_catalog(connection) if item["key"] == key), None)
     if not template or not template["supported"]:
-        reason = template["reason"] if template else "Ce modèle n’est pas approuvé pour le WABA de cette entreprise."
+        reason = template["reason"] if template else _("Ce modèle n’est pas approuvé pour le WABA de cette entreprise.")
         raise MetaOnboardingError(reason)
     if len(params) != template["parameter_count"]:
         raise MetaOnboardingError(
             f"Ce modèle attend {template['parameter_count']} variable(s) de corps."
         )
-    return connection, template
+    return template
 
 
 def send_business_campaign_message(message):

@@ -1227,7 +1227,14 @@ def webhook_meta(request):
                 if wa_msg_id and MessageWhatsApp.objects.filter(whatsapp_msg_id=wa_msg_id).exists():
                     continue
                 if msg_type == "text":
-                    body_text = (incoming.get("text", {}).get("body") or "").strip()
+                    content = incoming.get("text")
+                    body = content.get("body") if isinstance(content, dict) else None
+                    body_text = body.strip() if isinstance(body, str) else ""
+                    if platform_inbox and apps.is_installed("whatsapp_commerce"):
+                        from whatsapp_commerce.campaign_demo import receive_demo_message
+
+                        if receive_demo_message(body_text, wa_msg_id, _meta_message_time(incoming.get("timestamp"))):
+                            continue
                 elif msg_type == "button":
                     body_text = (incoming.get("button", {}).get("text") or "").strip()
                 elif msg_type == "interactive":

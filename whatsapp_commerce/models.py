@@ -5,6 +5,13 @@ from django.utils.translation import gettext_lazy as _
 import uuid
 
 
+class CampaignInboxDemo(models.Model):
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    received_at = models.DateTimeField(null=True, blank=True)
+
+
 class ManagedCampaignRequest(models.Model):
     class Language(models.TextChoices):
         FRENCH = "fr", "Français"
@@ -140,6 +147,35 @@ class BusinessWhatsAppActivation(models.Model):
 	test_reply = models.ForeignKey(
 		"BusinessWhatsAppMessage", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
 	)
+
+
+class BusinessCampaignTrial(models.Model):
+    business = models.OneToOneField("business.BusinessProfile", null=True, on_delete=models.SET_NULL)
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    started_at = models.DateTimeField(null=True, blank=True)
+    phone_number_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    test_phone = models.CharField(max_length=20, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    challenge = models.CharField(max_length=24, blank=True)
+    challenge_phone_id = models.CharField(max_length=64, blank=True)
+    challenge_expires_at = models.DateTimeField(null=True, blank=True)
+
+
+class BusinessCampaignTrialSend(models.Model):
+    trial = models.ForeignKey(BusinessCampaignTrial, on_delete=models.CASCADE, related_name="test_sends")
+    submission_key = models.UUIDField()
+    message = models.OneToOneField(
+        "BusinessWhatsAppMessage", null=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    description = models.CharField(max_length=180)
+    error = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(fields=("trial", "submission_key"), name="wa_trial_send_key_unique"),
+        ]
 
 
 class BusinessWhatsAppVoiceProfile(models.Model):

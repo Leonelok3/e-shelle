@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Essai WhatsApp Business de 7 jours" %} · E-Shelle{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=laterite">
+{% endblock %}
+
+{% block content %}
+<div class="wa-campaigns">
+  <div class="wa-campaigns-shell">
+    <header class="wa-campaigns-hero">
+      <a class="wa-campaigns-back" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Retour aux campagnes" %}</a>
+      <h1>{% translate "Essai WhatsApp Business de 7 jours" %}</h1>
+      <p class="wa-campaigns-company">{{ business.display_name }}</p>
+      <p>{% blocktranslate with limit=test_limit %}Connectez votre compte Meta et essayez jusqu’à {{ limit }} envois sur un téléphone de test que vous contrôlez. Les 7 jours commencent après la vérification de ce téléphone.{% endblocktranslate %}</p>
+      {% if not active %}<a class="wa-campaigns-back" href="{% url 'whatsapp_commerce:campaign_demo' %}">{% translate "Tester la boîte de réception WhatsApp" %}</a>{% endif %}
+    </header>
+
+    <section class="wa-campaigns-card">
+      {% if not available %}
+        <p>{% translate "L’essai est momentanément indisponible pour cette entreprise." %}</p>
+      {% elif claimed_elsewhere %}
+        <p>{% translate "Votre compte a déjà réservé un essai sur une autre fiche." %}</p>
+      {% elif not trial %}
+        <h2>{% translate "Commencer mon essai gratuit" %}</h2>
+        <p>{% translate "Aucun paiement ni abonnement E-Shelle n’est demandé. Les frais éventuels des modèles Meta restent liés à votre compte WhatsApp Business." %}</p>
+        <form method="post">
+          {% csrf_token %}
+          <button class="wa-campaigns-button" name="action" value="enroll" type="submit">{% translate "Réserver mon essai" %}</button>
+        </form>
+      {% elif expiry and not active %}
+        <h2>{% translate "Votre essai est terminé" %}</h2>
+        <p>{% translate "Vos résultats de test restent disponibles ci-dessous." %}</p>
+        <a class="wa-campaigns-button" href="{% url 'business:provider_plans' %}">{% translate "Voir les formules Business" %}</a>
+      {% elif blockers %}
+        <h2>{% translate "Connecter mon WhatsApp Business" %}</h2>
+        {% for blocker in blockers %}<p>{{ blocker }}</p>{% endfor %}
+        {% if not connection or connection.status == "disconnected" %}
+          <a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:business_connect' business.pk %}">{% translate "Connecter mon WhatsApp Business" %}</a>
+        {% elif connection.status == "action_required" %}
+          <form class="wa-campaigns-form" method="post" action="{% url 'whatsapp_commerce:business_connect_retry' business.pk %}">
+            {% csrf_token %}
+            <label class="wa-campaigns-field">{% translate "Code PIN Meta à six chiffres" %}
+              <input name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+            </label>
+            <button class="wa-campaigns-button" type="submit">{% translate "Reprendre la connexion" %}</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <h2>{% translate "Vérifier mon téléphone de test" %}</h2>
+        <p>{% translate "Utilisez un autre numéro WhatsApp que votre ligne professionnelle. Envoyez le code depuis ce téléphone pour confirmer que vous le contrôlez." %}</p>
+        {% if active %}
+          <p>{% translate "Fin de l’essai" %} <time datetime="{{ expiry|date:'c' }}">{{ expiry|date:"DATETIME_FORMAT" }}</time> · {% blocktranslate with count=remaining %}{{ count }} tests restants{% endblocktranslate %}</p>
+        {% endif %}
+        <form class="wa-campaigns-form" method="post">
+          {% csrf_token %}
+          <div class="wa-campaigns-field">
+            <label for="{{ phone_form.phone.id_for_label }}">{% translate "Mon numéro de test" %}</label>
+            {{ phone_form.phone.errors }}
+            {{ phone_form.phone }}
+          </div>
+          <button class="wa-campaigns-button" name="action" value="challenge" type="submit">{% if active %}{% translate "Renouveler la vérification" %}{% else %}{% translate "Préparer le code de vérification" %}{% endif %}</button>
+        </form>
+        {% if verification_url %}
+          <p><a class="wa-campaigns-button" href="{{ verification_url }}" target="_blank" rel="noopener noreferrer">{% translate "Envoyer le code dans WhatsApp" %}</a></p>
+          <p>{% translate "Après l’envoi du code, actualisez cette page pour voir l’état de la vérification." %}</p>
+          <a href="{% url 'whatsapp_commerce:campaign_trial' business.pk %}">{% translate "Actualiser" %}</a>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    {% if available and active and not remaining %}
+      <p class="wa-campaigns-notice">{% translate "Le quota de tests de cet essai est atteint." %}</p>
+    {% endif %}
+    {% if available and active and not blockers and remaining and connection.phone_number_id == trial.phone_number_id %}
+      <section class="wa-campaigns-card wa-campaigns-grid">
+        <div>
+          <h2>{% translate "Envoyer une campagne de test" %}</h2>
+          <p>{% translate "Seul votre numéro vérifié recevra le message." %} <strong>{{ trial.test_phone }}</strong></p>
+          <p>{% translate "Un modèle marketing approuvé peut être testé. Vous pouvez aussi envoyer un texte dans les 24 heures suivant la vérification." %}</p>
+        </div>
+        <form class="wa-campaigns-form" method="post">
+          {% csrf_token %}
+          {{ send_form.submission_key }}
+          {{ send_form.submission_key.errors }}
+          {{ send_form.non_field_errors }}
+          {% if templates %}
+            <div class="wa-campaigns-field">
+              <label for="{{ send_form.template.id_for_label }}">{% translate "Modèle Meta (facultatif)" %}</label>
+              {{ send_form.template.errors }}
+              <select name="template" id="{{ send_form.template.id_for_label }}">
+                <option value="">{% translate "Tester un texte libre" %}</option>
+                {% for template in templates %}<option value="{{ template.key }}"{% if send_form.template.value == template.key %} selected{% endif %}>{{ template.name }} · {{ template.language }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="wa-campaigns-field">
+              <label for="{{ send_form.variables.id_for_label }}">{% translate "Variables du modèle (liste JSON)" %}</label>
+              {{ send_form.variables.errors }}
+              {{ send_form.variables }}
+            </div>
+          {% endif %}
+          <div class="wa-campaigns-field">
+            <label for="{{ send_form.body.id_for_label }}">{% translate "Texte de test" %}</label>
+            {{ send_form.body.errors }}
+            {{ send_form.body }}
+          </div>
+          <button class="wa-campaigns-button" name="action" value="send" type="submit">{% translate "Envoyer le test à mon numéro" %}</button>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if history %}
+      <section class="wa-campaigns-card">
+        <h2>{% translate "Résultats de mes tests" %}</h2>
+        <ul>
+          {% for item in history %}
+            <li>
+              <strong>{{ item.description }}</strong> · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"DATETIME_FORMAT" }}</time>
+              {% if item.error %}<p>{{ item.error }}</p>
+              {% elif item.message.status == "simulation" %}<span>{% translate "Simulé" %}</span>
+              {% elif item.message.status == "read" %}<span>{% translate "Lu" %}</span>
+              {% elif item.message.status == "delivered" %}<span>{% translate "Livré" %}</span>
+              {% elif item.message.status == "failed" %}<span>{% translate "Échec de livraison" %}</span>
+              {% elif item.message_id %}<span>{% translate "Transmis à Meta" %}</span>
+              {% else %}<span>{% translate "En cours" %}</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

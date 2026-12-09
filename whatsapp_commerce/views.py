@@ -303,6 +303,10 @@ def business_whatsapp_dashboard(request, business_id):
 	business = _owned_business(request, business_id)
 	entitlements = whatsapp_entitlements(business)
 	if not entitlements["can_connect"]:
+		from .campaign_trials import trial_for
+
+		if trial_for(business):
+			return redirect("whatsapp_commerce:campaign_trial", business_id=business.pk)
 		messages.error(
 			request,
 			"La connexion WhatsApp Business officielle (WABA) est disponible à partir de l'abonnement Croissance — Business à 15 000 XAF / 30 jours.",
@@ -667,8 +671,11 @@ def business_whatsapp_inbox(request):
 @login_required
 @require_GET
 def start_business_connection(request, business_id):
+	from .campaign_trials import can_connect_for_trial, connection_return_url
+
 	business = _owned_business(request, business_id)
-	if not whatsapp_entitlements(business)["can_connect"]:
+	paid = whatsapp_entitlements(business)["can_connect"]
+	if not paid and not can_connect_for_trial(business):
 		messages.error(
 			request,
 			"La connexion WhatsApp Business officielle (WABA) est disponible à partir de l'abonnement Croissance — Business à 15 000 XAF / 30 jours.",
@@ -677,7 +684,7 @@ def start_business_connection(request, business_id):
 	connection = BusinessWhatsAppConnection.objects.filter(business=business).first()
 	if connection and connection.status != BusinessWhatsAppConnection.Status.DISCONNECTED:
 		messages.info(request, "Un compte WhatsApp est déjà associé à cette fiche.")
-		return redirect("whatsapp_commerce:business_dashboard", business_id=business.pk)
+		return redirect(connection_return_url(business))
 	state = secrets.token_urlsafe(32)
 	referral_id = request.session.get("whatsapp_provider_referral_id")
 	if referral_id:
@@ -705,6 +712,7 @@ def start_business_connection(request, business_id):
 		"whatsapp_commerce/business_connect.html",
 		{
 			"business": business,
+			"return_url": connection_return_url(business),
 			"state": state,
 			"signup_configured": bool(
 				getattr(settings, "WHATSAPP_TECH_PROVIDER_APP_ID", "")
@@ -721,8 +729,11 @@ def start_business_connection(request, business_id):
 @login_required
 @require_POST
 def complete_business_connection(request, business_id):
+	from .campaign_trials import can_connect_for_trial, connection_return_url, trial_for
+
 	business = _owned_business(request, business_id)
-	if not whatsapp_entitlements(business)["can_connect"]:
+	paid = whatsapp_entitlements(business)["can_connect"]
+	if not paid and not can_connect_for_trial(business):
 		messages.error(
 			request,
 			"La connexion WhatsApp Business officielle (WABA) est disponible à partir de l'abonnement Croissance — Business à 15 000 XAF / 30 jours.",
@@ -753,6 +764,11 @@ def complete_business_connection(request, business_id):
 		return JsonResponse({"error": "Cette session Meta a expiré. Relancez la connexion."}, status=403)
 
 	try:
+		if not paid:
+			phone_id = data.get("phone_number_id", "")
+			trial = trial_for(business)
+			if phone_id == settings.WHATSAPP_PHONE_ID or (trial.phone_number_id and trial.phone_number_id != phone_id):
+				raise MetaOnboardingError("Ce numéro ne peut pas être associé à cet essai.")
 		connection, ready = connect_business(
 			business,
 			code=data.get("code", ""),
@@ -798,7 +814,7 @@ def complete_business_connection(request, business_id):
 				connected_at=timezone.now(),
 			)
 		_record_provider_audit(connection, "provider_embedded_signup_completed")
-		return JsonResponse({"ok": True, "redirect": reverse("whatsapp_commerce:business_dashboard", args=[business.pk])})
+		return JsonResponse({"ok": True, "redirect": connection_return_url(business)})
 	referral_id = session.get("provider_referral_id")
 	if referral_id:
 		WhatsAppProviderReferral.objects.filter(
@@ -816,7 +832,7 @@ def complete_business_connection(request, business_id):
 			"ok": False,
 			"pending": True,
 			"error": connection.last_error,
-			"redirect": reverse("whatsapp_commerce:business_dashboard", args=[business.pk]),
+			"redirect": connection_return_url(business),
 		},
 		status=202,
 	)
@@ -825,8 +841,10 @@ def complete_business_connection(request, business_id):
 @login_required
 @require_POST
 def retry_business_connection(request, business_id):
+	from .campaign_trials import can_connect_for_trial, connection_return_url
+
 	business = _owned_business(request, business_id)
-	if not whatsapp_entitlements(business)["can_connect"]:
+	if not whatsapp_entitlements(business)["can_connect"] and not can_connect_for_trial(business):
 		messages.error(
 			request,
 			"La connexion WhatsApp Business officielle (WABA) est disponible à partir de l'abonnement Croissance — Business à 15 000 XAF / 30 jours.",
@@ -846,7 +864,7 @@ def retry_business_connection(request, business_id):
 			messages.success(request, "Le compte WhatsApp Business est connecté.")
 		else:
 			messages.error(request, connection.last_error)
-	return redirect("whatsapp_commerce:business_dashboard", business_id=business.pk)
+	return redirect(connection_return_url(business))
 
 
 @login_required

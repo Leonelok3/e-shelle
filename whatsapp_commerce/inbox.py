@@ -360,6 +360,8 @@ def _record_template_status_update(connection, value):
 
 def process_business_whatsapp_webhook(payload, *, platform_inbox=None):
 	"""Persist inbound messages only for the connection matching both Meta IDs."""
+	from .campaign_trials import handle_trial_confirmation
+
 	for entry in payload.get("entry", []):
 		if not isinstance(entry, dict):
 			continue
@@ -403,11 +405,14 @@ def process_business_whatsapp_webhook(payload, *, platform_inbox=None):
 
 			for message in (() if shared_inbox else value.get("messages", [])):
 				if isinstance(message, dict):
+					received_at = _message_datetime(message.get("timestamp"))
+					if handle_trial_confirmation(connection, message, received_at):
+						continue
 					_save_inbound(
 						connection,
 						message,
 						names.get(str(message.get("from", "")), ""),
-						_message_datetime(message.get("timestamp")),
+						received_at,
 					)
 
 			for status in value.get("statuses", []):

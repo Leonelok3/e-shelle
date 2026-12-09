@@ -25,6 +25,8 @@
       </div>
     </header>
 
+    <p><a href="{% url 'whatsapp_commerce:campaign_demo' %}">{% if LANGUAGE_CODE == "en" %}Try the WhatsApp inbox demo{% else %}Tester la boîte de réception WhatsApp{% endif %}</a></p>
+
     {% if not business %}
       {% if business_rows %}
         <section class="wa-campaigns-grid" aria-label="Mes entreprises">
@@ -45,6 +47,7 @@
                 <a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}" class="wa-campaigns-button">Gérer les campagnes <span aria-hidden="true">→</span></a>
               {% else %}
                 <p class="wa-campaigns-note">Un abonnement Business ou Premium actif donne accès aux campagnes.</p>
+                <a href="{% url 'whatsapp_commerce:campaign_trial' row.business.pk %}" class="wa-campaigns-button">{% if LANGUAGE_CODE == "en" %}Try WhatsApp free for 7 days{% else %}Essayer WhatsApp gratuitement 7 jours{% endif %}</a>
               {% endif %}
               <p><a href="{% url 'whatsapp_commerce:managed_campaigns' row.business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
             </article>
@@ -68,6 +71,7 @@
 
       {% if not entitlements.can_use_crm %}
         <p class="wa-campaigns-notice" role="alert">Les campagnes sont disponibles avec un abonnement Business ou Premium actif.</p>
+        <p><a href="{% url 'whatsapp_commerce:campaign_trial' business.pk %}">{% if LANGUAGE_CODE == "en" %}Try WhatsApp free for 7 days{% else %}Essayer WhatsApp gratuitement 7 jours{% endif %}</a></p>
       {% endif %}
       {% if not whatsapp_enabled %}
         <p class="wa-campaigns-notice" role="alert">Le service WhatsApp Business est momentanément désactivé sur le serveur. Aucun envoi ne sera lancé.</p>

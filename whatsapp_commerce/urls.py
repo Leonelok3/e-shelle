@@ -10,13 +10,19 @@ from . import agent_center
 from . import order_views
 from . import quote_views
 from . import managed_campaigns
+from . import campaign_trials
+from . import campaign_demo
 
 app_name = "whatsapp_commerce"
 
 urlpatterns = [
     path("provider-referral/", views.provider_referral_click, name="provider_referral_click"),
     path("campaigns/", business_campaigns.campaigns_home, name="campaigns_home"),
+    path("campaigns/demo/", campaign_demo.demo, name="campaign_demo"),
+    path("campaigns/demo/etat/", campaign_demo.demo_status, name="campaign_demo_status"),
+    path("campaigns/demo/qr.png", campaign_demo.demo_qr, name="campaign_demo_qr"),
     path("campaigns/<int:business_id>/", business_campaigns.business_campaigns, name="business_campaigns"),
+    path("campaigns/<int:business_id>/essai/", campaign_trials.campaign_trial, name="campaign_trial"),
     path("campaigns/<int:business_id>/accompagnees/", managed_campaigns.managed_campaigns, name="managed_campaigns"),
     path(
         "campaigns/<int:business_id>/import/",

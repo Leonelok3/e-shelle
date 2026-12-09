@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Démo de la boîte WhatsApp" %} · E-Shelle{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=inbox-demo">
+{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if chat_url %}<script src="{% static 'js/whatsapp-campaign-demo.js' %}" defer></script>{% endif %}
+{% endblock %}
+
+{% block content %}
+<main class="wa-campaigns">
+  <div class="wa-campaigns-shell">
+    <header class="wa-campaigns-hero">
+      <a class="wa-campaigns-back" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Retour aux campagnes" %}</a>
+      <h1>{% translate "Démo de la boîte WhatsApp" %}</h1>
+      <p>{% translate "Envoyez un message depuis votre téléphone et voyez-le arriver ici, avant de connecter votre compte Meta." %}</p>
+    </header>
+
+    {% if not enabled %}
+      <p class="wa-campaigns-notice">{% translate "La démo WhatsApp est momentanément indisponible." %}</p>
+    {% else %}
+      <div class="wa-campaigns-grid">
+        <section class="wa-campaigns-card" aria-labelledby="wa-demo-send">
+          <h2 id="wa-demo-send">{% translate "Envoyer un message de test" %}</h2>
+          {% if chat_url %}
+            <p>{% translate "Scannez le QR code ou ouvrez WhatsApp, puis envoyez le message prérempli sans le modifier." %}</p>
+            <div class="wa-demo-qr">
+              <a href="{{ chat_url }}" target="_blank" rel="noopener noreferrer">
+                <img src="{% url 'whatsapp_commerce:campaign_demo_qr' %}" width="192" height="192" alt="{% translate 'QR code du message de test WhatsApp' %}">
+              </a>
+              <a class="wa-campaigns-button" href="{{ chat_url }}" target="_blank" rel="noopener noreferrer">{% translate "Ouvrir WhatsApp" %}</a>
+            </div>
+            <p>{% translate "Le code est valable 30 minutes." %}</p>
+          {% else %}
+            <p>{% translate "Le test arrive dans cette boîte privée. E-Shelle ne conserve pas le numéro de votre téléphone dans la démo." %}</p>
+            <form method="post">
+              {% csrf_token %}
+              <button class="wa-campaigns-button" type="submit">
+                {% if preview.received_at %}{% translate "Faire un autre test" %}{% else %}{% translate "Préparer mon message de test" %}{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </section>
+
+        <section class="wa-campaigns-card wa-demo-inbox" aria-labelledby="wa-demo-inbox">
+          <h2 id="wa-demo-inbox">{% translate "Ma boîte de réception de démo" %}</h2>
+          {% if preview.received_at %}
+            <p class="wa-campaigns-status wa-campaigns-status-success">{% translate "Message reçu sur WhatsApp" %}</p>
+            <p class="wa-demo-message">{{ demo_message }}</p>
+            <time datetime="{{ preview.received_at|date:'c' }}">{{ preview.received_at|date:"DATETIME_FORMAT" }}</time>
+          {% elif chat_url %}
+            <p id="wa-demo-waiting" data-status-url="{% url 'whatsapp_commerce:campaign_demo_status' %}" role="status">{% translate "En attente de votre message…" %}</p>
+            <a href="{% url 'whatsapp_commerce:campaign_demo' %}">{% translate "Actualiser" %}</a>
+          {% else %}
+            <p>{% translate "Votre message de test s’affichera ici." %}</p>
+          {% endif %}
+        </section>
+      </div>
+    {% endif %}
+
+    <section class="wa-campaigns-card">
+      <h2>{% translate "Tester avec mon WhatsApp Business" %}</h2>
+      <p>{% translate "Connectez votre propre numéro professionnel pour essayer les campagnes pendant 7 jours." %}</p>
+      <a class="wa-campaigns-button" href="{{ trial_url }}">{% translate "Accéder à l’essai de 7 jours" %}</a>
+    </section>
+  </div>
+</main>
+{% endblock %}
