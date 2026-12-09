@@ -1,0 +1,59 @@
+{% extends "social_studio/creator/base.html" %}
+{% load creator_locale %}
+{% block content %}
+  <section class="hero">
+    <div>
+      <h1>{% tr "Ton espace de création" "Your creative workspace" %}</h1>
+      {% if membership.status == "approved" %}
+        <p>{% tr "Prépare tes contenus et tes tournages, pour ta marque ou tes clients." "Plan content and shoots for your own brand or your clients." %}</p>
+        <div class="actions">
+          {% if brand %}
+            <a class="button primary" href="{% url 'social_studio:creator_new' %}">{% tr "Créer une série" "Create a series" %}</a>
+            <a class="button secondary" href="{% url 'social_studio:creator_brand' %}">{% tr "Modifier le profil" "Edit brand profile" %}</a>
+          {% else %}
+            <a class="button primary" href="{% url 'social_studio:creator_brand' %}">{% tr "Créer mon profil de marque" "Create my brand profile" %}</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    {% if membership.status == "approved" %}
+      <aside class="quota">
+        <span>{% tr "Quota gratuit ce mois-ci" "Free quota this month" %}</span>
+        <strong>{{ attempts }} / {{ quota }}</strong>
+        <span>{% tr "tentatives de génération utilisées" "generation attempts used" %}</span>
+        {% if quota %}<progress value="{{ attempts }}" max="{{ quota }}">{{ attempts }} / {{ quota }}</progress>{% endif %}
+      </aside>
+    {% endif %}
+  </section>
+  {% if membership.status == "approved" %}
+    <section class="section">
+      <h2>{% tr "Mes séries" "My series" %}</h2>
+      <div class="series-grid">
+        {% for series in page %}
+          <article class="panel series-card">
+            <p class="meta">{{ series.get_channel_display }} · {{ series.get_language_display }}</p>
+            <h3><a href="{% url 'social_studio:creator_series' series.pk %}">{{ series.brief.title }}</a></h3>
+            <p>{{ series.connection }}</p>
+            <p class="meta">{{ series.starts_on|date:"j M Y" }} · {{ series.minutes }} min</p>
+          </article>
+        {% empty %}
+          <p>{% tr "Tes séries apparaîtront ici après ton premier brief." "Your series will appear here after your first brief." %}</p>
+        {% endfor %}
+      </div>
+      {% include "social_studio/creator/pagination.html" %}
+    </section>
+  {% else %}
+    <section class="section panel">
+      {% if membership.status == "suspended" %}
+        <h2>{% tr "Accès suspendu" "Access suspended" %}</h2>
+      {% elif membership.status == "applied" %}
+        <h2>{% tr "Candidature en attente" "Application pending" %}</h2>
+        <p>{% tr "Le studio est accessible après approbation de ta candidature." "Studio access starts once your application is approved." %}</p>
+      {% else %}
+        <h2>{% tr "Devenir créateur partenaire" "Become a creator partner" %}</h2>
+        <p>{% tr "Le studio est gratuit pour les créateurs approuvés, avec un quota mensuel de génération. La promotion d’E‑Shelle est facultative." "Approved creators get free studio access with a monthly generation quota. Promoting E-Shelle is optional." %}</p>
+        <form method="post">{% csrf_token %}<button class="button primary">{% tr "Candidater" "Apply" %}</button></form>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -224,6 +224,9 @@ INSTALLED_APPS = [
 
 # ── E-Shelle AI — Configuration ─────────────────────────────────────
 OPENAI_CHAT_MODEL         = "gpt-4o"
+CREATOR_STUDIO_ENABLED = os.getenv("CREATOR_STUDIO_ENABLED", "").lower() in {"1", "true", "yes"}
+# Set explicitly in deployment settings after the commercial policy is approved.
+CREATOR_STUDIO_COMMISSION_POLICY = None
 OPENAI_IMAGE_MODEL        = "dall-e-3"
 ESHELLE_AI_IMAGE_MODEL    = os.getenv("ESHELLE_AI_IMAGE_MODEL", "gpt-image-2.6-flare")
 OPENAI_IMAGE_SIZE         = "1024x1024"

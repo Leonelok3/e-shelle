@@ -6,6 +6,7 @@ from .models import AffiliateProfile, Referral, Commission, Transaction
 
 
 DEFAULT_AFFILIATE_RATE = Decimal("0.50")
+CREATOR_REFERRAL_SOURCE = "creator_studio"
 PROVIDER_SUBSCRIPTION_RATE = Decimal("0.30")
 SUBSCRIPTION_PRODUCT_TYPES = {
     "business_key_subscription",
@@ -47,12 +48,24 @@ def attach_referral_if_needed(referred_user, affiliate_profile, source="link"):
         return None
     if affiliate_profile.user_id == referred_user.id or not affiliate_profile.is_enabled or not affiliate_profile.user.is_active:
         return None
+    if source != CREATOR_REFERRAL_SOURCE and not legacy_affiliation_allowed(affiliate_profile):
+        return None
 
     ref, _ = Referral.objects.get_or_create(
         referred_user=referred_user,
         defaults={"affiliate": affiliate_profile, "attribution_source": source, "ref_code_at_binding": affiliate_profile.ref_code},
     )
     return ref
+
+
+def legacy_affiliation_allowed(profile):
+    if not profile.creator_only:
+        return True
+    from business.models import BusinessKeyAccount
+    from .services import has_active_access
+
+    account = BusinessKeyAccount.objects.filter(user_id=profile.user_id).first()
+    return bool((account and account.is_active_paid) or has_active_access(profile.user))
 
 
 def _commission_base_for_transaction(tx: Transaction) -> Decimal:
@@ -104,11 +117,11 @@ def create_commission_for_transaction(tx: Transaction) -> Commission | None:
         return existing
 
     referral = Referral.objects.filter(referred_user_id=tx.user_id).select_related("affiliate", "affiliate__user").first()
-    if not referral:
+    if not referral or referral.attribution_source == CREATOR_REFERRAL_SOURCE:
         return None
 
     affiliate = referral.affiliate
-    if not affiliate or not affiliate.is_enabled:
+    if not affiliate or not affiliate.is_enabled or not legacy_affiliation_allowed(affiliate):
         return None
 
     # Le compte partenaire doit rester actif.

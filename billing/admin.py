@@ -130,6 +130,16 @@ class CommissionAdmin(admin.ModelAdmin):
     search_fields = ("=transaction__id", "affiliate__ref_code", "transaction__user__username", "transaction__user__email")
     readonly_fields = ("created_at", "attribution")
 
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.attribution.get("source") == "creator_studio":
+            return (*self.readonly_fields, "transaction", "affiliate", "amount", "currency", "rate")
+        return self.readonly_fields
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.attribution.get("source") == "creator_studio":
+            return False
+        return super().has_delete_permission(request, obj)
+
 
 @admin.register(Receipt)
 class ReceiptAdmin(admin.ModelAdmin):

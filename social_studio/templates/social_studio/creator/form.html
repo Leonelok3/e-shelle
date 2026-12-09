@@ -1,0 +1,25 @@
+{% extends "social_studio/creator/base.html" %}
+{% load creator_locale %}
+{% block content %}
+  <a class="back" href="{% url 'social_studio:creator_home' %}">← {% tr "Mes séries" "My series" %}</a>
+  <div class="form-column">
+    {% if brand_form %}<h1>{% tr "Profil de marque" "Brand profile" %}</h1>{% else %}<h1>{% tr "Nouvelle série" "New series" %}</h1>{% endif %}
+    <p>{% tr "Utilise des exemples anonymisés et retire les coordonnées, liens privés et secrets avant de générer." "Use anonymised examples and remove contact details, private links and secrets before generating." %}</p>
+    {% if not brand_form %}<p>{% tr "Une tentative utilise une génération du quota mensuel, même si la réponse doit être rejetée." "Each attempt uses one monthly generation, even if the response has to be rejected." %}</p>{% endif %}
+    <form method="post" class="panel form-stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="actions">
+        {% if brand_form %}<button class="button primary">{% tr "Enregistrer le profil" "Save profile" %}</button>
+        {% else %}<button class="button primary">{% tr "Générer les trois contenus" "Generate three pieces" %}</button>{% endif %}
+      </div>
+    </form>
+    {% if has_brand %}
+      <details class="section">
+        <summary>{% tr "Effacer le profil de marque" "Delete brand profile" %}</summary>
+        <p>{% tr "Les séries, scripts et résultats déjà enregistrés restent accessibles." "Your saved series, scripts and results remain accessible." %}</p>
+        <form method="post">{% csrf_token %}<button class="button danger" name="action" value="delete">{% tr "Confirmer la suppression" "Confirm deletion" %}</button></form>
+      </details>
+    {% endif %}
+  </div>
+{% endblock %}

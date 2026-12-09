@@ -1,0 +1,33 @@
+{% extends "social_studio/creator/base.html" %}
+{% load creator_locale %}
+{% block content %}
+  <a class="back" href="{% url 'social_studio:creator_home' %}">← {% tr "Mes séries" "My series" %}</a>
+  <section class="hero">
+    <div>
+      <p class="meta">{{ series.get_channel_display }} · {{ series.get_language_display }} · {{ series.minutes }} min</p>
+      <h1>{{ series.brief.title }}</h1>
+      <p>{{ series.connection }}</p>
+    </div>
+  </section>
+  <section class="section">
+    <h2>{% tr "Calendrier proposé" "Proposed calendar" %}</h2>
+    <ol class="week">
+      {% for day, piece in days %}
+        <li class="{% if piece %}has-piece{% endif %}">
+          <time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"D j M" }}</time>
+          {% if piece %}
+            <article class="panel">
+              <h3><a href="{% url 'social_studio:creator_content' piece.pk %}">{{ piece.title }}</a></h3>
+              <dl class="piece-summary">
+                <div><dt>{% tr "Objectif" "Objective" %}</dt><dd>{{ piece.objective }}</dd></div>
+                <div><dt>{% tr "Accroche" "Hook" %}</dt><dd>{{ piece.hook }}</dd></div>
+                <div><dt>{% tr "Appel à l’action" "Call to action" %}</dt><dd>{{ piece.cta }}</dd></div>
+              </dl>
+              <a class="button secondary" href="{% url 'social_studio:creator_content' piece.pk %}">{% if piece.script %}{% tr "Ouvrir le script" "Open script" %}{% else %}{% tr "Préparer le script" "Prepare script" %}{% endif %}</a>
+            </article>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endblock %}

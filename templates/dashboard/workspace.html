@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n creator_locale %}
 {% block title %}{% translate "Tableau de bord E-Shelle" %}{% endblock %}
 {% block body_class %}es-workspace-page{% endblock %}
 {% block footer %}{% endblock %}
@@ -16,6 +16,8 @@
     </div>
     <div class="es-workspace-account">
       <a href="{% url 'social_studio:index' %}">Studio Social</a>
+      {% creator_studio_enabled as creator_enabled %}
+      {% if creator_enabled %}<a href="{% url 'social_studio:creator_home' %}">Creator Studio</a>{% endif %}
       {% if workspace_active == 'prestataire' %}<a href="{% url 'social_studio:opportunities' %}{% if current %}?fiche={{ current.pk }}{% endif %}">Opportunités marketing</a>{% endif %}
       <a href="{% url 'dashboard:notifications' %}">{% translate "Notifications" %}</a>
       <a href="{% url 'accounts:profil' %}">{% translate "Mon profil" %}</a>

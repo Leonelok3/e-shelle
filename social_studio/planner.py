@@ -12,7 +12,8 @@ from django.views.decorators.http import require_safe
 
 from business.models import BusinessProfile
 
-from .models import Channel, EditorialBrief, SocialPost, Stage
+from .editorial import owned_briefs
+from .models import Channel, SocialPost, Stage
 
 
 def calendar_range(mode, selected):
@@ -90,7 +91,7 @@ def index(request):
         "stage_filter": stage_filter,
         "businesses": businesses, "business_id": business_id,
         "summary": [(label, counts.get(stage, 0)) for stage, label in Stage.choices],
-        "last_briefs": EditorialBrief.objects.filter(owner=request.user)[:4],
+        "last_briefs": owned_briefs(request)[:4],
     }
     if mode == "tableau":
         context["columns"] = [

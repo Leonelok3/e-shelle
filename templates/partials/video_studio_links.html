@@ -1,3 +1,8 @@
+{% load creator_locale %}
 <a href="{% url 'video_ads_landing' %}" class="nav-link"{% if current == 'video_ads_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Video ads{% else %}Vidéo publicitaire{% endif %}</a>
 <a href="{% url 'adgen:dashboard' %}" class="nav-link">AdGen Studio</a>
 <a href="{% url 'adgen:films' %}" class="nav-link">{% if LANGUAGE_CODE == 'en' %}Films and series{% else %}Films et séries{% endif %}</a>
+{% creator_studio_enabled as creator_enabled %}
+{% if creator_enabled and user.is_authenticated %}
+  <a href="{% url 'social_studio:creator_home' %}" class="nav-link">Creator Studio</a>
+{% endif %}

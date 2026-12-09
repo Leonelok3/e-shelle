@@ -1,0 +1,74 @@
+{% extends "social_studio/creator/base.html" %}
+{% load creator_locale %}
+{% block content %}
+  <a class="back" href="{% url 'social_studio:creator_home' %}">← {% tr "Mes séries" "My series" %}</a>
+  <section class="hero">
+    <div>
+      <h1>{% tr "Kit partenaire" "Partner kit" %}</h1>
+      <p>{% tr "Si tu veux présenter l’offre E‑Shelle pour les prestataires, utilise ton lien dédié et garde la mention d’affiliation visible." "If you choose to share E-Shelle’s provider offer, use your dedicated link and keep the affiliate disclosure visible." %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if membership.partner_kit_enabled %}<button class="button secondary" name="action" value="disable">{% tr "Désactiver mon lien" "Disable my link" %}</button>
+        {% else %}<button class="button primary" name="action" value="enable">{% tr "Activer mon lien" "Enable my link" %}</button>{% endif %}
+      </form>
+    </div>
+  </section>
+  {% if link %}
+    <section class="section panel">
+      <label for="partner-link"><strong>{% tr "Lien personnel · Offre prestataire" "Personal link · Provider offer" %}</strong></label>
+      <input id="partner-link" type="url" value="{{ link }}" readonly>
+      <div class="series-grid section">
+        <div lang="fr">
+          <h2>Français</h2>
+          <p><strong>Une fiche en ligne pour présenter tes services ?</strong></p>
+          <p>Lien d’affiliation. Présente ton activité dans l’annuaire E‑Shelle et permets aux visiteurs de te contacter sur WhatsApp. Découvre les offres prestataires. {{ link }}</p>
+        </div>
+        <div lang="en">
+          <h2>English</h2>
+          <p><strong>Want an online page for your services?</strong></p>
+          <p>Affiliate link. List your business in the E-Shelle directory and let visitors contact you on WhatsApp. Explore the provider plans. {{ link }}</p>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+  {% if month %}
+    <section class="section">
+      <h2>{% tr "Activité du lien" "Link activity" %}</h2>
+      {% if not commissions_enabled %}<p class="notice">{% tr "Les commissions du programme pilote sont désactivées." "Pilot program commissions are disabled." %}</p>{% endif %}
+      <form method="get" class="panel filters">
+        <label>{% tr "Période" "Period" %}<input name="month" type="month" value="{{ month }}"></label>
+        <label>{% tr "Devise" "Currency" %}<select name="currency"><option value="">{% tr "Toutes" "All" %}</option><option value="XAF"{% if currency == "XAF" %} selected{% endif %}>XAF</option></select></label>
+        <label>{% tr "Statut de commission" "Commission status" %}
+          <select name="status">
+            <option value="">{% tr "Tous" "All" %}</option>
+            <option value="PENDING"{% if status == "PENDING" %} selected{% endif %}>{% tr "En attente" "Pending" %}</option>
+            <option value="PAID"{% if status == "PAID" %} selected{% endif %}>{% tr "Versée" "Paid" %}</option>
+            <option value="CANCELED"{% if status == "CANCELED" %} selected{% endif %}>{% tr "Annulée" "Canceled" %}</option>
+          </select>
+        </label>
+        <button class="button secondary">{% tr "Filtrer" "Filter" %}</button>
+      </form>
+      <dl class="metrics section">
+        <div><dt>{% tr "Clics" "Clicks" %}</dt><dd>{{ clicks }}</dd></div>
+        <div><dt>{% tr "Inscriptions attribuées" "Attributed signups" %}</dt><dd>{{ registrations }}</dd></div>
+        <div><dt>{% tr "Paiements vérifiés" "Verified payments" %}</dt><dd>{{ payments }}</dd></div>
+        <div><dt>{% tr "Dont renouvellements" "Of which renewals" %}</dt><dd>{{ renewals }}</dd></div>
+      </dl>
+      <h3>{% tr "Commissions et ajustements" "Commissions and adjustments" %}</h3>
+      <p class="meta">{% tr "Les ajustements apparaissent avec la commission d’origine. Les versements suivent les contrôles existants." "Adjustments appear with the original commission. Payouts follow existing controls." %}</p>
+      {% for item in sums %}
+        <p>{% finance_label item.status %} · {{ item.net }} {{ item.currency }} ({% tr "ajustements" "adjustments" %} {{ item.adjustments }})</p>
+      {% endfor %}
+      {% for entry in page %}
+        <details class="panel entry">
+          <summary>#{{ entry.pk }} · {{ entry.created_at|date:"j M Y" }} · {% finance_label entry.status %} · {{ entry.net }} {{ entry.currency }}</summary>
+          <p>{% tr "Base encaissée" "Collected base" %} {{ entry.attribution.base }} {{ entry.currency }} · {% tr "Taux" "Rate" %} {{ entry.rate }} · {% tr "Commission initiale" "Original commission" %} {{ entry.amount }} {{ entry.currency }}</p>
+          {% for adjustment in entry.creator_adjustments.all %}<p>{{ adjustment.created_at|date:"j M Y" }} · {% finance_label adjustment.kind %} · {{ adjustment.commission_delta }} {{ entry.currency }}</p>{% endfor %}
+        </details>
+      {% empty %}
+        <p>{% tr "Aucune commission sur cette période." "No commissions for this period." %}</p>
+      {% endfor %}
+      {% include "social_studio/creator/pagination.html" %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load static i18n creator_locale %}
+{% get_current_language as ui_language %}
+<!doctype html>
+<html lang="{{ ui_language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Creator Studio{% endblock %} · E-Shelle</title>
+  <link rel="stylesheet" href="{% static 'css/creator-studio.css' %}">
+</head>
+<body>
+  <a class="skip" href="#main">{% tr "Aller au contenu" "Skip to content" %}</a>
+  <header class="studio-header">
+    <div class="shell topbar">
+      <a class="wordmark" href="{% url 'social_studio:creator_home' %}"><span class="mark" aria-hidden="true">C</span> Creator Studio</a>
+      <nav aria-label="{% tr 'Navigation du Studio' 'Studio navigation' %}">
+        <a href="{% url 'social_studio:index' %}">{% tr "Studio Social" "Social Studio" %}</a>
+        {% if request.creator.status == "approved" %}
+          <a href="{% url 'social_studio:creator_partner' %}">{% tr "Kit partenaire" "Partner kit" %}</a>
+        {% endif %}
+      </nav>
+      <form method="post" action="{% url 'set_language' %}" class="language">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" name="language" value="fr" aria-pressed="{% if ui_language == 'fr' %}true{% else %}false{% endif %}" lang="fr" aria-label="Français">FR</button>
+        <button type="submit" name="language" value="en" aria-pressed="{% if ui_language == 'en' %}true{% else %}false{% endif %}" lang="en" aria-label="English">EN</button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="shell main-content">
+    {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

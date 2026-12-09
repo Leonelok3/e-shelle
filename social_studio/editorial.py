@@ -20,7 +20,7 @@ from .publishing import mark_published, prepare_facebook_draft
 
 
 def owned_briefs(request):
-    return EditorialBrief.objects.filter(owner=request.user)
+    return EditorialBrief.objects.filter(owner=request.user, creator_series__isnull=True)
 
 
 def owned_posts(request):

@@ -954,7 +954,7 @@ def activate_provider_whatsapp_payment(payment):
         if business is None:
             return False
 
-        record_provider_plan_payment(
+        billing_transaction = record_provider_plan_payment(
             business=business,
             plan=plan,
             paid_by=payment.utilisateur,
@@ -962,6 +962,10 @@ def activate_provider_whatsapp_payment(payment):
             payment_method="MOBILE_MONEY",
             test_mode=verification.get("mode") == "sandbox",
         )
+        if getattr(settings, "CREATOR_STUDIO_ENABLED", False) and verification.get("mode") == "production":
+            from social_studio.creator_affiliation import record_capture
+
+            record_capture(payment, billing_transaction)
 
         metadata["provider_subscription_activated_at"] = timezone.now().isoformat()
         if metadata.get("product_type") == "provider_whatsapp_onboarding":

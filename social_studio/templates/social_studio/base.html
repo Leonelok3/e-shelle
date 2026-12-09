@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load creator_locale %}
 {% block title %}Studio Social · E-Shelle{% endblock %}
 {% block body_class %}social-studio-page{% endblock %}
 {% block footer %}{% endblock %}
@@ -12,6 +13,8 @@
     <nav class="social-nav" aria-label="Studio Social">
       <a class="social-brand" href="{% url 'social_studio:index' %}">Studio Social</a>
       <div class="social-nav-links">
+        {% creator_studio_enabled as creator_enabled %}
+        {% if creator_enabled %}<a href="{% url 'social_studio:creator_home' %}">Creator Studio</a>{% endif %}
         <a href="{% url 'social_studio:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Planning</a>
         <a href="{% url 'social_studio:briefs' %}"{% if request.resolver_match.url_name == 'briefs' %} aria-current="page"{% endif %}>Mes briefs</a>
         <a href="{% url 'social_studio:opportunities' %}"{% if request.resolver_match.url_name == 'opportunities' %} aria-current="page"{% endif %}>Opportunités</a>

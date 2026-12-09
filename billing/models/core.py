@@ -261,6 +261,7 @@ class AffiliateProfile(models.Model):
     ref_code = models.CharField(max_length=20, unique=True, db_index=True)
     is_enabled = models.BooleanField(default=True)
     click_count = models.PositiveIntegerField(default=0)
+    creator_only = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

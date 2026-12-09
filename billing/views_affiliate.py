@@ -8,11 +8,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .affiliates import attach_referral_if_needed, get_affiliate_by_code
+from .affiliates import CREATOR_REFERRAL_SOURCE, attach_referral_if_needed, get_affiliate_by_code
 from .models import AffiliateProfile
 
 
-def ref_redirect(request, ref_code: str):
+def ref_redirect(request, ref_code: str, *, creator=False, destination=None):
     """
     /billing/ref/<ref_code>/
     Enregistre le ref_code dans la session puis redirige vers pricing (ou next).
@@ -31,8 +31,14 @@ def ref_redirect(request, ref_code: str):
     AffiliateProfile.objects.filter(pk=affiliate.pk).update(click_count=F("click_count") + 1)
     request.session["ref_code"] = affiliate.ref_code
     request.session["ref_set_at"] = timezone.now().isoformat()
+    if creator:
+        request.session["creator_ref_code"] = affiliate.ref_code
+    else:
+        request.session.pop("creator_ref_code", None)
     request.session.modified = True
 
+    if destination:
+        return redirect(destination)
     nxt = request.GET.get("next")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(nxt)
@@ -56,7 +62,15 @@ def bind_referral_if_any(request, user):
     if not ref_code:
         return None
 
-    return attach_referral_if_needed(user, get_affiliate_by_code(ref_code), source="signup")
+    affiliate = get_affiliate_by_code(ref_code)
+    source = "signup"
+    if affiliate and request.session.get("creator_ref_code") == ref_code:
+        from social_studio.creator_affiliation import kit_membership
+
+        if not kit_membership(affiliate):
+            return None
+        source = CREATOR_REFERRAL_SOURCE
+    return attach_referral_if_needed(user, affiliate, source=source)
 
 
 def commission_base_from_transaction(tx):

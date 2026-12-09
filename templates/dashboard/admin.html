@@ -1,5 +1,5 @@
 {% extends "dashboard/workspace.html" %}
-{% load i18n %}
+{% load i18n creator_locale %}
 
 {% block title %}{% translate "Administration E-Shelle" %}{% endblock %}
 
@@ -16,6 +16,15 @@
     <a class="es-workspace-action" href="{% url 'admin_guide' %}">
       <strong>Guide administrateur</strong><small>Paiements, abonnements et publication</small>
     </a>
+    {% creator_studio_enabled as creator_enabled %}
+    {% if creator_enabled %}
+      {% if perms.social_studio.view_creatormembership or perms.social_studio.change_creatormembership %}
+        <a class="es-workspace-action" href="{% url 'admin:social_studio_creatormembership_changelist' %}">
+          <strong>{% tr "Candidatures Creator Studio" "Creator Studio applications" %}</strong>
+          <small>{% tr "Approbations et quotas de génération" "Approvals and generation quotas" %}</small>
+        </a>
+      {% endif %}
+    {% endif %}
     {% if perms.business.view_paymentrequest or perms.business.change_paymentrequest %}
     <a class="es-workspace-action" href="{% url 'admin:business_paymentrequest_changelist' %}?status__exact=pending">
       <strong>Validations prestataires</strong><small>{{ pending_provider_payments }} en attente</small>
