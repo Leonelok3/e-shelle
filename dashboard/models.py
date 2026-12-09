@@ -22,7 +22,9 @@ class MonthlyGoal(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=("user", "month"), name="dashboard_one_goal_per_month"),
+            models.UniqueConstraint(
+                fields=("user", "month", "activity"), name="dashboard_goal_per_month_activity",
+            ),
         ]
 
 

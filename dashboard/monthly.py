@@ -18,14 +18,10 @@ from social_studio.models import SocialPost, Stage
 from .models import MonthlyGoal
 
 
-class MonthlyGoalForm(forms.ModelForm):
+class MonthlyGoalForm(forms.Form):
     month = forms.DateField(widget=forms.HiddenInput, input_formats=["%Y-%m-%d"])
+    activity = forms.ChoiceField(choices=MonthlyGoal.Activity.choices, widget=forms.HiddenInput)
     target = forms.IntegerField(min_value=1, max_value=100, label=gettext_lazy("Nombre à atteindre"))
-
-    class Meta:
-        model = MonthlyGoal
-        fields = ("activity", "target")
-        labels = {"activity": gettext_lazy("Activité à suivre")}
 
 
 def _monthly_totals(user, goals, now):
@@ -64,42 +60,60 @@ def monthly_goal(request):
 
     now = timezone.now()
     month = timezone.localdate(now).replace(day=1)
-    goals = MonthlyGoal.objects.filter(user=user)
-    current = goals.filter(month=month).first()
-    history = list(goals.filter(month__lt=month).order_by("-month")[:6])
-    previous_goal = current or next(iter(history), None)
-    initial = {
-        "month": month,
-        "activity": previous_goal.activity if previous_goal else MonthlyGoal.Activity.LESSONS,
-        "target": previous_goal.target if previous_goal else 4,
-    }
-
-    form = MonthlyGoalForm(initial=initial)
+    submitted = None
+    submitted_activity = None
     status = 200
     if request.method == "POST":
-        form = MonthlyGoalForm(request.POST, initial=initial)
-        if form.is_valid():
-            if form.cleaned_data["month"] == month:
+        activity = request.POST.get("activity")
+        submitted = MonthlyGoalForm(
+            request.POST, auto_id=f"id_{activity}_%s" if activity in MonthlyGoal.Activity.values else "id_%s",
+        )
+        if submitted.is_valid():
+            if submitted.cleaned_data["month"] == month:
                 MonthlyGoal.objects.update_or_create(
                     user=user,
                     month=month,
-                    defaults={"activity": form.cleaned_data["activity"], "target": form.cleaned_data["target"]},
+                    activity=activity,
+                    defaults={"target": submitted.cleaned_data["target"]},
                 )
                 return redirect("dashboard:monthly_goal")
-            form = MonthlyGoalForm({**form.cleaned_data, "month": month}, initial=initial)
-            form.add_error(None, _("Un nouveau mois a commencé. Vérifiez votre objectif avant de l’enregistrer."))
+            submitted = MonthlyGoalForm(
+                {**submitted.cleaned_data, "month": month}, auto_id=submitted.auto_id,
+            )
+            submitted.add_error(None, _("Un nouveau mois a commencé. Vérifiez votre objectif avant de l’enregistrer."))
             status = 409
+        submitted_activity = submitted.cleaned_data.get("activity")
 
-    totals = _monthly_totals(user, ([current] if current else []) + history, now)
+    goals = MonthlyGoal.objects.filter(user=user)
+    current_goals = {goal.activity: goal for goal in goals.filter(month=month)}
+    previous_goals = goals.filter(month__lt=month)
+    history_months = previous_goals.order_by("-month").values("month").distinct()[:6]
+    history = list(previous_goals.filter(month__in=history_months).order_by("-month", "activity"))
+    totals = _monthly_totals(user, list(current_goals.values()) + history, now)
 
     def result(goal):
         total = totals.get((goal.activity, goal.month), 0)
         return {"goal": goal, "total": total, "progress": min(total, goal.target), "reached": total >= goal.target}
 
+    cards = []
+    for activity in MonthlyGoal.Activity:
+        current = current_goals.get(activity)
+        latest = current or next((goal for goal in history if goal.activity == activity), None)
+        form = submitted if activity == submitted_activity else MonthlyGoalForm(
+            auto_id=f"id_{activity}_%s",
+            initial={"month": month, "activity": activity, "target": latest.target if latest else 4},
+        )
+        cards.append({
+            "activity": activity,
+            "label": activity.label,
+            "current": result(current) if current else None,
+            "form": form,
+        })
+
     return render(request, "dashboard/monthly_goal.html", {
         "workspace_active": "mon-mois",
         "month": month,
-        "form": form,
-        "current": result(current) if current else None,
+        "cards": cards,
+        "activity_errors": submitted.activity.errors if submitted and not submitted_activity else [],
         "history": [result(goal) for goal in history],
     }, status=status)

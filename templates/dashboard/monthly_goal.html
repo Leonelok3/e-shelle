@@ -10,40 +10,44 @@
     <p><time datetime="{{ month|date:'Y-m' }}">{{ month|date:"F Y"|capfirst }}</time></p>
   </header>
 
+  {% if activity_errors %}{{ activity_errors }}{% endif %}
   <div class="es-month-grid">
-    <section class="es-month-card" aria-labelledby="month-progress-title">
-      <h2 id="month-progress-title">{% translate "Ma progression" %}</h2>
-      {% if current %}
-        <p id="month-progress-label">{{ current.goal.get_activity_display }}</p>
-        <p class="es-month-total">
-          <span>{{ current.total }}</span>
-          <span>/ {{ current.goal.target }}</span>
-        </p>
-        <progress aria-labelledby="month-progress-label" value="{{ current.progress }}" max="{{ current.goal.target }}"></progress>
-        {% if current.reached %}<p class="es-month-success">{% translate "Objectif atteint !" %}</p>{% endif %}
-        {% if current.goal.activity == "lessons" %}
-          <a class="btn btn-outline" href="{% url 'formations:mon_dashboard' %}">{% translate "Reprendre mes cours" %}</a>
-          <a class="es-month-link" href="{% url 'formations:catalogue' %}">{% translate "Voir les formations" %}</a>
-        {% else %}
-          <a class="btn btn-outline" href="{% url 'social_studio:index' %}">{% translate "Ouvrir le Studio Social" %}</a>
-        {% endif %}
-      {% else %}
-        <p>{% translate "Choisissez un objectif pour ce mois. Les leçons terminées ou les publications déjà réalisées ce mois-ci seront prises en compte." %}</p>
-      {% endif %}
-    </section>
+    {% for card in cards %}
+      {% with current=card.current form=card.form %}
+        <section class="es-month-card" aria-labelledby="goal-{{ card.activity }}">
+          <h2 id="goal-{{ card.activity }}">{{ card.label }}</h2>
+          {% if current %}
+            <p class="es-month-total">
+              <span>{{ current.total }}</span>
+              <span>/ {{ current.goal.target }}</span>
+            </p>
+            <progress aria-labelledby="goal-{{ card.activity }}" value="{{ current.progress }}" max="{{ current.goal.target }}"></progress>
+            {% if current.reached %}<p class="es-month-success">{% translate "Objectif atteint !" %}</p>{% endif %}
+          {% endif %}
 
-    <section class="es-month-card" aria-labelledby="month-goal-title">
-      <h2 id="month-goal-title">{% if current %}{% translate "Modifier mon objectif" %}{% else %}{% translate "Fixer mon objectif" %}{% endif %}</h2>
-      <form method="post" action="{% url 'dashboard:monthly_goal' %}" class="es-month-form">
-        {% csrf_token %}
-        {{ form.month }}
-        {{ form.month.errors }}
-        {{ form.non_field_errors }}
-        {{ form.activity.as_field_group }}
-        {{ form.target.as_field_group }}
-        <button type="submit" class="btn es-month-submit">{% translate "Enregistrer mon objectif" %}</button>
-      </form>
-    </section>
+          <form method="post" action="{% url 'dashboard:monthly_goal' %}" class="es-month-form" aria-labelledby="goal-{{ card.activity }}">
+            {% csrf_token %}
+            {{ form.month }}
+            {{ form.activity }}
+            {{ form.month.errors }}
+            {{ form.non_field_errors }}
+            {{ form.target.as_field_group }}
+            <button type="submit" class="btn es-month-submit">
+              {% if current %}{% translate "Mettre à jour l’objectif" %}{% else %}{% translate "Fixer mon objectif" %}{% endif %}
+            </button>
+          </form>
+
+          <div class="es-month-links">
+            {% if card.activity == "lessons" %}
+              <a href="{% url 'formations:mon_dashboard' %}">{% translate "Reprendre mes cours" %}</a>
+              <a href="{% url 'formations:catalogue' %}">{% translate "Voir les formations" %}</a>
+            {% else %}
+              <a href="{% url 'social_studio:index' %}">{% translate "Ouvrir le Studio Social" %}</a>
+            {% endif %}
+          </div>
+        </section>
+      {% endwith %}
+    {% endfor %}
   </div>
 
   {% if history %}
