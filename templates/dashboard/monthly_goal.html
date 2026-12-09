@@ -1,0 +1,69 @@
+{% extends "dashboard/workspace.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Mon mois" %} · E-Shelle{% endblock %}
+
+{% block workspace_content %}
+<div class="es-month">
+  <header class="es-workspace-heading">
+    <h1>{% translate "Mon mois" %}</h1>
+    <p><time datetime="{{ month|date:'Y-m' }}">{{ month|date:"F Y"|capfirst }}</time></p>
+  </header>
+
+  <div class="es-month-grid">
+    <section class="es-month-card" aria-labelledby="month-progress-title">
+      <h2 id="month-progress-title">{% translate "Ma progression" %}</h2>
+      {% if current %}
+        <p id="month-progress-label">{{ current.goal.get_activity_display }}</p>
+        <p class="es-month-total">
+          <span>{{ current.total }}</span>
+          <span>/ {{ current.goal.target }}</span>
+        </p>
+        <progress aria-labelledby="month-progress-label" value="{{ current.progress }}" max="{{ current.goal.target }}"></progress>
+        {% if current.reached %}<p class="es-month-success">{% translate "Objectif atteint !" %}</p>{% endif %}
+        {% if current.goal.activity == "lessons" %}
+          <a class="btn btn-outline" href="{% url 'formations:mon_dashboard' %}">{% translate "Reprendre mes cours" %}</a>
+          <a class="es-month-link" href="{% url 'formations:catalogue' %}">{% translate "Voir les formations" %}</a>
+        {% else %}
+          <a class="btn btn-outline" href="{% url 'social_studio:index' %}">{% translate "Ouvrir le Studio Social" %}</a>
+        {% endif %}
+      {% else %}
+        <p>{% translate "Choisissez un objectif pour ce mois. Les leçons terminées ou les publications déjà réalisées ce mois-ci seront prises en compte." %}</p>
+      {% endif %}
+    </section>
+
+    <section class="es-month-card" aria-labelledby="month-goal-title">
+      <h2 id="month-goal-title">{% if current %}{% translate "Modifier mon objectif" %}{% else %}{% translate "Fixer mon objectif" %}{% endif %}</h2>
+      <form method="post" action="{% url 'dashboard:monthly_goal' %}" class="es-month-form">
+        {% csrf_token %}
+        {{ form.month }}
+        {{ form.month.errors }}
+        {{ form.non_field_errors }}
+        {{ form.activity.as_field_group }}
+        {{ form.target.as_field_group }}
+        <button type="submit" class="btn es-month-submit">{% translate "Enregistrer mon objectif" %}</button>
+      </form>
+    </section>
+  </div>
+
+  {% if history %}
+    <section class="es-month-card es-month-history" aria-labelledby="month-history-title">
+      <h2 id="month-history-title">{% translate "Mes bilans précédents" %}</h2>
+      <ul>
+        {% for entry in history %}
+          <li>
+            <div>
+              <strong><time datetime="{{ entry.goal.month|date:'Y-m' }}">{{ entry.goal.month|date:"F Y"|capfirst }}</time></strong>
+              <span>{{ entry.goal.get_activity_display }}</span>
+            </div>
+            <div>
+              <strong>{{ entry.total }} / {{ entry.goal.target }}</strong>
+              {% if entry.reached %}<span class="es-month-success">{% translate "Objectif atteint !" %}</span>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

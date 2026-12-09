@@ -119,9 +119,9 @@ def lecteur(request, formation_slug, lecon_id):
 
     # Marquage comme terminée
     if request.method == "POST" and "complete" in request.POST:
-        progression.completee = True
-        progression.date_completion = timezone.now()
-        progression.save()
+        Progression.objects.filter(pk=progression.pk, completee=False).update(
+            completee=True, date_completion=timezone.now(),
+        )
         _update_inscription_progress(request.user, formation)
         return redirect("formations:lecteur", formation_slug=formation_slug, lecon_id=lecon_id)
 

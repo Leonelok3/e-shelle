@@ -1,4 +1,5 @@
 {% extends "dashboard/workspace.html" %}
+{% load i18n %}
 {% block title %}Mon Espace — E-Shelle{% endblock %}
 
 {% block extra_css %}
@@ -283,6 +284,7 @@
     </div>
 
     <div class="es-workspace-actions">
+      <a class="es-workspace-action" href="{% url 'dashboard:monthly_goal' %}"><strong>{% translate "Mon mois" %}</strong><small>{% translate "Fixez un objectif et suivez vos progrès chaque mois." %}</small></a>
       <a class="es-workspace-action" href="{% url 'dashboard:index' %}?espace=prestataire"><strong>Gérer mon activité</strong><small>Fiches, catalogue et agents WhatsApp</small></a>
       <a class="es-workspace-action" href="{% url 'dashboard:index' %}?espace=partenaire"><strong>Ouvrir Business Key</strong><small>Recommandations, ventes et commissions</small></a>
       <a class="es-workspace-action" href="{% url 'payments:historique' %}"><strong>Mes paiements</strong><small>Historique personnel</small></a>

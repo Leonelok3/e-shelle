@@ -5,7 +5,7 @@
 {% block footer %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-workspace.css' %}?v=laterite">
+  <link rel="stylesheet" href="{% static 'css/es-workspace.css' %}?v=monthly-goal">
 {% endblock %}
 {% block content %}
 <div class="es-workspace" data-workspace="{{ workspace_active }}">
@@ -15,6 +15,7 @@
       <span>{{ request.user.get_full_name|default:request.user.username }}</span>
     </div>
     <div class="es-workspace-account">
+      <a href="{% url 'dashboard:monthly_goal' %}"{% if workspace_active == 'mon-mois' %} aria-current="page"{% endif %}>{% translate "Mon mois" %}</a>
       <a href="{% url 'social_studio:index' %}">Studio Social</a>
       {% creator_studio_enabled as creator_enabled %}
       {% if creator_enabled %}<a href="{% url 'social_studio:creator_home' %}">Creator Studio</a>{% endif %}

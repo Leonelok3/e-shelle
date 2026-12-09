@@ -4,6 +4,26 @@ Notifications, paramètres, modules actifs.
 """
 from django.db import models
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.utils.translation import gettext_lazy as _
+
+
+class MonthlyGoal(models.Model):
+    class Activity(models.TextChoices):
+        LESSONS = "lessons", _("Leçons terminées")
+        PUBLICATIONS = "publications", _("Publications du Studio Social")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    month = models.DateField()
+    activity = models.CharField(max_length=12, choices=Activity.choices)
+    target = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "month"), name="dashboard_one_goal_per_month"),
+        ]
 
 
 class Notification(models.Model):

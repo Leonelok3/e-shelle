@@ -1,4 +1,5 @@
 {% extends "partials/digital_experience.html" %}
+{% load i18n %}
 {% block title %}{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %} · E-Shelle{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 {% block digital_content %}
@@ -6,7 +7,10 @@
   <div class="digital-wrap">
     <h1>{% if LANGUAGE_CODE == 'en' %}My learning space{% else %}Mon espace apprenant{% endif %}</h1>
     <p>{% if LANGUAGE_CODE == 'en' %}Continue your courses and review your progress.{% else %}Reprends tes formations et retrouve ta progression.{% endif %}</p>
-    <div class="digital-actions"><a class="digital-btn digital-btn--primary" href="{% url 'formations:catalogue' %}#catalogue">{% if LANGUAGE_CODE == 'en' %}Browse courses{% else %}Parcourir le catalogue{% endif %}</a></div>
+    <div class="digital-actions">
+      <a class="digital-btn digital-btn--primary" href="{% url 'formations:catalogue' %}#catalogue">{% if LANGUAGE_CODE == 'en' %}Browse courses{% else %}Parcourir le catalogue{% endif %}</a>
+      <a class="digital-btn" href="{% url 'dashboard:monthly_goal' %}">{% translate "Mon mois" %}</a>
+    </div>
   </div>
 </section>
 <section class="digital-wrap digital-section" aria-labelledby="enrolled-courses">

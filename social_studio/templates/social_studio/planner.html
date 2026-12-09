@@ -1,4 +1,5 @@
 {% extends "social_studio/base.html" %}
+{% load i18n %}
 {% block studio_content %}
 <header class="social-hero">
   <div>
@@ -6,6 +7,7 @@
     <p>Préparez vos contenus, répartissez-les par réseau et suivez les publications confirmées.</p>
   </div>
   <div class="social-tools" aria-label="Outils de création et de diffusion">
+    <a href="{% url 'dashboard:monthly_goal' %}">{% translate "Mon mois" %}</a>
     <a href="{% url 'adgen:dashboard' %}">AdGen Studio <span aria-hidden="true">↗</span></a>
     <a href="{% url 'whatsapp_commerce:campaigns_home' %}">Campagnes WhatsApp <span aria-hidden="true">↗</span></a>
     {% if request.user.is_staff %}<a href="{% url 'facebook_agent:scheduled_posts' %}">Agent Facebook <span aria-hidden="true">↗</span></a>{% endif %}
