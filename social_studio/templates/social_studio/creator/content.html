@@ -1,10 +1,10 @@
 {% extends "social_studio/creator/base.html" %}
 {% load creator_locale %}
-{% block content %}
+{% block creator_content %}
   <a class="back" href="{% url 'social_studio:creator_series' piece.series.pk %}">← {{ piece.series.brief.title }}</a>
   <h1>{{ piece.title }}</h1>
   <p class="meta">{{ piece.series.get_channel_display }} · {{ piece.series.get_language_display }} · {% if piece.validated %}{% tr "Validé" "Approved draft" %}{% else %}{% tr "Brouillon" "Draft" %}{% endif %}</p>
-  <div class="edit-grid section">
+  <div class="edit-grid creator-section">
     <form method="post" class="panel form-stack">
       {% csrf_token %}
       {{ form.revision }}{{ form.revision.errors }}{{ form.non_field_errors }}
@@ -21,15 +21,15 @@
       {% endif %}
       <div class="actions">
         {% if piece.script %}
-          <button class="button primary" name="action" value="validate">{% tr "Valider le brouillon" "Approve draft" %}</button>
+          <button class="btn btn-accent" name="action" value="validate">{% tr "Valider le brouillon" "Approve draft" %}</button>
         {% else %}
-          <button class="button primary" name="action" value="script">{% tr "Générer le script" "Generate script" %}</button>
+          <button class="btn btn-accent" name="action" value="script">{% tr "Générer le script" "Generate script" %}</button>
         {% endif %}
-        <button class="button secondary" name="action" value="save">{% tr "Enregistrer" "Save edits" %}</button>
+        <button class="btn btn-outline" name="action" value="save">{% tr "Enregistrer" "Save edits" %}</button>
       </div>
       <div class="actions">
-        <button class="button secondary" name="action" value="hook">{% tr "Régénérer l’accroche" "Regenerate hook" %}</button>
-        {% if piece.script %}<button class="button secondary" name="action" value="scenes">{% tr "Régénérer le découpage" "Regenerate shot plan" %}</button>{% endif %}
+        <button class="btn btn-outline" name="action" value="hook">{% tr "Régénérer l’accroche" "Regenerate hook" %}</button>
+        {% if piece.script %}<button class="btn btn-outline" name="action" value="scenes">{% tr "Régénérer le découpage" "Regenerate shot plan" %}</button>{% endif %}
       </div>
       <p class="meta">{% tr "La régénération enregistre tes autres modifications et utilise une tentative du quota mensuel." "Regeneration saves your other edits and uses one monthly generation attempt." %}</p>
     </form>
@@ -38,10 +38,10 @@
         <section class="panel">
           <h2>{% tr "Exporter" "Export" %}</h2>
           <div class="actions">
-            <a class="button primary" href="{% url 'social_studio:creator_export' piece.pk %}">{% tr "Télécharger le Markdown" "Download Markdown" %}</a>
+            <a class="btn btn-accent" href="{% url 'social_studio:creator_export' piece.pk %}">{% tr "Télécharger le Markdown" "Download Markdown" %}</a>
             <form method="post" action="{% url 'social_studio:creator_draft' piece.pk %}">
               {% csrf_token %}
-              <button class="button secondary">{% if piece.draft_id %}{% tr "Ouvrir le brouillon Studio Social" "Open Social Studio draft" %}{% else %}{% tr "Copier la légende en brouillon" "Copy caption to draft" %}{% endif %}</button>
+              <button class="btn btn-outline">{% if piece.draft_id %}{% tr "Ouvrir le brouillon Studio Social" "Open Social Studio draft" %}{% else %}{% tr "Copier la légende en brouillon" "Copy caption to draft" %}{% endif %}</button>
             </form>
           </div>
           <p class="meta">{% tr "Le téléchargement contient le script et les scènes. La copie Studio Social est modifiable séparément." "The download includes the script and shots. You can edit the Social Studio copy separately." %}</p>
@@ -53,7 +53,7 @@
           <form method="post" action="{% url 'social_studio:creator_result' piece.pk %}" class="form-stack">
             {% csrf_token %}
             {{ result_form.as_p }}
-            <button class="button primary">{% tr "Enregistrer les résultats" "Save results" %}</button>
+            <button class="btn btn-accent">{% tr "Enregistrer les résultats" "Save results" %}</button>
           </form>
         </section>
         <section class="panel">

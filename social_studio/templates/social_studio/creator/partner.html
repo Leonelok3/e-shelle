@@ -1,23 +1,23 @@
 {% extends "social_studio/creator/base.html" %}
 {% load creator_locale %}
-{% block content %}
+{% block creator_content %}
   <a class="back" href="{% url 'social_studio:creator_home' %}">← {% tr "Mes séries" "My series" %}</a>
-  <section class="hero">
+  <section class="creator-hero">
     <div>
       <h1>{% tr "Kit partenaire" "Partner kit" %}</h1>
       <p>{% tr "Si tu veux présenter l’offre E‑Shelle pour les prestataires, utilise ton lien dédié et garde la mention d’affiliation visible." "If you choose to share E-Shelle’s provider offer, use your dedicated link and keep the affiliate disclosure visible." %}</p>
       <form method="post">
         {% csrf_token %}
-        {% if membership.partner_kit_enabled %}<button class="button secondary" name="action" value="disable">{% tr "Désactiver mon lien" "Disable my link" %}</button>
-        {% else %}<button class="button primary" name="action" value="enable">{% tr "Activer mon lien" "Enable my link" %}</button>{% endif %}
+        {% if membership.partner_kit_enabled %}<button class="btn btn-outline" name="action" value="disable">{% tr "Désactiver mon lien" "Disable my link" %}</button>
+        {% else %}<button class="btn btn-accent" name="action" value="enable">{% tr "Activer mon lien" "Enable my link" %}</button>{% endif %}
       </form>
     </div>
   </section>
   {% if link %}
-    <section class="section panel">
+    <section class="creator-section panel">
       <label for="partner-link"><strong>{% tr "Lien personnel · Offre prestataire" "Personal link · Provider offer" %}</strong></label>
       <input id="partner-link" type="url" value="{{ link }}" readonly>
-      <div class="series-grid section">
+      <div class="series-grid creator-section">
         <div lang="fr">
           <h2>Français</h2>
           <p><strong>Une fiche en ligne pour présenter tes services ?</strong></p>
@@ -32,7 +32,7 @@
     </section>
   {% endif %}
   {% if month %}
-    <section class="section">
+    <section class="creator-section">
       <h2>{% tr "Activité du lien" "Link activity" %}</h2>
       {% if not commissions_enabled %}<p class="notice">{% tr "Les commissions du programme pilote sont désactivées." "Pilot program commissions are disabled." %}</p>{% endif %}
       <form method="get" class="panel filters">
@@ -46,13 +46,13 @@
             <option value="CANCELED"{% if status == "CANCELED" %} selected{% endif %}>{% tr "Annulée" "Canceled" %}</option>
           </select>
         </label>
-        <button class="button secondary">{% tr "Filtrer" "Filter" %}</button>
+        <button class="btn btn-outline">{% tr "Filtrer" "Filter" %}</button>
       </form>
-      <dl class="metrics section">
-        <div><dt>{% tr "Clics" "Clicks" %}</dt><dd>{{ clicks }}</dd></div>
-        <div><dt>{% tr "Inscriptions attribuées" "Attributed signups" %}</dt><dd>{{ registrations }}</dd></div>
-        <div><dt>{% tr "Paiements vérifiés" "Verified payments" %}</dt><dd>{{ payments }}</dd></div>
-        <div><dt>{% tr "Dont renouvellements" "Of which renewals" %}</dt><dd>{{ renewals }}</dd></div>
+      <dl class="es-workspace-metrics metrics creator-section">
+        <div class="es-workspace-metric"><dt>{% tr "Clics" "Clicks" %}</dt><dd>{{ clicks }}</dd></div>
+        <div class="es-workspace-metric"><dt>{% tr "Inscriptions attribuées" "Attributed signups" %}</dt><dd>{{ registrations }}</dd></div>
+        <div class="es-workspace-metric"><dt>{% tr "Paiements vérifiés" "Verified payments" %}</dt><dd>{{ payments }}</dd></div>
+        <div class="es-workspace-metric"><dt>{% tr "Dont renouvellements" "Of which renewals" %}</dt><dd>{{ renewals }}</dd></div>
       </dl>
       <h3>{% tr "Commissions et ajustements" "Commissions and adjustments" %}</h3>
       <p class="meta">{% tr "Les ajustements apparaissent avec la commission d’origine. Les versements suivent les contrôles existants." "Adjustments appear with the original commission. Payouts follow existing controls." %}</p>

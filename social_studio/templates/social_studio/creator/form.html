@@ -1,6 +1,6 @@
 {% extends "social_studio/creator/base.html" %}
 {% load creator_locale %}
-{% block content %}
+{% block creator_content %}
   <a class="back" href="{% url 'social_studio:creator_home' %}">← {% tr "Mes séries" "My series" %}</a>
   <div class="form-column">
     {% if brand_form %}<h1>{% tr "Profil de marque" "Brand profile" %}</h1>{% else %}<h1>{% tr "Nouvelle série" "New series" %}</h1>{% endif %}
@@ -10,15 +10,15 @@
       {% csrf_token %}
       {{ form.as_p }}
       <div class="actions">
-        {% if brand_form %}<button class="button primary">{% tr "Enregistrer le profil" "Save profile" %}</button>
-        {% else %}<button class="button primary">{% tr "Générer les trois contenus" "Generate three pieces" %}</button>{% endif %}
+        {% if brand_form %}<button class="btn btn-accent">{% tr "Enregistrer le profil" "Save profile" %}</button>
+        {% else %}<button class="btn btn-accent">{% tr "Générer les trois contenus" "Generate three pieces" %}</button>{% endif %}
       </div>
     </form>
     {% if has_brand %}
-      <details class="section">
+      <details class="creator-section">
         <summary>{% tr "Effacer le profil de marque" "Delete brand profile" %}</summary>
         <p>{% tr "Les séries, scripts et résultats déjà enregistrés restent accessibles." "Your saved series, scripts and results remain accessible." %}</p>
-        <form method="post">{% csrf_token %}<button class="button danger" name="action" value="delete">{% tr "Confirmer la suppression" "Confirm deletion" %}</button></form>
+        <form method="post">{% csrf_token %}<button class="btn btn-outline creator-danger" name="action" value="delete">{% tr "Confirmer la suppression" "Confirm deletion" %}</button></form>
       </details>
     {% endif %}
   </div>
