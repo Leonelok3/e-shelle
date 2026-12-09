@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}Campagnes WhatsApp de mon entreprise | E-Shelle{% endblock %}
 {% block extra_css %}
@@ -46,6 +46,7 @@
               {% else %}
                 <p class="wa-campaigns-note">Un abonnement Business ou Premium actif donne accès aux campagnes.</p>
               {% endif %}
+              <p><a href="{% url 'whatsapp_commerce:managed_campaigns' row.business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
             </article>
           {% endfor %}
         </section>
@@ -57,6 +58,7 @@
         </section>
       {% endif %}
     {% else %}
+      <p><a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:managed_campaigns' business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
       <dl class="wa-campaigns-stats" aria-label="Audience et connexion WhatsApp">
         <div><dt>Contacts</dt><dd>{{ total_contacts }}</dd></div>
         <div><dt>Contacts consentants</dt><dd>{{ eligible_contacts }}</dd></div>
@@ -77,9 +79,10 @@
       {% endif %}
 
       <div class="wa-campaigns-grid">
-        <article class="wa-campaigns-card">
+        <article class="wa-campaigns-card" id="import-contacts">
           <h2>Importer des contacts CSV</h2>
           <p>Colonnes acceptées : <code>phone</code> (ou <code>numero</code>) et, facultativement, <code>name</code>. Les numéros désinscrits ne seront jamais réactivés par l’import.</p>
+          <p>{% translate "Pour cibler un marché, ajoutez les colonnes country et language avec les codes déclarés par vos contacts, par exemple FR et fr. Saisissez les numéros avec leur indicatif international." %}</p>
           <form class="wa-campaigns-form" method="post" enctype="multipart/form-data" action="{% url 'whatsapp_commerce:business_campaign_import' business.pk %}">
             {% csrf_token %}
             <div class="wa-campaigns-field">
@@ -98,7 +101,7 @@
           </form>
         </article>
 
-        <article class="wa-campaigns-card">
+        <article class="wa-campaigns-card" id="prepare-campaign">
           <h2>Préparer une campagne</h2>
           {% if template_error %}
             <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">Impossible de charger les modèles Meta : {{ template_error }}</p>
@@ -107,6 +110,29 @@
           {% else %}
             <form class="wa-campaigns-form" method="post" action="{% url 'whatsapp_commerce:business_campaign_create' business.pk %}">
               {% csrf_token %}
+              <details{% if market_country or market_language %} open{% endif %}>
+                <summary>{% translate "Cibler un marché et une langue" %}</summary>
+                <div class="wa-campaigns-form">
+                  <label class="wa-campaigns-field">
+                    {% translate "Pays du marché ciblé" %}
+                    <select name="market_country">
+                      <option value="">{% translate "Tous les marchés" %}</option>
+                      {% for code, label in campaign_countries %}
+                        <option value="{{ code }}"{% if code == market_country %} selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                  <label class="wa-campaigns-field">
+                    {% translate "Langue de la campagne" %}
+                    <select name="market_language">
+                      <option value="">{% translate "Toutes les langues" %}</option>
+                      {% for code, label in campaign_languages %}
+                        <option value="{{ code }}"{% if code == market_language %} selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                </div>
+              </details>
               <div class="wa-campaigns-field">
                 <label for="campaign-name">Nom de la campagne</label>
                 <input id="campaign-name" name="nom" maxlength="200" required>

@@ -1,7 +1,55 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 import uuid
+
+
+class ManagedCampaignRequest(models.Model):
+    class Language(models.TextChoices):
+        FRENCH = "fr", "Français"
+        ENGLISH = "en", "English"
+        PORTUGUESE = "pt", "Português"
+        ARABIC = "ar", "العربية"
+        SWAHILI = "sw", "Kiswahili"
+        SPANISH = "es", "Español"
+
+    class Objective(models.TextChoices):
+        ORDERS = "order", _("Commandes")
+        BOOKINGS = "booking", _("Réservations")
+        QUOTES = "quote", _("Demandes de devis")
+
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", _("Reçue")
+        REVIEW = "review", _("En préparation")
+        CLOSED = "closed", _("Traitée")
+
+    business = models.ForeignKey("business.BusinessProfile", on_delete=models.CASCADE)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    catalogue_item = models.ForeignKey("business.BusinessCatalogItem", null=True, blank=True, on_delete=models.SET_NULL)
+    campaign = models.ForeignKey("whatsapp_agent.Campagne", null=True, blank=True, on_delete=models.SET_NULL)
+    offer_name = models.CharField(max_length=140)
+    offer_url = models.URLField(max_length=500, blank=True)
+    country = models.CharField(max_length=2)
+    language = models.CharField(max_length=2, choices=Language.choices)
+    objective = models.CharField(max_length=8, choices=Objective.choices)
+    daily_target = models.PositiveIntegerField()
+    brief = models.TextField(max_length=1500, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SUBMITTED)
+    response = models.TextField(max_length=1500, blank=True)
+    submission_key = models.UUIDField(default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(fields=("business", "submission_key"), name="wa_managed_campaign_request_unique"),
+        ]
+        verbose_name = _("Demande de campagne accompagnée")
+        verbose_name_plural = _("Demandes de campagnes accompagnées")
+
+    def __str__(self):
+        return self.offer_name
 
 
 class BusinessWhatsAppConnection(models.Model):

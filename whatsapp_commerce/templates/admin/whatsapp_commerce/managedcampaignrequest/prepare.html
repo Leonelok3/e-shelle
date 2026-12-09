@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+  <p><a href="{% url 'admin:whatsapp_commerce_managedcampaignrequest_change' brief.pk %}">{% translate "Retour à la demande" %}</a></p>
+  <h2>{{ brief.offer_name }} · {{ brief.business.display_name }}</h2>
+  <p>{{ brief.country }} · {{ brief.get_language_display }} · {{ brief.get_objective_display }}</p>
+  <p>{% blocktranslate with count=audience_count %}Audience consentante pour ce marché : {{ count }}.{% endblocktranslate %}</p>
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+  {% if templates %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <fieldset class="module aligned">
+        <div class="form-row">
+          {{ form.meta_template.errors }}
+          <label for="{{ form.meta_template.id_for_label }}">{% translate "Modèle marketing approuvé par Meta" %}</label>
+          <select id="{{ form.meta_template.id_for_label }}" name="{{ form.meta_template.html_name }}" required>
+            <option value="">{% translate "Choisir un modèle" %}</option>
+            {% for template in templates %}
+              <option value="{{ template.key }}"{% if form.meta_template.value == template.key %} selected{% endif %}>{{ template.name }} · {{ template.language }} · {{ template.parameter_count }} {% translate "variables" %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          {{ form.meta_params.errors }}
+          <label for="{{ form.meta_params.id_for_label }}">{% translate "Valeurs des variables" %}</label>
+          {{ form.meta_params }}
+          <p class="help">{% translate "Liste JSON, par exemple" %} <code>["12 €"]</code>.</p>
+        </div>
+      </fieldset>
+      <p>{% blocktranslate %}Le lot respecte l’objectif demandé, dans la limite de {{ limit }} contacts.{% endblocktranslate %}</p>
+      <div class="submit-row"><button class="button" type="submit">{% translate "Préparer le lot" %}</button></div>
+    </form>
+  {% else %}
+    <p>{% translate "Vérifiez la connexion du vendeur et la disponibilité d’un modèle marketing dans la langue choisie." %}</p>
+  {% endif %}
+{% endblock %}

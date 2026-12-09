@@ -9,6 +9,7 @@ from . import workflow_views
 from . import agent_center
 from . import order_views
 from . import quote_views
+from . import managed_campaigns
 
 app_name = "whatsapp_commerce"
 
@@ -16,6 +17,7 @@ urlpatterns = [
     path("provider-referral/", views.provider_referral_click, name="provider_referral_click"),
     path("campaigns/", business_campaigns.campaigns_home, name="campaigns_home"),
     path("campaigns/<int:business_id>/", business_campaigns.business_campaigns, name="business_campaigns"),
+    path("campaigns/<int:business_id>/accompagnees/", managed_campaigns.managed_campaigns, name="managed_campaigns"),
     path(
         "campaigns/<int:business_id>/import/",
         business_campaigns.import_business_campaign_contacts,

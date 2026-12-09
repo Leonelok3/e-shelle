@@ -1,0 +1,27 @@
+{% load i18n static %}
+{% if form %}
+  <link rel="stylesheet" href="{% static 'css/whatsapp-opt-in.css' %}">
+  <section class="wa-opt-in" aria-labelledby="{{ form.phone.id_for_label }}-title">
+    <div>
+      <h2 id="{{ form.phone.id_for_label }}-title">{% translate "Les nouveautés E-Shelle sur WhatsApp" %}</h2>
+      <p>{% translate "Recevez les offres, les nouvelles formations et les actualités E-Shelle." %}</p>
+    </div>
+    <form method="post" action="{% url 'whatsapp_agent:wa_website_opt_in' %}" class="wa-opt-in-form">
+      {% csrf_token %}
+      {{ form.source }}
+      {{ form.source.errors }}
+      <div class="wa-opt-in-fields">
+        <div>{{ form.phone.as_field_group }}</div>
+        <button type="submit" class="wa-opt-in-button">{% translate "Continuer sur WhatsApp" %}</button>
+      </div>
+      {{ form.consent.errors }}
+      <label class="wa-opt-in-check" for="{{ form.consent.id_for_label }}">
+        {{ form.consent }} <span>{{ form.consent.label }}</span>
+      </label>
+      <p class="wa-opt-in-note">
+        {% translate "Envoyez le message prérempli dans WhatsApp pour confirmer. Répondez STOP à tout moment." %}
+        <a href="{% url 'privacy_policy' %}">{% translate "Confidentialité" %}</a>
+      </p>
+    </form>
+  </section>
+{% endif %}

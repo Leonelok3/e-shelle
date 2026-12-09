@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Campagnes accompagnées" %} · E-Shelle{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=laterite">
+{% endblock %}
+
+{% block content %}
+<div class="wa-campaigns">
+  <div class="wa-campaigns-shell">
+    {% include "business/provider_nav.html" %}
+    <header class="wa-campaigns-hero">
+      <a class="wa-campaigns-back" href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}">{% translate "Retour aux campagnes" %}</a>
+      <h1>{% translate "Campagnes accompagnées" %}</h1>
+      <p class="wa-campaigns-company">{{ business.display_name }}</p>
+      <p>{% translate "Présentez votre offre à l’équipe E-Shelle. Choisissez le marché à servir, la langue et le résultat recherché. Votre demande ouvre une préparation avec l’équipe." %}</p>
+    </header>
+
+    <div class="wa-campaigns-grid">
+      <section class="wa-campaigns-card" aria-labelledby="managed-brief">
+        <h2 id="managed-brief">{% translate "Préparer mon offre" %}</h2>
+        <form class="wa-campaigns-form" method="post">
+          {% csrf_token %}
+          {{ form.submission_key }}
+          {{ form.submission_key.errors }}
+          {{ form.non_field_errors }}
+          {% for field in form.visible_fields %}
+            <div class="wa-campaigns-field">{{ field.as_field_group }}</div>
+          {% endfor %}
+          <div>
+            <button class="wa-campaigns-button" name="intent" value="preview" type="submit">{% translate "Estimer mon audience" %}</button>
+            <button class="wa-campaigns-button" name="intent" value="submit" type="submit">{% translate "Envoyer ma demande" %}</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="wa-campaigns-card" aria-labelledby="managed-capacity">
+        <h2 id="managed-capacity">{% translate "Audience et capacité" %}</h2>
+        {% if estimate %}
+          <dl class="wa-campaigns-business-info">
+            <div><dt>{% translate "Contacts consentants dans ce marché et cette langue" %}</dt><dd>{{ estimate.audience }}</dd></div>
+            <div><dt>{% translate "Contacts consentants avec une date enregistrée" %}</dt><dd>{{ estimate.total_consented }}</dd></div>
+            <div>
+              <dt>{% translate "Plafond Meta du portefeuille sur 24 h" %}</dt>
+              <dd>{% if estimate.unlimited %}{% translate "Illimité" %}{% elif estimate.meta_limit is not None %}{{ estimate.meta_limit }}{% else %}{% translate "À vérifier" %}{% endif %}</dd>
+            </div>
+            <div>
+              <dt>{% translate "Estimation maximale pour un lot" %}</dt>
+              <dd>{% if estimate.batch_size is not None %}{{ estimate.batch_size }}{% else %}{% translate "À vérifier" %}{% endif %}</dd>
+            </div>
+          </dl>
+          {% if estimate.last_sync %}
+            <p class="wa-campaigns-note">{% translate "Dernier relevé Meta" %} <time datetime="{{ estimate.last_sync|date:'c' }}">{{ estimate.last_sync|date:"DATETIME_FORMAT" }}</time></p>
+          {% endif %}
+          <p>{% blocktranslate with limit=estimate.platform_limit %}E-Shelle prépare jusqu’à {{ limit }} contacts par lot. La capacité restante dépend de la consommation du portefeuille Meta.{% endblocktranslate %}</p>
+          {% if estimate.audience %}
+            <a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}?market_country={{ estimate.country }}&amp;market_language={{ estimate.language }}#prepare-campaign">{% translate "Préparer une campagne pour cette audience" %}</a>
+          {% else %}
+            <a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}#import-contacts">{% translate "Importer mes contacts consentants" %}</a>
+          {% endif %}
+        {% else %}
+          <p>{% translate "Estimez votre audience à partir des contacts consentants de votre entreprise. Le pays et la langue sont renseignés lors de l’import des contacts." %}</p>
+          <a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}#import-contacts">{% translate "Importer mes contacts consentants" %}</a>
+        {% endif %}
+      </section>
+    </div>
+
+    {% if history %}
+      <section class="wa-campaigns-card" aria-labelledby="managed-history">
+        <h2 id="managed-history">{% translate "Mes demandes" %}</h2>
+        {% for brief in history %}
+          <article class="wa-campaigns-business-info">
+            <header>
+              <h3>{{ brief.offer_name }}</h3>
+              <p>{{ brief.market_label }} · {{ brief.get_language_display }} · {{ brief.get_objective_display }}</p>
+            </header>
+            <div>
+              <span class="wa-campaigns-status">{{ brief.get_status_display }}</span>
+              <p>{% blocktranslate with count=brief.daily_target %}Objectif de {{ count }} contacts par jour{% endblocktranslate %}</p>
+            </div>
+            {% if brief.response %}<p>{{ brief.response|linebreaksbr }}</p>{% endif %}
+            {% if brief.campaign and brief.campaign.business_id == business.pk %}
+              <p><a href="{% url 'whatsapp_commerce:business_campaign_detail' business.pk brief.campaign_id %}{% if brief.catalogue_item_id %}?offre=article-{{ brief.catalogue_item_id }}{% endif %}">{% translate "Voir le bilan de la campagne" %}</a></p>
+            {% endif %}
+          </article>
+        {% endfor %}
+        {% if history.has_previous %}<a href="{% querystring page=history.previous_page_number %}">{% translate "Précédent" %}</a>{% endif %}
+        {% if history.has_next %}<a href="{% querystring page=history.next_page_number %}">{% translate "Suivant" %}</a>{% endif %}
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

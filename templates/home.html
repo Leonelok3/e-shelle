@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static es_home i18n %}
+{% load static es_home i18n whatsapp_opt_in %}
 
 {% block title %}{{ home_meta_title }}{% endblock %}
 {% block meta_description %}{{ home_meta_description }}{% endblock %}
@@ -106,6 +106,7 @@
       </div>
       <p>{% if LANGUAGE_CODE == 'en' %}Visitors choose the site language and where they want to search. They can browse a Bafoussam listing from Montréal and read the English version if the business has provided one.{% else %}Les visiteurs choisissent la langue du site et le lieu de leur recherche. Depuis Montréal, ils peuvent consulter une fiche à Bafoussam et lire sa version anglaise si le commerçant l’a publiée.{% endif %}</p>
       <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Search by country, city or neighbourhood{% else %}Chercher par pays, ville ou quartier{% endif %}</a>
+      <p><a class="es-home-text-link" href="{% url 'message_campaigns_landing' %}">{% if LANGUAGE_CODE == 'en' %}Promote an offer with a managed WhatsApp campaign{% else %}Promouvoir une offre avec une campagne WhatsApp accompagnée{% endif %}</a></p>
       {% if home_country_directories %}
         <nav class="es-home-countries" aria-labelledby="home-countries-title">
           <h3 id="home-countries-title">{% if LANGUAGE_CODE == 'en' %}Explore by country{% else %}Explorer par pays{% endif %}</h3>
@@ -160,6 +161,7 @@
   <div class="es-home-wrap es-home-secondary-media">{% include "partials/es_home/header_slides.html" %}</div>
   {% include "partials/es_home/demo.html" %}
   {% include "partials/es_dir/home_section.html" %}
+  {% whatsapp_opt_in "accueil" %}
   <section class="es-home-section es-home-soft" id="faq" aria-labelledby="faq-title">
     <div class="es-home-wrap es-home-faq">
       <h2 id="faq-title">{% translate "Tes questions sur E-Shelle et WhatsApp" %}</h2>

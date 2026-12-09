@@ -129,3 +129,9 @@ Sans Redis/Celery, garde le mode simulation pour les tests locaux.
 ## 6. Important
 
 WhatsApp/Meta limite les messages commerciaux. Pour contacter un prospect hors conversation recente, il faut normalement utiliser des templates WhatsApp approuves par Meta. Le texte libre marche surtout dans une fenetre de conversation ouverte par le client.
+
+## Inscriptions WhatsApp sur le site
+
+Renseigner `WHATSAPP_MARKETING_OPT_IN_NUMBER` avec le numéro international affiché dans Meta pour le `WHATSAPP_PHONE_ID` E-Shelle. Utiliser le numéro qui reçoit les webhooks de l’agent E-Shelle. Les formulaires s’affichent quand ce numéro, l’identifiant du téléphone et le secret de signature sont configurés.
+
+Tester depuis l’accueil, les formations, la boutique ou la page Campagnes WhatsApp et SMS. Saisir son propre numéro, cocher l’accord et envoyer le message prérempli depuis WhatsApp. Ouvrir **Contacts WhatsApp → Inscription sur le site** pour retrouver le contact confirmé. Envoyer ensuite **STOP** depuis le même numéro pour vérifier la désinscription.

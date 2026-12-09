@@ -32,6 +32,7 @@ from .forms import CampagneForm, TemplateSelectionForm
 from .calling import WhatsAppCallingError, get_call_permission, initiate_call, post_call_action, request_call_permission
 from .meta_templates import TemplateError, approved_templates, validate_selection, message_parameters, template_preview
 from .models import CampaignLinkClick, Campagne, ContactWhatsApp, ConversationWhatsApp, MessageEnvoi, MessageWhatsApp, WhatsAppCall, WhatsAppTestSend, WhatsAppWebhookHealth
+from .public_opt_in import CONFIRMED_SOURCE, handle_confirmation, is_opt_in_inbox, opt_in_number
 from .services import AI_PRESETS, WhatsAppService
 from .tasks import lancer_campagne_direct, lancer_campagne_task, recalculer_stats_campagne
 from business.models import BusinessLeadEvent, BusinessProfile
@@ -252,7 +253,9 @@ def contacts_whatsapp(request):
         contacts = contacts.filter(ville__icontains=ville)
     if groupe:
         contacts = contacts.filter(groupe__icontains=groupe)
-    if source:
+    if source == "website":
+        contacts = contacts.filter(consentement_source=CONFIRMED_SOURCE)
+    elif source:
         contacts = contacts.filter(source=source)
 
     paginator = Paginator(contacts, 50)
@@ -272,6 +275,10 @@ def contacts_whatsapp(request):
             "sources": ContactWhatsApp.SOURCES,
             "total_contacts": total_contacts,
             "total_autorises": total_autorises,
+            "website_subscriptions": ContactWhatsApp.objects.filter(
+                consentement_source=CONFIRMED_SOURCE, consent_marketing=True, desinscrit=False,
+            ).count(),
+            "website_opt_in_available": bool(opt_in_number()),
             "total_filtres": contacts.count(),
             "total_campagnes": Campagne.objects.count(),
         },
@@ -305,7 +312,9 @@ def creer_campagne_contacts(request):
             contacts = contacts.filter(ville__icontains=ville)
         if groupe:
             contacts = contacts.filter(groupe__icontains=groupe)
-        if source:
+        if source == "website":
+            contacts = contacts.filter(consentement_source=CONFIRMED_SOURCE)
+        elif source:
             contacts = contacts.filter(source=source)
     else:
         contact_ids = request.POST.getlist("contacts")
@@ -1164,6 +1173,7 @@ def webhook_meta(request):
                 continue
             metadata = value.get("metadata", {})
             phone_id = str(metadata.get("phone_number_id", "")) if isinstance(metadata, dict) else ""
+            website_opt_in_inbox = is_opt_in_inbox(entry.get("id", ""), phone_id)
             if apps.is_installed("whatsapp_commerce"):
                 from whatsapp_commerce.inbox import is_business_whatsapp_connection
 
@@ -1255,19 +1265,31 @@ def webhook_meta(request):
 
                 text_lower = body_text.lower()
 
+                if msg_type == "text" and handle_confirmation(
+                    from_raw, body_text, profile_name, expected_inbox=website_opt_in_inbox,
+                ):
+                    continue
+
                 # Desinscription opt-out
                 if text_lower in {"stop", "arret", "arrêt", "desinscrire", "désinscrire", "unsubscribe"}:
+                    if website_opt_in_inbox and re.fullmatch(r"[1-9][0-9]{7,14}", from_raw or ""):
+                        numero = f"+{from_raw}"
                     if numero:
-                        ContactWhatsApp.objects.filter(numero=numero).update(
-                            desinscrit=True,
-                            desinscrit_le=timezone.now(),
-                            consentement_confirme=False,
-                            mis_a_jour_le=timezone.now(),
-                        )
-                        get_user_model().objects.filter(whatsapp=numero).update(
-                            whatsapp_marketing_opt_in=False,
-                            whatsapp_marketing_opted_out=True,
-                        )
+                        with transaction.atomic():
+                            changes = {
+                                "desinscrit": True, "desinscrit_le": timezone.now(),
+                                "consentement_confirme": False, "consent_marketing": False,
+                            }
+                            if website_opt_in_inbox:
+                                ContactWhatsApp.objects.update_or_create(numero=numero, defaults=changes)
+                            else:
+                                ContactWhatsApp.objects.filter(numero=numero).update(
+                                    **changes, mis_a_jour_le=timezone.now(),
+                                )
+                            get_user_model().objects.filter(whatsapp=numero).update(
+                                whatsapp_marketing_opt_in=False,
+                                whatsapp_marketing_opted_out=True,
+                            )
                     continue
 
                 # Message entrant normal (reponse du prospect)

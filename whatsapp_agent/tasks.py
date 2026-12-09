@@ -2,7 +2,7 @@ from celery import shared_task
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from .models import Campagne, MessageEnvoi
+from .models import Campagne, ContactWhatsApp, MessageEnvoi
 from .services import WhatsAppService
 from .meta_templates import message_parameters
 from whatsapp_commerce.campaigns import send_business_campaign_message
@@ -35,6 +35,20 @@ def recalculer_stats_campagne(campagne: Campagne):
     )
 
 
+def _global_campaign_block_reason(msg):
+    campaign = msg.campagne
+    contacts = ContactWhatsApp.objects.filter(numero=msg.numero_whatsapp)
+    if contacts.filter(desinscrit=True).exists() or (msg.user_id and msg.user.whatsapp_marketing_opted_out):
+        return "Destinataire désinscrit avant l’envoi."
+    if campaign.filtre_role == "selection_contacts" or campaign.destinataires_contacts.exists():
+        consent_field = "consent_service" if campaign.consent_type == Campagne.CONSENT_SERVICE else "consent_marketing"
+        if not contacts.filter(**{consent_field: True}).exists():
+            return "Consentement absent ou retiré avant l’envoi."
+    elif WhatsAppService.deja_contacte(msg.numero_whatsapp):
+        return "Destinataire deja contacte par une campagne precedente."
+    return ""
+
+
 def _traiter_message_direct(msg: MessageEnvoi):
     """Traite un message sans Celery, utile en local et en simulation."""
 
@@ -62,10 +76,10 @@ def _traiter_message_direct(msg: MessageEnvoi):
         )
         return
 
-    is_manuel = msg.campagne.filtre_role == "selection_contacts" or msg.campagne.destinataires_contacts.exists()
-    if not is_manuel and WhatsAppService.deja_contacte(msg.numero_whatsapp):
+    block_reason = _global_campaign_block_reason(msg)
+    if block_reason:
         msg.statut = MessageEnvoi.STATUT_ECHEC
-        msg.erreur = "Destinataire deja contacte par une campagne precedente."
+        msg.erreur = block_reason
         msg.save(update_fields=["statut", "erreur", "mis_a_jour_le"])
         return
 
@@ -125,24 +139,16 @@ def envoyer_message_task(self, message_envoi_id: int):
     msg = MessageEnvoi.objects.select_related("campagne", "business_contact").get(id=message_envoi_id)
     if msg.campagne.business_id and msg.statut != MessageEnvoi.STATUT_EN_ATTENTE:
         return
-    is_manuel = (
-        msg.campagne.business_id
-        or msg.campagne.filtre_role == "selection_contacts"
-        or msg.campagne.destinataires_contacts.exists()
-    )
-    if not is_manuel and WhatsAppService.deja_contacte(msg.numero_whatsapp):
-        msg.statut = MessageEnvoi.STATUT_ECHEC
-        msg.erreur = "Destinataire deja contacte par une campagne precedente."
-        msg.save(update_fields=["statut", "erreur", "mis_a_jour_le"])
-        recalculer_stats_campagne(msg.campagne)
-        return
+    block_reason = "" if msg.campagne.business_id else _global_campaign_block_reason(msg)
 
     prenom = (msg.destinataire_nom or "").strip().split()[0] if msg.destinataire_nom else ""
     if not prenom and msg.user and msg.user.first_name:
         prenom = msg.user.first_name.strip()
     params = [prenom or "Client"]
 
-    if msg.campagne.business_id:
+    if block_reason:
+        result = {"success": False, "erreur": block_reason}
+    elif msg.campagne.business_id:
         try:
             result = send_business_campaign_message(msg)
         except MetaOnboardingError as exc:
@@ -166,7 +172,7 @@ def envoyer_message_task(self, message_envoi_id: int):
             WhatsAppService.journaliser_envoi(msg.numero_whatsapp, msg)
     else:
         msg.erreur = result["erreur"]
-        if not msg.campagne.business_id and self.request.retries < self.max_retries:
+        if not block_reason and not msg.campagne.business_id and self.request.retries < self.max_retries:
             msg.save(update_fields=["erreur", "mis_a_jour_le"])
             raise self.retry(countdown=60)
         msg.statut = MessageEnvoi.STATUT_ECHEC

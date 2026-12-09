@@ -41,9 +41,15 @@
       <div>
         <a class="wa-link" href="{% url 'whatsapp_agent:wa_dashboard' %}">Retour aux campagnes</a>
         <h1 class="wa-title">Contacts WhatsApp</h1>
-        <p class="wa-muted">Carnet global des numeros importes pour tes campagnes E-Shelle.</p>
+        <p class="wa-muted">Carnet des contacts pour tes campagnes E-Shelle.</p>
+        {% if website_opt_in_available %}
+          <p><a class="wa-link" href="?source=website">Inscriptions sur le site ({{ website_subscriptions }} actives)</a></p>
+        {% endif %}
       </div>
       <div class="wa-actions">
+        {% if website_opt_in_available %}
+          <a class="wa-btn ghost" href="{% url 'whatsapp_agent:wa_website_opt_in' %}">Ouvrir le formulaire public</a>
+        {% endif %}
         <a class="wa-btn" href="{% url 'whatsapp_agent:wa_import_contacts' %}">Importer numeros</a>
       </div>
     </div>
@@ -62,6 +68,7 @@
         <input class="wa-input" name="groupe" value="{{ groupe }}" placeholder="Groupe">
         <select class="wa-input" name="source">
           <option value="">Toutes sources</option>
+          <option value="website" {% if source == "website" %}selected{% endif %}>Inscription sur le site</option>
           {% for value,label in sources %}
           <option value="{{ value }}" {% if source == value %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
@@ -130,15 +137,17 @@
             {% for contact in page_obj %}
             <tr>
               <td>
-                <input class="wa-check contact-check" name="contacts" value="{{ contact.id }}" type="checkbox" {% if not contact.consentement_confirme %}disabled{% endif %}>
+                <input class="wa-check contact-check" name="contacts" value="{{ contact.id }}" type="checkbox" {% if not contact.consentement_confirme or contact.desinscrit %}disabled{% endif %}>
               </td>
               <td>{{ contact.nom|default:"Contact WhatsApp" }}</td>
               <td><strong>{{ contact.numero }}</strong></td>
               <td class="wa-muted">{{ contact.ville|default:"-" }}</td>
               <td class="wa-muted">{{ contact.groupe|default:"-" }}</td>
-              <td>{{ contact.get_source_display }}</td>
+              <td>{% if contact.consentement_source == "website_confirmed" %}Site E-Shelle{% else %}{{ contact.get_source_display }}{% endif %}</td>
               <td>
-                {% if contact.consentement_confirme %}
+                {% if contact.desinscrit %}
+                <span class="wa-badge off">Désinscrit</span>
+                {% elif contact.consentement_confirme %}
                 <span class="wa-badge">OK</span>
                 {% else %}
                 <span class="wa-badge off">Non confirme</span>

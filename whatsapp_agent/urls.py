@@ -1,10 +1,12 @@
 from django.urls import path
 
 from . import views
+from .public_opt_in import website_opt_in
 
 app_name = "whatsapp_agent"
 
 urlpatterns = [
+    path("inscription/", website_opt_in, name="wa_website_opt_in"),
     path("r/<str:short_code>/", views.campaign_redirect, name="campaign_redirect"),
     path("api/templates-meta/", views.api_templates_meta, name="wa_api_templates_meta"),
     path("campagnes/<int:pk>/modele/", views.selectionner_modele, name="wa_modele"),

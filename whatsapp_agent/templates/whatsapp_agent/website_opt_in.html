@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Les nouveautés E-Shelle sur WhatsApp" %}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block content %}
+  <div class="wa-opt-in-page">
+    {% if confirmation_url %}
+      <link rel="stylesheet" href="{% static 'css/whatsapp-opt-in.css' %}">
+      <section class="wa-opt-in wa-opt-in-confirm" aria-labelledby="wa-confirm-title">
+        <h1 id="wa-confirm-title">{% translate "Confirmez votre inscription dans WhatsApp" %}</h1>
+        <p>{% translate "Ouvrez WhatsApp avec le numéro saisi, puis envoyez le message prérempli tel quel. Le lien est valable 15 minutes." %}</p>
+        <a class="wa-opt-in-button" href="{{ confirmation_url }}" rel="noreferrer">{% translate "Ouvrir WhatsApp" %}</a>
+      </section>
+    {% else %}
+      {% include "whatsapp_agent/opt_in_card.html" %}
+    {% endif %}
+  </div>
+{% endblock %}

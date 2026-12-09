@@ -9,8 +9,11 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import get_language
 from django.views.decorators.http import require_GET, require_POST
 
+from business.locations import country_code
 from business.models import BusinessProfile
 from business.services import get_audience_for_campaign
 from whatsapp_agent.forms import TemplateSelectionForm
@@ -21,6 +24,9 @@ from immobilier_cameroun.models import StatutVisite
 from salonhub.bookings.models import Appointment
 
 from .campaigns import business_campaign_template_catalog, validate_business_campaign_template
+from .campaign_market import (
+    COUNTRY_CODES, LANGUAGES, LANGUAGE_CODES, audience_for_market, country_choices, template_matches_language,
+)
 from .entitlements import whatsapp_entitlements
 from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppContact, WhatsAppOfferClick
 from .onboarding import MetaOnboardingError
@@ -46,6 +52,49 @@ def _active_connection(business):
     ).first()
 
 
+def prepare_campaign(*, business, user, name, description, selection, eligible, recipient_limit=MAX_CAMPAIGN_RECIPIENTS):
+    selected = selection["selected"]
+    params = selection.get("meta_params") or []
+    recipients = list(eligible.order_by("pk")[:recipient_limit])
+    if not recipients:
+        return None
+
+    with transaction.atomic():
+        campaign = Campagne.objects.create(
+            nom=name,
+            description=description,
+            business=business,
+            message_template=selected["body"],
+            consent_type=Campagne.CONSENT_MARKETING,
+            template_meta_name=selected["name"],
+            template_meta_language=selected["language"],
+            template_meta_params=params,
+            template_meta_preview=selected["body"],
+            statut=Campagne.STATUT_VALIDEE,
+            cree_par=user,
+        )
+        batch = []
+        for contact in recipients:
+            first_name = (contact.display_name.strip() or "Client").split()[0]
+            preview = selected["body"]
+            for index, value in enumerate(params, start=1):
+                preview = preview.replace(
+                    "{{" + str(index) + "}}",
+                    value.replace("{{prenom}}", first_name),
+                )
+            batch.append(MessageEnvoi(
+                campagne=campaign,
+                business_contact=contact,
+                destinataire_nom=contact.display_name or contact.phone,
+                numero_whatsapp=contact.phone,
+                message_final=preview,
+            ))
+        MessageEnvoi.objects.bulk_create(batch, batch_size=MAX_CAMPAIGN_RECIPIENTS)
+        recalculer_stats_campagne(campaign)
+    return campaign
+
+
+
 def _campaign_context(business, connection):
     campaigns = Campagne.objects.filter(business=business).order_by("-cree_le")
     return {
@@ -55,6 +104,8 @@ def _campaign_context(business, connection):
         "eligible_contacts": get_audience_for_campaign(business).count(),
         "total_contacts": BusinessWhatsAppContact.objects.filter(business=business).count(),
         "campaign_limit": MAX_CAMPAIGN_RECIPIENTS,
+        "campaign_countries": country_choices("en" if (get_language() or "").startswith("en") else "fr"),
+        "campaign_languages": LANGUAGES,
         "entitlements": whatsapp_entitlements(business),
         "whatsapp_enabled": bool(getattr(settings, "WHATSAPP_COMMERCE_ENABLED", False)),
     }
@@ -97,6 +148,8 @@ def business_campaigns(request, business_id):
             ]
         except MetaOnboardingError as exc:
             context["template_error"] = str(exc)
+    context["market_country"] = request.GET.get("market_country", "")
+    context["market_language"] = request.GET.get("market_language", "")
     return render(request, "whatsapp_commerce/business_campaigns.html", context)
 
 
@@ -121,6 +174,8 @@ def _import_contacts(business, user, uploaded_file, consent_source):
         (headers[name] for name in ("name", "nom", "display_name") if name in headers),
         None,
     )
+    country_column = headers.get("country") or headers.get("pays")
+    language_column = headers.get("language") or headers.get("langue")
     if not phone_column:
         raise ValueError("Le CSV doit contenir une colonne phone (ou numéro/whatsapp).")
 
@@ -131,7 +186,13 @@ def _import_contacts(business, user, uploaded_file, consent_source):
         for row_number, row in enumerate(reader, start=2):
             if row_number > MAX_IMPORT_ROWS + 1:
                 raise ValueError(f"Le fichier ne peut pas dépasser {MAX_IMPORT_ROWS} lignes.")
-            phone = normalize_phone(row.get(phone_column, ""))
+            raw_phone = (row.get(phone_column) or "").strip()
+            market = country_code((row.get(country_column) or "").strip())
+            language = (row.get(language_column) or "").strip().lower()
+            if market in COUNTRY_CODES and market != "CM" and not raw_phone.startswith(("+", "00")):
+                skipped_invalid += 1
+                continue
+            phone = normalize_phone(raw_phone)
             if not phone or phone in seen:
                 skipped_invalid += 1
                 continue
@@ -151,6 +212,12 @@ def _import_contacts(business, user, uploaded_file, consent_source):
             contact.consent_source = consent_source
             contact.consented_at = now
             contact.consent_recorded_by = user
+            custom_fields = dict(contact.custom_fields) if isinstance(contact.custom_fields, dict) else {}
+            if market in COUNTRY_CODES:
+                custom_fields["campaign_country"] = market
+            if language in LANGUAGE_CODES:
+                custom_fields["campaign_language"] = language
+            contact.custom_fields = custom_fields
             contact.save(
                 update_fields=[
                     "display_name",
@@ -159,6 +226,7 @@ def _import_contacts(business, user, uploaded_file, consent_source):
                     "consent_source",
                     "consented_at",
                     "consent_recorded_by",
+                    "custom_fields",
                 ]
             )
             imported += 1
@@ -225,49 +293,35 @@ def create_business_campaign(request, business_id):
         messages.error(request, errors or "Sélectionnez un modèle MARKETING approuvé par Meta.")
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
 
-    eligible = get_audience_for_campaign(business)
+    market = request.POST.get("market_country", "")
+    language = request.POST.get("market_language", "")
+    if market or language:
+        if market not in COUNTRY_CODES or language not in LANGUAGE_CODES:
+            messages.error(request, _("Sélectionnez un pays et une langue valides pour cibler un marché."))
+            return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        eligible = audience_for_market(business, market, language)
+    else:
+        eligible = get_audience_for_campaign(business)
     recipient_count = eligible.count()
     if recipient_count == 0:
         messages.error(request, "Aucun contact de cette entreprise n’a un consentement marketing actif.")
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
 
     selected = selection.cleaned_data["selected"]
-    params = selection.cleaned_data.get("meta_params") or []
-    campaign = Campagne(
-        nom=name,
+    if language and not template_matches_language(selected, language):
+        messages.error(request, _("Choisissez un modèle Meta approuvé dans la langue du marché."))
+        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+    campaign = prepare_campaign(
+        name=name,
         description=request.POST.get("description", "").strip()[:2000],
         business=business,
-        message_template=selected["body"],
-        consent_type=Campagne.CONSENT_MARKETING,
-        template_meta_name=selected["name"],
-        template_meta_language=selected["language"],
-        template_meta_params=params,
-        template_meta_preview=selected["body"],
-        statut=Campagne.STATUT_VALIDEE,
-        cree_par=request.user,
+        user=request.user,
+        selection=selection.cleaned_data,
+        eligible=eligible,
     )
-    with transaction.atomic():
-        campaign.save()
-        batch = []
-        for contact in eligible.order_by("pk")[:MAX_CAMPAIGN_RECIPIENTS]:
-            first_name = (contact.display_name or "Client").split()[0]
-            preview = selected["body"]
-            for index, value in enumerate(params, start=1):
-                preview = preview.replace(
-                    "{{" + str(index) + "}}",
-                    value.replace("{{prenom}}", first_name),
-                )
-            batch.append(
-                MessageEnvoi(
-                    campagne=campaign,
-                    business_contact=contact,
-                    destinataire_nom=contact.display_name or contact.phone,
-                    numero_whatsapp=contact.phone,
-                    message_final=preview,
-                )
-            )
-        MessageEnvoi.objects.bulk_create(batch, batch_size=MAX_CAMPAIGN_RECIPIENTS)
-        recalculer_stats_campagne(campaign)
+    if campaign is None:
+        messages.error(request, "Aucun contact de cette entreprise n’a un consentement marketing actif.")
+        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
     if recipient_count > MAX_CAMPAIGN_RECIPIENTS:
         messages.warning(
             request,

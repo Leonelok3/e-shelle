@@ -1,0 +1,178 @@
+from unittest.mock import patch
+from uuid import uuid4
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from business.models import BusinessCatalogItem, BusinessProfile
+from whatsapp_agent.models import Campagne
+
+from .business_campaigns import _import_contacts
+from .models import BusinessWhatsAppConnection, BusinessWhatsAppContact, ManagedCampaignRequest
+
+
+class ManagedCampaignTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        users = get_user_model().objects
+        cls.owner = users.create_user(username="owner")
+        cls.other_owner = users.create_user(username="other")
+        cls.staff = users.create_superuser(username="staff")
+        cls.business = BusinessProfile.objects.create(owner=cls.owner, name="Maison Dakar")
+        cls.other_business = BusinessProfile.objects.create(owner=cls.other_owner, name="Autre maison")
+        cls.offer = BusinessCatalogItem.objects.create(business=cls.business, title="Offre Dakar")
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+        self.url = reverse("whatsapp_commerce:managed_campaigns", args=[self.business.pk])
+        self.data = {
+            "catalogue_item": self.offer.pk, "country": "CA", "language": "fr",
+            "objective": "order", "daily_target": "2000", "submission_key": uuid4(), "brief": "Livraison Montréal",
+        }
+
+    def contact(self, phone, *, business=None, country="CA", language="fr", opted_out=False, dated=True):
+        return BusinessWhatsAppContact.objects.create(
+            business=business or self.business, phone=phone, marketing_opt_in=True, consent_marketing=True,
+            consented_at=timezone.now() if dated else None,
+            opted_out_at=timezone.now() if opted_out else None,
+            custom_fields={"campaign_country": country, "campaign_language": language},
+        )
+
+    def connect(self):
+        return BusinessWhatsAppConnection.objects.create(
+            business=self.business, waba_id="101", phone_number_id="102", phone_registered=True,
+            webhook_subscribed=True, status=BusinessWhatsAppConnection.Status.ACTIVE,
+            meta_messaging_limit="TIER_2K", last_meta_sync_at=timezone.now(),
+        )
+
+    def test_preview_counts_only_dated_consents_for_this_market_and_business(self):
+        self.contact("+14165550100")
+        self.contact("+14165550101", language="en")
+        self.contact("+14165550102", country="SN")
+        self.contact("+14165550103", opted_out=True)
+        self.contact("+14165550104", dated=False)
+        self.contact("+14165550105", business=self.other_business)
+
+        response = self.client.post(self.url, {**self.data, "intent": "preview"})
+        self.assertContains(response, "Audience et capacité")
+        self.assertEqual(response.context["estimate"]["audience"], 1)
+        self.assertIsNone(response.context["estimate"]["batch_size"])
+        self.connect()
+        response = self.client.post(self.url, {**self.data, "intent": "preview"}, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Estimated maximum per batch")
+        self.assertEqual(response.context["estimate"]["meta_limit"], 2000)
+        self.assertEqual(response.context["estimate"]["batch_size"], 1)
+        self.assertFalse(ManagedCampaignRequest.objects.exists())
+        self.assertFalse(Campagne.objects.exists())
+
+    def test_request_uses_own_catalogue_and_is_idempotent(self):
+        foreign_offer = BusinessCatalogItem.objects.create(business=self.other_business, title="Offre privée")
+        rejected = self.client.post(self.url, {**self.data, "intent": "submit", "catalogue_item": foreign_offer.pk})
+        self.assertIn("catalogue_item", rejected.context["form"].errors)
+        self.assertFalse(ManagedCampaignRequest.objects.exists())
+        for _ in range(2):
+            self.assertRedirects(self.client.post(self.url, {**self.data, "intent": "submit"}), self.url)
+        brief = ManagedCampaignRequest.objects.get()
+        self.assertEqual((brief.business, brief.submitted_by, brief.offer_name), (self.business, self.owner, "Offre Dakar"))
+        self.assertFalse(Campagne.objects.exists())
+        self.client.force_login(self.other_owner)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {**self.data, "intent": "submit"}).status_code, 404)
+
+    def test_admin_can_attach_only_a_campaign_from_the_same_business(self):
+        self.client.post(self.url, {**self.data, "intent": "submit"})
+        brief = ManagedCampaignRequest.objects.get()
+        campaign = Campagne.objects.create(business=self.business, nom="Ma campagne", message_template="Bonjour")
+        foreign_campaign = Campagne.objects.create(business=self.other_business, nom="Campagne privée", message_template="Bonjour")
+        url = reverse("admin:whatsapp_commerce_managedcampaignrequest_change", args=[brief.pk])
+        self.client.force_login(self.staff)
+        rejected = self.client.post(url, {"status": "review", "campaign": foreign_campaign.pk})
+        self.assertIn("campaign", rejected.context["adminform"].form.errors)
+        self.client.post(url, {"status": "review", "response": "Offre en préparation.", "campaign": campaign.pk})
+        brief.refresh_from_db()
+        self.assertEqual(brief.campaign, campaign)
+        self.client.force_login(self.owner)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Offre en préparation.")
+        self.assertContains(
+            response, reverse("whatsapp_commerce:business_campaign_detail", args=[self.business.pk, campaign.pk]),
+        )
+
+    def test_csv_records_declared_market_without_reviving_opted_out_contacts(self):
+        blocked = self.contact("+14165550102", opted_out=True)
+        csv = SimpleUploadedFile("contacts.csv", (
+            "phone,name,country,language\n"
+            "+14165550101,Ada,Canada,fr\n"
+            "+14165550102,Blocked,SN,en\n"
+            "612345678,Local number,France,fr\n"
+        ).encode())
+        self.assertEqual(_import_contacts(self.business, self.owner, csv, "Consentement boutique"), (1, 1, 1))
+        contact = BusinessWhatsAppContact.objects.get(phone="+14165550101")
+        self.assertEqual(contact.custom_fields, {"campaign_country": "CA", "campaign_language": "fr"})
+        blocked.refresh_from_db()
+        self.assertEqual(blocked.custom_fields["campaign_country"], "CA")
+        self.assertIsNotNone(blocked.opted_out_at)
+
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    def test_staff_can_prepare_one_bounded_batch_from_a_request(self):
+        self.client.post(self.url, {**self.data, "intent": "submit", "daily_target": "1"})
+        brief = ManagedCampaignRequest.objects.get()
+        included = self.contact("+14165550100")
+        self.contact("+14165550101")
+        self.contact("+14165550102", country="SN")
+        connection = self.connect()
+        prepare_url = reverse("admin:whatsapp_commerce_managedcampaignrequest_prepare", args=[brief.pk])
+        change_url = reverse("admin:whatsapp_commerce_managedcampaignrequest_change", args=[brief.pk])
+        self.assertEqual(self.client.get(prepare_url).status_code, 302)
+        self.client.force_login(self.staff)
+        template = {
+            "name": "promo", "key": "promo|fr", "language": "fr", "body": "Offre",
+            "parameter_count": 0, "supported": True,
+        }
+        with (
+            patch("whatsapp_commerce.admin.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_commerce.admin.business_campaign_template_catalog", return_value=[template]),
+            patch("whatsapp_agent.forms.validate_business_campaign_template", return_value=(connection, template)),
+            patch("whatsapp_commerce.business_campaigns.lancer_campagne_task.delay") as launch,
+        ):
+            self.assertContains(self.client.get(prepare_url), "promo")
+            for _ in range(2):
+                self.assertRedirects(
+                    self.client.post(prepare_url, {"meta_template": "promo|fr"}), change_url,
+                )
+            launch.assert_not_called()
+        brief.refresh_from_db()
+        self.assertEqual(brief.status, ManagedCampaignRequest.Status.REVIEW)
+        self.assertEqual(Campagne.objects.count(), 1)
+        self.assertEqual(list(brief.campaign.messages.values_list("business_contact_id", flat=True)), [included.pk])
+
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    def test_campaign_preparation_keeps_the_same_segment_and_template_language(self):
+        connection = self.connect()
+        included = self.contact("+14165550100")
+        self.contact("+14165550101", language="en")
+        self.contact("+14165550102", country="SN")
+        self.contact("+14165550103", opted_out=True)
+        self.contact("+14165550104", dated=False)
+        self.contact("+14165550105", business=self.other_business)
+        url = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
+        data = {
+            "nom": "Montréal", "consent_attestation": "on", "meta_template": "promo|fr",
+            "market_country": "CA", "market_language": "fr",
+        }
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_agent.forms.validate_business_campaign_template") as template,
+            patch("whatsapp_commerce.business_campaigns.lancer_campagne_task.delay") as launch,
+        ):
+            template.return_value = (connection, {"name": "promo", "body": "Offre", "language": "en_US"})
+            self.client.post(url, data)
+            self.assertFalse(Campagne.objects.exists())
+            template.return_value = (connection, {"name": "promo", "body": "Offre", "language": "fr"})
+            self.client.post(url, data)
+            launch.assert_not_called()
+        campaign = Campagne.objects.get(business=self.business)
+        self.assertEqual(list(campaign.messages.values_list("business_contact_id", flat=True)), [included.pk])
