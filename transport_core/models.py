@@ -53,7 +53,7 @@ class Trajet(models.Model):
     devise = models.CharField(max_length=10, default="XAF")
     conducteur_nom = models.CharField(max_length=120)
     telephone = models.CharField(max_length=30)
-    whatsapp = models.CharField(max_length=30, blank=True, help_text="Numero WhatsApp sans +, ex: 237680625082")
+    whatsapp = models.CharField(max_length=30, blank=True, help_text="Numero WhatsApp sans +, ex: 237687156257")
     vehicule = models.CharField(max_length=120, blank=True)
     bagages_acceptes = models.BooleanField(default=True)
     colis_acceptes = models.BooleanField(default=False)

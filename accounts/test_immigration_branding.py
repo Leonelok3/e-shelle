@@ -121,10 +121,10 @@ class PublicIdentityTests(SimpleTestCase):
         self.assertIn("9 000 FCFA", message)
         self.assertNotIn("immigration97", message.lower())
 
-    @override_settings(WHATSAPP_SUPPORT="237680625082")
+    @override_settings(WHATSAPP_SUPPORT="237687156257")
     def test_other_apps_keep_their_contact(self):
         link = payment_request_url(service="E-Shelle Premium")
-        self.assertEqual(urlparse(link).path, "/237680625082")
+        self.assertEqual(urlparse(link).path, "/237687156257")
         self.assertIn("E-Shelle", unquote(link))
         self.assertEqual(public_text("E-Shelle"), "E-Shelle")
 
@@ -144,7 +144,7 @@ class PublicIdentityTests(SimpleTestCase):
         self.assertIn("E-Shelle Canada", html)
         self.assertIn("wa.me/237693649944", html)
         self.assertNotIn("immigration97", html.lower())
-        self.assertNotIn("237680625082", html)
+        self.assertNotIn("237687156257", html)
         self.assertEqual(plan.name, "E-Shelle Français Premium")
         self.assertEqual(plan.features, ["Groupe WhatsApp E-Shelle"])
 

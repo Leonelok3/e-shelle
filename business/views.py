@@ -1019,7 +1019,7 @@ def custom_app_offer(request):
     return render(
         request,
         "business/custom_app_offer.html",
-        {"whatsapp_url": f"https://wa.me/237680625082?text={whatsapp_text}"},
+        {"whatsapp_url": f"https://wa.me/237687156257?text={whatsapp_text}"},
     )
 
 
@@ -1979,7 +1979,7 @@ def business_key_crm_demo(request, pk):
         "card": card,
         "first_script": first_script,
         "whatsapp_url": lead.whatsapp_url(first_script),
-        "activation_url": f"https://wa.me/237680625082?text={activation_text}",
+        "activation_url": f"https://wa.me/237687156257?text={activation_text}",
         "price": "15 000 FCFA/mois" if lead.sector != PartnerCRMLead.Sector.IMMOBILIER else "30 000 FCFA/mois",
     }
     return render(request, "business/business_key_crm_demo.html", context)
@@ -3370,7 +3370,7 @@ def payment_request(request, business_id):
 @login_required
 def payment_success(request, pk):
     payment = get_object_or_404(PaymentRequest, pk=pk, requested_by=request.user)
-    whatsapp_number = "237680625082"
+    whatsapp_number = "237687156257"
     whatsapp_text = (
         f"Bonjour E-Shelle, j'ai envoye une demande d'activation pour {payment.business.name}. "
         f"Plan: {payment.plan.name}. Montant: {payment.amount_xaf} FCFA. "

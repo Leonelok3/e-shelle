@@ -253,5 +253,5 @@ Le paiement se fait hors ligne (contact WhatsApp/téléphone).
 
 ## Contact & Support
 
-WhatsApp : +237 680 625 082  
+WhatsApp : +237 687 156 257\
 Site : [e-shelle.com/resto](https://e-shelle.com/resto)

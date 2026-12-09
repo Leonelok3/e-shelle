@@ -20,7 +20,7 @@ from annonces_cam.models import (
 )
 
 
-PHONE = "+237 680 625 082"
+PHONE = "+237 687 156 257"
 
 
 def svg_image(title, subtitle, accent="#f97316", dark="#14532d"):

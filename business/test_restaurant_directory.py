@@ -28,7 +28,7 @@ class RestaurantDirectoryTests(TestCase):
     def resto(self, name, city, *, approved=True):
         restaurant = Restaurant.objects.create(
             owner=self.owner, name=name, city=city, address="Adresse de test",
-            whatsapp="+237 680 62 50 82", phone="+237 699 00 00 00",
+            whatsapp="+237 687 15 62 57", phone="+237 699 00 00 00",
             opening_time=time(10), closing_time=time(22), is_approved=approved,
         )
         Subscription.objects.create(restaurant=restaurant, expiry_date=timezone.localdate() + timedelta(days=5))

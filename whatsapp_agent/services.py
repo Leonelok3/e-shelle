@@ -12,6 +12,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from .sender import platform_message_endpoint
+
 
 class WhatsAppSpintaxService:
     """Moteur de resolution de Spintax simple ou imbrique pour des messages WhatsApp uniques."""
@@ -108,7 +110,7 @@ class WhatsAppService:
         }
 
         try:
-            response = requests.post(settings.WHATSAPP_API_URL, json=payload, headers=headers, timeout=10)
+            response = requests.post(platform_message_endpoint(), json=payload, headers=headers, timeout=10)
             data = response.json()
             if response.status_code == 200 and data.get("messages"):
                 return {"success": True, "message_id": data["messages"][0]["id"], "erreur": ""}
@@ -177,7 +179,7 @@ class WhatsAppService:
         }
 
         try:
-            response = requests.post(settings.WHATSAPP_API_URL, json=payload, headers=headers, timeout=10)
+            response = requests.post(platform_message_endpoint(), json=payload, headers=headers, timeout=10)
             data = response.json()
             if response.status_code == 200 and data.get("messages"):
                 return {"success": True, "message_id": data["messages"][0]["id"], "erreur": ""}

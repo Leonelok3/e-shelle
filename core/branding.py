@@ -4,6 +4,7 @@ import re
 CANADA_BRAND = "E-Shelle Canada"
 CANADA_ORIGIN = "https://e-shelle.com"
 CANADA_PHONE = "237693649944"
+ESHELLE_WHATSAPP_NUMBER = "237687156257"
 
 def public_text(value, brand="E-Shelle"):
     if brand != CANADA_BRAND:
@@ -17,8 +18,8 @@ def public_text(value, brand="E-Shelle"):
     value = re.sub(r"\b(?:www\.)?immigration97\.com\b", "e-shelle.com", value, flags=re.I)
     value = re.sub(r"\bimmigration97\b", CANADA_BRAND, value, flags=re.I)
     value = re.sub(r"(?<![\w@.-])e[- ]shelle(?![\w-]|\.[a-z]{2,}\b|\s+canada\b)", CANADA_BRAND, value, flags=re.I)
-    value = value.replace("237680625082", CANADA_PHONE)
-    value = value.replace("+237 680 625 082", "+237 693 649 944")
+    value = value.replace(ESHELLE_WHATSAPP_NUMBER, CANADA_PHONE)
+    value = value.replace("+237 687 156 257", "+237 693 649 944")
     return value
 
 def request_brand(request):

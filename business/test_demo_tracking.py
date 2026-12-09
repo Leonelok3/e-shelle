@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.admin.sites import AdminSite
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -59,7 +59,6 @@ class DemoTrackingTests(TestCase):
             self.assertIsNotNone(slide.demo_interactions.get(kind="click").completed_at)
             self.client.logout()
 
-    @override_settings(WHATSAPP_SUPPORT="237690000100")
     def test_quote_counts_brief_then_inbound_on_the_correct_number(self):
         slide = self.slide("video_ads_landing")
         response = self.client.post(self.url("click", slide))
@@ -74,7 +73,7 @@ class DemoTrackingTests(TestCase):
         message = parse_qs(urlsplit(quote["Location"]).query)["text"][0]
         self.assertIn(f"[ES-DEMO-{tracked.reference.hex}]", message)
 
-        for suffix, receiver in (("wrong", "+237 690 000 199"), ("right", "+237 690 000 100")):
+        for suffix, receiver in (("wrong", "+237 690 000 199"), ("right", "+237 687 156 257")):
             owner = get_user_model().objects.create_user(username=suffix)
             profile = BusinessProfile.objects.create(owner=owner, name=suffix)
             connection = BusinessWhatsAppConnection.objects.create(

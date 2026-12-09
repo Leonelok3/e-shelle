@@ -49,8 +49,8 @@ class Command(BaseCommand):
                 "salaire_max": 150000,
                 "description": "Nous recherchons des livreurs moto disponibles pour courses locales, repas et petits colis.",
                 "profil_recherche": "Moto personnelle, telephone Android, bonne connaissance des quartiers de Douala.",
-                "telephone": "+237680625082",
-                "whatsapp": "237680625082",
+                "telephone": "+237687156257",
+                "whatsapp": "237687156257",
             },
             {
                 "titre": "Commercial terrain",
@@ -63,8 +63,8 @@ class Command(BaseCommand):
                 "salaire_max": 250000,
                 "description": "Prospection de commerces, restaurants et services locaux pour inscription sur E-Shelle.",
                 "profil_recherche": "Aisance relationnelle, discipline, experience vente terrain appreciee.",
-                "telephone": "+237680625082",
-                "whatsapp": "237680625082",
+                "telephone": "+237687156257",
+                "whatsapp": "237687156257",
             },
             {
                 "titre": "Stagiaire assistant administratif",
@@ -76,8 +76,8 @@ class Command(BaseCommand):
                 "salaire_min": 50000,
                 "description": "Accueil, saisie, classement des dossiers et assistance aux operations quotidiennes.",
                 "profil_recherche": "Bonne expression francaise, ponctualite, maitrise Word/Excel.",
-                "telephone": "+237680625082",
-                "whatsapp": "237680625082",
+                "telephone": "+237687156257",
+                "whatsapp": "237687156257",
             },
         ]
 

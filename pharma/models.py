@@ -138,7 +138,7 @@ class Pharmacie(models.Model):
     # Contact
     telephone    = models.CharField(max_length=20)
     whatsapp     = models.CharField(max_length=20, blank=True,
-                    help_text="Numéro sans +, ex: 237680625082")
+                    help_text="Numéro sans +, ex: 237687156257")
     whatsapp_msg = models.CharField(max_length=300, blank=True)
 
     # Service

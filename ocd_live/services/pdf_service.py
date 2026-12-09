@@ -365,7 +365,7 @@ def generate_live_booking_pdf(booking) -> bytes:
 
     pdf.setFont("Helvetica-Bold", 8)
     pdf.setFillColor(HexColor("#FBBF24"))
-    pdf.drawRightString(page_width - 32, 22, "RÉGIE WHATSAPP DIRECT : +237 680 625 082")
+    pdf.drawRightString(page_width - 32, 22, "RÉGIE WHATSAPP DIRECT : +237 687 156 257")
     pdf.setFont("Helvetica", 7)
     pdf.setFillColor(HexColor("#94A3B8"))
     pdf.drawRightString(page_width - 32, 10, "Présentez vos produits et services devant l'audience E-Shelle")

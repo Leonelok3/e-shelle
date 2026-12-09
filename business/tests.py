@@ -409,7 +409,7 @@ class ProviderOnboardingPaymentTests(TestCase):
         self.assertEqual(payment_request.amount_xaf, self.plan.monthly_price_xaf)
         parsed_url = urlparse(response["Location"])
         self.assertEqual(parsed_url.netloc, "wa.me")
-        self.assertEqual(parsed_url.path, "/237680625082")
+        self.assertEqual(parsed_url.path, "/237687156257")
         message = parse_qs(parsed_url.query)["text"][0]
         self.assertIn(self.business.name, message)
         self.assertIn(self.plan.name, message)

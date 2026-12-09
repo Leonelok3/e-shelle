@@ -14,7 +14,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 
-WHATSAPP_NUMBER = "+237 680625082"
+WHATSAPP_NUMBER = "+237 687156257"
 WEBSITE = "www.e-shelle.com"
 SUPPORT_EMAIL = "e.shelleltd@gmail.com"
 BRAND_GREEN = HexColor("#16a34a")

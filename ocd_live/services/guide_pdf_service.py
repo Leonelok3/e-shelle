@@ -98,7 +98,7 @@ def _draw_footer(pdf, page_num, total_pages):
 
     pdf.setFont("Helvetica-Bold", 7.5)
     pdf.setFillColor(HexColor("#FBBF24"))
-    pdf.drawString(270, 15, "HOTLINE WHATSAPP RÉGIE : +237 680 625 082")
+    pdf.drawString(270, 15, "HOTLINE WHATSAPP RÉGIE : +237 687 156 257")
 
     pdf.setFont("Helvetica-Bold", 8)
     pdf.setFillColor(COLOR_WHITE)
@@ -664,7 +664,7 @@ def generate_guide_pdf() -> bytes:
     pdf.drawString(58, reg_y + 76, "💬 WHATSAPP RÉGIE")
     pdf.setFillColor(COLOR_WHITE)
     pdf.setFont("Helvetica-Bold", 11)
-    pdf.drawString(58, reg_y + 56, "+237 680 625 082")
+    pdf.drawString(58, reg_y + 56, "+237 687 156 257")
     pdf.setFillColor(HexColor("#94A3B8"))
     pdf.setFont("Helvetica", 7.5)
     pdf.drawString(58, reg_y + 38, "Assistance directe & tests")

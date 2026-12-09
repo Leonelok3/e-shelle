@@ -117,6 +117,9 @@ def send_attachment(number, upload, metadata, caption=''):
     if not token or not phone:
         return {'success': False, 'erreur': 'Configuration Meta incomplète.'}
     try:
+        from .sender import platform_message_endpoint
+
+        endpoint = platform_message_endpoint()
         upload.seek(0)
         headers = {'Authorization': f'Bearer {token}'}
         response = requests.post(f'{api_base()}/{phone}/media', headers=headers,
@@ -133,7 +136,7 @@ def send_attachment(number, upload, metadata, caption=''):
             media['caption'] = caption
         payload = {'messaging_product': 'whatsapp', 'to': re.sub(r'\D', '', number),
                    'type': metadata['kind'], metadata['kind']: media}
-        response = requests.post(settings.WHATSAPP_API_URL, headers=headers, json=payload, timeout=(10, 30))
+        response = requests.post(endpoint, headers=headers, json=payload, timeout=(10, 30))
         data = response.json()
         if response.status_code in (200, 201) and data.get('messages'):
             return {'success': True, 'message_id': data['messages'][0]['id'], 'media_id': media_id, 'erreur': ''}

@@ -93,7 +93,7 @@ class Opportunity(models.Model):
     )
     whatsapp_contact = models.CharField(
         max_length=30,
-        default="+237680625082",
+        default="+237687156257",
         verbose_name="WhatsApp direct du référent terrain",
     )
     cover_image = models.ImageField(
@@ -822,7 +822,7 @@ class LiveProduct(models.Model):
     def get_whatsapp_order_link(self):
         if self.lien_commande_whatsapp:
             return self.lien_commande_whatsapp
-        phone = self.booking.telephone_whatsapp or "+237680625082"
+        phone = self.booking.telephone_whatsapp or "+237687156257"
         clean_phone = "".join(c for c in phone if c.isdigit())
         if self.a_reduction_active:
             msg = (

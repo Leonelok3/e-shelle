@@ -22,7 +22,7 @@ from immobilier_cameroun.models import (
 )
 
 
-PHONE = "+237 680 625 082"
+PHONE = "+237 687 156 257"
 
 
 def svg_image(title, subtitle, accent="#10b981", dark="#0f172a"):

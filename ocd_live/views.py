@@ -405,7 +405,7 @@ def live_reservation(request):
 
         cleaned_phone, is_phone_valid = _clean_cameroon_phone(form_data.get("telephone_whatsapp", ""))
         if form_data.get("telephone_whatsapp") and not is_phone_valid:
-            errors["telephone_whatsapp"] = "Numéro WhatsApp invalide (ex: 680625082 ou +237680625082)."
+            errors["telephone_whatsapp"] = "Numéro WhatsApp invalide (ex: 687156257 ou +237687156257)."
         else:
             form_data["telephone_whatsapp"] = cleaned_phone
 
@@ -682,7 +682,7 @@ def live_boutique(request, code):
             raw_items = [p.strip() for p in booking.produits_services.split(",") if p.strip()]
         if not raw_items:
             raw_items = [booking.titre_du_live]
-        clean_p = re.sub(r"[^\d]", "", booking.telephone_whatsapp or "237680625082")
+        clean_p = re.sub(r"[^\d]", "", booking.telephone_whatsapp or "237687156257")
         for name in raw_items:
             order_msg = f"Bonjour {booking.nom_entreprise}, j'ai suivi votre passage sur OCD LIVE et je souhaite commander : {name} ({booking.prix_formate})."
             default_products.append({
@@ -692,7 +692,7 @@ def live_boutique(request, code):
                 "whatsapp_link": f"https://wa.me/{clean_p}?text={urllib.parse.quote(order_msg)}",
             })
 
-    clean_phone = re.sub(r"[^\d]", "", booking.telephone_whatsapp or "237680625082")
+    clean_phone = re.sub(r"[^\d]", "", booking.telephone_whatsapp or "237687156257")
     direct_msg = f"Bonjour {booking.nom_entreprise}, j'ai suivi votre passage sur OCD LIVE ({booking.code_reservation}) et je souhaite entrer en contact direct avec vous."
     whatsapp_direct_url = f"https://wa.me/{clean_phone}?text={urllib.parse.quote(direct_msg)}"
 

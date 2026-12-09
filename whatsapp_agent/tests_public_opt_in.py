@@ -10,7 +10,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Campagne, ContactWhatsApp, MessageEnvoi
+from .models import Campagne, ContactWhatsApp, MessageEnvoi, MessageWhatsApp
 from .tasks import envoyer_message_task, lancer_campagne_direct
 
 
@@ -98,6 +98,9 @@ class WebsiteOptInTests(TestCase):
 
         self.assertEqual(self.incoming(text).status_code, 200)
         original = ContactWhatsApp.objects.get(numero=self.number)
+        inbox = MessageWhatsApp.objects.get()
+        self.assertIn("Inscription", inbox.texte)
+        self.assertNotIn("E-SHELLE OPTIN", inbox.texte)
         self.assertTrue(original.consent_marketing)
         self.assertFalse(original.consent_service)
         self.assertIsNone(original.consent_entity)

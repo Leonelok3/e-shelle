@@ -118,7 +118,7 @@ est un paramètre de traitement, pas un quota contractuel client.
 
 | Page | État du chemin/contenu local | Vérification |
 |---|---|---|
-| `/services/contact/` | **OK** | Template affiche siège Bepanda, Douala, BP 4241, Littoral, Cameroun ; bureau Bafoussam, Région de l’Ouest ; Business ID `1837509733943082` ; App ID `1841260056892991` ; WhatsApp `+237 680 62 50 82` ; `e.shelleltd@gmail.com`. Le site affiché dans le footer est `https://e-shelle.com`. |
+| `/services/contact/` | **OK** | Template affiche siège Bepanda, Douala, BP 4241, Littoral, Cameroun ; bureau Bafoussam, Région de l’Ouest ; Business ID `1837509733943082` ; App ID `1841260056892991` ; WhatsApp `+237 687 15 62 57` ; `e.shelleltd@gmail.com`. Le site affiché dans le footer est `https://e-shelle.com`. |
 | `/privacy-policy` | **OK au niveau route/template** | Route directe et template présents ; explique l’usage des données WhatsApp, le VPS InterServer communiqué et la non-revente. Vérifier que les déclarations correspondent aux pratiques réelles. |
 | `/terms` | **OK au niveau route/template** | Route directe et template présents ; décrit le service et l’adresse Bepanda, Douala, BP 4241. |
 | `/about` | **OK au niveau route/template** | Route directe et template présents ; fondateur et bureaux décrits ; statut Meta explicitement conditionné à l’examen/approbation. |

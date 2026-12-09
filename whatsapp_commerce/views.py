@@ -78,7 +78,7 @@ def provider_referral_click(request):
 		"Bonjour E-Shelle, je souhaite vérifier mon éligibilité et commander "
 		"la mise en service WhatsApp Business API à 25 000 FCFA."
 	)
-	return redirect(f"https://wa.me/237680625082?text={urllib.parse.quote(message)}")
+	return redirect(f"https://wa.me/237687156257?text={urllib.parse.quote(message)}")
 
 
 def _record_provider_audit(connection, event_type, details=None, actor=None):

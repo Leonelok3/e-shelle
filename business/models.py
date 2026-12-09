@@ -766,7 +766,7 @@ class ProviderPlan(models.Model):
             text = f"Hello E-Shelle, I want to activate the {self.display_name} plan ({self.monthly_price_xaf:,} XAF/month) for my business profile.".replace(",", " ")
         else:
             text = f"Bonjour E-Shelle, je veux activer le plan {self.name} ({self.monthly_price_xaf:,} FCFA/mois) pour ma fiche business.".replace(",", " ")
-        return f"https://wa.me/237680625082?text={urllib.parse.quote(text)}"
+        return f"https://wa.me/237687156257?text={urllib.parse.quote(text)}"
 
 
 class HomeAdSlide(models.Model):

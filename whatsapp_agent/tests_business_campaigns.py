@@ -56,7 +56,7 @@ class BusinessCampaignTests(TestCase):
             name="Le Boj",
             city="Douala",
             phone="699000099",
-            whatsapp="+237680625082",
+            whatsapp="+237687156257",
         )
 
     def create_event(self, interest="restaurant"):

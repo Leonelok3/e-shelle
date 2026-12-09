@@ -32,7 +32,8 @@ from .forms import CampagneForm, TemplateSelectionForm
 from .calling import WhatsAppCallingError, get_call_permission, initiate_call, post_call_action, request_call_permission
 from .meta_templates import TemplateError, approved_templates, validate_selection, message_parameters, template_preview
 from .models import CampaignLinkClick, Campagne, ContactWhatsApp, ConversationWhatsApp, MessageEnvoi, MessageWhatsApp, WhatsAppCall, WhatsAppTestSend, WhatsAppWebhookHealth
-from .public_opt_in import CONFIRMED_SOURCE, handle_confirmation, is_opt_in_inbox, opt_in_number
+from .public_opt_in import CONFIRMED_SOURCE, handle_confirmation, is_opt_in_inbox, is_platform_inbox, opt_in_number
+from .sender import verify_official_sender
 from .services import AI_PRESETS, WhatsAppService
 from .tasks import lancer_campagne_direct, lancer_campagne_task, recalculer_stats_campagne
 from business.models import BusinessLeadEvent, BusinessProfile
@@ -824,6 +825,12 @@ def lancer_campagne(request, pk):
         except (TemplateError, MetaOnboardingError) as exc:
             messages.error(request, str(exc))
             return redirect("whatsapp_agent:wa_detail", pk=campagne.pk)
+    if not campagne.business_id:
+        try:
+            verify_official_sender()
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("whatsapp_agent:wa_detail", pk=campagne.pk)
     # Freeze the configuration before queueing, including the gap before Celery starts.
     claimed = Campagne.objects.filter(pk=campagne.pk, statut=Campagne.STATUT_VALIDEE,
         template_meta_name=campagne.template_meta_name,
@@ -1160,7 +1167,7 @@ def webhook_meta(request):
         from whatsapp_commerce.inbox import process_business_whatsapp_webhook
 
         data = receive_and_exclude_catalog(data)
-        process_business_whatsapp_webhook(data)
+        process_business_whatsapp_webhook(data, platform_inbox=is_platform_inbox)
 
     for entry in data.get("entry", []):
         if not isinstance(entry, dict):
@@ -1173,8 +1180,11 @@ def webhook_meta(request):
                 continue
             metadata = value.get("metadata", {})
             phone_id = str(metadata.get("phone_number_id", "")) if isinstance(metadata, dict) else ""
+            platform_inbox = is_platform_inbox(entry.get("id", ""), phone_id)
             website_opt_in_inbox = is_opt_in_inbox(entry.get("id", ""), phone_id)
-            if apps.is_installed("whatsapp_commerce"):
+            if phone_id and not platform_inbox and settings.WHATSAPP_PHONE_ID:
+                continue
+            if not platform_inbox and apps.is_installed("whatsapp_commerce"):
                 from whatsapp_commerce.inbox import is_business_whatsapp_connection
 
                 if is_business_whatsapp_connection(entry.get("id", ""), phone_id):
@@ -1203,6 +1213,8 @@ def webhook_meta(request):
                     continue
                 from_raw = incoming.get("from", "")
                 numero = WhatsAppService.normaliser_numero(from_raw)
+                if platform_inbox and re.fullmatch(r"[1-9][0-9]{7,14}", from_raw or ""):
+                    numero = f"+{from_raw}"
                 wa_msg_id = incoming.get("id", "")
                 msg_type = incoming.get("type", "text")
                 profile_name = profile_names.get(from_raw, "")
@@ -1265,22 +1277,30 @@ def webhook_meta(request):
 
                 text_lower = body_text.lower()
 
-                if msg_type == "text" and handle_confirmation(
-                    from_raw, body_text, profile_name, expected_inbox=website_opt_in_inbox,
-                ):
-                    continue
+                if msg_type == "text":
+                    confirmation = handle_confirmation(
+                        from_raw, body_text, profile_name, expected_inbox=website_opt_in_inbox,
+                    )
+                    if confirmation is not None:
+                        if confirmation:
+                            WhatsAppService.enregistrer_message_entrant(
+                                numero=numero,
+                                texte="Inscription aux offres WhatsApp E-Shelle confirmée.",
+                                whatsapp_msg_id=wa_msg_id,
+                                profile_name=profile_name,
+                                meta_timestamp=_meta_message_time(incoming.get("timestamp")),
+                            )
+                        continue
 
                 # Desinscription opt-out
                 if text_lower in {"stop", "arret", "arrêt", "desinscrire", "désinscrire", "unsubscribe"}:
-                    if website_opt_in_inbox and re.fullmatch(r"[1-9][0-9]{7,14}", from_raw or ""):
-                        numero = f"+{from_raw}"
                     if numero:
                         with transaction.atomic():
                             changes = {
                                 "desinscrit": True, "desinscrit_le": timezone.now(),
                                 "consentement_confirme": False, "consent_marketing": False,
                             }
-                            if website_opt_in_inbox:
+                            if platform_inbox:
                                 ContactWhatsApp.objects.update_or_create(numero=numero, defaults=changes)
                             else:
                                 ContactWhatsApp.objects.filter(numero=numero).update(
@@ -1290,10 +1310,26 @@ def webhook_meta(request):
                                 whatsapp_marketing_opt_in=False,
                                 whatsapp_marketing_opted_out=True,
                             )
+                            if platform_inbox:
+                                WhatsAppService.enregistrer_message_entrant(
+                                    numero=numero,
+                                    texte=body_text,
+                                    whatsapp_msg_id=wa_msg_id,
+                                    profile_name=profile_name,
+                                    meta_timestamp=_meta_message_time(incoming.get("timestamp")),
+                                )
                     continue
 
                 # Message entrant normal (reponse du prospect)
                 if numero and (body_text or media_url):
+                    if platform_inbox and msg_type == "text":
+                        from business.demo_tracking import DEMO_SUFFIX, record_demo_whatsapp_message
+                        from core.branding import ESHELLE_WHATSAPP_NUMBER
+
+                        demo = DEMO_SUFFIX.search(body_text)
+                        if demo:
+                            record_demo_whatsapp_message(demo.group(1), ESHELLE_WHATSAPP_NUMBER)
+                            body_text = body_text[:demo.start()].strip()
                     WhatsAppService.enregistrer_message_entrant(
                         numero=numero,
                         texte=body_text,

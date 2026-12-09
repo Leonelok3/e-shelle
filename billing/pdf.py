@@ -28,7 +28,7 @@ def build_receipt_pdf(receipt, brand="E-Shelle") -> bytes:
     brand_name = brand
     site = "e-shelle.com"
     email = "e.shelleltd@gmail.com"
-    phone = "+237 680625082"
+    phone = "+237 687156257"
     address = "Ecosystème digital et IA — Douala, Makepe"
 
     if brand == "E-Shelle Canada":

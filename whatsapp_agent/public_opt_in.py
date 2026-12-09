@@ -60,11 +60,15 @@ def opt_in_number():
     return normalize_phone(getattr(settings, "WHATSAPP_MARKETING_OPT_IN_NUMBER", ""))
 
 
-def is_opt_in_inbox(waba_id, phone_id):
+def is_platform_inbox(waba_id, phone_id):
     return bool(
-        opt_in_number() and phone_id == settings.WHATSAPP_PHONE_ID
+        phone_id and phone_id == settings.WHATSAPP_PHONE_ID
         and (not settings.WHATSAPP_WABA_ID or str(waba_id) == settings.WHATSAPP_WABA_ID)
     )
+
+
+def is_opt_in_inbox(waba_id, phone_id):
+    return bool(opt_in_number() and is_platform_inbox(waba_id, phone_id))
 
 
 def _phone_fingerprint(number):
@@ -104,18 +108,19 @@ def website_opt_in(request):
 
 
 def handle_confirmation(raw_sender, text, profile_name, *, expected_inbox):
+    """Return None for ordinary messages, True for a new consent, or False for other confirmations."""
     declaration, separator, command = text.rpartition("\n")
     if not separator:
         command = text
     if not command.startswith(MARKER):
-        return False
+        return None
     if not expected_inbox or len(command) > 768 or not re.fullmatch(r"[1-9][0-9]{7,14}", raw_sender or ""):
-        return True
+        return False
 
     try:
         proof = signing.loads(command.removeprefix(MARKER), salt=TOKEN_SALT, max_age=900)
     except signing.BadSignature:
-        return True
+        return False
 
     number = f"+{raw_sender}"
     if (
@@ -124,7 +129,7 @@ def handle_confirmation(raw_sender, text, profile_name, *, expected_inbox):
         or proof["source"] not in SOURCES
         or not constant_time_compare(proof["phone"], _phone_fingerprint(number))
     ):
-        return True
+        return False
 
     with transaction.atomic():
         contact, _created = ContactWhatsApp.objects.select_for_update().get_or_create(
@@ -133,12 +138,12 @@ def handle_confirmation(raw_sender, text, profile_name, *, expected_inbox):
         if contact.desinscrit and (
             contact.desinscrit_le is None or proof["issued_at"] <= contact.desinscrit_le.timestamp()
         ):
-            return True
+            return False
         if (
             not contact.desinscrit and contact.consent_marketing
             and contact.consentement_source == CONFIRMED_SOURCE
         ):
-            return True
+            return False
         now = timezone.now()
         contact.consentement_confirme = True
         contact.consentement_source = CONFIRMED_SOURCE

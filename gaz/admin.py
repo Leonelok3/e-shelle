@@ -75,7 +75,7 @@ class DepotGazAdmin(admin.ModelAdmin):
         }),
         ("CONTACT", {
             "fields": ("telephone", "whatsapp", "whatsapp_msg"),
-            "description": "Le numero WhatsApp doit etre sans + (ex: 237680625082)"
+            "description": "Le numero WhatsApp doit etre sans + (ex: 237687156257)"
         }),
         ("PRODUITS DISPONIBLES", {
             "fields": ("marques", "tailles", "prix_6kg", "prix_12kg", "prix_15kg"),

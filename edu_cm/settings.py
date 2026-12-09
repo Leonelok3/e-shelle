@@ -3,6 +3,7 @@ import os
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+from core.branding import ESHELLE_WHATSAPP_NUMBER
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
@@ -490,12 +491,12 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800   # 50 Mo
 IMMOBILIER_MAX_PHOTOS_PAR_BIEN  = 10
 IMMOBILIER_MAX_BIENS_GRATUIT    = 3
 IMMOBILIER_TAILLE_MAX_IMAGE_MB  = 5
-IMMO_WHATSAPP_CONTACT           = "+237680625082"
+IMMO_WHATSAPP_CONTACT           = f"+{ESHELLE_WHATSAPP_NUMBER}"
 
 # ── Auto Cameroun ────────────────────────────────────────────────
 AUTO_MAX_VEHICULES_GRATUIT  = 3
 AUTO_TAILLE_MAX_IMAGE_MB    = 5
-AUTO_WHATSAPP_CONTACT       = "+237680625082"
+AUTO_WHATSAPP_CONTACT       = f"+{ESHELLE_WHATSAPP_NUMBER}"
 
 # DRF
 # ── Rencontres ────────────────────────────────────────────────────
@@ -518,7 +519,7 @@ AGRO_SETTINGS = {
     'DEVISE_DEFAUT':            'XAF',
     'PAYS_DEFAUT':              'CM',
     'LANGUES_SUPPORTEES':       ['fr', 'en', 'pt', 'es', 'ar'],
-    'WHATSAPP_SUPPORT':         '+237680625082',
+    'WHATSAPP_SUPPORT':         f'+{ESHELLE_WHATSAPP_NUMBER}',
 }
 
 # ── EduCam Pro ────────────────────────────────────────────────────
@@ -654,7 +655,7 @@ FACEBOOK_AUTO_SHARE_ENABLED = os.getenv("FACEBOOK_AUTO_SHARE_ENABLED", "true").l
 # ── WhatsApp Agent IA — Meta WhatsApp Business API ────────────────
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN", "")
 WHATSAPP_PHONE_ID = os.getenv("WHATSAPP_PHONE_ID", "")
-WHATSAPP_MARKETING_OPT_IN_NUMBER = os.getenv("WHATSAPP_MARKETING_OPT_IN_NUMBER", "").strip()
+WHATSAPP_MARKETING_OPT_IN_NUMBER = f"+{ESHELLE_WHATSAPP_NUMBER}"
 WHATSAPP_WABA_ID = os.getenv("WHATSAPP_WABA_ID", "")
 WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN", "")

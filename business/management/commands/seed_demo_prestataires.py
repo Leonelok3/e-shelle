@@ -8,7 +8,7 @@ from django.utils.text import slugify
 from business.services import ensure_business_for_object
 
 
-PHONE = "237680625082"
+PHONE = "237687156257"
 DISTRICTS = ["Bonamoussadi", "Kotto", "Bonaberi", "Makepe", "Akwa"]
 
 
@@ -72,8 +72,8 @@ class Command(BaseCommand):
                     "city": city,
                     "neighborhood": neigh,
                     "address": f"{district}, Douala",
-                    "phone": "+237 680 625 082",
-                    "whatsapp": "+237 680 625 082",
+                    "phone": "+237 687 156 257",
+                    "whatsapp": "+237 687 156 257",
                     "status": "open",
                     "opening_time": time(8, 0),
                     "closing_time": time(22, 30),

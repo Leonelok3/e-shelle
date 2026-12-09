@@ -78,7 +78,7 @@ class OffreJob(models.Model):
     profil_recherche = models.TextField(blank=True)
     avantages = models.TextField(blank=True)
     telephone = models.CharField(max_length=30, blank=True)
-    whatsapp = models.CharField(max_length=30, blank=True, help_text="Numero WhatsApp sans +, ex: 237680625082")
+    whatsapp = models.CharField(max_length=30, blank=True, help_text="Numero WhatsApp sans +, ex: 237687156257")
     email = models.EmailField(blank=True)
     lien_externe = models.URLField(blank=True)
     date_limite = models.DateField(null=True, blank=True)

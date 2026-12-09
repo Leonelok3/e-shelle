@@ -256,7 +256,7 @@ class OCDLiveModuleTests(TestCase):
 
         post_data = {
             "nom_complet": "Jean Paul Kemgne",
-            "telephone_whatsapp": "680625082",
+            "telephone_whatsapp": "687156257",
             "email": "kemgne@eshelle.cm",
             "nom_entreprise": "Agri Vert Cameroun",
             "secteur_activite": "Agriculture & Élevage",
@@ -264,7 +264,7 @@ class OCDLiveModuleTests(TestCase):
             "description_activite": "Présentation des intrants et semences certifiées",
             "produits_services": "Semences F1, Kits goutte-à-goutte",
             "lien_site_ou_page": "https://agrivert.cm",
-            "lien_whatsapp": "https://wa.me/237680625082",
+            "lien_whatsapp": "https://wa.me/237687156257",
             "package_id": self.live_pkg_decouverte.id,
             "slot_id": slot_libre.id,
             "mode_paiement": "MTN MoMo",
@@ -288,7 +288,7 @@ class OCDLiveModuleTests(TestCase):
             reverse("ocd_live:reservation"),
             {
                 "nom_complet": "Jean Paul Kemgne",
-                "telephone_whatsapp": "680625082",
+                "telephone_whatsapp": "687156257",
                 "email": "kemgne@eshelle.cm",
                 "nom_entreprise": "Agri Vert Cameroun",
                 "secteur_activite": "Agriculture & Élevage",

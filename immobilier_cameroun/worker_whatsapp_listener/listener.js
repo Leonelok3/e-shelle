@@ -38,7 +38,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DJANGO_INGEST_URL = process.env.DJANGO_INGEST_URL || 'http://127.0.0.1:8000/immobilier/api/internal-ingest/';
 const INTERNAL_SECRET = process.env.INTERNAL_WHATSAPP_SECRET || '';
 const TARGET_GROUP_NAME = process.env.TARGET_GROUP_NAME || '';
-const PHONE_NUMBER_FOR_PAIRING = process.env.PHONE_NUMBER || '237680625082'; // +237680625082
+const PHONE_NUMBER_FOR_PAIRING = process.env.PHONE_NUMBER || '237687156257'; // +237687156257
 const USE_PAIRING_CODE = process.env.USE_PAIRING_CODE === 'true'; // Mettre à true pour recevoir un code à 8 chiffres
 
 const logger = pino({ level: 'info' });

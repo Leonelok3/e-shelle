@@ -84,7 +84,7 @@ class PublicMetaReviewPagesTests(TestCase):
         self.assertContains(response, "Bafoussam, Région de l")
         self.assertContains(response, "Ouest, Cameroun")
         self.assertContains(response, "Business ID: 1837509733943082 | App ID: 1841260056892991")
-        self.assertContains(response, "+237 680 625 082")
+        self.assertContains(response, "+237 687 156 257")
         self.assertContains(response, "e.shelleltd@gmail.com")
         self.assertContains(response, "Lun-Sam 8h-18h (WAT)")
 

@@ -134,7 +134,7 @@ class BusinessWhatsAppTests(TestCase):
 		response = self.client.get(reverse("whatsapp_commerce:provider_referral_click"))
 
 		self.assertEqual(response.status_code, 302)
-		self.assertTrue(response["Location"].startswith("https://wa.me/237680625082?text="))
+		self.assertTrue(response["Location"].startswith("https://wa.me/237687156257?text="))
 		referral = WhatsAppProviderReferral.objects.get()
 		self.assertEqual(referral.status, WhatsAppProviderReferral.Status.CLICKED)
 		self.assertEqual(

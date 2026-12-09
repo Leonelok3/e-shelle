@@ -24,7 +24,7 @@ from auto_cameroun.models import (
 )
 
 
-PHONE = "+237 680 625 082"
+PHONE = "+237 687 156 257"
 
 
 def svg_image(title, subtitle, accent="#2563eb", dark="#0f172a"):

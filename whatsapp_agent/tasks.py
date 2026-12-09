@@ -3,6 +3,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from .models import Campagne, ContactWhatsApp, MessageEnvoi
+from .sender import verify_official_sender
 from .services import WhatsAppService
 from .meta_templates import message_parameters
 from whatsapp_commerce.campaigns import send_business_campaign_message
@@ -46,6 +47,10 @@ def _global_campaign_block_reason(msg):
             return "Consentement absent ou retiré avant l’envoi."
     elif WhatsAppService.deja_contacte(msg.numero_whatsapp):
         return "Destinataire deja contacte par une campagne precedente."
+    try:
+        verify_official_sender()
+    except ValueError as exc:
+        return str(exc)
     return ""
 
 

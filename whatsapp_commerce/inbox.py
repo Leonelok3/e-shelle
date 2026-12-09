@@ -358,7 +358,7 @@ def _record_template_status_update(connection, value):
 	)
 
 
-def process_business_whatsapp_webhook(payload):
+def process_business_whatsapp_webhook(payload, *, platform_inbox=None):
 	"""Persist inbound messages only for the connection matching both Meta IDs."""
 	for entry in payload.get("entry", []):
 		if not isinstance(entry, dict):
@@ -388,10 +388,12 @@ def process_business_whatsapp_webhook(payload):
 			if connection is None:
 				continue
 
+			shared_inbox = platform_inbox is not None and platform_inbox(waba_id, phone_id)
 			if change.get("field") == "calls":
 				from .voice_calls import record_call_events
 
-				record_call_events(connection, value.get("calls"))
+				if not shared_inbox:
+					record_call_events(connection, value.get("calls"))
 				continue
 
 			names = {}
@@ -399,7 +401,7 @@ def process_business_whatsapp_webhook(payload):
 				if isinstance(item, dict) and item.get("wa_id"):
 					names[str(item["wa_id"])] = str(item.get("profile", {}).get("name", ""))[:180]
 
-			for message in value.get("messages", []):
+			for message in (() if shared_inbox else value.get("messages", [])):
 				if isinstance(message, dict):
 					_save_inbound(
 						connection,

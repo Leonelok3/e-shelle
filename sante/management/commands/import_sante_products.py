@@ -7,7 +7,7 @@ from django.utils.text import slugify
 from sante.models import CategorieSante, ProduitSante, VilleSante
 
 
-PHONE = "237680625082"
+PHONE = "237687156257"
 BASE_DIR = Path(r"c:/Users/USER/Downloads")
 
 

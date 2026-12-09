@@ -132,6 +132,8 @@ WhatsApp/Meta limite les messages commerciaux. Pour contacter un prospect hors c
 
 ## Inscriptions WhatsApp sur le site
 
-Renseigner `WHATSAPP_MARKETING_OPT_IN_NUMBER` avec le numéro international affiché dans Meta pour le `WHATSAPP_PHONE_ID` E-Shelle. Utiliser le numéro qui reçoit les webhooks de l’agent E-Shelle. Les formulaires s’affichent quand ce numéro, l’identifiant du téléphone et le secret de signature sont configurés.
+Le numéro public E-Shelle et le numéro de confirmation sont **+237 687 156 257**. Dans Meta, renseigner dans `WHATSAPP_PHONE_ID` l’identifiant associé à ce numéro. Garder `WHATSAPP_API_URL` alignée sur le même identifiant si l’URL est surchargée. Le webhook signé de ce compte doit être abonné aux événements de messages.
+
+Vérifier le numéro affiché par Meta sans envoyer de message avec `python manage.py check_whatsapp_delivery --require-official-number`. Pour remplacer aussi les coordonnées publiques déjà enregistrées dans la base, lancer `python manage.py update_eshelle_whatsapp`, puis la même commande avec `--apply` après sauvegarde.
 
 Tester depuis l’accueil, les formations, la boutique ou la page Campagnes WhatsApp et SMS. Saisir son propre numéro, cocher l’accord et envoyer le message prérempli depuis WhatsApp. Ouvrir **Contacts WhatsApp → Inscription sur le site** pour retrouver le contact confirmé. Envoyer ensuite **STOP** depuis le même numéro pour vérifier la désinscription.

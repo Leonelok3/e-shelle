@@ -258,7 +258,7 @@ class Vehicule(models.Model):
         return f"https://{domain}{self.get_absolute_url()}"
 
     def get_whatsapp_url(self):
-        numero = getattr(settings, "AUTO_WHATSAPP_CONTACT", getattr(settings, "IMMO_WHATSAPP_CONTACT", "+237680625082"))
+        numero = getattr(settings, "AUTO_WHATSAPP_CONTACT", getattr(settings, "IMMO_WHATSAPP_CONTACT", "+237687156257"))
         msg = f"Bonjour, je suis intéressé(e) par ce véhicule : {self.marque} {self.modele} {self.annee} à {self.prix_formate} — {self._url_absolue()}"
         import urllib.parse
         return f"https://wa.me/{numero.replace('+', '')}?text={urllib.parse.quote(msg)}"

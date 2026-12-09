@@ -8,7 +8,7 @@ from django.utils.text import slugify
 from artisans.models import MetierArtisan, ProfilArtisan, RealisationArtisan, VilleArtisan
 
 
-PHONE = "+237 680 625 082"
+PHONE = "+237 687 156 257"
 
 
 def svg_image(title, subtitle, accent="#16a34a"):

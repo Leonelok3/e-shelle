@@ -1,5 +1,6 @@
 """Read-only WhatsApp diagnostics. Never starts a campaign or sends a message."""
 import json
+import re
 from urllib.parse import urlsplit
 
 import requests
@@ -7,7 +8,9 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count
 
+from core.branding import ESHELLE_WHATSAPP_NUMBER
 from whatsapp_agent.models import Campagne
+from whatsapp_agent.sender import platform_message_endpoint
 
 
 class Command(BaseCommand):
@@ -16,6 +19,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--campaign-id", type=int)
         parser.add_argument("--check-meta", action="store_true")
+        parser.add_argument(
+            "--require-official-number", action="store_true",
+            help="Confirme auprès de Meta que l’Inbox et les campagnes utilisent le numéro officiel E-Shelle.",
+        )
         parser.add_argument("--waba-id", help="Compte WhatsApp Business pour lire les modeles approuves")
         parser.add_argument("--check-workers", action="store_true")
 
@@ -46,10 +53,13 @@ class Command(BaseCommand):
                     "whatsapp_tasks_registered": sorted(task for task in tasks if task.startswith("whatsapp_agent."))}))
             except Exception as exc:
                 raise CommandError(f"Verification Celery impossible ({type(exc).__name__}).") from None
-        if options["check_meta"]:
+        if options["check_meta"] or options["require_official_number"]:
             if not settings.WHATSAPP_TOKEN or not settings.WHATSAPP_PHONE_ID:
                 raise CommandError("Identifiants Meta absents. Aucun appel effectue.")
-            endpoint = urlsplit(settings.WHATSAPP_API_URL)
+            try:
+                endpoint = urlsplit(platform_message_endpoint())
+            except ValueError as exc:
+                raise CommandError(str(exc)) from None
             if endpoint.scheme != "https" or endpoint.hostname != "graph.facebook.com":
                 raise CommandError("Le diagnostic exige un endpoint HTTPS officiel Meta.")
             version = endpoint.path.strip("/").split("/")[0]
@@ -61,15 +71,24 @@ class Command(BaseCommand):
                     raise CommandError("WABA ID invalide.")
                 queries.append((f"{base}/{options['waba_id']}/message_templates",
                     {"fields": "name,status,language", "limit": 100}))
-            for url, params in queries:
+            for index, (url, params) in enumerate(queries):
                 try:
                     response = requests.get(url, headers=headers, params=params, timeout=15)
                     data = response.json()
+                    if not isinstance(data, dict):
+                        raise ValueError("Réponse Meta inattendue.")
                 except (requests.RequestException, ValueError) as exc:
                     raise CommandError(f"Meta inaccessible ({type(exc).__name__}).") from None
                 if response.status_code != 200:
                     error = data.get("error", {})
                     raise CommandError(f"Meta HTTP {response.status_code}, code {error.get('code')}: {error.get('message', '')[:400]}")
+                if not index and options["require_official_number"]:
+                    registered = re.sub(r"\D", "", str(data.get("display_phone_number") or ""))
+                    if data.get("id") != settings.WHATSAPP_PHONE_ID or registered != ESHELLE_WHATSAPP_NUMBER:
+                        raise CommandError(
+                            f"Le WHATSAPP_PHONE_ID actuel correspond à {registered or 'un numéro inconnu'}. "
+                            f"Configurez l’identifiant Meta de +{ESHELLE_WHATSAPP_NUMBER}."
+                        )
                 if "data" in data:
                     self.stdout.write(json.dumps({"templates": data["data"],
                         "more_templates": bool(data.get("paging", {}).get("next"))}, ensure_ascii=False))

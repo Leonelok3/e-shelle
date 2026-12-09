@@ -102,7 +102,7 @@ class PharmacieAdmin(admin.ModelAdmin):
         }),
         ("CONTACT", {
             "fields": ("telephone", "whatsapp", "whatsapp_msg"),
-            "description": "Le numéro WhatsApp doit être sans + (ex: 237680625082)"
+            "description": "Le numéro WhatsApp doit être sans + (ex: 237687156257)"
         }),
         ("SERVICE & HORAIRES", {
             "fields": ("horaires", "garde", "garde_info", "livraison", "delai_livraison"),

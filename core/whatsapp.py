@@ -2,11 +2,10 @@
 import re
 from urllib.parse import quote
 
-from django.conf import settings
-from core.branding import CANADA_BRAND, CANADA_PHONE, public_text
+from core.branding import CANADA_BRAND, CANADA_PHONE, ESHELLE_WHATSAPP_NUMBER, public_text
 
 
-DEFAULT_SUPPORT_NUMBER = "237680625082"
+DEFAULT_SUPPORT_NUMBER = ESHELLE_WHATSAPP_NUMBER
 
 
 def public_whatsapp_number(number, country=""):
@@ -24,16 +23,7 @@ def public_whatsapp_number(number, country=""):
 
 
 def support_whatsapp_number() -> str:
-    raw = (
-        getattr(settings, "WHATSAPP_SUPPORT", "")
-        or getattr(settings, "AUTO_WHATSAPP_CONTACT", "")
-        or getattr(settings, "IMMO_WHATSAPP_CONTACT", "")
-        or DEFAULT_SUPPORT_NUMBER
-    )
-    number = "".join(ch for ch in str(raw) if ch.isdigit())
-    if number.startswith("237"):
-        return number
-    return f"237{number}" if number else DEFAULT_SUPPORT_NUMBER
+    return DEFAULT_SUPPORT_NUMBER
 
 
 def whatsapp_url(message: str, number: str | None = None) -> str:
