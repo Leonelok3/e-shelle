@@ -1,16 +1,18 @@
 import math
 import os
-import wave
+import shutil
 import subprocess
+import wave
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import requests
 from django.conf import settings
 from django.core.files import File
 
+from . import openai_realtime
 
 SAMPLE_RATE = 44100
-OPENAI_TTS_URL = "https://api.openai.com/v1/audio/speech"
 ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1"
 
 
@@ -126,7 +128,7 @@ def generate_voiceover_audio(job):
 
 
 def _generate_openai_voiceover(job):
-    """Appelle l'API OpenAI Text-to-Speech (tts-1-hd) pour produire un vrai fichier audio parle."""
+    """Génère une voix-off Realtime et conserve le format MP3 attendu par AdGen."""
     api_key = getattr(settings, "OPENAI_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY n'est pas configuree sur le serveur.")
@@ -135,32 +137,23 @@ def _generate_openai_voiceover(job):
     if not script:
         raise ValueError("Le texte de la voix-off est vide.")
 
-    response = requests.post(
-        OPENAI_TTS_URL,
-        headers={"Authorization": f"Bearer {api_key}"},
-        json={
-            "model": "tts-1-hd",
-            "voice": job.openai_voice or "nova",
-            "input": script[:4000],
-            "response_format": "mp3",
-        },
-        timeout=90,
-    )
-    if response.status_code >= 400:
-        message = "Erreur de l'API OpenAI Text-to-Speech."
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("L'encodage MP3 est temporairement indisponible.")
+    pcm = openai_realtime.generate_pcm(api_key, script[:4000], job.openai_voice or "nova")
+    with TemporaryDirectory() as directory:
+        media_path = Path(directory) / f"voiceover_{job.pk}.mp3"
         try:
-            message = response.json().get("error", {}).get("message", message)
-        except ValueError:
-            pass
-        raise RuntimeError(message)
-
-    media_path = _media_output_path("voiceovers", f"voiceover_{job.pk}.mp3")
-    media_path.write_bytes(response.content)
-
-    with media_path.open("rb") as fh:
-        job.audio_file.save(media_path.name, File(fh), save=False)
-    # Estimation simple : ~2,5 mots par seconde en lecture naturelle.
-    job.duration_seconds = math.ceil(audio_duration(media_path))
+            subprocess.run(
+                [ffmpeg, "-nostdin", "-v", "error", "-f", "s16le", "-ar", str(openai_realtime.SAMPLE_RATE),
+                 "-ac", "1", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "96k", str(media_path)],
+                input=pcm, capture_output=True, timeout=30, check=True,
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise RuntimeError("L'encodage MP3 de la voix-off a échoué.") from None
+        job.duration_seconds = math.ceil(audio_duration(media_path))
+        with media_path.open("rb") as fh:
+            job.audio_file.save(media_path.name, File(fh), save=False)
     job.status = job.Status.DONE
     job.error_message = ""
     job.save(update_fields=["audio_file", "duration_seconds", "status", "error_message"])

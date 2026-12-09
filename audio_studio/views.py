@@ -80,7 +80,7 @@ class VoiceOverCreateView(PaidAdGenRequiredMixin, CreateView):
 
     def form_valid(self, form):
         # Preflight errors must never consume a customer's allowance.
-        if not shutil.which("ffprobe"):
+        if not shutil.which("ffprobe") or (form.cleaned_data["mode"] == "local" and not shutil.which("ffmpeg")):
             form.add_error(None, "La préparation audio est temporairement indisponible. Aucun quota consommé.")
             return self.form_invalid(form)
         if not (getattr(settings, "OPENAI_API_KEY", "") or os.getenv("OPENAI_API_KEY")) and form.cleaned_data["mode"] == "local":
