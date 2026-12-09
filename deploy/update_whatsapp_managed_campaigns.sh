@@ -105,14 +105,14 @@ for service in "${services[@]}"; do
     systemctl is-active --quiet "$service"
 done
 
-curl_options=(--silent --show-error --retry 5 --retry-delay 2 --max-time 15)
+curl_options=(-q --silent --show-error --retry 5 --retry-delay 2 --max-time 15)
 landing=$(curl "${curl_options[@]}" --fail --compressed "https://e-shelle.com/campagnes-whatsapp-sms/?release=$RELEASE")
 grep -F '/whatsapp-commerce/campaigns/' <<< "$landing" >/dev/null
-curl "${curl_options[@]}" --fail --compressed "https://e-shelle.com/static/$ASSET?release=$RELEASE" +    | cmp -s "static/$ASSET" -
-campaigns=$(curl "${curl_options[@]}" -o /dev/null -w '%{http_code}|%{redirect_url}' +    "https://e-shelle.com/whatsapp-commerce/campaigns/?release=$RELEASE")
+curl "${curl_options[@]}" --fail --compressed "https://e-shelle.com/static/$ASSET?release=$RELEASE" | cmp -s "static/$ASSET" -
+campaigns=$(curl "${curl_options[@]}" -o /dev/null -w '%{http_code}|%{redirect_url}' "https://e-shelle.com/whatsapp-commerce/campaigns/?release=$RELEASE")
 [[ $campaigns == '302|'*'/login/?next='* ]]
 
-opt_in=$(curl "${curl_options[@]}" -o /dev/null -w '%{http_code}' +    "https://e-shelle.com/whatsapp/inscription/?release=$RELEASE")
+opt_in=$(curl "${curl_options[@]}" -o /dev/null -w '%{http_code}' "https://e-shelle.com/whatsapp/inscription/?release=$RELEASE")
 case "$opt_in" in
     200) printf 'Formulaire WhatsApp accessible.\n' ;;
     404)
