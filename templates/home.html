@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static es_home i18n whatsapp_opt_in %}
+{% load static es_home i18n whatsapp_opt_in versioned_assets %}
 
 {% block title %}{% translate "E‑Shelle | Fiche entreprise, WhatsApp Business et agent IA" %}{% endblock %}
 {% block meta_description %}{% translate "Présente tes offres sur une fiche publique, réponds sur WhatsApp et active un agent IA ou des campagnes selon ton activité. Pour les PME d’Afrique et de la diaspora." %}{% endblock %}
@@ -12,6 +12,10 @@
 {% block body_class %}es-home-page{% endblock %}
 {% block font_styles %}{% endblock %}
 {% block site_ads %}<template id="es-home-deferred-ads">{{ block.super }}</template>{% endblock %}
+{% block premium_styles %}
+  <link rel="stylesheet" href="{% versioned_static 'css/eshelle-premium.css' %}" media="print" onload="this.media='all'">
+  <noscript>{{ block.super }}</noscript>
+{% endblock %}
 {% block vendors_css %}{% endblock %}
 {% block lesson_styles %}{% endblock %}
 {% block lesson_scripts %}{% endblock %}
@@ -23,8 +27,12 @@
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=home-paths">
   <link rel="stylesheet" href="{% static 'css/es-home-redesign.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">
-  <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation">
+  <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation" media="print" onload="this.media='all'">
+  <noscript>
+    <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">
+    <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation">
+  </noscript>
 {% endblock %}
 {% block extra_js %}
   {% include "partials/es_home/scripts.html" %}

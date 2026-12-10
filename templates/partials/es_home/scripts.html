@@ -7,15 +7,15 @@
     let timer;
     const loadAds = () => {
       window.clearTimeout(timer);
-      window.removeEventListener('scroll', loadAds);
+      window.removeEventListener('pointerdown', loadAds);
       const script = document.createElement('script');
       script.src = original.src;
       script.async = true;
       script.crossOrigin = original.crossOrigin;
       document.head.appendChild(script);
     };
-    window.addEventListener('scroll', loadAds, { once: true, passive: true });
-    timer = window.setTimeout(loadAds, 12000);
+    window.addEventListener('pointerdown', loadAds, { once: true, passive: true });
+    timer = window.setTimeout(loadAds, 20000);
   })();
 
   (() => {
