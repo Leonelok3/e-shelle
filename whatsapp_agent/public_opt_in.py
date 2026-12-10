@@ -1,4 +1,6 @@
 import re
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from struct import Struct
 from urllib.parse import urlencode
 
 from django import forms
@@ -18,11 +20,21 @@ from whatsapp_commerce.services import normalize_phone
 from .models import ContactWhatsApp
 
 
-SOURCES = ("accueil", "formations", "boutique", "campagnes", "direct")
+# Once issued, a source ID must keep the same meaning for the lifetime of a code.
+SOURCES = {
+    "accueil": 1, "formations": 2, "boutique": 3, "campagnes": 4, "tarifs": 5,
+    "restaurant": 6, "boutique-en-ligne": 7, "immobilier": 8, "agents-ia": 9, "direct": 10,
+}
+SOURCE_BY_ID = {source_id: source for source, source_id in SOURCES.items()}
 SOURCE_PREFIX = "site_opt_in:v1:"
 CONFIRMED_SOURCE = "website_confirmed"
 TOKEN_SALT = "whatsapp-agent.website-marketing-v1"
-MARKER = "E-SHELLE OPTIN "
+LEGACY_MARKER = "E-SHELLE OPTIN "
+CODE_SALT = "whatsapp-agent.website-marketing-short-v1"
+CODE_PAYLOAD = Struct(">QB")
+CODE_TAG_SIZE = 9
+CODE_TTL = 900
+CODE_MARKERS = {"fr": "Code E-Shelle : ", "en": "E-Shelle code: "}
 DECLARATIONS = {
     "fr": "J’accepte de recevoir les offres et nouveautés d’E-Shelle sur WhatsApp.",
     "en": "I agree to receive offers and updates from E-Shelle on WhatsApp.",
@@ -75,6 +87,47 @@ def _phone_fingerprint(number):
     return salted_hmac(TOKEN_SALT, number, algorithm="sha256").hexdigest()
 
 
+def _code_tag(payload, number, language):
+    scope = f"{settings.WHATSAPP_PHONE_ID}:{number}:{language}:".encode("ascii")
+    return salted_hmac(CODE_SALT, scope + payload, algorithm="sha256").digest()[:CODE_TAG_SIZE]
+
+
+def _make_code(number, source, language):
+    issued_ms = int(timezone.now().timestamp() * 1000)
+    payload = CODE_PAYLOAD.pack(issued_ms, SOURCES[source])
+    return urlsafe_b64encode(payload + _code_tag(payload, number, language)).decode("ascii")
+
+
+def _short_code_proof(code, number, language):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{24}", code):
+        return None
+    raw = urlsafe_b64decode(code)
+    payload, tag = raw[:CODE_PAYLOAD.size], raw[CODE_PAYLOAD.size:]
+    if not constant_time_compare(tag, _code_tag(payload, number, language)):
+        return None
+    issued_ms, source_id = CODE_PAYLOAD.unpack(payload)
+    issued_at = issued_ms / 1000
+    source = SOURCE_BY_ID.get(source_id)
+    if source is None or not 0 <= timezone.now().timestamp() - issued_at <= CODE_TTL:
+        return None
+    return source, language, issued_at
+
+
+def _legacy_proof(token, number, declaration):
+    try:
+        proof = signing.loads(token, salt=TOKEN_SALT, max_age=CODE_TTL)
+    except signing.BadSignature:
+        return None
+    if (
+        proof["inbox"] != settings.WHATSAPP_PHONE_ID
+        or DECLARATIONS.get(proof["language"]) != declaration
+        or proof["source"] not in SOURCES
+        or not constant_time_compare(proof["phone"], _phone_fingerprint(number))
+    ):
+        return None
+    return proof["source"], proof["language"], proof["issued_at"]
+
+
 @never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
 def website_opt_in(request):
@@ -89,14 +142,8 @@ def website_opt_in(request):
         form = WebsiteOptInForm(request.POST)
         if form.is_valid():
             language = "en" if getattr(request, "LANGUAGE_CODE", "fr").startswith("en") else "fr"
-            token = signing.dumps({
-                "phone": _phone_fingerprint(form.cleaned_data["phone"]),
-                "source": form.cleaned_data["source"],
-                "language": language,
-                "issued_at": timezone.now().timestamp(),
-                "inbox": settings.WHATSAPP_PHONE_ID,
-            }, salt=TOKEN_SALT)
-            text = f"{DECLARATIONS[language]}\n{MARKER}{token}"
+            code = _make_code(form.cleaned_data["phone"], form.cleaned_data["source"], language)
+            text = f"{DECLARATIONS[language]}\n{CODE_MARKERS[language]}{code}"
             confirmation_url = f"https://wa.me/{target.lstrip('+')}?{urlencode({'text': text})}"
         else:
             status = 400
@@ -112,31 +159,30 @@ def handle_confirmation(raw_sender, text, profile_name, *, expected_inbox):
     declaration, separator, command = text.rpartition("\n")
     if not separator:
         command = text
-    if not command.startswith(MARKER):
+    language = next((key for key, marker in CODE_MARKERS.items() if command.startswith(marker)), None)
+    if not language and not command.startswith(LEGACY_MARKER):
         return None
     if not expected_inbox or len(command) > 768 or not re.fullmatch(r"[1-9][0-9]{7,14}", raw_sender or ""):
         return False
 
-    try:
-        proof = signing.loads(command.removeprefix(MARKER), salt=TOKEN_SALT, max_age=900)
-    except signing.BadSignature:
-        return False
-
     number = f"+{raw_sender}"
-    if (
-        proof["inbox"] != settings.WHATSAPP_PHONE_ID
-        or DECLARATIONS.get(proof["language"]) != declaration.strip()
-        or proof["source"] not in SOURCES
-        or not constant_time_compare(proof["phone"], _phone_fingerprint(number))
-    ):
+    declaration = declaration.strip() if separator else ""
+    if language:
+        if DECLARATIONS[language] != declaration:
+            return False
+        proof = _short_code_proof(command.removeprefix(CODE_MARKERS[language]), number, language)
+    else:
+        proof = _legacy_proof(command.removeprefix(LEGACY_MARKER), number, declaration)
+    if proof is None:
         return False
+    source, language, issued_at = proof
 
     with transaction.atomic():
         contact, _created = ContactWhatsApp.objects.select_for_update().get_or_create(
             numero=number, defaults={"nom": profile_name[:180]},
         )
         if contact.desinscrit and (
-            contact.desinscrit_le is None or proof["issued_at"] <= contact.desinscrit_le.timestamp()
+            contact.desinscrit_le is None or issued_at <= contact.desinscrit_le.timestamp()
         ):
             return False
         if (
@@ -150,7 +196,7 @@ def handle_confirmation(raw_sender, text, profile_name, *, expected_inbox):
         contact.consentement_le = now
         contact.consent_marketing = True
         contact.consent_date = now
-        contact.consent_source = f"{SOURCE_PREFIX}{proof['source']}:{proof['language']}"
+        contact.consent_source = f"{SOURCE_PREFIX}{source}:{language}"
         contact.desinscrit = False
         contact.save(update_fields=[
             "consentement_confirme", "consentement_source", "consentement_le",

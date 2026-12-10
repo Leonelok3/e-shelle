@@ -60,6 +60,7 @@
         <p id="free-listing-terms" class="es-home-start-note">{% blocktranslate with days=free_visibility_days offers=free_offer_limit %}{{ days }} jours de visibilité gratuite, jusqu’à {{ offers }} offres.{% endblocktranslate %} {% translate "Compte requis." %} {% translate "L’essai commence à la publication de ta première offre." %}</p>
         <div class="es-home-hero-links">
           <a class="es-home-text-link" href="#steps-title" data-cta="hero-journey">{% translate "Voir le parcours en six étapes" %}</a>
+          {% whatsapp_opt_in_cta "accueil" "es-home-text-link" inline=True %}
           <a class="es-home-text-link" href="#parcours-eshelle" data-cta="hero-other">{% translate "Autres parcours" %}</a>
           {% if home_country_directories %}<a class="es-home-text-link" href="#home-countries-title" data-cta="hero-countries">{% translate "Explorer par pays" %}</a>{% endif %}
         </div>
@@ -92,6 +93,7 @@
   {% include "partials/es_home/sectors.html" %}
   {% include "partials/es_home/campaigns.html" %}
   {% include "partials/es_home/sales_agent.html" %}
+  {% whatsapp_opt_in "accueil" %}
 
   {% home_prices as prices %}
   {% include "partials/es_home/pricing.html" %}
@@ -115,7 +117,6 @@
     <a class="es-home-text-link" href="{% url 'formations:catalogue' %}" data-cta="resources-training">{% translate "Formations" %}</a>
     <a class="es-home-text-link" href="{% url 'business_news' %}" data-cta="resources-news">{% translate "Actus IA et business" %}</a>
   </div>
-  {% whatsapp_opt_in "accueil" %}
   <section class="es-home-section es-home-soft" id="faq" aria-labelledby="faq-title">
     <div class="es-home-wrap es-home-faq">
       <h2 id="faq-title">{% translate "Tes questions avant de commencer" %}</h2>

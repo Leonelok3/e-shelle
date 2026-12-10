@@ -1,7 +1,7 @@
 {% load i18n static %}
 {% if form %}
-  <link rel="stylesheet" href="{% static 'css/whatsapp-opt-in.css' %}">
-  <section class="wa-opt-in" aria-labelledby="{{ form.phone.id_for_label }}-title">
+  <link rel="stylesheet" href="{% static 'css/whatsapp-opt-in.css' %}?v=20261210-1">
+  <section class="wa-opt-in"{% if opt_in_section_id %} id="{{ opt_in_section_id }}" tabindex="-1"{% endif %} aria-labelledby="{{ form.phone.id_for_label }}-title">
     <div>
       <h2 id="{{ form.phone.id_for_label }}-title">{% translate "Les nouveautés E-Shelle sur WhatsApp" %}</h2>
       <p>{% translate "Recevez les offres, les nouvelles formations et les actualités E-Shelle." %}</p>

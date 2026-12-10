@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n page_demos %}
+{% load static i18n page_demos whatsapp_opt_in %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}AI agent agency for Africa and the diaspora | E-Shelle{% else %}Agence d’agents IA pour l’Afrique et la diaspora | E-Shelle{% endif %}{% endblock %}
 {% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Find an AI agent for WhatsApp sales, appointments or marketing. E-Shelle helps businesses in Africa and the diaspora plan a launch in French or English.{% else %}Trouve un agent IA pour tes ventes sur WhatsApp, tes rendez-vous ou ton marketing. E-Shelle accompagne les entreprises d’Afrique et de la diaspora en français et en anglais.{% endif %}{% endblock %}
@@ -21,6 +21,7 @@
         <div class="es-home-actions">
           <a class="es-home-btn es-home-btn-primary" href="#diagnostic">{% if LANGUAGE_CODE == 'en' %}Choose my first task{% else %}Choisir ma première tâche{% endif %} <span aria-hidden="true">→</span></a>
           <a class="es-home-btn es-home-btn-outline" href="{% url 'business:agents_home' %}">{% translate "Ouvrir Mes agents" %}</a>
+          {% whatsapp_opt_in_cta "agents-ia" "es-home-btn es-home-btn-outline" %}
         </div>
       </div>
       <nav class="es-agents-hero-panel" id="diagnostic" aria-labelledby="diagnostic-title">

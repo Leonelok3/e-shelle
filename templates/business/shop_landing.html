@@ -1,4 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
+{% load whatsapp_opt_in %}
 {% block page_class %}shop-sales-page{% endblock %}
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Online store for African businesses | E-Shelle{% else %}Boutique en ligne pour les commerces africains | E-Shelle{% endif %}{% endblock %}
 {% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Share your products, prices and photos with customers in Africa and the diaspora through an E-Shelle catalogue.{% else %}Présente tes produits, tes prix et tes photos aux clients d’Afrique et de la diaspora dans un catalogue E-Shelle.{% endif %}{% endblock %}
@@ -21,7 +22,12 @@
   <span class="shop-float-tag">📱 Lisible sur téléphone</span>
 </div>
 {% endblock %}
-{% block top_cta %}<div class="sales-cta-wrap"><a class="sales-cta" href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}Create my free shop →{% else %}Créer ma boutique gratuite →{% endif %}</a></div>{% endblock %}
+{% block top_cta %}
+  <div class="sales-cta-wrap">
+    <a class="sales-cta" href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}Create my free shop →{% else %}Créer ma boutique gratuite →{% endif %}</a>
+    {% whatsapp_opt_in_cta "boutique-en-ligne" "shop-opt-in" %}
+  </div>
+{% endblock %}
 {% block sales_sections %}
 <style>
   .shop-sales-page{--sales-green:#0b7950;background:radial-gradient(ellipse at 8% 8%,#e0f1e6 0,transparent 35rem),radial-gradient(ellipse at 92% 22%,#fff0dc 0,transparent 28rem),linear-gradient(180deg,#f4f8f4,#edf4ef)}
@@ -48,7 +54,8 @@
   .shop-device-wa{margin-top:.7rem;padding:.65rem;border-radius:10px;background:#0b7950;color:#fff;text-align:center;font-size:.74rem;font-weight:900;box-shadow:0 6px 15px #0b79502b}
   .shop-device-caption{display:block;margin-top:.55rem;color:#68766d;text-align:center;font-size:.59rem}
   .shop-float-tag{position:absolute;right:0;top:13%;padding:.65rem .85rem;border:1px solid #d8e5db;border-radius:13px;background:#fff;color:#173324;font-size:.72rem;font-weight:850;box-shadow:0 10px 24px #10251b16}
-  .shop-sales-page .sales-cta-wrap{margin:1rem 0 2rem;text-align:center}
+  .shop-sales-page .sales-cta-wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.75rem 1.2rem;margin:1rem 0 2rem;text-align:center}
+  .shop-opt-in{display:inline-flex;align-items:center;min-height:44px;color:#145236;font-weight:750;text-decoration:underline;text-underline-offset:.2em}
   .shop-sales-page .sales-cta-wrap .sales-cta{min-height:58px;padding:1rem 1.6rem;border-radius:15px;font-size:1rem}
   .shop-sales-page .sales-grid{gap:1.2rem;margin:2.5rem 0}
   .shop-sales-page .sales-card{min-height:230px;padding:clamp(1.5rem,3vw,2.1rem);border:1px solid #d4e4d8;border-radius:22px;background:#f5faf6;box-shadow:0 14px 34px #0b251110}

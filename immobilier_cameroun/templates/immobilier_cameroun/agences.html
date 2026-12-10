@@ -1,5 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
-{% load static i18n page_demos es_home %}
+{% load static i18n page_demos es_home whatsapp_opt_in %}
 {% block body_class %}estate-landing{% endblock %}
 {% block page_class %}estate-sales{% endblock %}
 {% block title %}{% translate "Agent WhatsApp pour agences immobilières | E-Shelle" %}{% endblock %}
@@ -23,6 +23,7 @@
   <div class="estate-actions">
     <a class="sales-cta" href="{% url 'business:onboarding' %}?module=immobilier{% if agency_plans %}&amp;plan=business{% endif %}">{% translate "Créer ma fiche agence" %}</a>
     <a class="estate-secondary" href="{% url 'immobilier:liste_biens' %}">{% translate "Voir les biens à louer ou à vendre" %} <span aria-hidden="true">→</span></a>
+    {% whatsapp_opt_in_cta "immobilier" "estate-secondary" %}
   </div>
 {% endblock %}
 {% block sales_sections %}

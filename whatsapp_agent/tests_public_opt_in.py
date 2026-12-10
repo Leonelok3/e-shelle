@@ -6,9 +6,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from .models import Campagne, ContactWhatsApp, MessageEnvoi, MessageWhatsApp
 from .tasks import envoyer_message_task, lancer_campagne_direct
@@ -27,12 +29,15 @@ class WebsiteOptInTests(TestCase):
         self.url = reverse("whatsapp_agent:wa_website_opt_in")
         self.webhook_url = reverse("whatsapp_agent:wa_webhook")
 
-    def confirmation_text(self):
-        response = self.client.post(self.url, {"phone": self.number, "consent": "on", "source": "formations"})
+    def confirmation_text(self, source="formations"):
+        response = self.client.post(self.url, {"phone": self.number, "consent": "on", "source": source})
         self.assertContains(response, "Confirmez votre inscription", status_code=200)
         link = urlsplit(response.context["confirmation_url"])
         self.assertEqual((link.netloc, link.path), ("wa.me", "/237699123456"))
         text = parse_qs(link.query)["text"][0]
+        declaration, code_line = text.splitlines()
+        self.assertEqual(declaration, "J’accepte de recevoir les offres et nouveautés d’E-Shelle sur WhatsApp.")
+        self.assertRegex(code_line, r"^Code E-Shelle : [A-Za-z0-9_-]{24}$")
         self.assertNotIn(self.number, text)
         self.assertIn("no-store", response.headers["Cache-Control"])
         return text
@@ -60,6 +65,8 @@ class WebsiteOptInTests(TestCase):
                 self.assertContains(response, f'action="{self.url}"')
                 self.assertContains(response, f'name="source" value="{source}"')
                 self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                self.assertContains(response, f'href="#whatsapp-opt-in-{source}"')
+                self.assertContains(response, f'id="whatsapp-opt-in-{source}"', count=1)
         response = client.post(self.url, {"phone": self.number, "source": "direct", "consent": "on"})
         self.assertEqual(response.status_code, 403)
         for data in (
@@ -70,10 +77,31 @@ class WebsiteOptInTests(TestCase):
             self.assertEqual(self.client.post(self.url, data).status_code, 400)
         self.assertFalse(ContactWhatsApp.objects.exists())
 
+    def test_public_ctas_open_the_signup_form_with_the_originating_page(self):
+        for route, source in (
+            ("tarifs", "tarifs"), ("restaurant_landing", "restaurant"),
+            ("shop_landing", "boutique-en-ligne"), ("immobilier:offres_agences", "immobilier"),
+            ("public_agents", "agents-ia"),
+        ):
+            with self.subTest(route=route):
+                signup = f"{self.url}?source={source}"
+                response = self.client.get(reverse(route), HTTP_ACCEPT_LANGUAGE="en")
+                self.assertContains(response, "Get E-Shelle offers on WhatsApp")
+                self.assertContains(response, f'href="{signup}"')
+                self.assertContains(self.client.get(signup), f'name="source" value="{source}"')
+
+        text = self.confirmation_text(source="immobilier")
+        self.assertFalse(ContactWhatsApp.objects.exists())
+        self.assertEqual(self.incoming(text).status_code, 200)
+        contact = ContactWhatsApp.objects.get(numero=self.number)
+        self.assertTrue(contact.consent_marketing)
+        self.assertEqual(contact.consent_source, "site_opt_in:v1:immobilier:fr")
+
     @override_settings(WHATSAPP_MARKETING_OPT_IN_NUMBER="")
     def test_public_forms_remain_hidden_until_the_receiving_number_is_configured(self):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertNotContains(self.client.get(reverse("formations:catalogue")), f'action="{self.url}"')
+        self.assertNotContains(self.client.get(reverse("tarifs")), f'href="{self.url}?source=tarifs"')
 
     def test_english_subscription_can_be_confirmed(self):
         response = self.client.post(
@@ -83,6 +111,7 @@ class WebsiteOptInTests(TestCase):
         self.assertContains(response, "Confirm your subscription in WhatsApp")
         text = parse_qs(urlsplit(response.context["confirmation_url"]).query)["text"][0]
         self.assertTrue(text.startswith("I agree to receive offers and updates"))
+        self.assertRegex(text.splitlines()[1], r"^E-Shelle code: [A-Za-z0-9_-]{24}$")
         self.assertEqual(self.incoming(text).status_code, 200)
         self.assertEqual(ContactWhatsApp.objects.get(numero=self.number).consent_source, "site_opt_in:v1:direct:en")
 
@@ -94,13 +123,15 @@ class WebsiteOptInTests(TestCase):
         self.assertEqual(self.incoming(text, phone_id="999").status_code, 200)
         self.assertEqual(self.incoming(text, waba_id="999").status_code, 200)
         self.assertEqual(self.incoming(text.replace("offres", "échanges")).status_code, 200)
+        changed_code = text[:-1] + ("B" if text.endswith("A") else "A")
+        self.assertEqual(self.incoming(changed_code).status_code, 200)
         self.assertFalse(ContactWhatsApp.objects.exists())
 
         self.assertEqual(self.incoming(text).status_code, 200)
         original = ContactWhatsApp.objects.get(numero=self.number)
         inbox = MessageWhatsApp.objects.get()
         self.assertIn("Inscription", inbox.texte)
-        self.assertNotIn("E-SHELLE OPTIN", inbox.texte)
+        self.assertNotIn("Code E-Shelle", inbox.texte)
         self.assertTrue(original.consent_marketing)
         self.assertFalse(original.consent_service)
         self.assertIsNone(original.consent_entity)
@@ -151,6 +182,20 @@ class WebsiteOptInTests(TestCase):
         self.incoming(text)
         self.assertTrue(ContactWhatsApp.objects.get(numero=self.number).desinscrit)
         ContactWhatsApp.objects.all().delete()
-        with patch("django.core.signing.time.time", return_value=timezone.now().timestamp() + 901):
+        with patch("whatsapp_agent.public_opt_in.timezone.now", return_value=timezone.now() + timedelta(seconds=901)):
             self.incoming(text)
         self.assertFalse(ContactWhatsApp.objects.exists())
+
+    def test_old_format_still_confirms_during_its_original_validity(self):
+        salt = "whatsapp-agent.website-marketing-v1"
+        token = signing.dumps({
+            "phone": salted_hmac(salt, self.number, algorithm="sha256").hexdigest(),
+            "source": "formations",
+            "language": "fr",
+            "issued_at": timezone.now().timestamp(),
+            "inbox": settings.WHATSAPP_PHONE_ID,
+        }, salt=salt)
+        message = "J’accepte de recevoir les offres et nouveautés d’E-Shelle sur WhatsApp.\nE-SHELLE OPTIN " + token
+
+        self.assertEqual(self.incoming(message).status_code, 200)
+        self.assertTrue(ContactWhatsApp.objects.get(numero=self.number).consent_marketing)

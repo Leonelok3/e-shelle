@@ -1,5 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
-{% load i18n es_home page_demos static %}
+{% load i18n es_home page_demos static whatsapp_opt_in %}
 
 {% block page_class %}restaurant-sales-page{% endblock %}
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Online menu and WhatsApp for restaurants{% else %}Menu en ligne et WhatsApp pour restaurants{% endif %} | E-Shelle{% endblock %}
@@ -27,6 +27,7 @@
     <div class="restaurant-actions">
       <a class="es-dir-button es-dir-button-primary" href="{% url 'business:onboarding' %}?module=resto&amp;plan=free">{% if LANGUAGE_CODE == 'en' %}Create my free profile{% else %}Créer ma fiche gratuite{% endif %}</a>
       <a class="es-dir-button es-dir-button-outline" href="#oasis-lounge-video">{% if LANGUAGE_CODE == 'en' %}See the Oasis Lounge example{% else %}Voir l’exemple Oasis Lounge{% endif %} <span aria-hidden="true">↓</span></a>
+      {% whatsapp_opt_in_cta "restaurant" "es-dir-button es-dir-button-outline" %}
     </div>
     <p>{% if LANGUAGE_CODE == 'en' %}Up to 5 offers. Your free profile is visible for 14 days.{% else %}Jusqu’à 5 offres. Ta fiche gratuite reste visible 14 jours.{% endif %}</p>
   </div>
