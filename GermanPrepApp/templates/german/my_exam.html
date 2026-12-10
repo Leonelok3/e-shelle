@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Mon examen d’allemand | DeutschSpace{% endblock %}
+{% block body_class %}de-study-page{% endblock %}
+{% block extra_css %}{{ block.super }}{% include "german/partials/catalogue_css.html" %}{% endblock %}
+{% block content %}
+<div class="de-catalogue">
+  <div class="de-shell">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:exam_hub' %}">← Catalogue des examens</a>
+      <a class="de-back" href="{% url 'allemagne_travel_project' %}">Mon projet Allemagne</a>
+      <h1>Mon examen</h1>
+      {% if goal %}
+        <p>{{ goal.exam.title }} · <time datetime="{{ goal.exam_date|date:'Y-m-d' }}">{{ goal.exam_date|date:"j F Y" }}</time></p>
+        <p>{% if days_remaining < 0 %}La date prévue est passée.{% elif days_remaining == 0 %}Ton examen est aujourd’hui.{% else %}{{ days_remaining }} jour{{ days_remaining|pluralize }} avant l’examen.{% endif %} {{ completed_count }}/{{ lesson_count }} leçons terminées.</p>
+        <div class="de-actions">
+          {% if resume %}<a class="de-button de-button-light" href="{% url 'germanprep:lesson_detail' goal.exam.slug resume.pk %}">Reprendre ma préparation</a>{% endif %}
+          {% if has_mock %}<a class="de-back" href="{% url 'germanprep:mock_home' goal.exam.slug %}">Examen blanc ÖSD</a>{% endif %}
+          <a class="de-back" href="{% url 'germanprep:exam_skills' goal.exam.slug %}">Mon bilan par compétence</a>
+        </div>
+      {% else %}
+        <p>Choisis un examen et sa date pour obtenir ton planning de révision et retrouver facilement la dernière leçon entamée.</p>
+      {% endif %}
+    </header>
+    <form class="de-filters de-goal-form" method="post">
+      {% csrf_token %}
+      {{ goal_form.non_field_errors }}
+      <label for="{{ goal_form.exam.id_for_label }}">{{ goal_form.exam.label }}
+        {{ goal_form.exam.errors }} {{ goal_form.exam }}
+      </label>
+      <label for="{{ goal_form.exam_date.id_for_label }}">{{ goal_form.exam_date.label }}
+        {{ goal_form.exam_date.errors }} {{ goal_form.exam_date }}
+      </label>
+      <button class="de-button" type="submit">{% if goal %}Mettre à jour mon objectif{% else %}Créer mon planning{% endif %}</button>
+    </form>
+    {% if schedule %}
+      <section class="de-group" aria-labelledby="de-schedule">
+        <h2 id="de-schedule">Mon planning hebdomadaire</h2>
+        <p>Les leçons déjà terminées sortent du planning. Jusqu’à cinq leçons sont proposées par semaine, sur les huit prochaines semaines.</p>
+        <div class="de-grid">
+          {% for week in schedule %}
+            <article class="de-card">
+              <p class="de-meta">{{ week.start|date:"j M" }} – {{ week.end|date:"j M Y" }}</p>
+              <h3>{{ week.kind }}</h3>
+              {% if week.lessons %}
+                <ul class="de-results">
+                  {% for lesson in week.lessons %}
+                    <li><a href="{% url 'germanprep:lesson_detail' goal.exam.slug lesson.pk %}">{{ lesson.title }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p>Revois tes corrections et entraîne-toi sur un sujet modèle avant de faire un nouveau bilan.</p>
+              {% endif %}
+              {% if week.review %}<p><strong>Priorité · {{ week.review.label }}</strong><br>{{ week.review.tip }}</p>{% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+    {% if goal %}
+      <section class="de-group" aria-labelledby="de-skills">
+        <h2 id="de-skills">Mes progrès par compétence</h2>
+        {% include "german/partials/skill_report.html" with exam=goal.exam %}
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

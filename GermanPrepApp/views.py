@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from django.db.models import Avg, Max
+from django.db.models import Avg, Exists, Max, OuterRef, Q
 import json, os, tempfile, logging
 _log = logging.getLogger(__name__)
 from django.conf import settings
@@ -11,11 +11,13 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import (
     GERMAN_LEVEL_CHOICES,
     GermanExam,
     GermanLesson,
+    GermanLessonProgress,
     GermanExercise,
     GermanResource,
     GermanPlacementQuestion,
@@ -25,6 +27,8 @@ from .models import (
     GermanEOSubmission,
     GermanEESubmission,
 )
+from .osd_mock import MOCKS
+from .onset_practice import TEXTS as ONSET_LEVELS
 
 # =============================
 # CLIENT OPENAI - COACH IA ALLEMAND
@@ -76,17 +80,29 @@ def _level_from_score(score: float) -> str:
 #  HOME / HUB ALLEMAND
 # =========================
 
+def _active_exams():
+    return GermanExam.objects.filter(is_active=True).annotate(
+        has_practice_questions=Exists(GermanExercise.objects.filter(lesson__exam_id=OuterRef("pk"))),
+    )
+
+
+def _exams_at_level(exams, level):
+    return exams.filter(Q(level=level) | Q(level_floor__gt="", level_floor__lte=level, level__gte=level))
+
+
 def home(request):
     exams = (
-        GermanExam.objects
-        .filter(is_active=True)
+        _active_exams()
+        .filter(audience="general", level_floor="")
         .order_by("level", "exam_type", "title")
     )
 
     levels = ["A1", "A2", "B1", "B2", "C1", "C2"]
     exams_by_level = {lvl: [] for lvl in levels}
-    for exam in exams:
-        exams_by_level[exam.level].append(exam)
+    priority = {"GOETHE": 0, "OSD": 1, "TELC": 2}
+    for exam in sorted(exams, key=lambda exam: priority.get(exam.exam_type, 3)):
+        if len(exams_by_level[exam.level]) < 3:
+            exams_by_level[exam.level].append(exam)
 
     profile = None
     last_sessions = []
@@ -138,9 +154,9 @@ def level_detail(request, level_code: str):
     if level_code not in LEVEL_LABELS:
         return redirect("germanprep:home")
 
-    exams = GermanExam.objects.filter(level=level_code, is_active=True)
-    lessons = GermanLesson.objects.filter(exam__level=level_code).select_related("exam")
-    resources = GermanResource.objects.filter(exam__level=level_code).select_related("exam", "lesson")
+    exams = _exams_at_level(_active_exams(), level_code).order_by("exam_type", "title")
+    lessons = GermanLesson.objects.filter(exam__in=exams, exam__guided_practice=False).select_related("exam")
+    resources = GermanResource.objects.filter(exam__in=exams).select_related("exam", "lesson")
 
     profile = None
     sessions = []
@@ -148,7 +164,7 @@ def level_detail(request, level_code: str):
         profile = _get_or_create_profile(request.user)
         sessions = (
             GermanTestSession.objects
-            .filter(user=request.user, exam__level=level_code)
+            .filter(user=request.user, exam__level=level_code, exam__level_floor="")
             .select_related("exam")
             .order_by("-started_at")[:5]
         )
@@ -159,6 +175,7 @@ def level_detail(request, level_code: str):
         "level_description": LEVEL_DESCRIPTIONS[level_code],
         "profile": profile,
         "exams": exams,
+        "mock_slugs": MOCKS,
         "lessons": lessons,
         "resources": resources,
         "sessions": sessions,
@@ -215,7 +232,7 @@ def placement_test(request):
 # =========================
 
 def exam_detail(request, exam_slug):
-    exam = get_object_or_404(GermanExam, slug=exam_slug, is_active=True)
+    exam = get_object_or_404(_active_exams(), slug=exam_slug)
 
     lessons = exam.lessons.all()
     exam_resources = exam.resources.filter(lesson__isnull=True)
@@ -258,6 +275,7 @@ def exam_detail(request, exam_slug):
 
     context = {
         "exam": exam,
+        "has_mock": exam.slug in MOCKS,
         "lessons": lessons,
         "exam_resources": exam_resources,
         "past_exams": past_exams,
@@ -277,6 +295,8 @@ def get_lesson_prompt(lesson) -> str:
     """
     Retourne la consigne spécifique pour les exercices d'expression orale/écrite.
     """
+    if lesson.practice_prompt:
+        return format_html('<strong>Consigne</strong><p lang="de">{}</p>', lesson.practice_prompt)
     prompts = {
         # A1
         "Sich vorstellen und einfache Fragen stellen (A1)": (
@@ -335,6 +355,9 @@ def get_lesson_prompt(lesson) -> str:
 def lesson_detail(request, exam_slug, lesson_id):
     exam = get_object_or_404(GermanExam, slug=exam_slug, is_active=True)
     lesson = get_object_or_404(GermanLesson, id=lesson_id, exam=exam)
+    next_lesson = exam.lessons.filter(
+        Q(order__gt=lesson.order) | Q(order=lesson.order, pk__gt=lesson.pk),
+    ).order_by("order", "pk").first()
 
     resources = lesson.resources.all()
     exercises = lesson.exercises.all()
@@ -342,10 +365,18 @@ def lesson_detail(request, exam_slug, lesson_id):
     consigne = None
     if lesson.skill in ("SPRECHEN", "SCHREIBEN"):
         consigne = get_lesson_prompt(lesson)
+    lesson_progress = None
+    if request.user.is_authenticated and request.method == "GET":
+        lesson_progress, _ = GermanLessonProgress.objects.update_or_create(
+            user=request.user, lesson=lesson, defaults={"visited_at": timezone.now()},
+        )
 
     context = {
         "exam": exam,
         "lesson": lesson,
+        "onset_level": lesson.title[:2] if lesson.title[:2] in ONSET_LEVELS else "A2",
+        "next_lesson": next_lesson,
+        "lesson_progress": lesson_progress,
         "resources": resources,
         "exercises": exercises,
         "consigne": consigne,
@@ -375,9 +406,11 @@ def take_practice_test(request, exam_id):
         messages.warning(request, "Les simulations d'examen d'allemand sont réservées aux membres Premium.")
         return redirect("germany_opportunities:premium_pricing")
 
-    exercises = GermanExercise.objects.filter(lesson__exam=exam).order_by("id")
+    exercises = GermanExercise.objects.filter(lesson__exam=exam).select_related("lesson").order_by("id")
 
     if request.method == "POST":
+        if not exercises.exists():
+            return redirect("germanprep:exam_learning_path", exam_slug=exam.slug)
         correct_count = 0
         total = exercises.count()
 
@@ -392,7 +425,7 @@ def take_practice_test(request, exam_id):
             session = GermanTestSession.objects.create(user=request.user, exam=exam)
             for ex in exercises:
                 selected = request.POST.get(f"exercise_{ex.id}")
-                if selected:
+                if selected in {"A", "B", "C", "D"}:
                     GermanUserAnswer.objects.create(
                         session=session,
                         exercise=ex,
@@ -404,7 +437,7 @@ def take_practice_test(request, exam_id):
             session.total_questions = total
             session.correct_answers = correct_count
             try:
-                session.duration_seconds = int(request.POST.get("duration_seconds", 0))
+                session.duration_seconds = max(0, min(86400, int(request.POST.get("duration_seconds", 0))))
             except (TypeError, ValueError):
                 session.duration_seconds = 0
             session.save()
@@ -427,7 +460,7 @@ def take_practice_test(request, exam_id):
             }
             return redirect("germanprep:anon_result")
 
-    # Durées officielles Goethe par niveau (en secondes, CO+CE uniquement)
+    # Conserve les durées historiques des quiz Goethe déjà publiés.
     GOETHE_TIMER = {
         "A1": (20 + 20) * 60,   # Hören 20min + Lesen 20min
         "A2": (25 + 30) * 60,   # Hören 25min + Lesen 30min
@@ -436,7 +469,10 @@ def take_practice_test(request, exam_id):
         "C1": (40 + 70) * 60,   # Hören 40min + Lesen 70min
         "C2": (40 + 75) * 60,   # Hören 40min + Lesen 75min
     }
-    timer_sec = GOETHE_TIMER.get(exam.level, 45 * 60)
+    if exam.guided_practice:
+        timer_sec = max(240, exercises.count() * 90)
+    else:
+        timer_sec = GOETHE_TIMER.get(exam.level, 45 * 60) if exam.exam_type == "GOETHE" else 45 * 60
 
     context = {
         "exam": exam,
@@ -447,44 +483,27 @@ def take_practice_test(request, exam_id):
 
    
 
-#########################################################
+@login_required
 def german_test_result(request, session_id):
     """
     Résultat d'une session allemand (connecté uniquement — l'anonyme passe par anon_result).
     """
-    from .models import GermanTestSession, GermanExercise
-
-    # Sécurité : la session doit appartenir à l'utilisateur connecté
-    if request.user.is_authenticated:
-        session = get_object_or_404(GermanTestSession, id=session_id, user=request.user)
-    else:
-        session = get_object_or_404(GermanTestSession, id=session_id)
+    session = get_object_or_404(
+        GermanTestSession.objects.select_related("exam"), id=session_id, user=request.user,
+    )
 
     exam = session.exam
 
     answers = session.answers.select_related("exercise__lesson")
-    total = answers.count()
+    total = session.total_questions or answers.count()
     correct_answers = answers.filter(is_correct=True).count()
     incorrect_answers = total - correct_answers
-
-    changed = False
-    if session.total_questions != total:
-        session.total_questions = total
-        changed = True
-    if session.correct_answers != correct_answers:
-        session.correct_answers = correct_answers
-        changed = True
 
     score = session.score
     if score is None and total > 0:
         score = (correct_answers / total) * 100
-        session.score = score
-        changed = True
 
-    if changed:
-        session.save(update_fields=["total_questions", "correct_answers", "score"])
-
-    profile = _get_or_create_profile(request.user) if request.user.is_authenticated else None
+    profile = _get_or_create_profile(request.user)
     xp_gain = request.session.pop("last_german_xp_gain", None)
 
     skill_stats = {}
@@ -696,6 +715,8 @@ def progress_dashboard(request):
 
     stats_by_level = {}
     for s in sessions:
+        if s.exam.level_floor:
+            continue
         lvl = s.exam.level
         stat = stats_by_level.setdefault(
             lvl,
@@ -831,7 +852,7 @@ def _compute_german_level_stats(user):
 
     # On boucle sur les niveaux CECRL A1–C2
     for level_code, level_label in GERMAN_LEVEL_CHOICES:
-        sub = qs.filter(exam__level=level_code)
+        sub = qs.filter(exam__level=level_code, exam__level_floor="")
         if not sub.exists():
             continue
 
@@ -982,64 +1003,73 @@ def german_profile(request):
 
 
 
-@login_required
 def german_exam_hub(request):
-    """
-    Hub marketing exam d’allemand :
-    - Goethe / telc / TestDaF / DSH / Intégration
-    - liens rapides vers les examens et simulations
-    """
-    from .models import GermanExam, GermanTestSession
+    family = request.GET.get("examen", "").upper()
+    level = request.GET.get("niveau", "").upper()
+    audience = request.GET.get("objectif", "").lower()
+    family_labels = dict(GermanExam.EXAM_TYPES)
+    if family not in family_labels:
+        family = ""
+    if level not in LEVEL_LABELS:
+        level = ""
+    if audience not in dict(GermanExam.AUDIENCES):
+        audience = ""
 
-    profile = _get_or_create_profile(request.user)
+    exams = _active_exams().order_by("level", "title")
+    if family:
+        exams = exams.filter(exam_type=family)
+    if level:
+        exams = _exams_at_level(exams, level)
+    if audience:
+        exams = exams.filter(audience=audience)
+    exams_by_type = {code: [] for code in family_labels}
+    for exam in exams:
+        if exam.exam_type in exams_by_type:
+            exams_by_type[exam.exam_type].append(exam)
+    exam_groups = [
+        (code, family_labels[code], group) for code, group in exams_by_type.items() if group
+    ]
 
-    total_sessions = GermanTestSession.objects.filter(user=request.user).count()
-    last_sessions = (
-        GermanTestSession.objects
-        .filter(user=request.user)
-        .select_related("exam")
-        .order_by("-started_at")[:5]
-    )
-
-    goethe_exams = GermanExam.objects.filter(is_active=True, exam_type="GOETHE")
-    telc_exams = GermanExam.objects.filter(is_active=True, exam_type="TELC")
-    testdaf_exams = GermanExam.objects.filter(is_active=True, exam_type="TESTDAF")
-    dsh_exams = GermanExam.objects.filter(is_active=True, exam_type="DSH")
-    integration_exams = GermanExam.objects.filter(is_active=True, exam_type="INTEGRATION")
+    last_sessions = []
+    if request.user.is_authenticated:
+        last_sessions = (
+            GermanTestSession.objects.filter(user=request.user, finished_at__isnull=False)
+            .select_related("exam").order_by("-started_at")[:5]
+        )
 
     context = {
-        "profile": profile,
-        "total_sessions": total_sessions,
         "last_sessions": last_sessions,
-        "goethe_exams": goethe_exams,
-        "telc_exams": telc_exams,
-        "testdaf_exams": testdaf_exams,
-        "dsh_exams": dsh_exams,
-        "integration_exams": integration_exams,
+        "exam_groups": exam_groups,
+        "exam_count": sum(len(group) for _, _, group in exam_groups),
+        "mock_slugs": MOCKS,
+        "families": GermanExam.EXAM_TYPES,
+        "levels": GERMAN_LEVEL_CHOICES,
+        "audiences": GermanExam.AUDIENCES,
+        "selected_family": family,
+        "selected_level": level,
+        "selected_audience": audience,
     }
     return render(request, "german/german_exam_hub.html", context)
 
 
-@login_required
 def german_exam_learning_path(request, exam_slug):
     """
     Page 'Cours & exercices' pour un examen d’allemand donné.
     Affiche toutes les leçons (GermanLesson) + exercices associés,
     idéal pour suivre un parcours structuré par skills.
     """
-    from .models import GermanExam, GermanLesson
-
-    exam = get_object_or_404(GermanExam, slug=exam_slug, is_active=True)
+    exam = get_object_or_404(_active_exams(), slug=exam_slug)
 
     lessons = (
         GermanLesson.objects
         .filter(exam=exam)
         .prefetch_related("exercises", "resources")
-        .order_by("skill", "order", "title")
+        .order_by("order", "pk")
     )
 
     context = {
         "exam": exam,
+        "has_mock": exam.slug in MOCKS,
         "lessons": lessons,
     }
     return render(request, "german/exam_learning_path.html", context)

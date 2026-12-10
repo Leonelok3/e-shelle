@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -21,11 +22,33 @@ class GermanExam(models.Model):
     """
     EXAM_TYPES = [
         ("GOETHE", "Goethe-Zertifikat"),
+        ("OSD", "ÖSD"),
         ("TELC", "telc Deutsch"),
         ("TESTDAF", "TestDaF"),
         ("DSH", "DSH"),
+        ("DSD", "DSD"),
+        ("STUDIENKOLLEG", "Studienkolleg"),
+        ("UNICERT", "UNIcert®"),
+        ("DTZ", "DTZ"),
+        ("DTB", "DTB"),
+        ("OIF", "ÖIF"),
+        ("FIDE", "fide"),
+        ("SDS", "SDS suisse"),
+        ("KDE", "KDE Zürich"),
+        ("FSP", "Fachsprachprüfung"),
+        ("ECL", "ECL"),
+        ("ONSET", "onSET"),
         ("GENERAL", "Général / Visa"),
         ("INTEGRATION", "Test d'intégration"),
+    ]
+    AUDIENCES = [
+        ("general", "Allemand général"),
+        ("school", "Enfants et adolescents"),
+        ("study", "Études supérieures"),
+        ("work", "Travail et formation"),
+        ("health", "Santé et soins"),
+        ("integration", "Vie quotidienne et intégration"),
+        ("placement", "Test de placement"),
     ]
 
     title = models.CharField(max_length=255)
@@ -34,7 +57,17 @@ class GermanExam(models.Model):
     description = models.TextField(blank=True)
     exam_type = models.CharField(max_length=20, choices=EXAM_TYPES, default="GENERAL")
     level = models.CharField(max_length=2, choices=GERMAN_LEVEL_CHOICES)
+    level_floor = models.CharField(max_length=2, choices=GERMAN_LEVEL_CHOICES, blank=True)
+    audience = models.CharField(max_length=16, choices=AUDIENCES, default="general")
+    official_url = models.URLField(max_length=400, blank=True)
+    guided_practice = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+
+    @property
+    def level_label(self):
+        if self.level_floor and self.level_floor != self.level:
+            return f"{self.level_floor}–{self.level}"
+        return self.level
 
     def __str__(self):
         return f"{self.title} ({self.level})"
@@ -72,6 +105,8 @@ class GermanLesson(models.Model):
         default="",
         help_text="Chemin relatif MEDIA vers le fichier audio (généré par TTS pour HÖREN).",
     )
+    listening_script = models.TextField(blank=True)
+    practice_prompt = models.TextField(blank=True)
 
     class Meta:
         ordering = ["exam", "order"]
@@ -421,3 +456,44 @@ class GermanEESubmission(models.Model):
 
     def __str__(self):
         return f"EE {self.user} – {self.lesson} ({self.score}%)"
+
+
+class GermanExamGoal(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    exam = models.ForeignKey(GermanExam, on_delete=models.CASCADE)
+    exam_date = models.DateField()
+
+
+class GermanLessonProgress(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    lesson = models.ForeignKey(GermanLesson, on_delete=models.CASCADE)
+    visited_at = models.DateTimeField(default=timezone.now)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "lesson"], name="german_user_lesson_progress_unique"),
+        ]
+
+
+class GermanMockAttempt(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    exam = models.ForeignKey(GermanExam, on_delete=models.CASCADE)
+    skill = models.CharField(max_length=20, choices=GermanLesson.SKILL_CHOICES)
+    edition = models.PositiveSmallIntegerField(default=1)
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    answers = models.JSONField(default=dict, blank=True)
+    assessment = models.JSONField(default=dict, blank=True)
+    points = models.PositiveSmallIntegerField(null=True, blank=True)
+    question_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "exam", "skill", "edition"],
+                condition=models.Q(finished_at__isnull=True),
+                name="german_one_open_mock_per_section",
+            ),
+        ]

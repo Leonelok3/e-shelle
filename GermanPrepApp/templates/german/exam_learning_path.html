@@ -4,6 +4,7 @@
 {% block title %}Parcours {{ exam.title }} – Cours & exercices – E-Shelle{% endblock %}
 
 {% block extra_css %}
+{% include "german/partials/catalogue_css.html" %}
 <style>
   .ep-wrap { max-width: 900px; margin: 0 auto; padding: 0 1.25rem 4rem; }
   .ep-bc { font-size: .82rem; color: #64748b; margin: 1.5rem 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
@@ -56,11 +57,16 @@
 
   <div class="ep-hero">
     <p class="ep-hero-kicker">E-Shelle · Parcours d'examen</p>
-    <h1>{{ exam.title }} <span>({{ exam.level }})</span></h1>
-    <p>Suis un parcours structuré composé de leçons, exercices et ressources pour réussir cet examen officiel.</p>
+    <h1>{{ exam.title }} <span>({{ exam.level_label }})</span></h1>
+    <p>{{ exam.description|default:exam.short_description }}</p>
     <div class="ep-hero-cta">
       <a href="{% url 'germanprep:exam_hub' %}" class="ep-btn-outline">← Hub examens</a>
-      <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-amber">⚡ Lancer une simulation</a>
+      {% if lessons %}<a href="{% url 'germanprep:lesson_detail' exam.slug lessons.0.pk %}" class="ep-btn-amber">Commencer le parcours</a>{% endif %}
+      {% if exam.exam_type == "ONSET" %}<a href="{% url 'germanprep:onset_practice' 'A2' %}" class="ep-btn-amber">Ouvrir l’atelier onSET</a>{% endif %}
+      {% if has_mock %}<a href="{% url 'germanprep:mock_home' exam.slug %}" class="ep-btn-amber">Examen blanc ÖSD</a>{% endif %}
+      <a href="{% url 'germanprep:my_exam' %}?examen={{ exam.slug }}" class="ep-btn-outline">Planifier ma préparation</a>
+      {% if exam.has_practice_questions %}<a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-outline">Quiz chronométré · Premium</a>{% endif %}
+      {% if exam.official_url %}<a href="{{ exam.official_url }}" class="ep-btn-outline" target="_blank" rel="noopener noreferrer">Format et ressources de l’organisme ↗</a>{% endif %}
     </div>
   </div>
 

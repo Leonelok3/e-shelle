@@ -13,6 +13,8 @@
 <a href="{% url 'njangi:bureau_sessions' slug=group.slug %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-100 hover:bg-white/10 transition">
   📅 Séances
 </a>
+<a href="{% url 'njangi:bureau_monthly' slug=group.slug %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-100 hover:bg-white/10 transition">Bilan mensuel</a>
+<a href="{% url 'njangi:upgrade' slug=group.slug %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-100 hover:bg-white/10 transition">Abonnement du groupe</a>
 <a href="{% url 'njangi:bureau_statement_reviews' slug=group.slug %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-100 hover:bg-white/10 transition">
   Vérifications des relevés
 </a>
@@ -53,6 +55,17 @@
 {% endblock %}
 
 {% block dashboard_content %}
+
+<section class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5">
+  <div>
+    <h2 class="text-lg font-bold text-blue-950">Bilan mensuel</h2>
+    <p class="mt-1 text-sm text-blue-900">Retrouver les cotisations enregistrées, le reste à encaisser et les relevés à vérifier.</p>
+    {% if group.has_plus and group.plan_days_remaining <= 7 %}
+      <p class="mt-2 text-sm text-blue-900">Plus est actif jusqu’au {{ group.plan_expires_at|date:'j F Y' }}. <a href="{% url 'njangi:upgrade' slug=group.slug %}" class="font-semibold underline">Voir le renouvellement</a></p>
+    {% endif %}
+  </div>
+  <a href="{% url 'njangi:bureau_monthly' slug=group.slug %}" class="rounded-xl bg-blue-800 px-4 py-2 font-bold text-white">Ouvrir le bilan →</a>
+</section>
 
 <!-- KPIs -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

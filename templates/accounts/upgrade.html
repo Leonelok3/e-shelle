@@ -120,25 +120,6 @@
 
   <!-- Plans -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-    {% if request.is_canada_space %}
-      <p class="mb-4"><a href="{% url 'canada_journey:cad_pass' %}" class="font-bold underline">Voir le pass en dollars canadiens</a></p>
-    <section class="max-w-3xl mx-auto mb-8 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 class="text-xl font-bold">{% if LANGUAGE_CODE == 'en' %}Choose your preparation plan{% else %}Choisissez votre préparation{% endif %}</h2>
-      <p>{% if LANGUAGE_CODE == 'en' %}Start with the free daily TCF session. Compare each plan’s exams and correction features below.{% else %}Commencez avec la séance quotidienne gratuite. Comparez ensuite les examens blancs et les corrections incluses dans chaque formule.{% endif %}</p>
-      <p><a class="font-bold underline" href="{% url 'preparation_tests:tcf_daily' %}">{% if LANGUAGE_CODE == 'en' %}Try today’s TCF session{% else %}Essayer le TCF du jour{% endif %} →</a></p>
-      {% if latest_prep_payment %}
-        <div class="mt-4 rounded-xl bg-slate-100 p-4">
-          <p class="font-bold">CamPay · {{ latest_prep_payment.get_status_display }}</p>
-          <p>{{ latest_prep_payment.amount_xaf|home_dual_price }}</p>
-          {% if latest_prep_payment.status == 'success' %}
-            {% if latest_prep_payment.subscription.status == 'pending' %}<p>{% if LANGUAGE_CODE == 'en' %}Payment confirmed. The team is reviewing your access activation.{% else %}Paiement confirmé. L’équipe doit encore valider l’activation de votre accès.{% endif %}</p>{% endif %}
-            <a class="font-bold underline" href="{% url 'canada_journey:payment_receipt' latest_prep_payment.pk %}">{% if LANGUAGE_CODE == 'en' %}View my receipt{% else %}Voir mon reçu{% endif %} →</a>
-          {% endif %}
-        </div>
-      {% endif %}
-    </section>
-    {% endif %}
-
     {% if app_key %}
     <!-- ── Vue par app unique ─────────────────────────────────── -->
     {% if current_sub %}
@@ -194,7 +175,7 @@
           <div class="text-sm text-gray-400">{% if LANGUAGE_CODE == 'en' %}forever{% else %}pour toujours{% endif %}</div>
           {% else %}
           <div class="text-3xl font-black text-gray-900">
-            {% if request.is_canada_space %}{{ plan.price_xaf|home_eur }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
+            {{ plan.price_xaf_formatted }}
           </div>
           <div class="text-sm text-gray-400">
             {% if plan.duration_days == 30 %}{% if LANGUAGE_CODE == 'en' %}/ month{% else %}/ mois{% endif %}
@@ -202,9 +183,7 @@
             {% elif plan.duration_days == 365 %}{% if LANGUAGE_CODE == 'en' %}/ year{% else %}/ an{% endif %}
             {% else %}/ {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}{% endif %}
           </div>
-          {% if request.is_canada_space %}
-          <div class="text-sm text-gray-600 mt-0.5">{% if LANGUAGE_CODE == 'en' %}Amount payable{% else %}Montant à régler{% endif %} · {{ plan.price_xaf|home_xaf }}</div>
-          {% elif plan.price_eur > 0 %}
+          {% if plan.price_eur > 0 %}
           <div class="text-xs text-gray-300 mt-0.5">≈ {{ plan.price_eur }} EUR</div>
           {% endif %}
           {% endif %}
@@ -241,22 +220,11 @@
             {% if LANGUAGE_CODE == 'en' %}Free access{% else %}Accès libre{% endif %}
           </div>
           {% else %}
-          {% if request.is_canada_space and plan.campay_payment_url %}
-          <form method="post" action="{{ plan.campay_payment_url }}" class="campay-checkout-form mb-2">
-            {% csrf_token %}
-            <button type="submit"
-                    data-pending-label="{% if LANGUAGE_CODE == 'en' %}Connecting to CamPay…{% else %}Connexion à CamPay…{% endif %}"
-                    class="w-full py-3 rounded-xl text-sm font-bold text-white transition hover:opacity-90"
-                    style="background:{{ app_color }}">
-              CamPay — {{ plan.price_xaf|home_dual_price }}
-            </button>
-          </form>
-          {% endif %}
           <a href="{{ plan.whatsapp_payment_url }}"
              target="_blank" rel="noopener noreferrer"
              class="w-full block py-3 rounded-xl text-sm font-bold text-center text-white transition hover:opacity-90"
              style="background:{{ app_color }}">
-            WhatsApp — {% if request.is_canada_space %}{{ plan.price_xaf|home_dual_price }}{% else %}{{ plan.price_xaf_formatted }}{% endif %}
+            WhatsApp — {{ plan.price_xaf_formatted }}
           </a>
           {% endif %}
         {% else %}
@@ -272,6 +240,14 @@
 
     {% else %}
     <!-- ── Vue toutes les apps ────────────────────────────────── -->
+    <section class="mb-14 rounded-2xl border border-gray-100 bg-white p-5">
+      <h2 class="text-xl font-black text-gray-900">E-Shelle Canada</h2>
+      <a class="text-sm font-bold text-green-800 underline" href="{% url 'canada_journey:cad_pass' %}">{% if LANGUAGE_CODE == 'en' %}View pricing in Canadian dollars →{% else %}Voir les tarifs en dollars canadiens →{% endif %}</a>
+    </section>
+    <section class="mb-14 rounded-2xl border border-gray-100 bg-white p-5">
+      <h2 class="text-xl font-black text-gray-900">Njangi Digital</h2>
+      <a class="text-sm font-bold text-blue-800 underline" href="{% url 'njangi:premium' %}">{% if LANGUAGE_CODE == 'en' %}View group pricing →{% else %}Voir le tarif par groupe →{% endif %}</a>
+    </section>
     {% for key, app_data in plans_by_app.items %}
     <div class="mb-14">
       <div class="flex items-center gap-3 mb-6">
@@ -359,17 +335,5 @@
     </p>
   </footer>
 
-  <script>
-    document.querySelectorAll('.campay-checkout-form').forEach(function (form) {
-      form.addEventListener('submit', function () {
-        var button = form.querySelector('button[type="submit"]');
-        if (button) {
-          button.disabled = true;
-          button.textContent = button.dataset.pendingLabel;
-          button.classList.add('opacity-60', 'cursor-wait');
-        }
-      });
-    });
-  </script>
 </body>
 </html>

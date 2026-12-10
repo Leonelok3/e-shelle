@@ -1,203 +1,95 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% load static %}
 
-{% block title %}Examens d'allemand – Goethe, telc, TestDaF, DSH – E-Shelle{% endblock %}
-
-{% block meta %}
-<meta name="description" content="Prépare les principaux examens officiels d'allemand : Goethe, telc, TestDaF, DSH — avec des parcours structurés et des simulations sur E-Shelle.">
-{% endblock %}
-
+{% block title %}Examens d’allemand · ÖSD, Goethe, telc et plus | E-Shelle{% endblock %}
+{% block body_class %}de-study-page{% endblock %}
+{% block meta_description %}Choisis une préparation d’allemand par organisme, niveau ou objectif. ÖSD, Goethe, telc, TestDaF, DSH, examens professionnels et tests d’intégration.{% endblock %}
 {% block extra_css %}
-<style>
-  .ep-wrap { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem 4rem; }
-  .ep-bc { font-size: .82rem; color: #64748b; margin: 1.5rem 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-  .ep-bc a { color: var(--gold-german, #F59E0B); text-decoration: none; font-weight: 500; }
-
-  .ep-hero { background: linear-gradient(135deg, var(--primary-german, #102B4E) 0%, var(--accent-german, #1a3d6b) 100%); border-radius: 20px; padding: 2.25rem 2rem; color: #fff; margin-bottom: 2rem; position: relative; overflow: hidden; }
-  .ep-hero::before { content: "🎓"; font-size: 8rem; position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); opacity: .07; pointer-events: none; }
-  .ep-hero-kicker { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .15em; opacity: .6; margin-bottom: .5rem; }
-  .ep-hero h1 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; margin: 0 0 .5rem; }
-  .ep-hero h1 span { color: var(--gold-german, #F59E0B); }
-  .ep-hero p { font-size: .88rem; opacity: .8; margin: 0 0 1.25rem; max-width: 560px; }
-  .ep-stats-row { display: flex; flex-wrap: wrap; gap: 1.25rem; padding-top: 1.25rem; border-top: 1px solid rgba(255,255,255,.15); }
-  .ep-stat { font-size: .78rem; opacity: .8; }
-  .ep-stat strong { color: var(--gold-german, #F59E0B); }
-
-  .ep-quick { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.75rem; }
-  .ep-quick-link { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: .5rem 1rem; font-size: .82rem; font-weight: 600; color: var(--primary-german, #102B4E); text-decoration: none; transition: border-color .2s, box-shadow .2s; display: flex; align-items: center; gap: .4rem; }
-  .ep-quick-link:hover { border-color: var(--gold-german, #F59E0B); box-shadow: 0 2px 8px rgba(245,158,11,.15); }
-
-  .ep-section-title { font-size: 1rem; font-weight: 800; color: var(--primary-german, #102B4E); margin: 0 0 1rem; }
-  .ep-hub-section { margin-bottom: 2.5rem; }
-  .ep-hub-label { display: inline-flex; align-items: center; gap: .5rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; border-radius: 20px; padding: .3rem 1rem; margin-bottom: 1rem; }
-  .ep-hub-goethe { background: #F0FDF4; color: #15803d; }
-  .ep-hub-telc { background: #EFF6FF; color: #1d4ed8; }
-  .ep-hub-testdaf { background: #FFF7ED; color: #c2410c; }
-  .ep-hub-dsh { background: #FDF4FF; color: #7e22ce; }
-
-  .ep-exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: .85rem; }
-  .ep-exam-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.1rem; display: flex; flex-direction: column; transition: box-shadow .2s, border-color .2s; }
-  .ep-exam-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.07); border-color: var(--gold-german, #F59E0B); }
-  .ep-exam-tag { display: inline-block; border-radius: 20px; padding: .18rem .65rem; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .6rem; }
-  .ep-tag-goethe { background: #F0FDF4; color: #15803d; }
-  .ep-tag-telc { background: #EFF6FF; color: #1d4ed8; }
-  .ep-tag-testdaf { background: #FFF7ED; color: #c2410c; }
-  .ep-tag-dsh { background: #FDF4FF; color: #7e22ce; }
-  .ep-tag-level { background: #F1F5F9; color: #475569; }
-  .ep-exam-name { font-size: .95rem; font-weight: 700; color: var(--primary-german, #102B4E); margin: 0 0 .3rem; }
-  .ep-exam-desc { font-size: .82rem; color: #64748b; flex: 1; line-height: 1.5; margin: 0 0 .85rem; }
-  .ep-exam-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
-  .ep-btn-sm-primary { background: var(--primary-german, #102B4E); color: #fff; border-radius: 8px; padding: .45rem .9rem; font-size: .8rem; font-weight: 700; text-decoration: none; transition: background .2s; }
-  .ep-btn-sm-primary:hover { background: var(--accent-german, #1a3d6b); }
-  .ep-btn-sm-ghost { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; border-radius: 8px; padding: .45rem .9rem; font-size: .8rem; font-weight: 600; text-decoration: none; transition: border-color .2s; }
-  .ep-btn-sm-ghost:hover { border-color: var(--gold-german, #F59E0B); color: var(--primary-german, #102B4E); }
-
-  .ep-sessions-list { display: flex; flex-direction: column; gap: .5rem; }
-  .ep-session-row { display: flex; align-items: center; gap: .75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .65rem .9rem; }
-  .ep-session-row .info { flex: 1; min-width: 0; }
-  .ep-session-row .info strong { display: block; font-size: .85rem; font-weight: 700; color: var(--primary-german, #102B4E); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ep-session-row .info span { font-size: .72rem; color: #64748b; }
-  .ep-score-g { background: #F0FDF4; color: #15803d; border-radius: 20px; padding: .18rem .65rem; font-weight: 700; font-size: .78rem; flex-shrink: 0; }
-  .ep-score-m { background: #FEF3C7; color: #92400e; border-radius: 20px; padding: .18rem .65rem; font-weight: 700; font-size: .78rem; flex-shrink: 0; }
-  .ep-score-r { background: #FEF2F2; color: #b91c1c; border-radius: 20px; padding: .18rem .65rem; font-weight: 700; font-size: .78rem; flex-shrink: 0; }
-
-  .ep-empty { font-size: .85rem; color: #94a3b8; font-style: italic; padding: .5rem 0; }
-  .ep-footer-info { margin-top: 3rem; padding: 1rem 1.25rem; background: #f8fafc; border-radius: 10px; font-size: .75rem; color: #94a3b8; }
-
-  @media (max-width: 600px) {
-    .ep-hero::before { display: none; }
-    .ep-exam-grid { grid-template-columns: 1fr; }
-  }
-</style>
+  {{ block.super }}
+  {% include "german/partials/catalogue_css.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="ep-wrap">
-
-  <nav class="ep-bc">
-    <a href="{% url 'germanprep:home' %}">Allemand</a>
-    <span>›</span>
-    <span>Hub des examens</span>
-  </nav>
-
-  <div class="ep-hero">
-    <p class="ep-hero-kicker">E-Shelle · Préparation allemand</p>
-    <h1>Choisis ton <span>examen d'allemand</span></h1>
-    <p>Goethe, telc, TestDaF, DSH — parcours structurés, exercices ciblés et simulations chronométrées.</p>
-    <div class="ep-stats-row">
-      <span class="ep-stat">XP : <strong>{{ profile.xp }}</strong></span>
-      <span class="ep-stat">Niveau : <strong>{{ profile.level }}</strong></span>
-      <span class="ep-stat">Tests : <strong>{{ profile.total_tests }}</strong></span>
-      <span class="ep-stat">Meilleur score : <strong>{{ profile.best_score|default:0|floatformat:1 }} %</strong></span>
-    </div>
-  </div>
-
-  <!-- Dernières simulations -->
-  {% if last_sessions %}
-  <div class="ep-hub-section">
-    <h2 class="ep-section-title">Tes dernières simulations</h2>
-    <div class="ep-sessions-list">
-      {% for s in last_sessions %}
-      <div class="ep-session-row">
-        <div class="info">
-          <strong>{{ s.exam.title }}</strong>
-          <span>{{ s.started_at|date:"d/m/Y H:i" }} · Niveau {{ s.exam.level }}</span>
-        </div>
-        {% if s.score is not None %}
-          {% if s.score >= 80 %}<span class="ep-score-g">{{ s.score|default:"0.0" }} %</span>
-          {% elif s.score >= 50 %}<span class="ep-score-m">{{ s.score|default:"0.0" }} %</span>
-          {% else %}<span class="ep-score-r">{{ s.score|default:"0.0" }} %</span>{% endif %}
-        {% endif %}
+<div class="de-catalogue">
+  <div class="de-shell">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:home' %}">← Allemand</a>
+      <h1>Prépare ton examen d’allemand</h1>
+      <p>Choisis ton niveau et ton objectif pour trouver le bon parcours. Chaque fiche donne accès aux leçons et, lorsque disponible, au site de l’organisme qui organise l’examen.</p>
+      <div class="de-actions">
+        <a class="de-button de-button-light" href="{% url 'germanprep:my_exam' %}">Mon examen et mon planning</a>
+        <a class="de-back" href="{% url 'germanprep:placement_test' %}">Évaluer mon niveau</a>
+        <a class="de-back" href="{% url 'allemagne_travel_project' %}">Mon projet Allemagne</a>
       </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
+    </header>
 
-  <!-- GOETHE -->
-  <div class="ep-hub-section">
-    <span class="ep-hub-label ep-hub-goethe">🇩🇪 Goethe-Institut</span>
-    {% if goethe_exams %}
-    <div class="ep-exam-grid">
-      {% for exam in goethe_exams %}
-      <article class="ep-exam-card">
-        <span class="ep-exam-tag ep-tag-goethe">Goethe</span>
-        <h3 class="ep-exam-name">{{ exam.title }}</h3>
-        <p class="ep-exam-desc">{{ exam.short_description }}</p>
-        <div class="ep-exam-actions">
-          <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Voir le programme</a>
-          <a href="{% url 'germanprep:exam_learning_path' exam.slug %}" class="ep-btn-sm-ghost">📚 Cours</a>
-          <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
-        </div>
-      </article>
-      {% endfor %}
+    <form class="de-filters" method="get" action="{% url 'germanprep:exam_hub' %}" aria-label="Rechercher un parcours">
+      <label>Organisme ou examen
+        <select name="examen">
+          <option value="">Tous les examens</option>
+          {% for code, label in families %}
+            <option value="{{ code }}"{% if code == selected_family %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Niveau
+        <select name="niveau">
+          <option value="">Tous les niveaux</option>
+          {% for code, label in levels %}
+            <option value="{{ code }}"{% if code == selected_level %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Objectif
+        <select name="objectif">
+          <option value="">Tous les objectifs</option>
+          {% for code, label in audiences %}
+            <option value="{{ code }}"{% if code == selected_audience %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="de-button" type="submit">Afficher les parcours</button>
+    </form>
+
+    <div class="de-summary">
+      <p>{{ exam_count }} parcours{% if selected_family or selected_level or selected_audience %} correspondant{{ exam_count|pluralize }}{% endif %}</p>
+      {% if selected_family or selected_level or selected_audience %}<a href="{% url 'germanprep:exam_hub' %}">Réinitialiser les filtres</a>{% endif %}
     </div>
-    {% else %}
-    <p class="ep-empty">Aucun examen Goethe configuré pour l'instant.</p>
+
+    {% for code, label, exams in exam_groups %}
+      <section class="de-group" aria-labelledby="de-{{ code|lower }}">
+        <h2 id="de-{{ code|lower }}">{{ label }}</h2>
+        <div class="de-grid">
+          {% for exam in exams %}
+            <article class="de-card">
+              <p class="de-meta"><strong>{{ exam.level_label }}</strong> {{ exam.get_audience_display }}</p>
+              <h3>{{ exam.title }}</h3>
+              <p>{{ exam.short_description }}</p>
+              <div class="de-actions">
+                <a class="de-button" href="{% url 'germanprep:exam_learning_path' exam.slug %}">Ouvrir le parcours</a>
+                <a href="{% url 'germanprep:exam_detail' exam.slug %}">Voir l’examen</a>
+                {% if exam.exam_type == "ONSET" %}<a href="{% url 'germanprep:onset_practice' 'A2' %}">Essayer un texte onSET</a>{% endif %}
+                {% if exam.slug in mock_slugs %}<a href="{% url 'germanprep:mock_home' exam.slug %}">Examen blanc</a>{% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      <p class="de-card">Aucun parcours ne correspond à ces filtres.</p>
+    {% endfor %}
+
+    {% if last_sessions %}
+      <section class="de-group" aria-labelledby="de-sessions">
+        <h2 id="de-sessions">Tes derniers résultats</h2>
+        <ul class="de-results">
+          {% for session in last_sessions %}
+            <li><a href="{% url 'germanprep:test_result' session.pk %}">{{ session.exam.title }}</a> · {{ session.started_at|date:"d/m/Y" }} · {{ session.score|floatformat:0 }} %</li>
+          {% endfor %}
+        </ul>
+      </section>
     {% endif %}
+    <p class="de-note">Les quiz E-Shelle sont des entraînements. Pour les conditions d’inscription, les modalités, le barème et les modèles d’examen, consulte l’organisme indiqué sur la fiche.</p>
   </div>
-
-  <!-- TELC -->
-  {% if telc_exams %}
-  <div class="ep-hub-section">
-    <span class="ep-hub-label ep-hub-telc">📋 telc</span>
-    <div class="ep-exam-grid">
-      {% for exam in telc_exams %}
-      <article class="ep-exam-card">
-        <span class="ep-exam-tag ep-tag-telc">telc</span>
-        <h3 class="ep-exam-name">{{ exam.title }}</h3>
-        <p class="ep-exam-desc">{{ exam.short_description }}</p>
-        <div class="ep-exam-actions">
-          <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Voir le programme</a>
-          <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- TESTDAF -->
-  {% if testdaf_exams %}
-  <div class="ep-hub-section">
-    <span class="ep-hub-label ep-hub-testdaf">🏛️ TestDaF</span>
-    <div class="ep-exam-grid">
-      {% for exam in testdaf_exams %}
-      <article class="ep-exam-card">
-        <span class="ep-exam-tag ep-tag-testdaf">TestDaF</span>
-        <h3 class="ep-exam-name">{{ exam.title }}</h3>
-        <p class="ep-exam-desc">{{ exam.short_description }}</p>
-        <div class="ep-exam-actions">
-          <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Voir le programme</a>
-          <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- DSH -->
-  {% if dsh_exams %}
-  <div class="ep-hub-section">
-    <span class="ep-hub-label ep-hub-dsh">🎓 DSH</span>
-    <div class="ep-exam-grid">
-      {% for exam in dsh_exams %}
-      <article class="ep-exam-card">
-        <span class="ep-exam-tag ep-tag-dsh">DSH</span>
-        <h3 class="ep-exam-name">{{ exam.title }}</h3>
-        <p class="ep-exam-desc">{{ exam.short_description }}</p>
-        <div class="ep-exam-actions">
-          <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Voir le programme</a>
-          <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <p class="ep-footer-info">ℹ️ E-Shelle est une plateforme d'entraînement. Elle ne remplace pas les organismes officiels Goethe, telc, TestDaF ou DSH.</p>
-
 </div>
 {% endblock %}

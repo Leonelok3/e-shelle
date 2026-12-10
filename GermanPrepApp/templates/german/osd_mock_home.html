@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Examen blanc {{ exam.title }} | DeutschSpace{% endblock %}
+{% block body_class %}de-study-page{% endblock %}
+{% block extra_css %}{{ block.super }}{% include "german/partials/catalogue_css.html" %}{% endblock %}
+{% block content %}
+<div class="de-catalogue">
+  <div class="de-shell">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:exam_detail' exam.slug %}">← {{ exam.title }}</a>
+      <h1>Examen blanc ÖSD {{ exam.level }}</h1>
+      <p>Quatre épreuves chronométrées, des textes originaux et un corrigé après la remise. Commence par la compétence que tu veux travailler.</p>
+      <p>Entraînement DeutschSpace · Édition 1 · Accès Premium</p>
+      <div class="de-actions">
+        <a class="de-button de-button-light" href="{% url 'germanprep:my_exam' %}?examen={{ exam.slug }}">Préparer mon examen</a>
+        <a class="de-back" href="{{ exam.official_url }}" target="_blank" rel="noopener noreferrer">Format et grilles de l’ÖSD ↗</a>
+      </div>
+    </header>
+    <section class="de-group" aria-labelledby="de-sections">
+      <h2 id="de-sections">Épreuves</h2>
+      {% if exam.level == 'B2' %}<p>À l’ÖSD B2, la lecture, l’écoute et l’écrit constituent ensemble le module écrit. Tu peux ici les travailler séparément.</p>{% endif %}
+      <div class="de-grid de-grid-four">
+        {% for section in sections %}
+          <article class="de-card">
+            <h3>{{ section.title }}</h3>
+            <p><strong>{{ section.minutes }} min</strong>{% if section.preparation %} + {{ section.preparation }} min de préparation{% endif %}</p>
+            {% if section.blocks %}
+              <p>{{ section.blocks|length }} parties. Tu verras les réponses et le score à la fin.</p>
+            {% else %}
+              <p>{{ section.tasks|length }} tâches avec exemples de réponse et grille d’autoévaluation.</p>
+            {% endif %}
+            {% if user.is_authenticated %}
+              <form method="post" class="de-actions" action="{% url 'germanprep:mock_start' exam.slug section.slug %}">
+                {% csrf_token %}
+                <button class="de-button" type="submit">Commencer ou reprendre</button>
+              </form>
+            {% else %}
+              {% url 'germanprep:mock_home' exam.slug as mock_url %}
+              <div class="de-actions"><a class="de-button" href="{% url 'accounts:login' %}?next={{ mock_url|urlencode }}">Se connecter pour commencer</a></div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% if history %}
+      <section class="de-group" aria-labelledby="de-history">
+        <h2 id="de-history">Mes tentatives</h2>
+        <ul class="de-results">
+          {% for attempt in history %}
+            <li><a href="{% url 'germanprep:mock_attempt' attempt.pk %}">{{ attempt.get_skill_display }}</a> · {{ attempt.started_at|date:"d/m/Y H:i" }} · {% if not attempt.finished_at %}En cours{% elif attempt.question_count %}{{ attempt.points }}/{{ attempt.question_count }}{% elif attempt.assessment %}Autoévaluation enregistrée{% else %}Terminée{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <p class="de-note">Le score des exercices de compréhension et l’autoévaluation servent à guider ta préparation. L’ÖSD applique ses propres barèmes lors de l’examen.</p>
+  </div>
+</div>
+{% endblock %}

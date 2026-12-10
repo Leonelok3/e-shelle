@@ -1,31 +1,94 @@
-{% extends "business/sales_landing_base.html" %}
-{% load i18n whatsapp_opt_in %}
-{% block title %}Campagnes WhatsApp et SMS | E-Shelle{% endblock %}
-{% block meta_description %}Découvre l’accompagnement E-Shelle pour préparer des campagnes WhatsApp et demander une campagne SMS selon ton pays et les services disponibles.{% endblock %}
-{% block kicker %}Publicité et fidélisation{% endblock %}
-{% block headline %}Fais connaître tes offres par message{% endblock %}
-{% block intro %}Prépare tes messages et contacte les personnes qui ont accepté de recevoir tes communications. WhatsApp et SMS ont chacun leurs règles, coûts et conditions.{% endblock %}
-{% block top_cta %}<div class="sales-cta-wrap"><a class="sales-cta" href="https://wa.me/237687156257?text=Bonjour%2C%20je%20veux%20parler%20d%E2%80%99une%20campagne%20publicitaire%20WhatsApp%20ou%20SMS%20E-Shelle." target="_blank" rel="noopener noreferrer">Parler de ma campagne</a></div>{% endblock %}
-{% block sales_sections %}
-<style>
-  .message-demo{max-width:720px;margin:2rem auto;padding:1.25rem;border:1px solid #d9e6dd;border-radius:20px;background:#f5faf6}
-  .message-demo h2{margin:.1rem 0 1rem;color:#12221a;font-size:1.25rem}
-  .message-sample{max-width:520px;margin:.75rem auto;padding:1rem 1.1rem;border-radius:15px;background:#dff5e6;color:#143322;line-height:1.6}
-  .message-sample small{display:block;margin-top:.6rem;color:#43564a;font-size:.78rem}
-  .sms-sample{padding:1rem;border:1px solid #e1e8e3;border-radius:12px;background:#fff;color:#23342a;line-height:1.6}
-</style>
-<section class="sales-card">
-  <h2>{% translate "Votre offre, de l’Afrique à la diaspora" %}</h2>
-  <p>{% translate "Proposez un produit ou un service à l’équipe E-Shelle. Choisissez le pays où vous pouvez livrer ou servir, la langue du message et le résultat attendu : commandes, réservations ou devis." %}</p>
-  <a class="sales-cta" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Préparer une campagne accompagnée" %}</a>
-  <p><a href="{% url 'whatsapp_commerce:campaigns_home' %}">{% if LANGUAGE_CODE == "en" %}Try a WhatsApp campaign free for 7 days{% else %}Tester une campagne WhatsApp gratuitement 7 jours{% endif %}</a></p>
-  <p><a href="{% url 'whatsapp_commerce:campaign_demo' %}">{% if LANGUAGE_CODE == "en" %}Try the WhatsApp inbox demo{% else %}Tester la boîte de réception WhatsApp{% endif %}</a></p>
-</section>
-<div class="sales-grid">
-  <section class="sales-card"><h2>Campagnes WhatsApp</h2><p>Les abonnés Business éligibles peuvent préparer et gérer leurs campagnes depuis les outils E-Shelle, selon la configuration du compte et les autorisations Meta.</p><ul><li>Utilise une audience ayant donné son accord.</li><li>Les modèles requis doivent être validés par Meta.</li><li>Les frais Meta peuvent s’ajouter.</li></ul><p class="sales-note">Même si les règles sont suivies, Meta contrôle la délivrabilité et peut imposer des limites ou restrictions. Aucun risque de blocage nul ne peut être promis.</p><a class="sales-cta" href="{% url 'business_whatsapp_campaigns' %}">Accéder aux campagnes WhatsApp</a></section>
-  <section class="sales-card"><h2>Campagnes SMS</h2><p>Tu souhaites informer tes clients par SMS ? Écris-nous pour vérifier la disponibilité du service dans ton pays, le fournisseur, le coût et les conditions avant tout envoi.</p><p class="sales-note">Les SMS publicitaires ne sont pas présentés comme un envoi automatique disponible dans le tableau de bord E-Shelle. La campagne et les conditions sont à confirmer avec notre équipe.</p><a class="sales-cta" href="https://wa.me/237687156257?text=Bonjour%2C%20je%20souhaite%20un%20devis%20pour%20une%20campagne%20SMS%20E-Shelle." target="_blank" rel="noopener noreferrer">Demander pour les SMS</a></section>
+{% extends "base.html" %}
+{% load i18n static whatsapp_opt_in %}
+
+{% block title %}{% translate "Campagnes WhatsApp et SMS | E-Shelle" %}{% endblock %}
+{% block meta_description %}{% translate "Découvre l’accompagnement E-Shelle pour préparer des campagnes WhatsApp et demander une campagne SMS selon ton pays et les services disponibles." %}{% endblock %}
+{% block body_class %}mc-landing{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/message-campaigns.css' %}?v=2">
+{% endblock %}
+
+{% block content %}
+{% translate "Bonjour, je veux parler d’une campagne publicitaire WhatsApp ou SMS E-Shelle." as campaign_draft %}
+{% translate "Bonjour, je souhaite un devis pour une campagne SMS E-Shelle." as sms_draft %}
+<div class="mc-page">
+  <div class="mc-shell">
+    <header class="mc-hero">
+      <div class="mc-hero-copy">
+        <p class="mc-kicker">{% translate "Campagnes WhatsApp et SMS" %}</p>
+        <h1>{% translate "Fais connaître tes offres par message" %}</h1>
+        <p class="mc-lead">{% translate "Prépare tes messages et contacte les personnes qui ont accepté de recevoir tes communications. WhatsApp et SMS ont chacun leurs règles, coûts et conditions." %}</p>
+        <div class="mc-actions">
+          <a class="mc-button mc-button-accent" href="{% url 'whatsapp_commerce:campaign_demo' %}">{% translate "Ouvrir la démo" %} <span aria-hidden="true">→</span></a>
+          <a class="mc-button mc-button-outline" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Démarrer l’essai gratuit" %}</a>
+        </div>
+      </div>
+
+      <figure class="mc-preview">
+        <figcaption>{% translate "Maquette illustrative de message publicitaire" %}</figcaption>
+        <div class="mc-preview-app">
+          <div class="mc-preview-header"><span class="mc-preview-icon" aria-hidden="true">W</span> <strong>WhatsApp</strong></div>
+          <div class="mc-preview-body">
+            <div class="mc-bubble">
+              <strong>{% translate "Bonjour ! Notre nouvelle collection est disponible." %}</strong>
+              <p>{% translate "Consulte les produits et les prix, puis écris-nous si tu souhaites un renseignement." %}</p>
+            </div>
+          </div>
+        </div>
+        <div class="mc-sms"><strong>{% translate "Aperçu SMS :" %}</strong> {% translate "Boutique X : nouvelle collection disponible. Infos et prix : écris-nous au +237…" %}</div>
+      </figure>
+    </header>
+
+    <section class="mc-section" aria-labelledby="mc-start">
+      <h2 id="mc-start">{% translate "Comment veux-tu commencer ?" %}</h2>
+      <div class="mc-paths">
+        <article class="mc-card">
+          <h3>{% translate "Voir la boîte de réception en action" %}</h3>
+          <p>{% translate "Envoie un message depuis ton téléphone et regarde-le arriver dans ta boîte de démo privée." %}</p>
+          <a class="mc-link" href="{% url 'whatsapp_commerce:campaign_demo' %}">{% translate "Ouvrir la démo" %} <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="mc-card mc-card-trial">
+          <h3>{% translate "Essayer les campagnes pendant 7 jours" %}</h3>
+          <p>{% translate "Connecte ton WhatsApp Business et teste une campagne sur un numéro que tu as vérifié." %}</p>
+          <a class="mc-button" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Démarrer l’essai gratuit" %} <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="mc-card">
+          <h3>{% translate "Votre offre, de l’Afrique à la diaspora" %}</h3>
+          <p>{% translate "Choisis ton marché, la langue du message et ton objectif avec l’équipe E-Shelle." %}</p>
+          <div class="mc-channel-actions">
+            <a class="mc-link" href="{% url 'whatsapp_commerce:campaigns_home' %}">{% translate "Préparer une campagne accompagnée" %} <span aria-hidden="true">→</span></a>
+            <a class="mc-link" href="https://wa.me/237687156257?text={{ campaign_draft|urlencode:'' }}" target="_blank" rel="noopener noreferrer">{% translate "Parler de ma campagne" %} <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="mc-section" aria-labelledby="mc-channels">
+      <h2 id="mc-channels">{% translate "Choisir le canal de ta campagne" %}</h2>
+      <div class="mc-channels">
+        <article class="mc-card">
+          <h3>{% translate "Campagnes WhatsApp" %}</h3>
+          <p>{% translate "Les abonnés Business éligibles peuvent préparer et gérer leurs campagnes depuis les outils E-Shelle, selon la configuration du compte et les autorisations Meta." %}</p>
+          <ul>
+            <li>{% translate "Utilise une audience ayant donné son accord." %}</li>
+            <li>{% translate "Les modèles requis doivent être validés par Meta." %}</li>
+            <li>{% translate "Les frais Meta peuvent s’ajouter." %}</li>
+          </ul>
+          <div class="mc-channel-actions">
+            <a class="mc-link" href="{% url 'business_whatsapp_campaigns' %}">{% translate "Accéder aux campagnes WhatsApp" %}</a>
+            <a class="mc-link" href="{% url 'business:provider_plans' %}">{% translate "Voir les formules Business" %}</a>
+          </div>
+        </article>
+        <article class="mc-card">
+          <h3>{% translate "Campagnes SMS" %}</h3>
+          <p>{% translate "Tu souhaites informer tes clients par SMS ? Écris-nous pour vérifier la disponibilité du service dans ton pays, le fournisseur, le coût et les conditions avant tout envoi." %}</p>
+          <a class="mc-link" href="https://wa.me/237687156257?text={{ sms_draft|urlencode:'' }}" target="_blank" rel="noopener noreferrer">{% translate "Demander pour les SMS" %} <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+
+    {% whatsapp_opt_in "campagnes" %}
+  </div>
 </div>
-<section class="message-demo" aria-label="Maquette illustrative de message publicitaire"><h2>Exemple de message · maquette</h2><div class="message-sample"><strong>Bonjour ! Notre nouvelle collection est disponible.</strong><br>Consulte les produits et les prix, puis écris-nous si tu souhaites un renseignement.<small>Exemple fictif. Envoi uniquement aux contacts autorisés, selon le canal et les règles applicables.</small></div><div class="sms-sample"><strong>Aperçu SMS :</strong> Boutique X : nouvelle collection disponible. Infos et prix : écris-nous au +237…</div></section>
-<div class="sales-cta-wrap"><a class="sales-cta" href="{% url 'business:provider_plans' %}">Voir les formules Business</a></div>
-{% whatsapp_opt_in "campagnes" %}
 {% endblock %}

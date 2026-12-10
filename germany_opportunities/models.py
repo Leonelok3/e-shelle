@@ -8,6 +8,19 @@ from django.db import models
 from django.conf import settings
 
 
+class GermanyTravelPlan(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    goal = models.SlugField(max_length=24)
+    residence = models.CharField(max_length=2, blank=True)
+    completed_steps = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "goal"], name="germany_travel_plan_user_goal_unique"),
+        ]
+
+
 class AusbildungOffer(models.Model):
     """
     Offre d'Ausbildung (formation en alternance) recuperee via l'API
@@ -162,6 +175,38 @@ class UserOpportunityBookmark(models.Model):
     def __str__(self):
         item = self.offer or self.scholarship
         return f"{self.user} → {item}"
+
+
+class GermanyApplication(models.Model):
+    class Kind(models.TextChoices):
+        TRAINING = "ausbildung", "Ausbildung"
+        STUDIES = "etudes", "Études"
+        JOB = "emploi", "Emploi"
+
+    class Status(models.TextChoices):
+        PREPARING = "preparing", "À préparer"
+        SENT = "sent", "Envoyée"
+        INTERVIEW = "interview", "Entretien prévu"
+        ACCEPTED = "accepted", "Acceptée"
+        CLOSED = "closed", "Clôturée"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    offer = models.ForeignKey(AusbildungOffer, null=True, blank=True, on_delete=models.SET_NULL)
+    kind = models.CharField(max_length=12, choices=Kind)
+    title = models.CharField(max_length=300)
+    organization = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=12, choices=Status, default=Status.PREPARING)
+    deadline = models.DateField(null=True, blank=True)
+    follow_up = models.DateField(null=True, blank=True)
+    next_action = models.CharField(max_length=160, blank=True)
+    notes = models.TextField(max_length=2000, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "offer"], name="germany_application_user_offer_unique"),
+        ]
 
 
 class AusbildungInterviewSimulation(models.Model):

@@ -1,4 +1,5 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.utils.translation import gettext as _
+from django.contrib.auth.views import LoginView, LogoutView, redirect_to_login
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login
@@ -126,15 +127,15 @@ def register(request):
 
         # Validations
         if not username or not email or not password1:
-            messages.error(request, "Tous les champs obligatoires doivent être remplis.")
+            messages.error(request, _("Tous les champs obligatoires doivent être remplis."))
         elif password1 != password2:
-            messages.error(request, "Les mots de passe ne correspondent pas.")
+            messages.error(request, _("Les mots de passe ne correspondent pas."))
         elif len(password1) < 8:
-            messages.error(request, "Le mot de passe doit contenir au moins 8 caractères.")
+            messages.error(request, _("Le mot de passe doit contenir au moins 8 caractères."))
         elif CustomUser.objects.filter(username=username).exists():
-            messages.error(request, "Ce nom d'utilisateur est déjà pris.")
+            messages.error(request, _("Ce nom d'utilisateur est déjà pris."))
         elif CustomUser.objects.filter(email=email).exists():
-            messages.error(request, "Cet email est déjà utilisé.")
+            messages.error(request, _("Cet email est déjà utilisé."))
         else:
             # Créer le compte ACTIF directement
             user = CustomUser.objects.create_user(
@@ -153,7 +154,7 @@ def register(request):
             except Exception:
                 pass
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-            messages.success(request, f"Bienvenue {user.first_name or user.username} ! Votre compte a été créé.")
+            messages.success(request, _("Bienvenue %(name)s ! Votre compte a été créé.") % {"name": user.first_name or user.username})
             if next_url:
                 return redirect(next_url)
             selected_plan = request.GET.get("plan") or request.POST.get("plan")
@@ -337,7 +338,7 @@ def mon_compte(request):
     # Stats rapides
     stats = {
         "total_subs":  len(active_subs),
-        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0 or s.plan.slug == "eshelle-canada-cad-30"),
+        "paid_subs":   sum(1 for s in active_subs.values() if s.plan.price_xaf > 0 or s.plan.price_eur > 0 or s.plan.slug == "eshelle-canada-cad-30"),
         "total_spent": total_spent,
     }
     if getattr(request, "is_canada_space", False):
@@ -392,7 +393,6 @@ def mon_compte(request):
 #  UPGRADE — Page des plans pour une application
 # ─────────────────────────────────────────────────────────────────
 
-@login_required
 def upgrade(request):
     """
     Affiche les plans disponibles pour une app donnée (?app=adgen).
@@ -400,17 +400,17 @@ def upgrade(request):
     """
     app_key = request.GET.get("app", "").strip()
     english = getattr(request, "LANGUAGE_CODE", "fr") == "en"
-    if getattr(request, "is_canada_space", False):
-        if request.GET.get("currency") != "xaf":
-            from canada_resume.cad_pass import _configured
-            if _configured():
-                return redirect("canada_journey:cad_pass")
-        app_key = "prep"
+    if app_key == "prep" or getattr(request, "is_canada_space", False):
+        return redirect("canada_journey:cad_pass")
+    if app_key == "njangi":
+        return redirect("njangi:premium")
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
     if app_key == "allemand":
         return redirect("germany_opportunities:premium_pricing")
 
-    # Filtrer les plans (exclure 'allemand' car il a sa propre page de pricing custom)
-    plans_qs = AppPlan.objects.filter(is_active=True).exclude(app_key="allemand").order_by("app_key", "order")
+    # Les offres Canada, Allemagne et Njangi ont leurs propres pages tarifaires.
+    plans_qs = AppPlan.objects.filter(is_active=True).exclude(app_key__in=("allemand", "prep", "njangi")).order_by("app_key", "order")
     if app_key and app_key in dict(AppKey.choices):
         plans_qs = plans_qs.filter(app_key=app_key)
         if app_key == "adgen":
@@ -442,12 +442,6 @@ def upgrade(request):
         if app_key == "adgen" and current_sub and (current_sub.plan.is_free or current_sub.status != "active"):
             current_sub = None
 
-    latest_prep_payment = None
-    if app_key == "prep" and getattr(request, "is_canada_space", False) and request.user.pk is not None:
-        latest_prep_payment = PaymentHistory.objects.filter(
-            user_id=request.user.pk, method="campay", subscription__plan__app_key="prep",
-        ).select_related("subscription__plan").first()
-
     # Grouper les plans par app si vue globale
     plans_by_app = {}
     for plan in plans_qs:
@@ -462,16 +456,6 @@ def upgrade(request):
             user=request.user,
             details=(f"{plan.name_en or plan.name} plan for {plan.duration_days} days" if english else f"Plan {plan.get_level_display()} pour {plan.duration_days} jours"),
         )
-        if (
-            getattr(request, "is_canada_space", False)
-            and plan.app_key == "prep"
-            and not plan.is_free
-            and plan.price_xaf > 0
-        ):
-            plan.campay_payment_url = reverse(
-                "payments:campay_immigration_plan",
-                kwargs={"plan_id": plan.pk},
-            )
         k = plan.app_key
         if k not in plans_by_app:
             plans_by_app[k] = {
@@ -492,7 +476,6 @@ def upgrade(request):
         "current_sub": current_sub,
         "next":        request.GET.get("next", ""),
         "app_url":     app_url,
-        "latest_prep_payment": latest_prep_payment,
     }
     return render(request, "accounts/upgrade.html", context)
 

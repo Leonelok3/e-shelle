@@ -1,0 +1,27 @@
+<div class="de-grid de-grid-four">
+  {% for row in skills %}
+    <article class="de-card">
+      <h3>{{ row.label }}</h3>
+      <p>{{ row.completed }} leçon{{ row.completed|pluralize }} terminée{{ row.completed|pluralize }}</p>
+      {% if row.mock.question_count %}
+        <p>Dernier examen blanc · <strong>{{ row.mock.points }}/{{ row.mock.question_count }}</strong> ({{ row.score }} %)</p>
+      {% elif row.mock.assessment %}
+        <p>{% if row.needs_review %}Au moins un critère à retravailler selon ta grille.{% else %}Grille d’autoévaluation enregistrée{% endif %}</p>
+      {% elif row.mock %}
+        <p>Épreuve réalisée · Grille d’autoévaluation à remplir</p>
+      {% endif %}
+      {% if row.quiz %}
+        <p>Exercices du parcours · <strong>{{ row.quiz.correct }}/{{ row.quiz.total }}</strong> réponses justes</p>
+      {% elif row.submissions %}
+        <p>{{ row.submissions }} production{{ row.submissions|pluralize }} envoyée{{ row.submissions|pluralize }} au coach</p>
+      {% elif not row.mock %}
+        <p>Pas encore de résultat pour cette compétence.</p>
+      {% endif %}
+      <p>{{ row.tip }}</p>
+      <div class="de-actions">
+        {% if row.lesson %}<a href="{% url 'germanprep:lesson_detail' exam.slug row.lesson.pk %}">Retravailler cette compétence</a>{% endif %}
+        {% if row.mock %}<a href="{% url 'germanprep:mock_attempt' row.mock.pk %}">Voir la dernière épreuve</a>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</div>

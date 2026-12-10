@@ -300,12 +300,28 @@ class CampayClientTests(TestCase):
         self.assertContains(response, "Payer avec CamPay")
         self.assertContains(response, "Continuer via WhatsApp")
 
+    def make_legacy_canada_payment(self, user, plan, provider_reference):
+        tx = Transaction.objects.create(
+            utilisateur=user, methode="campay", type_tx="abonnement", devise="XAF",
+            montant=plan.price_xaf, statut="en_attente", ref_operateur=provider_reference,
+            payment_link="https://demo.campay.net/payment/test",
+            metadata={"immigration97_app_key": "prep", "app_plan_id": plan.pk},
+        )
+        subscription = AppSubscription.objects.create(user=user, plan=plan, status="pending", payment_ref=tx.reference)
+        payment = PaymentHistory.objects.create(
+            user=user, subscription=subscription, amount_xaf=plan.price_xaf,
+            method="campay", reference=tx.reference, status="pending",
+        )
+        tx.metadata.update(app_payment_history_id=payment.pk, app_subscription_id=subscription.pk)
+        tx.save(update_fields=["metadata"])
+        return tx, subscription, payment
+
     @override_settings(
         ALLOWED_HOSTS=["testserver", "e-shelle.com"],
         CAMPAY_MODE="sandbox",
         CAMPAY_TOKEN="sandbox-token",
     )
-    def test_immigration97_plan_checkout_records_payment_but_keeps_access_pending(self):
+    def test_legacy_canada_payment_can_finish_and_be_activated(self):
         user = get_user_model().objects.create_user(
             username="immigration-buyer",
             password="safe-test-password",
@@ -322,43 +338,14 @@ class CampayClientTests(TestCase):
         )
         self.client.force_login(user)
 
-        upgrade = self.client.get(
-            reverse("accounts:upgrade") + "?app=prep",
-            HTTP_HOST="e-shelle.com",
-        )
-        self.assertEqual(upgrade.status_code, 200)
-        self.assertContains(upgrade, "CamPay — ≈\xa03,81\xa0€ (2\u202f500\xa0F\xa0CFA)")
-
-        with patch.object(
-            CampayClient,
-            "create_payment_link",
-            return_value=("https://demo.campay.net/payment/test", "provider-ref-123"),
-        ) as create_payment_link:
-            response = self.client.post(
-                reverse(
-                    "payments:campay_immigration_plan",
-                    kwargs={"plan_id": plan.pk},
-                ),
-                HTTP_HOST="e-shelle.com",
-            )
-
-        self.assertRedirects(
-            response,
-            "https://demo.campay.net/payment/test",
-            fetch_redirect_response=False,
-        )
-        self.assertIn(
-            "https://e-shelle.com/payments/campay/return/",
-            create_payment_link.call_args.kwargs["redirect_url"],
-        )
-        tx = Transaction.objects.get(utilisateur=user, methode="campay")
-        subscription = AppSubscription.objects.get(user=user, plan=plan)
-        payment = PaymentHistory.objects.get(user=user, method="campay")
+        tx, subscription, payment = self.make_legacy_canada_payment(user, plan, "provider-ref-123")
         self.assertEqual(tx.statut, "en_attente")
         self.assertEqual(payment.status, "pending")
         self.assertEqual(payment.subscription, subscription)
         self.assertEqual(subscription.status, "pending")
         self.assertFalse(subscription.is_active)
+        pricing = self.client.get(reverse("canada_journey:cad_pass"), HTTP_HOST="e-shelle.com")
+        self.assertContains(pricing, tx.payment_link)
 
         with patch.object(CampayClient, "create_payment_link") as create_payment_link:
             retry = self.client.post(
@@ -433,22 +420,7 @@ class CampayClientTests(TestCase):
         )
         self.client.force_login(user)
 
-        with patch.object(
-            CampayClient,
-            "create_payment_link",
-            return_value=("https://demo.campay.net/payment/test", "provider-ref-failed"),
-        ):
-            self.client.post(
-                reverse(
-                    "payments:campay_immigration_plan",
-                    kwargs={"plan_id": plan.pk},
-                ),
-                HTTP_HOST="e-shelle.com",
-            )
-
-        tx = Transaction.objects.get(utilisateur=user, methode="campay")
-        subscription = AppSubscription.objects.get(user=user, plan=plan)
-        payment = PaymentHistory.objects.get(user=user, method="campay")
+        tx, subscription, payment = self.make_legacy_canada_payment(user, plan, "provider-ref-failed")
         provider = Mock(
             mode="sandbox",
             get_transaction=Mock(return_value={
@@ -471,7 +443,7 @@ class CampayClientTests(TestCase):
         CAMPAY_MODE="sandbox",
         CAMPAY_TOKEN="sandbox-token",
     )
-    def test_checkout_failure_is_visible_on_immigration97_upgrade_page(self):
+    def test_old_canada_checkout_forwards_new_purchases_to_cad(self):
         user = get_user_model().objects.create_user(
             username="immigration-error-buyer",
             password="safe-test-password",
@@ -488,11 +460,7 @@ class CampayClientTests(TestCase):
         )
         self.client.force_login(user)
 
-        with patch.object(
-            CampayClient,
-            "create_payment_link",
-            side_effect=CampayError("CamPay returned HTTP 401."),
-        ):
+        with patch.object(CampayClient, "create_payment_link") as create_payment_link:
             response = self.client.post(
                 reverse(
                     "payments:campay_immigration_plan",
@@ -503,13 +471,11 @@ class CampayClientTests(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("accounts:upgrade") + "?app=prep",
+            reverse("canada_journey:cad_pass"),
             fetch_redirect_response=False,
         )
-        page = self.client.get(response.url, HTTP_HOST="e-shelle.com")
-        self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "CamPay n’a pas pu démarrer le paiement")
-        self.assertContains(page, "Connexion à CamPay…")
+        create_payment_link.assert_not_called()
+        self.assertFalse(Transaction.objects.filter(utilisateur=user).exists())
 
     def test_immigration97_checkout_rejects_plans_for_other_apps(self):
         user = get_user_model().objects.create_user(

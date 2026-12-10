@@ -6,8 +6,8 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import TemplateView, DetailView, CreateView, ListView, View
 from django.db import transaction
-from django.db.models import F, OuterRef, Subquery
-from django.http import Http404, HttpResponse
+from django.db.models import F, OuterRef, Q, Subquery
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -486,6 +486,29 @@ class BureauDashboardView(BureauRequiredMixin, TemplateView):
         ctx["active_loans"] = Loan.objects.filter(membership__group=group, status="active")
         ctx["next_session"] = group.sessions.filter(status__in=("planned", "in_progress")).first()
         ctx["recent_transactions"] = group.fund_transactions.order_by("-created_at")[:10]
+        return ctx
+
+
+@method_decorator(never_cache, name="dispatch")
+class BureauMonthlyView(BureauRequiredMixin, TemplateView):
+    template_name = "njangi/bureau/monthly.html"
+
+    def get(self, request, *args, **kwargs):
+        from .monthly import monthly_csv
+
+        if request.GET.get("format") == "csv":
+            if not self.group.has_plus:
+                return HttpResponseForbidden("L’export mensuel est réservé aux groupes Njangi Plus.")
+            return monthly_csv(self.get_context_data(**kwargs)["summary"])
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        from .monthly import month_start, monthly_summary
+        from .premium import PRICE
+
+        ctx = super().get_context_data(**kwargs)
+        ctx["summary"] = monthly_summary(self.group, month_start(self.request.GET.get("mois")))
+        ctx["price"] = PRICE
         return ctx
 
 
@@ -1127,18 +1150,20 @@ class HtmxMarkNotificationsRead(LoginRequiredMixin, View):
         return HttpResponse("")
 
 
+@method_decorator(never_cache, name="dispatch")
 class PremiumView(TemplateView):
-    """Page des plans premium Njangi — chargée depuis l'admin PlanPremiumApp."""
+    """Tarif de Njangi Plus et groupes que l’utilisateur peut abonner."""
     template_name = "njangi/premium.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        try:
-            from payments.models import PlanPremiumApp
-            plans = list(PlanPremiumApp.objects.filter(module='njangi', actif=True).order_by('ordre', 'prix'))
-        except Exception:
-            plans = []
-        ctx['plans'] = plans
+        from .premium import PRICE
+
+        ctx["price"] = PRICE
+        if self.request.user.is_authenticated:
+            ctx["billing_groups"] = Membership.objects.filter(user=self.request.user, is_active=True).filter(
+                Q(role__in=("president", "treasurer")) | Q(group__created_by=self.request.user),
+            ).select_related("group").order_by("group__name")
         return ctx
 
 
@@ -1285,14 +1310,23 @@ class DistributionPreviewView(BureauRequiredMixin, View):
 
 # ── Abonnement / Upgrade ──────────────────────────────────────────────────────
 
+@method_decorator(never_cache, name="dispatch")
 class UpgradeView(MembershipRequiredMixin, TemplateView):
-    """Page d'upgrade — affiche les plans et les instructions de paiement."""
     template_name = "njangi/upgrade.html"
 
     def get_context_data(self, **kwargs):
-        from njangi.models.group import PLAN_CONFIG
+        from core.whatsapp import whatsapp_url
+        from .premium import OFFER, PRICE, can_manage_billing
+
         ctx = super().get_context_data(**kwargs)
-        ctx["plan_config"] = PLAN_CONFIG
+        ctx["price"] = PRICE
+        ctx["can_pay"] = can_manage_billing(self.membership)
+        ctx["checkout_available"] = OFFER.available
+        if ctx["can_pay"]:
+            ctx["support_url"] = whatsapp_url(
+                f"Bonjour E-Shelle, comment régler Njangi Plus à {PRICE:.0f} € pour 30 jours "
+                f"pour le groupe {self.group.name} ({self.group.slug}) ?",
+            )
         ctx["pending_request"] = SubscriptionRequest.objects.filter(
             group=self.group, status="pending"
         ).first()
@@ -1300,45 +1334,31 @@ class UpgradeView(MembershipRequiredMixin, TemplateView):
 
 
 class SubscriptionRequestView(MembershipRequiredMixin, View):
-    """Soumettre une demande d'abonnement après paiement."""
-    template_name = "njangi/subscription_request.html"
+    """Redirige les anciens liens vers le tarif actuel du groupe."""
 
     def get(self, request, slug):
-        from django.shortcuts import render
-        from njangi.models.group import PLAN_CONFIG
-        plan = request.GET.get("plan", "standard")
-        duration = int(request.GET.get("duration", 1))
-        return render(request, self.template_name, {
-            "group": self.group,
-            "membership": self.membership,
-            "plan": plan,
-            "duration": duration,
-            "plan_config": PLAN_CONFIG,
-        })
+        return redirect("njangi:upgrade", slug=slug)
 
     def post(self, request, slug):
-        plan = request.POST.get("plan", "standard")
-        duration = int(request.POST.get("duration_months", 1))
-        sub = SubscriptionRequest(
-            group=self.group,
-            requested_by=request.user,
-            plan=plan,
-            duration_months=duration,
-            payment_method=request.POST.get("payment_method", "mtn_momo"),
-            phone_used=request.POST.get("phone_used", ""),
-            payment_date=request.POST.get("payment_date"),
-            payment_ref=request.POST.get("payment_ref", ""),
-            amount_paid=request.POST.get("amount_paid", 0),
-            notes=request.POST.get("notes", ""),
-        )
-        sub.compute_amount()
-        sub.save()
-        messages.success(
-            request,
-            "Demande enregistrée ! Le fondateur va vérifier votre paiement "
-            "et activer votre groupe sous 24h. Merci !"
-        )
-        return redirect("njangi:upgrade", slug=slug)
+        return self.get(request, slug)
+
+
+@method_decorator(never_cache, name="dispatch")
+class PremiumCheckoutView(MembershipRequiredMixin, View):
+    def post(self, request, slug):
+        from .premium import OFFER, PRICE, can_manage_billing
+
+        if not can_manage_billing(self.membership):
+            return HttpResponseForbidden("Seul un responsable autorisé peut abonner le groupe.")
+        return OFFER.checkout(request, lambda user: PRICE, scope={"group_id": self.group.pk}, route_kwargs={"slug": slug})
+
+
+@method_decorator(never_cache, name="dispatch")
+class PremiumReturnView(MembershipRequiredMixin, View):
+    def get(self, request, slug):
+        from .premium import OFFER
+
+        return OFFER.payment_return(request, scope={"group_id": self.group.pk}, route_kwargs={"slug": slug})
 
 
 # ── Export PDF ────────────────────────────────────────────────────────────────

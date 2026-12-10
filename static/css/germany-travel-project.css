@@ -1,0 +1,122 @@
+.de-travel-page #main-content > .container:has(+ .de-travel) { display: none; }
+.de-travel {
+  --trip-ink: #1c2f27;
+  --trip-muted: #4a5f55;
+  --trip-line: #d3e0d5;
+  --trip-green: #135b43;
+  padding: calc(6.25rem + clamp(1rem, 3vw, 2.5rem)) 1rem clamp(2rem, 5vw, 4rem);
+  background: #edf3ee;
+  color: var(--trip-ink);
+  color-scheme: light;
+}
+.de-travel-shell { max-width: 72rem; margin: auto; }
+.de-travel-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(1.1rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: 1.35rem;
+  background: radial-gradient(ellipse at 100% 0%, #285543, transparent 72%), #102820;
+  color: #f4faf6;
+}
+.de-travel-hero h1 { margin: .65rem 0 .55rem; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -.055em; }
+.de-travel-hero p { max-width: 47ch; margin: 0; color: #dbece2; line-height: 1.6; }
+.de-travel-back { color: #d0ebdb; text-underline-offset: .18em; }
+.de-travel-overview { padding: 1.1rem; border: 1px solid #719181; border-radius: .9rem; background: #204337; }
+.de-travel-overview strong { display: block; margin-top: .15rem; font-size: 1.22rem; }
+.de-travel-hero .de-travel-overview-label { color: #ffe3c5; font-size: .87rem; font-weight: 700; }
+.de-travel-indicator { display: grid; gap: .38rem; margin: .65rem 0 .85rem; color: #e8f3eb; }
+.de-travel-indicator progress { width: 100%; height: .62rem; accent-color: #ffb36b; }
+.de-travel .de-travel-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .65rem .9rem;
+  border: 0;
+  border-radius: .65rem;
+  background: var(--trip-green);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.de-travel .de-travel-button:hover { background: #104633; color: #fff; }
+.de-travel .de-travel-mobile-save { display: none; margin-top: .8rem; }
+.de-travel .de-travel-button-accent { background: var(--es-laterite-highlight, #ffb36b); color: #211409; }
+.de-travel .de-travel-button-accent:hover { background: #ffd6af; color: #211409; }
+.de-travel-goals { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1rem 1.4rem; }
+.de-travel-goals a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .45rem .75rem; border: 1px solid var(--trip-line); border-radius: .65rem; background: #fff; color: var(--trip-green); font-weight: 750; text-decoration: none; }
+.de-travel-goals a[aria-current="page"] { border-color: #c58854; background: #fff1e3; color: #743c17; }
+.de-travel-goals a:hover { border-color: var(--trip-green); }
+.de-travel-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr); align-items: start; gap: clamp(1rem, 3vw, 2rem); }
+.de-travel-grid h2 { margin: 0 0 .45rem; color: var(--trip-ink) !important; font-size: clamp(1.25rem, 2.9vw, 1.85rem); }
+.de-travel-grid p, .de-travel-footnote { margin: 0 0 .7rem; color: var(--trip-muted); line-height: 1.55; }
+.de-travel-list, .de-travel-links { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.de-travel-step, .de-travel-settings { padding: 1rem; border: 1px solid var(--trip-line); border-radius: .95rem; background: #fff; }
+.de-travel-step { scroll-margin-top: 7rem; }
+.de-travel-step-label { display: flex; align-items: baseline; gap: .55rem; margin-bottom: .35rem; color: var(--trip-ink); font-weight: 750; cursor: pointer; }
+.de-travel-step-label input { width: 1.1rem; height: 1.1rem; margin: .18rem 0 0; flex: 0 0 auto; accent-color: var(--trip-green); }
+.de-travel-step p { margin-bottom: .35rem; }
+.de-travel-links { display: flex; flex-wrap: wrap; gap: .28rem .85rem; }
+.de-travel-links a { color: var(--trip-green); font-weight: 650; text-underline-offset: .18em; }
+.de-travel-settings { position: sticky; top: 6.75rem; display: grid; gap: .45rem; }
+.de-travel-settings label { font-weight: 750; }
+.de-travel-settings select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .4rem; border: 1px solid #849c8e; border-radius: .45rem; background: #fff; color: var(--trip-ink); font: inherit; }
+.de-travel-settings .de-travel-note { margin: .2rem 0 0; font-size: .86rem; }
+.de-travel-settings .errorlist { margin: 0; color: #8b241a; }
+.de-travel-saved { padding: .6rem .85rem; border: 1px solid #a5cdb6; border-radius: .55rem; background: #e2f4e9; color: #214d37; }
+.de-travel-footnote { margin-top: 1.2rem; font-size: .9rem; }
+.de-travel :focus-visible { outline: 2px solid #b85c24; outline-offset: 3px; }
+@media (max-width: 48rem) {
+  .de-travel-hero, .de-travel-grid { grid-template-columns: minmax(0, 1fr); }
+  .de-travel-settings { position: static; grid-row: 1; }
+  .de-travel .de-travel-mobile-save { display: inline-flex; }
+}
+
+.de-applications .de-travel-hero { margin-bottom: 1.4rem; }
+.de-app-actions, .de-app-pages, .de-app-filter, .de-app-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .85rem;
+}
+.de-app-card-heading { align-items: flex-start; justify-content: space-between; }
+.de-applications .de-app-card-heading h3 { margin: 0 0 .25rem; font-size: 1.1rem; color: var(--trip-ink) !important; }
+.de-app-card-heading h3 a, .de-app-reminders a, .de-app-pages a { color: var(--trip-green); text-underline-offset: .18em; }
+.de-app-status, .de-app-overdue { color: #743c17; font-size: .84rem; font-weight: 700; }
+.de-app-status { padding: .2rem .5rem; border-radius: .4rem; background: #fff1e3; }
+.de-app-filter, .de-app-pages { margin: .8rem 0; }
+.de-app-reminders li { padding-top: .65rem; border-top: 1px solid var(--trip-line); }
+.de-app-reminders a { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.de-app-reminders time, .de-app-reminders span { color: var(--trip-muted); font-size: .9rem; }
+.de-app-favorites { grid-column: 1 / -1; scroll-margin-top: 7rem; }
+.de-app-favorites li + li { padding-top: .7rem; border-top: 1px solid var(--trip-line); }
+.de-app-editor { max-width: 53rem; }
+.de-app-editor .de-travel-hero { grid-template-columns: 1fr; }
+.de-app-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .95rem 1.25rem; }
+.de-app-field { display: grid; align-content: start; gap: .35rem; min-width: 0; }
+.de-app-field-wide, .de-app-form > .errorlist { grid-column: 1 / -1; }
+.de-app-field label, .de-app-filter label, .de-app-delete summary { font-weight: 700; }
+.de-app-field :is(input, select, textarea), .de-app-filter select {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .45rem .6rem;
+  border: 1px solid #849c8e;
+  border-radius: .45rem;
+  background: #fff;
+  color: var(--trip-ink);
+  font: inherit;
+}
+.de-app-form .errorlist { margin: 0; padding-left: 1.2rem; color: #8b241a; }
+.de-app-delete { margin-top: .9rem; }
+.de-app-delete summary { cursor: pointer; color: #8b241a; }
+.de-app-delete form { margin-top: .8rem; }
+
+@media (max-width: 48rem) {
+  .de-app-form { grid-template-columns: minmax(0, 1fr); }
+  .de-app-grid aside { grid-row: 1; }
+}

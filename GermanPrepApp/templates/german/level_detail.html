@@ -4,6 +4,7 @@
 {% block title %}Niveau {{ level_code }} – Préparation allemand – E-Shelle{% endblock %}
 
 {% block extra_css %}
+{% include "german/partials/catalogue_css.html" %}
 <style>
   .ep-wrap { max-width: 1000px; margin: 0 auto; padding: 0 1.25rem 4rem; }
   .ep-bc { font-size: .82rem; color: #64748b; margin: 1.5rem 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
@@ -106,6 +107,7 @@
   <div class="ep-quick">
     <a href="{% url 'germanprep:home' %}" class="ep-quick-link">🏠 Accueil</a>
     <a href="{% url 'germanprep:exam_hub' %}" class="ep-quick-link">🌐 Hub examens</a>
+    <a href="{% url 'germanprep:my_exam' %}" class="ep-quick-link">Mon examen</a>
     <a href="{% url 'germanprep:profile' %}" class="ep-quick-link">👤 Mon profil</a>
     <a href="{% url 'germanprep:ai_coach' %}" class="ep-quick-link">🤖 Entraînement Coach IA</a>
   </div>
@@ -118,11 +120,12 @@
       {% for exam in exams %}
       <article class="ep-exam-card">
         <h3 class="ep-exam-name">{{ exam.title }}</h3>
-        <p class="ep-exam-meta">{{ exam.get_exam_type_display }} · Niveau {{ exam.level }}</p>
+        <p class="ep-exam-meta">{{ exam.get_exam_type_display }} · Niveau {{ exam.level_label }}</p>
         <p class="ep-exam-desc">{{ exam.short_description }}</p>
         <div class="ep-exam-actions">
           <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Programme</a>
-          <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
+          <a href="{% url 'germanprep:exam_learning_path' exam.slug %}" class="ep-btn-sm-ghost">Ouvrir le parcours</a>
+          {% if exam.slug in mock_slugs %}<a href="{% url 'germanprep:mock_home' exam.slug %}" class="ep-btn-sm-ghost">Examen blanc ÖSD</a>{% endif %}
         </div>
       </article>
       {% endfor %}

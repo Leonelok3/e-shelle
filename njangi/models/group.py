@@ -180,6 +180,10 @@ class Group(models.Model):
         return timezone.now() < self.plan_expires_at
 
     @property
+    def has_plus(self):
+        return self.plan != "free" and self.is_plan_active
+
+    @property
     def plan_max_members(self):
         return self.plan_config["max_members"]  # None = illimité
 

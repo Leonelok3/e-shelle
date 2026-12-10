@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Atelier onSET-Deutsch {{ level }} | DeutschSpace{% endblock %}
+{% block body_class %}de-study-page{% endblock %}
+{% block extra_css %}{{ block.super }}{% include "german/partials/catalogue_css.html" %}{% endblock %}
+{% block content %}
+<div class="de-catalogue">
+  <div class="de-shell de-workspace">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:exam_learning_path' exam.slug %}">← Parcours onSET-Deutsch</a>
+      <h1>Atelier de placement onSET-Deutsch</h1>
+      <p>Complète uniquement les lettres manquantes. Ce texte d’entraînement donne un score pour l’activité. L’évaluation de ton niveau se fait avec le test officiel.</p>
+      <nav class="de-actions" aria-label="Niveau de l’atelier">
+        {% for code in levels %}
+          <a href="{% url 'germanprep:onset_practice' code %}" class="de-button{% if code == level %} de-button-light{% endif %}"{% if code == level %} aria-current="page"{% endif %}>{{ code }}</a>
+        {% endfor %}
+      </nav>
+    </header>
+    <form method="post" class="de-card de-mock-section">
+      {% csrf_token %}
+      <h2 lang="de">{{ title }}</h2>
+      {% if submitted %}<p role="status"><strong>{{ correct }}/{{ total }}</strong> réponses justes. Les mots attendus sont indiqués dans le texte.</p>{% endif %}
+      <p class="de-ctest" lang="de">
+        {{ start }}
+        {% for part in fragments %}{% if part.field %}{% if submitted %}<span class="de-ctest-answer{% if not part.correct %} de-ctest-review{% endif %}" title="{{ part.value }}">{{ part.prefix }}{{ part.answer }}</span>{% else %}<label class="de-ctest-gap">{{ part.prefix }}<input name="{{ part.field }}" aria-label="Lücke {{ part.number }}, Wortanfang {{ part.prefix }}" maxlength="40" autocomplete="off" spellcheck="false"></label>{% endif %}{% else %}{{ part.text }}{% endif %}{% endfor %}
+        {{ end }}
+      </p>
+      {% if submitted and correct < total %}
+        <details>
+          <summary>Voir mes réponses à revoir</summary>
+          <ul class="de-results">
+            {% for part in fragments %}
+              {% if part.field and not part.correct %}<li>Lacune {{ part.number }} · {{ part.value|default:"Sans réponse" }} → <strong lang="de">{{ part.answer }}</strong></li>{% endif %}
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+      <div class="de-actions">
+        {% if submitted %}<a class="de-button" href="{% url 'germanprep:onset_practice' level %}">Refaire le texte</a>
+        {% else %}<button type="submit" class="de-button">Vérifier mes réponses</button>{% endif %}
+        <a href="{{ exam.official_url }}" target="_blank" rel="noopener noreferrer">Essayer le modèle de g.a.s.t. ↗</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

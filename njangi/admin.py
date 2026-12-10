@@ -254,8 +254,8 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
     def approve_requests(self, request, queryset):
         count = 0
         for sub in queryset.filter(status="pending"):
-            sub.approve(request.user)
-            count += 1
+            if sub.approve(request.user):
+                count += 1
         self.message_user(request, f"{count} abonnement(s) activé(s) avec succès.")
 
     @admin.action(description="❌ Refuser les demandes sélectionnées")

@@ -1,13 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Préparation allemand A1–C2 – Goethe, telc, TestDaF – E-Shelle{% endblock %}
+{% block title %}Préparation allemand A1–C2 · ÖSD, Goethe, telc et plus | E-Shelle{% endblock %}
 
-{% block meta %}
-<meta name="description" content="Prépare les tests d'allemand (Goethe, telc, TestDaF, DSH) du niveau A1 à C2 avec E-Shelle. Cours, exercices et simulations d'examen avec suivi de progression.">
-{% endblock %}
+{% block meta_description %}Prépare les examens d’allemand ÖSD, Goethe, telc, TestDaF, DSH et les tests professionnels ou d’intégration, de A1 à C2.{% endblock %}
 
 {% block extra_css %}
+{% include "german/partials/catalogue_css.html" %}
 <style>
   .ep-wrap { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem 4rem; }
 
@@ -99,7 +98,7 @@
   <div class="ep-hero">
     <p class="ep-hero-kicker">E-Shelle · Préparation allemand</p>
     <h1>Apprends l'<span>allemand</span> A1–C2<br>et prépare tes examens officiels</h1>
-    <p>Cours structurés, exercices interactifs, simulations (Goethe, telc, TestDaF, DSH) et coach IA qui suit ta progression.</p>
+    <p>Retrouve les parcours ÖSD, Goethe, telc et les examens pour les études, le travail ou l’intégration.</p>
     <div class="ep-hero-cta">
       <a href="#levels" class="ep-btn-primary">🚀 Choisir mon niveau</a>
       <a href="{% url 'germanprep:placement_test' %}" class="ep-btn-outline">🎯 Test de niveau A1–C2</a>
@@ -117,7 +116,15 @@
   </div>
 
   <div class="ep-quick">
-    <a href="{% url 'germanprep:exam_hub' %}" class="ep-quick-link">🌐 Hub examens</a>
+    <a href="{% url 'germanprep:exam_hub' %}" class="ep-quick-link accent">Tous les examens</a>
+    <a href="{% url 'germanprep:exam_hub' %}?examen=OSD" class="ep-quick-link">Préparation ÖSD</a>
+    <a href="{% url 'germanprep:exam_hub' %}?examen=SDS" class="ep-quick-link">Test suisse SDS</a>
+    <a href="{% url 'germanprep:exam_hub' %}?examen=UNICERT" class="ep-quick-link">Certificats UNIcert®</a>
+    <a href="{% url 'germanprep:onset_practice' 'A2' %}" class="ep-quick-link">Atelier onSET</a>
+    <a href="{% url 'germanprep:my_exam' %}" class="ep-quick-link">Mon examen et mon planning</a>
+    <a href="{% url 'allemagne_travel_project' %}" class="ep-quick-link accent">Mon projet Allemagne</a>
+    <a href="{% url 'germanprep:mock_home' 'osd-b1' %}" class="ep-quick-link">Examen blanc ÖSD B1</a>
+    <a href="{% url 'germanprep:mock_home' 'osd-b2' %}" class="ep-quick-link">Examen blanc ÖSD B2</a>
     <a href="{% url 'germanprep:profile' %}" class="ep-quick-link">👤 Mon profil</a>
     <a href="{% url 'germanprep:progress_dashboard' %}" class="ep-quick-link">📊 Progression</a>
     <a href="{% url 'germanprep:ai_coach' %}" class="ep-quick-link">🤖 Entraînement Coach IA</a>
@@ -127,7 +134,7 @@
   <!-- NIVEAUX -->
   <div id="levels">
     <h2 class="ep-section-title">Choisis ton niveau de préparation</h2>
-    <p class="ep-section-sub">Sélectionne le niveau correspondant à ta situation actuelle.</p>
+    <p class="ep-section-sub">Retrouve les parcours principaux par niveau ou compare tous les examens dans le catalogue.</p>
 
     {% for level, exams in exams_by_level.items %}
     <div class="ep-level-block">
@@ -153,7 +160,7 @@
           <p class="ep-exam-desc">{{ exam.short_description }}</p>
           <div class="ep-exam-actions">
             <a href="{% url 'germanprep:exam_detail' exam.slug %}" class="ep-btn-sm-primary">Voir le programme</a>
-            <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-sm-ghost">⚡ Simulation</a>
+            <a href="{% url 'germanprep:exam_learning_path' exam.slug %}" class="ep-btn-sm-ghost">Ouvrir le parcours</a>
           </div>
         </article>
         {% endfor %}
@@ -174,7 +181,7 @@
       <div class="ep-session-row">
         <div class="info">
           <strong>{{ s.exam.title }}</strong>
-          <span>{{ s.started_at|date:"d/m/Y H:i" }} · Niveau {{ s.exam.level }}</span>
+          <span>{{ s.started_at|date:"d/m/Y H:i" }} · Niveau {{ s.exam.level_label }}</span>
         </div>
         {% if s.score is not None %}
           {% if s.score >= 80 %}<span class="ep-score-g">{{ s.score|default:"0.0" }} %</span>

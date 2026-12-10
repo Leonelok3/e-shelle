@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Mon bilan · {{ exam.title }} | DeutschSpace{% endblock %}
+{% block body_class %}de-study-page{% endblock %}
+{% block extra_css %}{{ block.super }}{% include "german/partials/catalogue_css.html" %}{% endblock %}
+{% block content %}
+<div class="de-catalogue">
+  <div class="de-shell">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:exam_detail' exam.slug %}">← {{ exam.title }}</a>
+      <h1>Mon bilan par compétence</h1>
+      <p>{{ exam.title }} · Les résultats de compréhension et les grilles de production te montrent les prochains points à travailler.</p>
+      <div class="de-actions">
+        <a class="de-button de-button-light" href="{% url 'germanprep:my_exam' %}?examen={{ exam.slug }}">Mon examen et mon planning</a>
+        {% if has_mock %}<a class="de-back" href="{% url 'germanprep:mock_home' exam.slug %}">Ouvrir l’examen blanc ÖSD</a>{% endif %}
+      </div>
+    </header>
+    <section class="de-group" aria-label="Bilan des compétences">
+      {% include "german/partials/skill_report.html" %}
+    </section>
+  </div>
+</div>
+{% endblock %}

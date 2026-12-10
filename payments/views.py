@@ -419,73 +419,16 @@ def payer_formation_campay(request, formation_id):
 @login_required
 @require_POST
 def payer_immigration_plan_campay(request, plan_id):
-    from accounts.models import AppPlan, AppSubscription, PaymentHistory
+    from accounts.models import AppPlan
 
-    fallback_url = reverse("accounts:upgrade") + "?app=prep"
-    with db_transaction.atomic():
-        plan = get_object_or_404(
-            AppPlan.objects.select_for_update(),
-            pk=plan_id,
-            app_key="prep",
-            is_active=True,
-            is_free=False,
-        )
-        if plan.price_xaf <= 0:
-            messages.error(request, "Ce plan ne peut pas être payé en ligne.")
-            return redirect(fallback_url)
-
-        existing_checkout = _reuse_existing_campay_checkout(
-            request,
-            fallback_url,
-            amount=plan.price_xaf,
-            utilisateur=request.user,
-            type_tx="abonnement",
-            metadata__app_plan_id=plan.pk,
-        )
-        if existing_checkout:
-            return existing_checkout
-
-        tx = Transaction.objects.create(
-            utilisateur=request.user,
-            type_tx="abonnement",
-            methode="campay",
-            montant=plan.price_xaf,
-            devise="XAF",
-            statut="initie",
-            metadata={
-                "immigration97_app_key": "prep",
-                "app_plan_id": plan.pk,
-                "app_plan_slug": plan.slug,
-            },
-        )
-        subscription = AppSubscription.objects.create(
-            user=request.user,
-            plan=plan,
-            status="pending",
-            payment_ref=tx.reference,
-            notes="Paiement CamPay confirmé séparément; activation manuelle requise.",
-        )
-        payment = PaymentHistory.objects.create(
-            user=request.user,
-            subscription=subscription,
-            amount_xaf=plan.price_xaf,
-            method="campay",
-            reference=tx.reference,
-            status="pending",
-            description=f"CamPay — E-Shelle Canada Premium — {plan.name} ({plan.duration_days} jours)",
-        )
-        metadata = dict(tx.metadata or {})
-        metadata["app_payment_history_id"] = payment.pk
-        metadata["app_subscription_id"] = subscription.pk
-        tx.metadata = metadata
-        tx.save(update_fields=["metadata"])
-
-    return _start_campay_checkout(
-        request,
-        tx,
-        description=f"E-Shelle Canada Premium - {plan.name}",
-        fallback_url=fallback_url,
-    )
+    plan = get_object_or_404(AppPlan, pk=plan_id, app_key="prep", is_free=False)
+    pending = Transaction.objects.filter(
+        utilisateur=request.user, methode="campay", devise="XAF", type_tx="abonnement",
+        statut="en_attente", metadata__app_plan_id=plan.pk,
+    ).exclude(payment_link="").order_by("-created_at").first()
+    if pending and pending.payment_link:
+        return redirect(pending.payment_link)
+    return redirect("canada_journey:cad_pass")
 
 
 def _set_app_plan_payment_status(transaction_obj, status):
@@ -727,6 +670,8 @@ def _get_plans_for_module(module):
 @login_required
 def premium_marketplace(request, module):
     """Page de choix du pack premium pour un module marketplace."""
+    if module == "njangi":
+        return redirect("njangi:premium")
     all_modules = dict(
         list(MODULES_LABEL.items()) +
         [("gaz", "E-Shelle Gaz"), ("pharma", "E-Shelle Pharma"),
@@ -764,6 +709,8 @@ def payer_premium(request, module, plan_slug):
     """Offer CamPay checkout alongside the existing manual WhatsApp path."""
     from .models import PlanPremiumApp
 
+    if module == "njangi":
+        return redirect("njangi:premium")
     module_labels = dict(PlanPremiumApp.MODULE_CHOICES)
     if module not in module_labels:
         messages.error(request, "Module invalide.")
@@ -806,6 +753,8 @@ def payer_premium(request, module, plan_slug):
 def payer_premium_campay(request, module, plan_slug):
     from .models import PlanPremiumApp
 
+    if module == "njangi":
+        return redirect("njangi:premium")
     if module not in dict(PlanPremiumApp.MODULE_CHOICES):
         messages.error(request, "Module invalide.")
         return redirect("home")

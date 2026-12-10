@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}ÖSD {{ exam.level }} · {{ section.title }} | DeutschSpace{% endblock %}
+{% block body_class %}de-study-page{% if not attempt.finished_at and not expired %} de-mock-live{% endif %}{% endblock %}
+{% block extra_css %}{{ block.super }}{% include "german/partials/catalogue_css.html" %}{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if not attempt.finished_at and not expired %}<script src="{% static 'js/german-mock-session.js' %}?v=1" defer></script>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="de-catalogue">
+  <div class="de-shell de-workspace">
+    <header class="de-hero">
+      <a class="de-back" href="{% url 'germanprep:mock_home' exam.slug %}">← Examen blanc ÖSD {{ exam.level }}</a>
+      <h1>{{ section.title }}</h1>
+      {% if attempt.finished_at %}
+        {% if attempt.question_count %}<p>Ton résultat d’entraînement est de <strong>{{ attempt.points }} sur {{ attempt.question_count }}</strong>.</p>
+        {% else %}<p>Compare ta production aux exemples, puis utilise la grille pour choisir le prochain point à travailler.</p>{% endif %}
+      {% elif expired %}<p>Le temps est écoulé. Termine l’épreuve avec tes réponses sauvegardées.</p>
+      {% else %}
+        <p>Le chronomètre continue si tu quittes la page. Les réponses écrites et les choix sont sauvegardés pendant la session.</p>
+        {% if section.preparation %}<p>Prépare tes idées pendant {{ section.preparation }} minutes, puis travaille les tâches avec un partenaire. Tu peux t’enregistrer sur cet appareil.</p>{% endif %}
+      {% endif %}
+    </header>
+
+    {% if attempt.finished_at %}
+      {% for block in blocks %}
+        <section class="de-card de-mock-section">
+          <h2>{{ block.title }}</h2>
+          {% if block.audio %}<audio controls preload="none" src="{% static block.audio %}"></audio>{% endif %}
+          <details><summary>{% if block.audio %}Lire la transcription{% else %}Relire le document{% endif %}</summary><p class="de-document" lang="de">{{ block.text }}</p></details>
+          <ol class="de-answers" lang="de">
+            {% for question in block.questions %}
+              <li value="{{ question.number }}"><strong>{{ question.title }}</strong>
+                <p><span lang="fr">Ta réponse</span> · {{ question.response|default:"—" }}{% if question.correct %} ✓{% endif %}<br>
+                <span lang="fr">Réponse attendue</span> · {{ question.answer }}</p>
+              </li>
+            {% endfor %}
+          </ol>
+        </section>
+      {% endfor %}
+      {% if tasks %}
+        <section class="de-group">
+          <h2>Exemples de réponse</h2>
+          {% for task, field, answer in tasks %}
+            <article class="de-card de-mock-section">
+              <h3 lang="de">{{ task.title }}</h3>
+              <p lang="de">{{ task.instructions }}</p>
+              {% if answer %}<details><summary>{% if section.skill == "SCHREIBEN" %}Relire ma réponse · {{ answer|wordcount }} mots{% else %}Relire mes notes{% endif %}</summary><p class="de-document" lang="de">{{ answer }}</p></details>{% endif %}
+              <p class="de-document" lang="de">{{ task.model }}</p>
+            </article>
+          {% endfor %}
+          <form method="post" class="de-card de-mock-section">
+            {% csrf_token %}
+            <h2>Grille d’autoévaluation</h2>
+            {% for key, label, tip, chosen in criteria %}
+              <div class="de-rating">
+                <label for="rating-{{ key }}">{{ label }}</label>
+                <select name="{{ key }}" id="rating-{{ key }}" required>
+                  <option value="">Choisir</option>
+                  {% for value, description in ratings %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ description }}</option>{% endfor %}
+                </select>
+                {% if chosen %}<p>{% if chosen == '3' %}Conserve cette qualité lors du prochain entraînement.{% else %}{{ tip }}{% endif %}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <button class="de-button" name="action" value="assess">Enregistrer mon autoévaluation</button>
+          </form>
+        </section>
+      {% endif %}
+      <a class="de-button" href="{% url 'germanprep:exam_skills' exam.slug %}">Voir mon bilan par compétence</a>
+    {% else %}
+      <form method="post"{% if not expired %} id="de-mock-form" data-deadline="{{ deadline|date:'U' }}" data-work-start="{{ work_start|date:'U' }}" data-server-now="{{ server_now|date:'U' }}"{% endif %}>
+        {% csrf_token %}
+        {% if not expired %}
+          <div class="de-clock">
+            <strong id="de-mock-timer">Fin à {{ deadline|date:"H:i" }}</strong>
+            <span id="de-mock-status" role="status"></span>
+          </div>
+          {% for block in blocks %}
+            <section class="de-card de-mock-section">
+              <h2 lang="de">{{ block.title }}</h2>
+              {% if block.audio %}<p>Audio de synthèse utilisé pour cet entraînement.</p><audio controls preload="none" src="{% static block.audio %}"></audio>{% endif %}
+              {% if block.text %}<p class="de-document" lang="de">{{ block.text }}</p>{% endif %}
+              {% for question in block.questions %}
+                <fieldset lang="de">
+                  <legend>{{ question.number }}. {{ question.title }}</legend>
+                  {% for key, text, selected in question.options %}
+                    <label class="de-choice"><input type="radio" name="{{ question.field }}" value="{{ key }}"{% if selected %} checked{% endif %}> {{ text }}</label>
+                  {% endfor %}
+                </fieldset>
+              {% endfor %}
+            </section>
+          {% endfor %}
+          {% for task, field, answer in tasks %}
+            <section class="de-card de-mock-section">
+              <h2 lang="de">{{ forloop.counter }}. {{ task.title }}</h2>
+              {% if task.image %}<img class="de-mock-picture" src="{% static task.image %}" alt="Plat composé servi dans une assiette">{% endif %}
+              <p lang="de">{{ task.instructions }}</p>
+              <label for="{{ field }}">{% if section.preparation %}Mes notes pour cette tâche{% else %}Ma réponse{% endif %}</label>
+              <textarea id="{{ field }}" name="{{ field }}" rows="{% if section.preparation %}3{% else %}8{% endif %}" maxlength="6000" lang="de">{{ answer }}</textarea>
+            </section>
+          {% endfor %}
+          {% if section.preparation %}
+            <section class="de-card de-mock-section" data-mock-recorder hidden>
+              <h2>Enregistrer mon oral</h2>
+              <p>L’enregistrement reste sur cet appareil. Télécharge-le avant de remettre tes réponses si tu souhaites le réécouter.</p>
+              <div class="de-actions">
+                <button type="button" class="de-button" data-record>Démarrer l’enregistrement</button>
+                <a data-record-download hidden>Télécharger l’enregistrement</a>
+              </div>
+              <audio controls data-record-preview hidden></audio>
+              <p data-record-status role="status"></p>
+            </section>
+          {% endif %}
+        {% endif %}
+        <button class="de-button" type="submit" name="action" value="finish">{% if expired %}Voir le corrigé{% else %}Remettre mes réponses{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

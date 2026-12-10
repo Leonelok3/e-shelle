@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from accounts.models import AppSubscription
+from accounts.models import AppPlan, AppSubscription
 from payments.models import Transaction
 from .cad_pass import PASS
 
@@ -68,6 +68,25 @@ class CanadaPassTests(TestCase):
         self.assertFalse(self.client.get(self.pricing, **self.host).context["checkout_available"])
         self.assertEqual(self.client.post(self.checkout, **self.host).status_code, 302)
         self.assertFalse(Transaction.objects.exists())
+
+    @override_settings(IMMIGRATION97_STRIPE_SECRET_KEY="")
+    def test_legacy_pricing_links_use_cad_even_when_checkout_is_unavailable(self):
+        self.client.logout()
+        upgrade = reverse("accounts:upgrade")
+        for query in ("?app=prep", "?app=prep&currency=xaf"):
+            self.assertRedirects(self.client.get(upgrade + query, **self.host), self.pricing)
+        page = self.client.get(self.pricing, **self.host)
+        self.assertContains(page, "$ CA")
+        self.assertNotContains(page, "currency=xaf")
+        self.assertNotContains(page, "FCFA")
+
+    def test_all_app_prices_link_to_cad_without_advertising_the_old_plan(self):
+        AppPlan.objects.create(
+            app_key="prep", slug="prep-old", name="Ancien prix Canada", level="pro", price_xaf=9000,
+        )
+        page = self.client.get(reverse("accounts:upgrade"), **self.host)
+        self.assertContains(page, f'href="{self.pricing}"')
+        self.assertNotContains(page, "Ancien prix Canada")
 
     def test_order_from_before_the_rename_can_still_activate_the_pass(self):
         order = Transaction.objects.create(

@@ -1,6 +1,6 @@
 from django.urls import path
 from django.shortcuts import redirect
-from . import views
+from . import onset_practice, osd_mock, study_plan, views
 
 app_name = "germanprep"
 
@@ -10,19 +10,30 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("evaluation/", views.placement_test, name="placement_test"),
     path("profil/", views.german_profile, name="profile"),
+    path("mon-examen/", study_plan.my_exam, name="my_exam"),
 
     # Hub par niveau
     path("niveau/<str:level_code>/", views.level_detail, name="level_detail"),
 
     # Hub examens allemands
     path("exam-hub/", views.german_exam_hub, name="exam_hub"),
+    path("examens/onset-deutsch/atelier/<str:level>/", onset_practice.onset_practice, name="onset_practice"),
 
     # Examens / cours / tests
     path("examens/<slug:exam_slug>/", views.exam_detail, name="exam_detail"),
+    path("examens/<slug:exam_slug>/competences/", study_plan.exam_skills, name="exam_skills"),
+    path("examens/<slug:exam_slug>/examen-blanc/", osd_mock.mock_home, name="mock_home"),
+    path("examens/<slug:exam_slug>/examen-blanc/<slug:section_slug>/commencer/", osd_mock.mock_start, name="mock_start"),
+    path("examen-blanc/tentative/<int:attempt_id>/", osd_mock.mock_attempt, name="mock_attempt"),
     path(
         "examens/<slug:exam_slug>/lecon/<int:lesson_id>/",
         views.lesson_detail,
         name="lesson_detail",
+    ),
+    path(
+        "examens/<slug:exam_slug>/lecon/<int:lesson_id>/terminer/",
+        study_plan.complete_lesson,
+        name="complete_lesson",
     ),
     path(
         "examens/<slug:exam_slug>/parcours/",

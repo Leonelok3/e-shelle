@@ -95,6 +95,7 @@
   <div class="ep-quick">
     <a href="{% url 'germanprep:home' %}" class="ep-quick-link">🏠 Accueil allemand</a>
     <a href="{% url 'germanprep:exam_hub' %}" class="ep-quick-link">🌐 Hub examens</a>
+    <a href="{% url 'germanprep:my_exam' %}" class="ep-quick-link">Mon examen et mon bilan</a>
     <a href="{% url 'germanprep:progress_dashboard' %}" class="ep-quick-link">📊 Progression</a>
     <a href="{% url 'germanprep:ai_coach' %}" class="ep-quick-link">🤖 Entraînement Coach IA</a>
   </div>
@@ -169,7 +170,7 @@
             <div class="ep-session-num">{{ forloop.counter }}</div>
             <div class="ep-session-info">
               <strong>{{ s.exam.title }}</strong>
-              <span>{{ s.started_at|date:"d/m/Y H:i" }} · Niveau {{ s.exam.level }}</span>
+              <span>{{ s.started_at|date:"d/m/Y H:i" }} · Niveau {{ s.exam.level_label }}</span>
             </div>
             {% if s.score is not None %}
               {% if s.score >= 80 %}<span class="ep-score-g">{{ s.score|floatformat:0 }}%</span>

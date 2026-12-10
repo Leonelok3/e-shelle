@@ -30,7 +30,7 @@
             💰 {{ group.formatted_contribution }}/séance
           </span>
           <span class="bg-white/15 px-3 py-1.5 rounded-full">
-            👥 {{ group.member_count }} / {{ group.max_members }} membres
+            👥 {{ group.member_count }}{% if group.plan_max_members %} / {{ group.plan_max_members }}{% endif %} membres
           </span>
           <span class="px-3 py-1.5 rounded-full
             {% if group.status == 'active' %}bg-green-400/20 text-green-300
@@ -43,11 +43,17 @@
 
       <!-- Action membre -->
       {% if my_membership %}
+      <div class="flex flex-wrap gap-2">
+      {% if my_membership.is_bureau %}
+      <a href="{% url 'njangi:bureau_monthly' slug=group.slug %}" class="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-800">Bilan mensuel</a>
+      {% endif %}
+      <a href="{% url 'njangi:upgrade' slug=group.slug %}" class="rounded-xl border border-white px-4 py-2.5 text-sm font-semibold text-white">Abonnement</a>
       <a href="{% url 'njangi:member_dashboard' %}"
          class="flex-shrink-0 px-5 py-2.5 bg-white text-blue-700 rounded-xl font-semibold text-sm hover:bg-blue-50 transition shadow">
         Mon espace
       </a>
-      {% elif group.status == 'active' and group.member_count < group.max_members %}
+      </div>
+      {% elif group.status == 'active' and group.can_add_member %}
       <a href="{% url 'njangi:join' %}"
          class="flex-shrink-0 px-5 py-2.5 bg-white text-blue-700 rounded-xl font-semibold text-sm hover:bg-blue-50 transition shadow">
         Rejoindre

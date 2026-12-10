@@ -38,7 +38,7 @@
           </div>
           <div>
             <dt style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">{% if LANGUAGE_CODE == 'en' %}Amount{% else %}Montant{% endif %}</dt>
-            <dd style="font-weight:700;color:var(--primary-light);margin-top:.2rem">{% if transaction.devise == 'CAD' %}{{ transaction.montant|floatformat:2 }} $ CA{% elif transaction.metadata.immigration97_app_key == 'prep' and transaction.devise == 'XAF' %}{{ transaction.montant|home_dual_price }}{% else %}{{ transaction.montant|floatformat:0 }} FCFA{% endif %}</dd>
+            <dd style="font-weight:700;color:var(--primary-light);margin-top:.2rem">{% if transaction.devise == 'EUR' %}{{ transaction.montant|floatformat:2 }} €{% elif transaction.devise == 'CAD' %}{{ transaction.montant|floatformat:2 }} $ CA{% elif transaction.metadata.immigration97_app_key == 'prep' and transaction.devise == 'XAF' %}{{ transaction.montant|home_dual_price }}{% else %}{{ transaction.montant|floatformat:0 }} FCFA{% endif %}</dd>
           </div>
           <div>
             <dt style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">{% if LANGUAGE_CODE == 'en' %}Method{% else %}Méthode{% endif %}</dt>

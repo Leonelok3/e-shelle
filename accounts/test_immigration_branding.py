@@ -65,9 +65,7 @@ class PublicBrandCopyTests(TestCase):
             "/jobs/canada/", "/accounts/upgrade/?app=prep",
         ):
             with self.subTest(path=path):
-                if path.startswith("/accounts/upgrade/"):
-                    self.client.force_login(CustomUser.objects.create_user(username="canada-learner"))
-                response = self.client.get(path, secure=True, HTTP_HOST="e-shelle.com")
+                response = self.client.get(path, secure=True, HTTP_HOST="e-shelle.com", follow=True)
                 self.assertContains(response, "E-Shelle Canada")
                 self.assertContains(response, "/static/img/logo.png")
                 self.assertNotContains(response, "immigration97")
@@ -128,25 +126,11 @@ class PublicIdentityTests(SimpleTestCase):
         self.assertIn("E-Shelle", unquote(link))
         self.assertEqual(public_text("E-Shelle"), "E-Shelle")
 
-    @override_settings(TEMPLATES=TEMPLATES)
-    def test_legacy_upgrade_renders_clean_prep_offer_without_saving_plan(self):
+    def test_legacy_upgrade_redirects_to_canada_pass(self):
         request = RequestFactory().get("/accounts/upgrade/?app=prep", HTTP_HOST="e-shelle.com")
         ImmigrationDomainMiddleware(lambda r: None)(request)
         request.user = CustomUser(username="learner", email="learner@example.com")
-        plan = AppPlan(pk=42, app_key="prep", name="E-Shelle Français Premium", level="pro",
-                       price_xaf=9000, duration_days=30, is_active=True,
-                       features=["Groupe WhatsApp E-Shelle"], description="Coach E-Shelle")
-        with patch("accounts.views.AppPlan.objects.filter") as query, patch(
-                "accounts.views.AppSubscription.get_active_for_user", return_value=None):
-            query.return_value.exclude.return_value.order_by.return_value.filter.return_value = [plan]
-            response = upgrade(request)
-        html = response.content.decode()
-        self.assertIn("E-Shelle Canada", html)
-        self.assertIn("wa.me/237693649944", html)
-        self.assertNotIn("immigration97", html.lower())
-        self.assertNotIn("237687156257", html)
-        self.assertEqual(plan.name, "E-Shelle Français Premium")
-        self.assertEqual(plan.features, ["Groupe WhatsApp E-Shelle"])
+        self.assertRedirects(upgrade(request), reverse("canada_journey:cad_pass"), fetch_redirect_response=False)
 
     @override_settings(DEFAULT_FROM_EMAIL="E-Shelle <mail@example.com>")
     def test_verification_email_brand_and_configured_sender(self):

@@ -5,6 +5,8 @@ from django.views.decorators.http import require_POST
 from django.db.models import Q, Case, When, Value, IntegerField
 from django.contrib import messages
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from core.whatsapp import payment_request_url
 
 from .models import AusbildungOffer, ScholarshipOpportunity, UserOpportunityBookmark
 from .availability import available_offers, available_scholarships
@@ -446,9 +448,18 @@ def top_companies(request):
     return render(request, "germany_opportunities/top_companies.html", context)
 
 
+@never_cache
 def premium_pricing(request):
     """Page de tarification premium Allemagne (SaaS landing page)."""
-    return render(request, "germany_opportunities/premium_pricing.html")
+    from .premium import OFFER, PRICE
+
+    price_label = format(PRICE.normalize(), "f").replace(".", ",") + " €"
+    return render(request, "germany_opportunities/premium_pricing.html", {
+        "price_label": price_label,
+        "checkout_available": OFFER.available,
+        "has_premium": check_user_has_germany_premium(request.user),
+        "support_url": payment_request_url(service=OFFER.name, amount=f"{price_label} pour 30 jours"),
+    })
 
 
 

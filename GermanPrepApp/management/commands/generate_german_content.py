@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 SYSTEM_PROMPT = """\
 Tu es un expert pédagogique spécialisé dans l'enseignement de la langue allemande.
 Tu génères du contenu pédagogique de haute qualité pour une plateforme de préparation
-aux examens d'allemand (Goethe-Zertifikat, telc Deutsch, TestDaF, DSH, tests d'intégration).
+aux examens d'allemand (Goethe-Zertifikat, ÖSD, telc Deutsch, TestDaF, DSH, tests d'intégration).
 
 Tu retournes UNIQUEMENT un objet JSON valide (sans texte avant ou après, sans balise markdown),
 avec la structure exacte suivante :
@@ -70,6 +70,7 @@ SKILL_LABELS = {
 
 EXAM_TYPE_LABELS = {
     "GOETHE": "Goethe-Zertifikat",
+    "OSD": "ÖSD Zertifikat",
     "TELC": "telc Deutsch",
     "TESTDAF": "TestDaF",
     "DSH": "DSH",
@@ -353,7 +354,7 @@ class Command(BaseCommand):
             "--exam_type",
             type=str,
             default="GOETHE",
-            help="Type d'examen : GOETHE, TELC, TESTDAF, DSH, GENERAL, INTEGRATION (défaut: GOETHE)",
+            help="Type d'examen : GOETHE, OSD, TELC, TESTDAF, DSH, GENERAL, INTEGRATION (défaut: GOETHE)",
         )
         parser.add_argument(
             "--lessons",

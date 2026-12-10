@@ -27,10 +27,22 @@
       <li>Préparation aux entretiens et suivi des candidatures.</li>
       <li>{{ ai_limit }} demandes IA par jour pour les outils soumis au quota.</li>
     </ul>
-    <a href="{% url 'jobs:canada_jobs' %}?mode=canada">Voir gratuitement les offres d’emploi</a>
-    <a href="{% url 'accounts:upgrade' %}?app=prep&amp;currency=xaf">Voir les options de paiement en FCFA</a>
+    <p><a href="{% url 'preparation_tests:tcf_daily' %}">Essayer gratuitement le TCF du jour</a></p>
+    <p><a href="{% url 'jobs:canada_jobs' %}?mode=canada">Voir gratuitement les offres d’emploi</a></p>
   </section>
 </div>
+{% if legacy_payment %}
+<section class="i97-card">
+  <h2>Paiement CamPay précédent</h2>
+  <p>{{ legacy_payment.get_status_display }}</p>
+  {% if legacy_payment.status == 'success' %}
+    {% if legacy_payment.subscription.status == 'pending' %}<p>Paiement confirmé. L’équipe doit encore valider l’activation de ton accès.</p>{% endif %}
+    <a href="{% url 'canada_journey:payment_receipt' legacy_payment.pk %}">Voir mon reçu</a>
+  {% elif legacy_checkout %}
+    <a href="{{ legacy_checkout }}">Reprendre mon paiement déjà commencé</a>
+  {% endif %}
+</section>
+{% endif %}
 {% if orders %}
 <section class="i97-card i97-section">
   <h2>Mes paiements en dollars canadiens</h2>

@@ -3,7 +3,7 @@ Njangi+ — Demandes d'abonnement
 Le fondateur reçoit le paiement (MoMo/dépôt) et active manuellement depuis l'admin.
 """
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 
@@ -73,18 +73,20 @@ class SubscriptionRequest(models.Model):
         discount = {1: 0, 3: 0.05, 6: 0.10, 12: 0.15}.get(self.duration_months, 0)
         self.amount_expected = int(base * self.duration_months * (1 - discount))
 
+    @transaction.atomic
     def approve(self, admin_user):
         """Active le plan sur le groupe."""
-        group = self.group
+        from .group import Group, PLAN_CHOICES
+
+        request = SubscriptionRequest.objects.select_for_update().get(pk=self.pk)
+        if request.status != "pending":
+            return False
+        group = Group.objects.select_for_update().get(pk=request.group_id)
         now = timezone.now()
-
-        # Si déjà actif et pas expiré → prolonger
-        if group.plan == self.plan and group.plan_expires_at and group.plan_expires_at > now:
-            group.plan_expires_at += relativedelta(months=self.duration_months)
-        else:
-            group.plan_expires_at = now + relativedelta(months=self.duration_months)
-
-        group.plan = self.plan
+        ranks = {key: rank for rank, (key, _) in enumerate(PLAN_CHOICES)}
+        expiry = group.plan_expires_at if group.has_plus else now
+        group.plan_expires_at = expiry + relativedelta(months=request.duration_months)
+        group.plan = max((group.plan, request.plan), key=ranks.get) if expiry > now else request.plan
         group.plan_note = f"Activé par {admin_user} le {now.strftime('%d/%m/%Y')}"
         group.save(update_fields=["plan", "plan_expires_at", "plan_note"])
 
@@ -92,6 +94,7 @@ class SubscriptionRequest(models.Model):
         self.processed_by = admin_user
         self.processed_at = now
         self.save(update_fields=["status", "processed_by", "processed_at"])
+        return True
 
     def reject(self, admin_user, reason=""):
         self.status = "rejected"

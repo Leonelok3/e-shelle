@@ -4,6 +4,7 @@
 {% block title %}{{ exam.title }} – Espace de cours allemand – E-Shelle{% endblock %}
 
 {% block extra_css %}
+{% include "german/partials/catalogue_css.html" %}
 <style>
   .ep-wrap { max-width: 900px; margin: 0 auto; padding: 0 1.25rem 4rem; }
   .ep-bc { font-size: .82rem; color: #64748b; margin: 1.5rem 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
@@ -78,16 +79,21 @@
   </nav>
 
   <div class="ep-hero">
-    <p class="ep-hero-kicker">E-Shelle · Allemand · Niveau {{ exam.level }}</p>
+    <p class="ep-hero-kicker">E-Shelle · Allemand · Niveau {{ exam.level_label }}</p>
     <h1>{{ exam.title }}</h1>
     <p>{{ exam.description|default:exam.short_description }}</p>
     <div class="ep-hero-meta">
       <span class="ep-hero-tag">{{ exam.get_exam_type_display }}</span>
-      <span class="ep-hero-tag">Niveau {{ exam.level }}</span>
+      <span class="ep-hero-tag">Niveau {{ exam.level_label }}</span>
     </div>
     <div class="ep-hero-cta">
-      <a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-amber">⚡ Lancer une simulation</a>
-      <a href="{% url 'germanprep:exam_learning_path' exam.slug %}" class="ep-btn-outline">📚 Parcours de cours</a>
+      <a href="{% url 'germanprep:exam_learning_path' exam.slug %}" class="ep-btn-amber">Commencer le parcours</a>
+      {% if exam.exam_type == "ONSET" %}<a href="{% url 'germanprep:onset_practice' 'A2' %}" class="ep-btn-amber">Ouvrir l’atelier de textes à trous</a>{% endif %}
+      {% if has_mock %}<a href="{% url 'germanprep:mock_home' exam.slug %}" class="ep-btn-amber">Examen blanc ÖSD</a>{% endif %}
+      <a href="{% url 'germanprep:my_exam' %}?examen={{ exam.slug }}" class="ep-btn-outline">Choisir cet examen et ma date</a>
+      {% if user.is_authenticated %}<a href="{% url 'germanprep:exam_skills' exam.slug %}" class="ep-btn-outline">Mon bilan par compétence</a>{% endif %}
+      {% if exam.has_practice_questions %}<a href="{% url 'germanprep:take_practice_test' exam.id %}" class="ep-btn-outline">Quiz chronométré · Premium</a>{% endif %}
+      {% if exam.official_url %}<a href="{{ exam.official_url }}" class="ep-btn-outline" target="_blank" rel="noopener noreferrer">Format et ressources de l’organisme ↗</a>{% endif %}
       <a href="{% url 'germanprep:ai_coach' %}" class="ep-btn-outline" style="background: #000000; color: #ffffff; border-color: #000000;">🤖 S'entraîner avec le Coach IA</a>
       {% if past_exams %}
       <a href="#past-exams-section" class="ep-btn-outline">📄 Annales & Sujets</a>
@@ -97,7 +103,7 @@
   </div>
 
   <!-- Leçon & Exercice du jour -->
-  {% if lesson_of_the_day %}
+  {% if lesson_of_the_day and not exam.guided_practice %}
   <div style="margin-bottom: 2rem;">
     <h2 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
       📅 Leçon & Exercice du jour

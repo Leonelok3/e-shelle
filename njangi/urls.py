@@ -29,6 +29,7 @@ urlpatterns = [
 
     # ── Bureau (président / trésorier / secrétaire) ───────────────────────────
     path("bureau/<slug:slug>/",                         views.BureauDashboardView.as_view(),    name="bureau_dashboard"),
+    path("bureau/<slug:slug>/bilan-mensuel/", views.BureauMonthlyView.as_view(), name="bureau_monthly"),
     path("bureau/<slug:slug>/verifications/", views.BureauStatementReviewsView.as_view(http_method_names=["get", "head", "options"]), name="bureau_statement_reviews"),
     path("bureau/<slug:slug>/verifications/<int:pk>/repondre/", views.BureauStatementReviewsView.as_view(http_method_names=["post"]), name="bureau_answer_statement_review"),
     path("bureau/<slug:slug>/membres/",                 views.BureauMembersView.as_view(),      name="bureau_members"),
@@ -66,6 +67,8 @@ urlpatterns = [
     # ── Abonnement ────────────────────────────────────────────────────────────
     path("groupe/<slug:slug>/upgrade/",   views.UpgradeView.as_view(),             name="upgrade"),
     path("groupe/<slug:slug>/souscrire/", views.SubscriptionRequestView.as_view(), name="subscription_request"),
+    path("groupe/<slug:slug>/upgrade/payer/", views.PremiumCheckoutView.as_view(), name="premium_checkout"),
+    path("groupe/<slug:slug>/upgrade/retour/", views.PremiumReturnView.as_view(), name="premium_return"),
 
     # ── HTMX partials ─────────────────────────────────────────────────────────
     path("htmx/cotisation/<int:pk>/payer/",   views.HtmxContributionPayView.as_view(),  name="htmx_contribution_pay"),

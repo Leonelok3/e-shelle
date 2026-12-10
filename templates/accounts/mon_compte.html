@@ -350,7 +350,7 @@
                 {% endif %}
               </td>
               <td class="px-4 py-3.5 text-xs font-semibold hidden md:table-cell">
-                {% if sub.plan.slug == 'eshelle-canada-cad-30' %}<a href="{% url 'canada_journey:cad_pass' %}">Voir mon paiement en CAD</a>{% elif request.is_canada_space %}{{ sub.plan.price_xaf|home_dual_price }}{% else %}{{ sub.plan.price_xaf_formatted }}{% endif %}
+                {% if sub.plan.app_key == 'prep' %}<a href="{% url 'canada_journey:cad_pass' %}">{% if LANGUAGE_CODE == 'en' %}View pricing in CAD{% else %}Voir les tarifs en dollars canadiens{% endif %}</a>{% elif sub.plan.app_key == 'allemand' and sub.plan.price_eur %}{{ sub.plan.price_eur|floatformat:-2 }} €{% else %}{{ sub.plan.price_xaf_formatted }}{% endif %}
               </td>
               <td class="px-5 py-3.5 text-right">
                 {% if sub.is_active and sub.plan.price_xaf > 0 %}
@@ -449,7 +449,7 @@
                 <div class="text-xs text-gray-400 font-mono">{{ p.reference|truncatechars:24 }}</div>
               </td>
               <td class="px-4 py-3.5 text-gray-500 text-xs hidden sm:table-cell">{{ p.public_method|default:p.get_method_display }}</td>
-              <td class="px-4 py-3.5 font-bold text-gray-800">{% if request.is_canada_space %}{{ p.amount_xaf|home_dual_price }}{% else %}{{ p.amount_formatted }}{% endif %}</td>
+              <td class="px-4 py-3.5 font-bold text-gray-800">{{ p.amount_formatted }}</td>
               <td class="px-4 py-3.5 text-center">
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full
                   {% if p.status == 'success' %}badge-active

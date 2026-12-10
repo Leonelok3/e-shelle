@@ -51,6 +51,7 @@ PRIMARY_LINKS = (
     ('jobs:canada_scholarships', _('Bourses d’études')),
     ('canada_resume:program_ee', _('Entrée express')),
     ('canada_resume:dashboard', _('CV canadien')),
+    ('canada_journey:cad_pass', _('Tarifs')),
 )
 
 
@@ -85,7 +86,7 @@ def canada_navigation(context):
         elif leaf == 'talent_detail':
             active = 'canada_resume:talents_directory'
     groups = []
-    current = _('Accueil Canada')
+    current = _('Tarifs') if name == 'canada_journey:cad_pass' else _('Accueil Canada')
     for key, label, links in GROUPS:
         items = [{'url': reverse(route), 'label': title, 'active': route == active,
                   'exact': route == name} for route, title in links]
@@ -95,7 +96,7 @@ def canada_navigation(context):
         groups.append({'key': key, 'label': label, 'items': items,
                         'active': selected, 'url': items[0]['url']})
     primary_links = [{'url': reverse(route), 'label': label,
-                      'label_en': 'Canadian CV' if route == 'canada_resume:dashboard' else '',
+                      'label_en': {'canada_resume:dashboard': 'Canadian CV', 'canada_journey:cad_pass': 'Pricing'}.get(route, ''),
                       'active': route == active, 'exact': route == name}
                      for route, label in PRIMARY_LINKS]
     return {'enabled': True, 'groups': groups, 'primary_links': primary_links,

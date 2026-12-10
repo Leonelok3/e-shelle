@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mes candidatures | DeutschSpace{% endblock %}
+{% block body_class %}de-travel-page{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/germany-travel-project.css' %}?v=2">
+{% endblock %}
+{% block content %}
+<div class="de-travel de-applications">
+  <div class="de-travel-shell">
+    <header class="de-travel-hero">
+      <div>
+        <a class="de-travel-back" href="{% url 'allemagne_travel_project' %}">← Mon projet Allemagne</a>
+        <h1>Mes candidatures</h1>
+        <p>Suis tes dossiers d’Ausbildung, d’études et d’emploi. Retrouve les dates limites et les relances à faire.</p>
+      </div>
+      <div class="de-app-actions">
+        <a class="de-travel-button de-travel-button-accent" href="{% url 'allemagne_application_add' %}">Ajouter une candidature</a>
+        <a class="de-travel-back" href="{% url 'germany_opportunities:catalogue' %}">Voir les offres Ausbildung →</a>
+      </div>
+    </header>
+
+    <div class="de-travel-grid de-app-grid">
+      <section aria-labelledby="de-app-list-title">
+        <h2 id="de-app-list-title">Mes dossiers</h2>
+        <form class="de-app-filter" method="get">
+          <label for="de-app-status">Statut</label>
+          <select name="statut" id="de-app-status">
+            <option value="">Tous les statuts</option>
+            {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button class="de-travel-button" type="submit">Filtrer</button>
+        </form>
+        <ul class="de-travel-list">
+          {% for item in page_obj %}
+            <li class="de-travel-step">
+              <div class="de-app-card-heading">
+                <div>
+                  <h3><a href="{% url 'allemagne_application_edit' item.pk %}">{{ item.title }}</a></h3>
+                  <p>{{ item.get_kind_display }}{% if item.organization %} · {{ item.organization }}{% endif %}</p>
+                </div>
+                <span class="de-app-status">{{ item.get_status_display }}</span>
+              </div>
+              {% if item.deadline %}<p>Date limite <time datetime="{{ item.deadline|date:'Y-m-d' }}">{{ item.deadline|date:'j F Y' }}</time></p>{% endif %}
+              {% if item.follow_up %}<p>Prochaine action le <time datetime="{{ item.follow_up|date:'Y-m-d' }}">{{ item.follow_up|date:'j F Y' }}</time>{% if item.next_action %} · {{ item.next_action }}{% endif %}</p>
+              {% elif item.next_action %}<p>{{ item.next_action }}</p>{% endif %}
+              <ul class="de-travel-links">
+                <li><a href="{% url 'allemagne_application_edit' item.pk %}">Modifier le dossier</a></li>
+                {% if item.offer_id in available_ids %}<li><a href="{% url 'germany_opportunities:offer_detail' item.offer_id %}">Voir l’offre</a></li>{% endif %}
+              </ul>
+            </li>
+          {% empty %}
+            <li class="de-travel-step">{% if status %}Aucun dossier avec ce statut.{% else %}Ajoute un dossier ou reprends une offre déjà enregistrée dans tes favoris.{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% if page_obj.has_other_pages %}
+          <nav class="de-app-pages" aria-label="Pages de candidatures">
+            {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">← Précédent</a>{% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Suivant →</a>{% endif %}
+          </nav>
+        {% endif %}
+      </section>
+
+      <aside class="de-travel-step" aria-labelledby="de-app-reminders">
+        <h2 id="de-app-reminders">Échéances et relances</h2>
+        {% if reminders %}
+          <ul class="de-travel-list de-app-reminders">
+            {% for date, action, item in reminders %}
+              <li>
+                <time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:'j F Y' }}</time>
+                {% if date < today %}<strong class="de-app-overdue">En retard</strong>{% elif date == today %}<strong class="de-app-overdue">Aujourd’hui</strong>{% endif %}
+                <a href="{% url 'allemagne_application_edit' item.pk %}">{{ item.title }}</a>
+                <span>{{ action }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Ajoute une date limite ou une date de prochaine action à un dossier pour la retrouver ici.</p>
+        {% endif %}
+      </aside>
+
+      {% if favorites_page %}
+        <section class="de-travel-step de-app-favorites" id="offres-enregistrees" aria-labelledby="de-app-favorites-title">
+          <h2 id="de-app-favorites-title">Mes offres enregistrées</h2>
+          <ul class="de-travel-list">
+            {% for bookmark in favorites_page %}
+              <li class="de-app-card-heading">
+                <div><strong>{{ bookmark.offer.title }}</strong><p>{{ bookmark.offer.company }}{% if bookmark.applied %} · Déjà marquée comme envoyée{% endif %}</p></div>
+                <form method="post" action="{% url 'allemagne_application_track_offer' bookmark.offer_id %}">
+                  {% csrf_token %}
+                  <button class="de-travel-button" type="submit">Suivre cette offre</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if favorites_page.has_other_pages %}
+            <nav class="de-app-pages" aria-label="Pages des offres enregistrées">
+              {% if favorites_page.has_previous %}<a href="{% querystring favoris=favorites_page.previous_page_number %}#offres-enregistrees">← Précédent</a>{% endif %}
+              <span>{{ favorites_page.number }} / {{ favorites_page.paginator.num_pages }}</span>
+              {% if favorites_page.has_next %}<a href="{% querystring favoris=favorites_page.next_page_number %}#offres-enregistrees">Suivant →</a>{% endif %}
+            </nav>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

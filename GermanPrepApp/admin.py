@@ -16,7 +16,7 @@ from .models import (
 @admin.register(GermanExam)
 class GermanExamAdmin(admin.ModelAdmin):
     list_display = ("title", "exam_type", "level", "is_active")
-    list_filter = ("exam_type", "level", "is_active")
+    list_filter = ("exam_type", "level", "audience", "is_active")
     prepopulated_fields = {"slug": ("title",)}
 
 

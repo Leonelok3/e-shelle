@@ -1313,6 +1313,7 @@
   </main>
 
   {# ── PANIER SLIDE-IN ─────────────────────────────────────────── #}
+  {% if not canada_menu.enabled %}
   <div id="cart-backdrop" class="cart-panel-backdrop" role="presentation"></div>
   <aside id="cart-panel" class="cart-panel" aria-label="{% if LANGUAGE_CODE == 'en' %}Cart{% else %}Panier{% endif %}" role="complementary">
     <div class="cart-header">
@@ -1344,6 +1345,7 @@
       <a href="/boutique/checkout/" class="btn btn-primary btn-block">{% if LANGUAGE_CODE == 'en' %}Checkout →{% else %}Passer commande →{% endif %}</a>
     </div>
   </aside>
+  {% endif %}
 
   {# ── MODAL NOTIFICATIONS ─────────────────────────────────────── #}
   <div class="modal-overlay" id="notif-modal" role="dialog" aria-modal="true" aria-label="Notifications">

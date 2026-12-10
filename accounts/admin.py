@@ -67,6 +67,8 @@ class AppPlanAdmin(admin.ModelAdmin):
 
     @admin.display(description="Prix")
     def price_xaf_badge(self, obj):
+        if obj.app_key == "allemand" and obj.price_eur:
+            return format_html('<strong>{} €</strong>', format(obj.price_eur.normalize(), "f"))
         if obj.price_xaf == 0:
             return format_html('<span style="color:#10b981;font-weight:bold">Gratuit</span>')
         return format_html('<strong>{} FCFA</strong>', f"{obj.price_xaf:,}".replace(",", " "))

@@ -15,6 +15,7 @@ from business.sectors import SECTORS
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
 from dashboard.admin_guide import admin_guide
+from germany_opportunities import applications, travel_project
 from seo_agent import views as seo_views
 from whatsapp_agent import views as whatsapp_agent_views
 from whatsapp_commerce import views as whatsapp_commerce_views
@@ -763,6 +764,12 @@ urlpatterns = [
     path("allemagne/opportunites/", include("germany_opportunities.urls", namespace="germany_opportunities")),
     path("allemagne/mon-cv/",       include("lebenslauf.urls",            namespace="lebenslauf")),
     path("allemagne/chancenkarte/", _allemagne_chancenkarte,              name="allemagne_chancenkarte"),
+    path("allemagne/mon-projet/", travel_project.travel_project,         name="allemagne_travel_project"),
+    path("allemagne/mon-projet/candidatures/", applications.dashboard, name="allemagne_applications"),
+    path("allemagne/mon-projet/candidatures/ajouter/", applications.edit, name="allemagne_application_add"),
+    path("allemagne/mon-projet/candidatures/<int:pk>/", applications.edit, name="allemagne_application_edit"),
+    path("allemagne/mon-projet/candidatures/<int:pk>/supprimer/", applications.delete, name="allemagne_application_delete"),
+    path("allemagne/mon-projet/candidatures/offre/<int:pk>/", applications.track_offer, name="allemagne_application_track_offer"),
     path("allemagne/contrat-ausbildung/", _allemagne_contrat_ausbildung,  name="allemagne_contrat_ausbildung"),
     path("allemagne/sw.js",         TemplateView.as_view(template_name="allemagne/sw.js", content_type="application/javascript"), name="allemagne_sw_js"),
     path("allemagne/",              _allemagne_hub,                       name="allemagne_hub"),

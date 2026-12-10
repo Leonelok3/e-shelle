@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if application %}Modifier{% else %}Ajouter{% endif %} une candidature | DeutschSpace{% endblock %}
+{% block body_class %}de-travel-page{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/germany-travel-project.css' %}?v=2">
+{% endblock %}
+{% block content %}
+<div class="de-travel de-applications">
+  <div class="de-travel-shell de-app-editor">
+    <header class="de-travel-hero">
+      <div>
+        <a class="de-travel-back" href="{% url 'allemagne_applications' %}">← Mes candidatures</a>
+        <h1>{% if application %}Modifier ma candidature{% else %}Ajouter une candidature{% endif %}</h1>
+      </div>
+    </header>
+    <form class="de-travel-step de-app-form" method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="de-app-field{% if field.name == 'notes' %} de-app-field-wide{% endif %}">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <div class="de-app-actions de-app-field-wide"><button class="de-travel-button" type="submit">Enregistrer la candidature</button></div>
+    </form>
+    {% if application %}
+      <details class="de-travel-step de-app-delete">
+        <summary>Supprimer la candidature</summary>
+        <form method="post" action="{% url 'allemagne_application_delete' application.pk %}">
+          {% csrf_token %}
+          <p>La suppression efface le dossier, ses dates et ses notes.</p>
+          <button class="de-travel-button" type="submit">Confirmer la suppression</button>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

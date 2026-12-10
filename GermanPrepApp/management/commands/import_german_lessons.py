@@ -41,11 +41,12 @@ logger = logging.getLogger(__name__)
 
 VALID_SKILLS = {"GRAMMATIK", "WORTSCHATZ", "HOREN", "LESEN", "SPRECHEN", "SCHREIBEN"}
 VALID_LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
-VALID_EXAM_TYPES = {"GOETHE", "TELC", "TESTDAF", "DSH", "GENERAL", "INTEGRATION"}
+VALID_EXAM_TYPES = {"GOETHE", "OSD", "TELC", "TESTDAF", "DSH", "GENERAL", "INTEGRATION"}
 VALID_CORRECT = {"A", "B", "C", "D"}
 
 EXAM_TYPE_LABELS = {
     "GOETHE": "Goethe-Zertifikat",
+    "OSD": "ÖSD Zertifikat",
     "TELC": "telc Deutsch",
     "TESTDAF": "TestDaF",
     "DSH": "DSH",
