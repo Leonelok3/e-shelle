@@ -1,0 +1,44 @@
+{% load i18n %}
+<section class="es-home-section es-home-soft es-home-start" id="parcours-eshelle" aria-labelledby="parcours-eshelle-title">
+  <div class="es-home-wrap">
+    <h2 id="parcours-eshelle-title">{% translate "Que veux-tu faire avec E‑Shelle ?" %}</h2>
+    <div class="es-home-grid es-home-grid-four es-home-paths es-home-start-grid">
+      <article class="es-home-card">
+        <h3>{% translate "Développer mon activité" %}</h3>
+        <p>{% translate "Publie ton menu, tes produits ou tes services et reçois tes demandes sur WhatsApp." %}</p>
+        <a class="es-home-text-link" href="#steps-title" data-cta="path-business">{% translate "Voir le parcours commerçant" %} <span aria-hidden="true">→</span></a>
+        <a class="es-home-text-link" href="{% url 'message_campaigns_landing' %}" data-cta="path-campaigns">{% translate "Découvrir les campagnes WhatsApp" %} <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="es-home-card">
+        <h3>{% translate "Trouver une offre près de moi" %}</h3>
+        <p>{% translate "Cherche un commerce ou un service selon la ville ou le quartier." %}</p>
+        <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}" data-cta="path-discover">{% translate "Trouver une offre avec l’IA" %} <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="es-home-card">
+        <h3>{% translate "Préparer mon départ" %}</h3>
+        <p>{% translate "Prépare tes examens de langue et tes démarches pour le Canada ou l’Allemagne." %}</p>
+        <a class="es-home-text-link" href="{% url 'canada_landing' %}" data-cta="path-canada">E‑Shelle Canada <span aria-hidden="true">→</span></a>
+        <a class="es-home-text-link" href="{% url 'allemagne_hub' %}" data-cta="path-germany">{% translate "Allemagne et DeutschSpace" %} <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="es-home-card">
+        <h3>{% translate "Gérer ma tontine ou mon association" %}</h3>
+        <p>{% translate "Suis les cotisations, prépare les réunions et retrouve les relevés du groupe." %}</p>
+        <a class="es-home-text-link" href="{% url 'njangi:landing' %}" data-cta="path-njangi">{% translate "Ouvrir Njangi" %} <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+    {% if home_country_directories %}
+      <nav class="es-home-countries" aria-labelledby="home-countries-title">
+        <h3 id="home-countries-title">{% translate "Explorer par pays" %}</h3>
+        <ul>
+          {% for directory in home_country_directories %}
+            <li><a href="{{ directory.url }}" data-cta="path-country">
+              <strong>{{ directory.label }}</strong>
+              <span class="es-home-country-count">{% if directory.count == 1 %}{% translate "1 fiche publiée" %}{% else %}{% blocktranslate with total=directory.count %}{{ total }} fiches publiées{% endblocktranslate %}{% endif %}</span>
+              <span class="es-home-country-arrow" aria-hidden="true">→</span>
+            </a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+</section>

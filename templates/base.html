@@ -50,11 +50,13 @@
   {% block twitter_image %}<meta name="twitter:image" content="https://e-shelle.com{% static 'img/logo.png' %}">{% endblock %}
 
   {# Google Fonts : Syne + Inter + JetBrains Mono #}
+  {% block font_styles %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet">
+  {% endblock %}
 
   {# Vendors CSS (Bootstrap, etc.) — chargés AVANT eshelle.css pour que le design system gagne #}
   {% load static %}
@@ -511,8 +513,10 @@
   {% block extra_head %}{% endblock %}
 
   {# ── Google AdSense ── #}
+  {% block site_ads %}
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8153544065381730"
     crossorigin="anonymous"></script>
+  {% endblock %}
 
   {# ── NAVBAR CRITIQUE — inline pour résister à Bootstrap et au cache CSS ── #}
   <style>

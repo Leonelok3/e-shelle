@@ -1,58 +1,81 @@
-{% load static %}
-<section class="es-home-section es-home-dark es-home-journey" aria-labelledby="steps-title" data-home-journey>
+{% load i18n %}
+<section class="es-home-section es-redesign-journey" aria-labelledby="steps-title">
   <div class="es-home-wrap">
-    <h2 id="steps-title">{% if LANGUAGE_CODE == 'en' %}From publishing to your first enquiry{% else %}De la publication à la première demande{% endif %}</h2>
-    <div class="es-home-journey-stage">
-      <div class="es-home-journey-controls" role="group" aria-label="{% if LANGUAGE_CODE == 'en' %}Choose a step{% else %}Choisir une étape{% endif %}" data-journey-controls hidden>
-        <button type="button" aria-controls="journey-publish" aria-pressed="false"><span aria-hidden="true">01</span>{% if LANGUAGE_CODE == 'en' %}Publish{% else %}Publier{% endif %}</button>
-        <button type="button" aria-controls="journey-share" aria-pressed="false"><span aria-hidden="true">02</span>{% if LANGUAGE_CODE == 'en' %}Share{% else %}Partager{% endif %}</button>
-        <button type="button" aria-controls="journey-receive" aria-pressed="false"><span aria-hidden="true">03</span>{% if LANGUAGE_CODE == 'en' %}Receive{% else %}Recevoir{% endif %}</button>
-      </div>
-      <div aria-live="polite">
-        <article class="es-home-journey-panel" id="journey-publish" data-journey-panel>
-          <div class="es-home-journey-copy">
-            <h3>{% if LANGUAGE_CODE == 'en' %}Publish your offers{% else %}Publie tes offres{% endif %}</h3>
-            <p>{% if LANGUAGE_CODE == 'en' %}Show your products, dishes or services on a public listing. Add photos, prices and where customers can find you.{% else %}Présente tes produits, plats ou services sur une fiche publique. Ajoute tes photos, tes prix et le lieu où te trouver.{% endif %}</p>
-          </div>
-          <figure class="es-home-journey-preview es-home-journey-publish">
-            <img src="{% static 'img/oasis-lounge/spot.webp' %}" alt="" width="480" height="854" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>{% if LANGUAGE_CODE == 'en' %}Your menu online{% else %}Ton menu en ligne{% endif %}</strong>
-              <span>{% if LANGUAGE_CODE == 'en' %}Sample listing{% else %}Exemple de fiche{% endif %}</span>
-            </figcaption>
-          </figure>
-        </article>
-        <article class="es-home-journey-panel" id="journey-share" data-journey-panel>
-          <div class="es-home-journey-copy">
-            <h3>{% if LANGUAGE_CODE == 'en' %}Share your link{% else %}Partage ton lien{% endif %}</h3>
-            <p>{% if LANGUAGE_CODE == 'en' %}Put your listing in your social bio, send it to customers or post it to your WhatsApp status. One link gives them access to all your offers.{% else %}Ajoute ta fiche à ta bio, envoie-la à tes clients ou publie-la dans ton statut WhatsApp. Un seul lien donne accès à toutes tes offres.{% endif %}</p>
-          </div>
-          <div class="es-home-journey-preview es-home-journey-share" aria-hidden="true">
-            <div class="es-home-journey-link-card">
-              <span class="es-home-journey-link-icon">↗</span>
-              <div><strong>{% if LANGUAGE_CODE == 'en' %}Your E-Shelle listing{% else %}Ta fiche E-Shelle{% endif %}</strong><span>e-shelle.com</span></div>
-            </div>
-            <div class="es-home-journey-channels">
-              <span>{% if LANGUAGE_CODE == 'en' %}Social bio{% else %}Bio des réseaux{% endif %}</span>
-              <span>{% if LANGUAGE_CODE == 'en' %}WhatsApp status{% else %}Statut WhatsApp{% endif %}</span>
-            </div>
-          </div>
-        </article>
-        <article class="es-home-journey-panel" id="journey-receive" data-journey-panel>
-          <div class="es-home-journey-copy">
-            <h3>{% if LANGUAGE_CODE == 'en' %}Receive enquiries on WhatsApp{% else %}Reçois tes demandes sur WhatsApp{% endif %}</h3>
-            <p>{% if LANGUAGE_CODE == 'en' %}Customers can message your own WhatsApp number to ask a question, request a quote or place an order.{% else %}Tes clients peuvent t’écrire sur ton numéro WhatsApp pour poser une question, demander un devis ou passer commande.{% endif %}</p>
-          </div>
-          <div class="es-home-journey-preview es-home-journey-chat" aria-hidden="true">
-            <div class="es-home-journey-thread">
-              <strong>WhatsApp <small>{% if LANGUAGE_CODE == 'en' %}Sample conversation{% else %}Exemple de conversation{% endif %}</small></strong>
-              <div>{% if LANGUAGE_CODE == 'en' %}Hi! Can I order two lunches today?{% else %}Bonjour ! Puis-je commander deux plats pour midi ?{% endif %}</div>
-              <div>{% if LANGUAGE_CODE == 'en' %}Of course! What time would you like them?{% else %}Bien sûr ! Pour quelle heure ?{% endif %}</div>
-            </div>
-          </div>
-        </article>
-      </div>
+    <h2 id="steps-title">{% translate "De ta première fiche à ton agent commercial" %}</h2>
+    <p class="es-home-section-intro">{% translate "Tu peux t’arrêter aux trois premières étapes et commencer à répondre toi-même. Active la suite quand ton activité en a besoin." %}</p>
+    <div class="es-redesign-track" aria-hidden="true"><span></span></div>
+    <ol class="es-redesign-steps" aria-label='{% translate "Les trois premières étapes sont gratuites. Les outils avancés sont accessibles selon la formule et les validations requises." %}'>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">1</span>
+          <span class="es-redesign-step-tier">{% translate "Gratuit" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8m-8 4h8m-8 4h5"/></svg>
+        </div>
+        <h3>{% translate "Crée ta fiche" %}</h3>
+        <p>{% translate "Ajoute des photos, tes prix, ton adresse et ton numéro WhatsApp." %}</p>
+        <small>{% translate "Environ 10 min si tes informations sont prêtes" %}</small>
+        <a class="es-home-text-link" href="{{ free_listing_url }}" data-cta="journey-1">{% translate "Créer ma fiche gratuite" %} <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">2</span>
+          <span class="es-redesign-step-tier">{% translate "Gratuit" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 15l6-6m-9 9a4 4 0 0 1 0-6l3-3m6 6 3-3a4 4 0 0 0-6-6L9 9"/></svg>
+        </div>
+        <h3>{% translate "Partage ton lien" %}</h3>
+        <p>{% translate "Ajoute ta fiche à ta bio, à ton statut WhatsApp ou à un QR code." %}</p>
+        <small>{% translate "Quelques minutes après publication" %}</small>
+        <a class="es-home-text-link" href="#partage-fiche" data-cta="journey-2">{% translate "Voir comment partager" %} <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">3</span>
+          <span class="es-redesign-step-tier">{% translate "Gratuit" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h16v13H9l-5 4z M8 9h8m-8 4h5"/></svg>
+        </div>
+        <h3>{% translate "Reçois les demandes" %}</h3>
+        <p>{% translate "Tes clients posent leurs questions sur ton numéro WhatsApp." %}</p>
+        <small>{% translate "Dès la première demande" %}</small>
+        <a class="es-home-text-link" href="#conversation-example" data-cta="journey-3">{% translate "Voir une conversation" %} <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">4</span>
+          <span class="es-redesign-step-tier">{% translate "Business" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 3h8v18H8z M10 7h4m-2 10h.1"/></svg>
+        </div>
+        <h3>{% translate "Connecte WhatsApp Business" %}</h3>
+        <p>{% translate "Garde ton numéro et fais-toi accompagner par l’équipe pour la connexion." %}</p>
+        <small>{% translate "Selon la configuration et les validations Meta" %}</small>
+        <a class="es-home-text-link" href="#connect-whatsapp" data-cta="journey-4">{% translate "Voir la connexion Business" %} <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">5</span>
+          <span class="es-redesign-step-tier">{% translate "Business" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 10v5h5l4 5v-6l8 3V5L8 10z"/></svg>
+        </div>
+        <h3>{% translate "Lance tes campagnes" %}</h3>
+        <p>{% translate "Prépare des messages pour les personnes qui ont accepté de les recevoir." %}</p>
+        <small>{% translate "Selon la préparation et la validation du message" %}</small>
+        <a class="es-home-text-link" href="{% url 'message_campaigns_landing' %}" data-cta="journey-5">{% translate "Préparer une campagne" %} <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <div class="es-redesign-step-top">
+          <span class="es-redesign-step-number" aria-hidden="true">6</span>
+          <span class="es-redesign-step-tier">{% translate "Business" %}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2 6 6 3-6 2-2 6-2-6-6-2 6-3z"/></svg>
+        </div>
+        <h3>{% translate "Active ton agent IA" %}</h3>
+        <p>{% translate "Donne-lui ton catalogue pour répondre et préparer les demandes." %}</p>
+        <small>{% translate "Après connexion et configuration" %}</small>
+        <a class="es-home-text-link" href="{% url 'public_agents' %}" data-cta="journey-6">{% translate "Découvrir les agents IA" %} <span aria-hidden="true">→</span></a>
+      </li>
+    </ol>
+    <div class="es-redesign-share" id="partage-fiche" tabindex="-1">
+      <h3>{% translate "Viens de publier ta fiche ?" %}</h3>
+      <p>{% translate "Depuis ton espace Business, ouvre les premiers résultats de ta fiche pour copier le lien ou télécharger son QR code." %}</p>
+      <a class="es-home-text-link" href="#fiche-exemple" data-cta="share-example">{% translate "Voir une fiche à partager" %}</a>
     </div>
-    <a class="es-home-btn es-home-btn-primary es-home-journey-cta" href="{{ free_listing_url }}" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %} <span aria-hidden="true">→</span></a>
   </div>
 </section>

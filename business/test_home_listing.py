@@ -39,8 +39,8 @@ class HomeListingTests(TestCase):
 
     def test_home_uses_live_listing_merchant_number_and_real_free_limits(self):
         response = self.client.get(reverse("home"))
-        self.assertContains(response, "Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>")
-        self.assertContains(response, "référencement sur Google et la découverte via les assistants IA comme ChatGPT, Gemini, Claude et Meta AI")
+        self.assertContains(response, "Ton commerce en ligne, tes clients sur WhatsApp.")
+        self.assertContains(response, "Crée une fiche publique pour tes produits, ton menu ou tes services.")
         self.assertContains(response, f"{BusinessProfile.FREE_VISIBILITY_DAYS} jours de visibilité gratuite, jusqu’à 5 offres")
         self.assertContains(response, "Compte requis.")
         self.assertContains(response, "Plat de la maison")
@@ -54,11 +54,11 @@ class HomeListingTests(TestCase):
         self.client.post(reverse("set_language"), {"next": reverse("home"), "language": "en"})
         response = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="fr-CA")
         self.assertContains(response, '<html lang="en"')
-        self.assertContains(response, "Showcase your business online and <em>sell on WhatsApp.</em>")
-        self.assertContains(response, "discovery on Google and through AI assistants like ChatGPT, Gemini, Claude and Meta AI")
-        self.assertContains(response, "See an example listing")
+        self.assertContains(response, "Your business online. Your customers on WhatsApp.")
+        self.assertContains(response, "Create a public listing for your products, menu or services.")
+        self.assertContains(response, "Open the public listing")
         self.assertContains(response, "House special")
-        self.assertContains(response, "Share your business listing and sell on WhatsApp")
+        self.assertContains(response, "Business listings, WhatsApp Business and AI assistant")
         self.assertNotContains(response, 'hreflang="en"')
         directory = self.client.get(reverse("business:provider_directory"), {"country": "CM", "city": "Bafoussam"})
         self.assertContains(directory, self.oasis.name)
@@ -171,15 +171,15 @@ class HomeListingTests(TestCase):
     def test_home_local_search_retains_filters_and_distinguishes_empty_states(self, ai):
         url = reverse("business:discover_assistant")
         for lang, link, no_match, no_area, error in (
-            ("fr", "Chercher par pays, ville ou quartier", "Aucun résultat pour cette recherche. Essaie une autre ville ou élargis les filtres.",
+            ("fr", "Trouver une offre avec l’IA", "Aucun résultat pour cette recherche. Essaie une autre ville ou élargis les filtres.",
              "Aucune fiche publiée dans cette zone pour le moment.", "La recherche est temporairement indisponible."),
-            ("en", "Search by country, city or neighbourhood", "No results for this search. Try another city or broaden your filters.",
+            ("en", "Find an offer with AI", "No results for this search. Try another city or broaden your filters.",
              "No listings have been published in this area yet.", "Search is temporarily unavailable."),
         ):
             with self.subTest(lang=lang):
                 headers = {"HTTP_ACCEPT_LANGUAGE": lang}
                 home = self.client.get(reverse("home"), **headers)
-                self.assertContains(home, f'<a class="es-home-text-link" href="{url}">{link}</a>', html=True)
+                self.assertContains(home, f'<a class="es-home-text-link" href="{url}" data-cta="path-discover">{link} <span aria-hidden="true">→</span></a>', html=True)
                 initial = self.client.get(url, **headers)
                 for code in ("SN", "CM"):
                     self.assertContains(initial, f'<option value="{code}">')

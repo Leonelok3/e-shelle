@@ -1,34 +1,40 @@
 <script>
-  document.querySelectorAll('a[href="#connect-whatsapp"]').forEach((link) => link.addEventListener('click', () => { const panel = document.getElementById('connect-whatsapp'); if (panel) panel.open = true; }));
   (() => {
-    const journey = document.querySelector('[data-home-journey]');
-    if (!journey) return;
-    const controls = journey.querySelector('[data-journey-controls]');
-    const buttons = [...controls.querySelectorAll('button')];
-    const slides = journey.querySelectorAll('[data-journey-panel]');
+    const template = document.getElementById('es-home-deferred-ads');
+    const original = template?.content.querySelector('script[src]');
+    if (!original) return;
 
-    const select = (button) => {
-      const selected = button.getAttribute('aria-controls');
-      slides.forEach((slide) => { slide.hidden = slide.id !== selected; });
-      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    let timer;
+    const loadAds = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', loadAds);
+      const script = document.createElement('script');
+      script.src = original.src;
+      script.async = true;
+      script.crossOrigin = original.crossOrigin;
+      document.head.appendChild(script);
     };
+    window.addEventListener('scroll', loadAds, { once: true, passive: true });
+    timer = window.setTimeout(loadAds, 12000);
+  })();
 
-    buttons.forEach((button) => button.addEventListener('click', () => select(button)));
-    select(buttons[0]);
-    controls.hidden = false;
-    journey.classList.add('es-home-journey-ready');
+  (() => {
+    const connection = document.getElementById('connect-whatsapp');
+    const openConnection = () => {
+      if (connection && window.location.hash === '#connect-whatsapp') connection.open = true;
+    };
+    openConnection();
+    window.addEventListener('hashchange', openConnection);
 
-    const reveal = () => journey.classList.add('es-home-journey-visible');
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        if (!entries[0].isIntersecting) return;
-        reveal();
-        observer.disconnect();
-      }, { threshold: 0.18 });
-      observer.observe(journey);
-    } else {
-      reveal();
-    }
+    const track = document.querySelector('.es-redesign-track');
+    if (!track || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      track.classList.add('es-redesign-track-visible');
+      observer.disconnect();
+    });
+    track.classList.add('es-redesign-track-animated');
+    observer.observe(track);
   })();
 
   (() => {

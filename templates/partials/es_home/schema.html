@@ -1,5 +1,6 @@
-{% load es_home %}
+{% load es_home i18n %}
 {% home_faq as questions %}
+{% translate "Présente tes offres sur une fiche publique, réponds sur WhatsApp et active un agent IA ou des campagnes selon ton activité. Pour les PME d’Afrique et de la diaspora." as description %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -19,6 +20,16 @@
       "name": "E-Shelle",
       "publisher": {"@id": "{{ home_canonical|escapejs }}#organization"},
       "inLanguage": "{{ LANGUAGE_CODE|default:'fr' }}"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{ home_canonical|escapejs }}#application",
+      "name": "E-Shelle",
+      "url": "{{ home_canonical|escapejs }}",
+      "description": "{{ description|escapejs }}",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "publisher": {"@id": "{{ home_canonical|escapejs }}#organization"}
     },
     {
       "@type": "FAQPage",

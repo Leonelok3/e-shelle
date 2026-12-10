@@ -1,11 +1,11 @@
 {% load i18n %}
 {% load static %}
 {% with slide_count=home_header_slides|length|default:2 %}
-<section class="es-home-hero-media" aria-label="Démonstrations et visuels E-Shelle" data-hero-slides>
+<section class="es-home-hero-media" aria-label="{% translate 'Démonstrations et visuels E-Shelle' %}" data-hero-slides>
   <div id="es-home-hero-media-slides">
     {% for slide in home_header_slides %}
       {% with video_url=slide.header_video_url %}
-      <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive {{ forloop.counter }} sur {{ slide_count }}">
+      <figure class="es-home-hero-slide" data-hero-slide aria-label="{% blocktranslate with current=forloop.counter total=slide_count %}Diapositive {{ current }} sur {{ total }}{% endblocktranslate %}">
         <div class="es-home-hero-stage">
           {% if video_url %}
             <video controls playsinline preload="none" aria-label="{{ slide.display_title }}" {% if slide.image %}poster="{{ slide.image.url }}"{% endif %}>
@@ -24,9 +24,9 @@
       </figure>
       {% endwith %}
     {% empty %}
-      <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive 1 sur 2">
+      <figure class="es-home-hero-slide" data-hero-slide aria-label="{% translate 'Diapositive 1 sur 2' %}">
         <div class="es-home-hero-stage">
-          <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="{% if LANGUAGE_CODE == 'en' %}Cameroonian dish on a plate{% else %}Plat camerounais présenté dans une assiette{% endif %}" loading="lazy" decoding="async">
+          <img src="{% static 'img/restaurant-parcours-demo.webp' %}" alt="{% translate 'Démo de la fiche restaurant, du menu à WhatsApp' %}" width="640" height="360" loading="lazy" decoding="async">
         </div>
         <figcaption>
           <strong>{% translate "Démo restaurant" %}</strong>
@@ -34,7 +34,7 @@
           <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">{% translate "Voir l’offre restaurant" %} <span aria-hidden="true">→</span></a>
         </figcaption>
       </figure>
-      <figure class="es-home-hero-slide" data-hero-slide aria-label="Diapositive 2 sur 2">
+      <figure class="es-home-hero-slide" data-hero-slide aria-label="{% translate 'Diapositive 2 sur 2' %}">
         <div class="es-home-hero-stage">
           <img src="{% static 'img/immobilier-agences.webp' %}" alt="Illustration d’une résidence entourée de palmiers" loading="lazy" decoding="async">
         </div>

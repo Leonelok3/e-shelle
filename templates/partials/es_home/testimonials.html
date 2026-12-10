@@ -1,0 +1,12 @@
+{% load i18n %}
+<section class="es-home-section es-home-wrap" aria-labelledby="testimonials-title">
+  <h2 id="testimonials-title">{% translate "Les retours des commerçants" %}</h2>
+  <div class="es-home-grid es-home-grid-three">
+    {% for testimonial in testimonials %}
+      <figure class="es-home-card">
+        <blockquote>{{ testimonial.quote }}</blockquote>
+        <figcaption>{{ testimonial.name }}{% if testimonial.business %} · {{ testimonial.business }}{% endif %}</figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+</section>

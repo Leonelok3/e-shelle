@@ -1,9 +1,9 @@
-{% load static es_home %}
+{% load static es_home i18n %}
 <article class="es-home-listing-card">
-  {% if listing.image_url %}
-    <img class="es-home-listing-photo" src="{{ listing.image_url }}" alt="{{ listing.name }}" loading="lazy" decoding="async">
+  {% if 'oasis-lounge-bafoussam-bafoussam' in listing.url %}
+    <img class="es-home-listing-photo" src="{% static 'img/oasis-lounge/spot.webp' %}" alt="{{ listing.name }}" width="480" height="854" loading="lazy" decoding="async">
   {% elif not listing %}
-    <img class="es-home-listing-photo" src="{% static 'img/restaurant-demo.jpeg' %}" alt="" loading="lazy" decoding="async">
+    <img class="es-home-listing-photo" src="{% static 'img/restaurant-parcours-demo.webp' %}" alt="" width="640" height="360" loading="lazy" decoding="async">
   {% endif %}
   <div class="es-home-listing-copy">
     {% if listing %}
@@ -11,18 +11,18 @@
       {% if listing.location %}<p class="es-home-listing-location">{{ listing.location }}</p>{% endif %}
       {% if listing.offer_title %}
         <p><a class="es-home-text-link" href="{{ listing.offer_url }}">{{ listing.offer_title }}</a><br>
-          <strong>{% if listing.price %}{{ listing.price|catalogue_dual_price }}{% elif LANGUAGE_CODE == 'en' %}Price on request{% else %}Prix sur demande{% endif %}</strong></p>
+          <strong>{% if listing.price %}{{ listing.price|catalogue_dual_price }}{% else %}{% translate "Prix sur demande" %}{% endif %}</strong></p>
       {% endif %}
       <div class="es-home-actions">
-        {% if listing.whatsapp_url %}<a class="es-home-btn es-home-btn-primary" href="{{ listing.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Message on WhatsApp{% else %}Écrire sur WhatsApp{% endif %}</a>{% endif %}
-        <a class="es-home-btn es-home-btn-outline" href="{{ listing.url }}">{% if LANGUAGE_CODE == 'en' %}Open the public listing{% else %}Ouvrir la fiche publique{% endif %}</a>
+        {% if listing.whatsapp_url %}<a class="es-home-btn es-home-btn-primary" href="{{ listing.whatsapp_url }}" target="_blank" rel="noopener noreferrer" data-cta="proof-whatsapp">{% translate "Écrire sur WhatsApp" %}</a>{% endif %}
+        <a class="es-home-btn es-home-btn-outline" href="{{ listing.url }}" data-cta="proof-listing">{% translate "Ouvrir la fiche publique" %}</a>
       </div>
     {% else %}
-      <p class="es-home-kicker">{% if LANGUAGE_CODE == 'en' %}Fictional example{% else %}Exemple fictif{% endif %}</p>
-      <h3>{% if LANGUAGE_CODE == 'en' %}Neighbourhood Kitchen{% else %}La Cuisine du Quartier{% endif %}</h3>
-      <p class="es-home-listing-location">Bafoussam · {% if LANGUAGE_CODE == 'en' %}Cameroon{% else %}Cameroun{% endif %}</p>
-      <p>{% if LANGUAGE_CODE == 'en' %}Seasonal menu · Price on request{% else %}Menu de saison · Prix sur demande{% endif %}</p>
-      <p>{% if LANGUAGE_CODE == 'en' %}On a real listing, this is where customers can message the business on WhatsApp.{% else %}Sur une fiche réelle, c’est ici que les clients peuvent écrire au commerçant sur WhatsApp.{% endif %}</p>
+      <p class="es-home-kicker">{% translate "Exemple fictif" %}</p>
+      <h3>{% translate "La Cuisine du Quartier" %}</h3>
+      <p>{% translate "Cette illustration montre le parcours d’un client." %}</p>
+      <a class="es-home-text-link" href="{% url 'home_listing_demo' %}" data-cta="proof-demo">{% translate "Voir une fiche en exemple" %} <span aria-hidden="true">→</span></a>
+      <a class="es-home-text-link" href="{% url 'business:provider_directory' %}" data-cta="proof-directory">{% translate "Explorer l’annuaire" %} <span aria-hidden="true">→</span></a>
     {% endif %}
   </div>
 </article>

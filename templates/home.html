@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% load static es_home i18n whatsapp_opt_in %}
 
-{% block title %}{{ home_meta_title }}{% endblock %}
-{% block meta_description %}{{ home_meta_description }}{% endblock %}
-{% block og_title %}{{ home_meta_title }}{% endblock %}
-{% block og_description %}{{ home_meta_description }}{% endblock %}
+{% block title %}{% translate "E‑Shelle | Fiche entreprise, WhatsApp Business et agent IA" %}{% endblock %}
+{% block meta_description %}{% translate "Présente tes offres sur une fiche publique, réponds sur WhatsApp et active un agent IA ou des campagnes selon ton activité. Pour les PME d’Afrique et de la diaspora." %}{% endblock %}
+{% block og_title %}{% translate "E‑Shelle | Fiche entreprise, WhatsApp Business et agent IA" %}{% endblock %}
+{% block og_description %}{% translate "Présente tes offres sur une fiche publique, réponds sur WhatsApp et active un agent IA ou des campagnes selon ton activité. Pour les PME d’Afrique et de la diaspora." %}{% endblock %}
 {% block canonical_url %}{{ home_canonical }}{% endblock %}
 {% block og_url %}{{ home_canonical }}{% endblock %}
-{% block twitter_title %}{{ home_meta_title }}{% endblock %}
-{% block twitter_description %}{{ home_meta_description }}{% endblock %}
+{% block twitter_title %}{% translate "E‑Shelle | Fiche entreprise, WhatsApp Business et agent IA" %}{% endblock %}
+{% block twitter_description %}{% translate "Présente tes offres sur une fiche publique, réponds sur WhatsApp et active un agent IA ou des campagnes selon ton activité. Pour les PME d’Afrique et de la diaspora." %}{% endblock %}
 {% block body_class %}es-home-page{% endblock %}
+{% block font_styles %}{% endblock %}
+{% block site_ads %}<template id="es-home-deferred-ads">{{ block.super }}</template>{% endblock %}
 {% block vendors_css %}{% endblock %}
 {% block lesson_styles %}{% endblock %}
 {% block lesson_scripts %}{% endblock %}
@@ -18,153 +20,97 @@
 {% block extra_head %}
   {% include "partials/es_home/schema.html" %}
 {% endblock %}
-
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=laterite">
+  <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=home-paths">
+  <link rel="stylesheet" href="{% static 'css/es-home-redesign.css' %}?v=1">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation">
 {% endblock %}
-
 {% block extra_js %}
   {% include "partials/es_home/scripts.html" %}
 {% endblock %}
 
 {% block content %}
 {% url 'business:onboarding' as onboarding_url %}
-{% url 'home_listing_demo' as example_fallback_url %}
-<div class="es-home-page-content" id="accueil">
-  <section class="es-home-hero" aria-labelledby="hero-title">
+<div class="es-home-page-content es-home-redesign" id="accueil">
+  {% comment %}
+  Variantes de titre pour les futurs tests
+  1. Ton commerce en ligne, tes clients sur WhatsApp.
+  2. Publie tes offres. Reçois tes commandes sur WhatsApp.
+  3. Fais découvrir ton activité avec un seul lien.
+  {% endcomment %}
+  <section class="es-home-hero es-redesign-hero" aria-labelledby="hero-title">
     <div class="es-home-wrap es-home-hero-grid">
       <div>
-        <h1 id="hero-title">
-          {% if LANGUAGE_CODE == 'en' %}Showcase your business online and <em>sell on WhatsApp.</em>{% else %}Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>{% endif %}
-        </h1>
-        <p class="es-home-lead">{% if LANGUAGE_CODE == 'en' %}Publish your products, menu or services on a public listing designed for discovery on Google and through AI assistants like ChatGPT, Gemini, Claude and Meta AI. Your customers can browse your offers and message you directly on WhatsApp.{% else %}Publie tes produits, ton menu ou tes services sur une fiche publique pensée pour le référencement sur Google et la découverte via les assistants IA comme ChatGPT, Gemini, Claude et Meta AI. Tes clients peuvent consulter tes offres et t’écrire directement sur WhatsApp.{% endif %}</p>
-        <p class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}For small businesses in Africa and entrepreneurs abroad.{% else %}Pour les PME en Afrique et les entrepreneurs de la diaspora.{% endif %}</p>
+        <h1 id="hero-title">{% translate "Ton commerce en ligne, tes clients sur WhatsApp." %}</h1>
+        <p class="es-home-lead">{% translate "Crée une fiche publique pour tes produits, ton menu ou tes services. Reçois les demandes sur WhatsApp et ajoute un agent IA quand tu en as besoin." %}</p>
+        <p class="es-home-audience">{% translate "Pour les PME d’Afrique et de la diaspora." %}</p>
         <div class="es-home-actions">
-          <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}" aria-describedby="free-listing-terms">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %}</a>
-          <a class="es-home-btn es-home-btn-outline" href="{{ home_listing_example.url|default:example_fallback_url }}">{% if LANGUAGE_CODE == 'en' %}See an example listing{% else %}Voir une fiche en exemple{% endif %}</a>
-          <a class="es-home-btn es-home-btn-outline" href="{% url 'business_news' %}">{% if LANGUAGE_CODE == 'en' %}AI &amp; business news{% else %}Actus IA &amp; business{% endif %} <span aria-hidden="true">↗</span></a>
+          <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}" data-cta="hero-free" aria-describedby="free-listing-terms">{% translate "Créer ma fiche gratuite" %}</a>
+          <a class="es-home-btn es-home-btn-outline" href="{{ home_support_url }}" data-cta="hero-whatsapp" target="_blank" rel="noopener noreferrer">{% translate "Être accompagné sur WhatsApp" %}</a>
         </div>
-        <p id="free-listing-terms" class="es-home-hero-cities">{% if LANGUAGE_CODE == 'en' %}{{ free_visibility_days }} days of free visibility, up to {{ free_offer_limit }} offers. Account required. The trial starts when you publish your first offer.{% else %}{{ free_visibility_days }} jours de visibilité gratuite, jusqu’à {{ free_offer_limit }} offres. Compte requis. L’essai démarre à la publication de ta première offre.{% endif %}</p>
+        <p id="free-listing-terms" class="es-home-start-note">{% blocktranslate with days=free_visibility_days offers=free_offer_limit %}{{ days }} jours de visibilité gratuite, jusqu’à {{ offers }} offres.{% endblocktranslate %} {% translate "Compte requis." %} {% translate "L’essai commence à la publication de ta première offre." %}</p>
         <div class="es-home-hero-links">
-          <a class="es-home-text-link" href="{{ home_support_url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Get help on WhatsApp{% else %}Être accompagné sur WhatsApp{% endif %}</a>
-          <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Find an offer with AI{% else %}Trouver une offre avec l’IA{% endif %}</a>
-          {% if home_country_directories %}<a class="es-home-text-link" href="#home-countries-title">{% if LANGUAGE_CODE == 'en' %}Browse by country{% else %}Parcourir par pays{% endif %}</a>{% endif %}
+          <a class="es-home-text-link" href="#steps-title" data-cta="hero-journey">{% translate "Voir le parcours en six étapes" %}</a>
+          <a class="es-home-text-link" href="#parcours-eshelle" data-cta="hero-other">{% translate "Autres parcours" %}</a>
+          {% if home_country_directories %}<a class="es-home-text-link" href="#home-countries-title" data-cta="hero-countries">{% translate "Explorer par pays" %}</a>{% endif %}
         </div>
       </div>
-      <figure class="es-home-first-photo">
-        {% if home_listing_example.image_url %}
-          <img src="{{ home_listing_example.image_url }}" alt="{{ home_listing_example.name }}" fetchpriority="high" decoding="async">
-          <figcaption>{{ home_listing_example.name }}{% if home_listing_example.location %} · {{ home_listing_example.location }}{% endif %}</figcaption>
-        {% else %}
-          <img src="{% static 'img/restaurant-demo.jpeg' %}" alt="" fetchpriority="high" decoding="async">
-          <figcaption>{% if LANGUAGE_CODE == 'en' %}Illustration of a restaurant offer{% else %}Illustration d’une offre restaurant{% endif %}</figcaption>
-        {% endif %}
+      <figure class="es-redesign-device" aria-labelledby="conversation-example">
+        <div class="es-redesign-phone">
+          <div class="es-redesign-listing">
+            <div class="es-redesign-listing-art" aria-hidden="true">
+              <svg viewBox="0 0 120 70" fill="none"><path d="M21 29h78a39 39 0 0 1-78 0Z" fill="currentColor" opacity=".75"/><path d="M38 23q6-8 0-14m22 14q6-8 0-14m22 14q6-8 0-14M17 30h86" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="es-redesign-listing-info">
+              <span>{% translate "Fiche publique" %}</span>
+              <strong>{% translate "Le Comptoir du Quartier" %}</strong>
+              <span>{% translate "Menu, prix et horaires" %}</span>
+              <strong class="es-redesign-mock-action">{% translate "Voir le menu" %}</strong>
+            </div>
+          </div>
+          <div class="es-redesign-chat">
+            <strong>WhatsApp</strong>
+            <p>{% translate "Bonjour, vous servez encore ce midi ?" %}</p>
+            <p>{% translate "Oui. Je t’envoie le menu et je peux préparer ta commande." %}</p>
+          </div>
+        </div>
+        <figcaption id="conversation-example" tabindex="-1">{% translate "Exemple de fiche et de conversation" %}</figcaption>
       </figure>
     </div>
   </section>
 
   {% include "partials/es_home/journey.html" %}
-
-  <section class="es-home-section es-home-wrap" id="fiche-exemple" aria-labelledby="listing-example-title">
-    <h2 id="listing-example-title">{% if LANGUAGE_CODE == 'en' %}What your customers see{% else %}Ce que voient tes clients{% endif %}</h2>
-    {% include "partials/es_home/listing_example.html" with listing=home_listing_example %}
-    <a class="es-home-text-link" href="#demos-restaurant">{% if LANGUAGE_CODE == 'en' %}See the restaurant walkthrough{% else %}Voir la démonstration restaurant{% endif %}</a>
-  </section>
-
-  <section class="es-home-section es-home-soft" aria-labelledby="metiers-title">
-    <div class="es-home-wrap">
-      <h2 id="metiers-title">{% translate "Trouve le parcours qui correspond à ton métier" %}</h2>
-      <div class="es-home-grid es-home-grid-four es-home-paths">
-        <article class="es-home-card">
-          <h3>{% translate "Restaurants" %}</h3><p>{% translate "Publie ton menu et reçois les demandes de commande sur WhatsApp." %}</p>
-          <a class="es-home-text-link" href="{% url 'restaurant_landing' %}">{% translate "Offre restaurant" %} <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="es-home-card">
-          <h3>{% translate "Boutiques" %}</h3><p>{% translate "Partage ton catalogue, puis suis la commande, le paiement et la livraison selon ta configuration." %}</p>
-          <a class="es-home-text-link" href="{% url 'shop_landing' %}">{% translate "Offre boutique" %} <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="es-home-card">
-          <h3>{% translate "Agences immobilières" %}</h3><p>{% translate "Présente les biens disponibles et propose des créneaux pour les visites." %}</p>
-          <a class="es-home-text-link" href="{% url 'immobilier:offres_agences' %}">{% translate "Offre immobilier" %} <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="es-home-card">
-          <h3>{% translate "Prestataires et salons" %}</h3><p>{% translate "Présente tes prestations et propose les disponibilités de ton agenda connecté." %}</p>
-          <a class="es-home-text-link" href="{% url 'sector_provider_directory' 'artisans' %}">{% if LANGUAGE_CODE == 'en' %}Browse services and artisans{% else %}Voir les services et artisans{% endif %} <span aria-hidden="true">→</span></a>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="es-home-section es-home-wrap" aria-labelledby="diaspora-title">
-    <div class="es-home-diaspora">
-      <h2 id="diaspora-title">{% if LANGUAGE_CODE == 'en' %}Run your business locally or from abroad{% else %}Développe ton activité ici ou à distance{% endif %}</h2>
-      <div class="es-home-grid es-home-two-cards">
-        <article class="es-home-card"><h3>{% if LANGUAGE_CODE == 'en' %}Reach customers near your business{% else %}Touche les clients près de ton activité{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}If you run a catering business in Luanda, choose Angola and Luanda so customers nearby can find your menu and contact you.{% else %}Si tu es traiteur à Luanda, choisis l’Angola et Luanda pour que les clients à proximité trouvent ton menu et te contactent.{% endif %}</p></article>
-        <article class="es-home-card"><h3>{% if LANGUAGE_CODE == 'en' %}Manage a business in Africa from abroad{% else %}Gérer une activité en Afrique depuis l’étranger{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}From Montréal, manage a listing for your business in Bafoussam. Show where the business operates and keep its local WhatsApp number on the listing.{% else %}Depuis Montréal, gère la fiche de ton entreprise à Bafoussam. Indique le lieu de l’activité et garde son numéro WhatsApp local sur la fiche.{% endif %}</p></article>
-      </div>
-      <p>{% if LANGUAGE_CODE == 'en' %}Visitors choose the site language and where they want to search. They can browse a Bafoussam listing from Montréal and read the English version if the business has provided one.{% else %}Les visiteurs choisissent la langue du site et le lieu de leur recherche. Depuis Montréal, ils peuvent consulter une fiche à Bafoussam et lire sa version anglaise si le commerçant l’a publiée.{% endif %}</p>
-      <a class="es-home-text-link" href="{% url 'business:discover_assistant' %}">{% if LANGUAGE_CODE == 'en' %}Search by country, city or neighbourhood{% else %}Chercher par pays, ville ou quartier{% endif %}</a>
-      <p><a class="es-home-text-link" href="{% url 'message_campaigns_landing' %}">{% if LANGUAGE_CODE == 'en' %}Promote an offer with a managed WhatsApp campaign{% else %}Promouvoir une offre avec une campagne WhatsApp accompagnée{% endif %}</a></p>
-      {% if home_country_directories %}
-        <nav class="es-home-countries" aria-labelledby="home-countries-title">
-          <h3 id="home-countries-title">{% if LANGUAGE_CODE == 'en' %}Explore by country{% else %}Explorer par pays{% endif %}</h3>
-          <ul role="list">
-            {% for directory in home_country_directories %}
-              <li><a href="{{ directory.url }}">
-                <strong>{{ directory.label }}</strong>
-                <span class="es-home-country-count">{% if LANGUAGE_CODE == 'en' %}{{ directory.count }} published listing{{ directory.count|pluralize }}{% else %}{{ directory.count }} fiche{{ directory.count|pluralize }} publiée{{ directory.count|pluralize }}{% endif %}</span>
-                <span class="es-home-country-arrow" aria-hidden="true">→</span>
-              </a></li>
-            {% endfor %}
-          </ul>
-          <a class="es-home-text-link" href="{% url 'business:provider_directory' %}">{% if LANGUAGE_CODE == 'en' %}Browse the full directory{% else %}Voir tout l’annuaire{% endif %}</a>
-        </nav>
-      {% endif %}
-    </div>
-  </section>
-
-  <section class="es-home-section es-home-dark" aria-labelledby="optional-ai-title">
-    <div class="es-home-wrap">
-      <h2 id="optional-ai-title">{% if LANGUAGE_CODE == 'en' %}Add an AI agent when you need one{% else %}Ajoute un agent IA quand tu en as besoin{% endif %}</h2>
-      <p>{% if LANGUAGE_CODE == 'en' %}The WhatsApp button on your listing opens a conversation with your business number. You or your team reply directly.{% else %}Le bouton WhatsApp de ta fiche ouvre une conversation avec le numéro de ton entreprise. Ton équipe ou toi répondez directement.{% endif %}</p>
-      <p>{% if LANGUAGE_CODE == 'en' %}With Business or Premium and a connected WhatsApp Business account, an agent can answer questions from your catalogue, prepare orders or suggest appointment slots when the relevant tools are configured. Activation depends on your country, number and Meta approvals. Meta messaging fees may apply.{% else %}Avec Business ou Premium et un compte WhatsApp Business connecté, un agent peut répondre à partir de ton catalogue, préparer des commandes ou proposer des créneaux selon les outils configurés. L’activation dépend du pays, du numéro et des validations Meta. Des frais de messagerie Meta peuvent s’appliquer.{% endif %}</p>
-      <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{% url 'public_agents' %}#diagnostic">{% if LANGUAGE_CODE == 'en' %}Explore the AI agents{% else %}Découvrir les agents IA{% endif %}</a>
-        <a class="es-home-btn es-home-btn-outline" href="{% url 'public_agents' %}#appels-whatsapp">{% if LANGUAGE_CODE == 'en' %}WhatsApp call assistant{% else %}Assistant d’appels WhatsApp{% endif %}</a>
-        <a class="es-home-btn es-home-btn-outline" href="{% url 'tarifs' %}">{% if LANGUAGE_CODE == 'en' %}See pricing{% else %}Voir les tarifs{% endif %}</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="es-home-section es-home-wrap es-home-benefits" aria-labelledby="benefits-title">
-    <h2 id="benefits-title">{% translate "Ce que tes clients trouvent. Ce que tu peux suivre." %}</h2>
-    <div class="es-home-grid es-home-grid-four">
-      <article class="es-home-card"><h3>{% translate "Offres et tarifs" %}</h3><p>{% translate "Les clients voient tes photos, tes prestations et les prix renseignés." %}</p></article>
-      <article class="es-home-card"><h3>{% translate "Contact WhatsApp" %}</h3><p>{% translate "Les clients t’écrivent directement au numéro indiqué sur ta fiche." %}</p></article>
-      <article class="es-home-card"><h3>{% translate "Présence locale" %}</h3><p>{% translate "Indique dans quelle ville et quel quartier les clients peuvent te trouver." %}</p></article>
-      <article class="es-home-card"><h3>{% translate "Suivi de l’activité" %}</h3><p>{% translate "Consulte les vues et clics de ta fiche et retrouve tes commandes ou rendez-vous dans ton espace Business selon les outils activés." %}</p></article>
-    </div>
-    <div class="es-home-info es-home-maps">
-      <h3>{% translate "Google Business et Google Maps" %}</h3>
-      <p>{% translate "On peut t’aider à préparer ta fiche Google Business avec tes horaires, tes photos et ton numéro. La publication et l’affichage sur Google Maps dépendent de ton éligibilité et des validations de Google." %}</p>
-    </div>
-  </section>
-
-  {% include "partials/es_home/trust.html" %}
+  {% include "partials/es_home/sectors.html" %}
+  {% include "partials/es_home/campaigns.html" %}
+  {% include "partials/es_home/sales_agent.html" %}
 
   {% home_prices as prices %}
   {% include "partials/es_home/pricing.html" %}
-  {% include "partials/es_home/solutions.html" %}
+  {% include "partials/es_home/trust.html" %}
+  <section class="es-home-section es-home-wrap" id="fiche-exemple" aria-labelledby="listing-example-title">
+    <h2 id="listing-example-title">{% translate "Une fiche à voir avant de te lancer" %}</h2>
+    {% include "partials/es_home/listing_example.html" with listing=home_listing_example %}
+    <a class="es-home-text-link" href="#demos-restaurant" data-cta="proof-restaurant-demo">{% translate "Voir la démonstration restaurant" %}</a>
+  </section>
+  {% if home_testimonials %}
+    {% include "partials/es_home/testimonials.html" with testimonials=home_testimonials only %}
+  {% endif %}
+
+  {% include "partials/es_home/pathways.html" %}
   {% include "partials/es_home/restaurant_demos.html" %}
   <div class="es-home-wrap es-home-secondary-media">{% include "partials/es_home/header_slides.html" %}</div>
-  {% include "partials/es_home/demo.html" %}
   {% include "partials/es_dir/home_section.html" %}
+  <div class="es-home-wrap es-home-community-links">
+    <a class="es-home-text-link" href="{% url 'education_landing' %}" data-cta="resources-education">{% translate "Centres de soutien" %}</a>
+    <a class="es-home-text-link" href="{% url 'video_ads_landing' %}" data-cta="resources-video">{% translate "Studio vidéo" %}</a>
+    <a class="es-home-text-link" href="{% url 'formations:catalogue' %}" data-cta="resources-training">{% translate "Formations" %}</a>
+    <a class="es-home-text-link" href="{% url 'business_news' %}" data-cta="resources-news">{% translate "Actus IA et business" %}</a>
+  </div>
   {% whatsapp_opt_in "accueil" %}
   <section class="es-home-section es-home-soft" id="faq" aria-labelledby="faq-title">
     <div class="es-home-wrap es-home-faq">
-      <h2 id="faq-title">{% translate "Tes questions sur E-Shelle et WhatsApp" %}</h2>
+      <h2 id="faq-title">{% translate "Tes questions avant de commencer" %}</h2>
       {% home_faq as questions %}
       {% for question, answer in questions %}
         <details class="es-home-disclosure"><summary>{{ question }}</summary><p>{{ answer }}</p></details>
@@ -175,14 +121,12 @@
   <section class="es-home-section es-home-dark" aria-labelledby="final-title">
     <div class="es-home-wrap es-home-final">
       <h2 id="final-title">{% translate "Ton offre est prête ? Mets-la en ligne." %}</h2>
-      <p>{% translate "Crée ta fiche gratuite ou écris à l’équipe de Leonel Djiala, fondateur d’E-Shelle, pour te faire accompagner." %}</p>
       <div class="es-home-actions">
-        <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}">{% if LANGUAGE_CODE == 'en' %}Create my free listing{% else %}Créer ma fiche gratuite{% endif %} <span aria-hidden="true">→</span></a>
-        <a class="es-home-btn es-home-btn-outline" href="{{ home_support_url }}" target="_blank" rel="noopener noreferrer">{% translate "Écrire sur WhatsApp" %}</a>
+        <a class="es-home-btn es-home-btn-primary" href="{{ free_listing_url }}" data-cta="final-free">{% translate "Créer ma fiche gratuite" %}</a>
+        <a class="es-home-btn es-home-btn-outline" href="{{ home_support_url }}" data-cta="final-whatsapp" target="_blank" rel="noopener noreferrer">{% translate "Écrire sur WhatsApp" %}</a>
       </div>
     </div>
   </section>
-
   {% include "partials/es_home/footer.html" %}
 </div>
 {% endblock %}

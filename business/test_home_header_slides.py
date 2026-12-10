@@ -1,9 +1,12 @@
 from datetime import timedelta
+import json
+import re
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from resto.templatetags.es_home import catalogue_dual_price
 
@@ -12,6 +15,21 @@ from .models import HomeAdSlide
 
 
 class HomeHeaderSlideTests(TestCase):
+    @override("fr")
+    def test_home_pathways_link_to_existing_public_services_in_both_languages(self):
+        home = reverse("home")
+        for language, heading in (("fr", "Que veux-tu faire avec E‑Shelle ?"), ("en", "What would you like to do?")):
+            with self.subTest(language=language):
+                self.client.post(reverse("set_language"), {"language": language, "next": home})
+                page = self.client.get(home)
+                self.assertContains(page, 'href="#parcours-eshelle"')
+                _, _, pathways = page.content.decode().partition('id="parcours-eshelle"')
+                pathways = pathways.partition("</section>")[0]
+                self.assertIn(heading, pathways)
+                self.assertIn('href="#steps-title"', pathways)
+                for route in ("message_campaigns_landing", "business:discover_assistant", "canada_landing", "allemagne_hub", "njangi:landing"):
+                    self.assertIn(f'href="{reverse(route)}"', pathways)
+
     def test_public_prices_convert_exact_xaf_and_preserve_other_price_labels(self):
         self.assertEqual(catalogue_dual_price("25 000 XAF par mois"), "≈\u00a038,11\u00a0€ (25\u202f000\u00a0F\u00a0CFA) / mois")
         for label in ("15 EUR", "25 CAD", "Sur devis", "5 000 à 10 000 XAF"):
@@ -21,7 +39,7 @@ class HomeHeaderSlideTests(TestCase):
     def test_header_lists_only_selected_live_media_and_keeps_fallback(self):
         home = reverse("home")
         defaults = self.client.get(home)
-        self.assertContains(defaults, "img/restaurant-demo.jpeg")
+        self.assertContains(defaults, "img/restaurant-parcours-demo.webp")
         self.assertContains(defaults, "img/immobilier-agences.webp")
         self.assertContains(defaults, "Diapositive suivante")
         image = HomeAdSlide.objects.create(title="Catalogue témoin", image="test-slide.webp", show_in_home_header=True, order=20)
@@ -61,11 +79,9 @@ class HomeHeaderSlideTests(TestCase):
         self.assertContains(response, 'class="es-restaurant-demo-player es-restaurant-demo-player-featured" id="demo-menu-accueil"')
         self.assertNotContains(response, 'class="es-home-restaurant-demos-grid"')
         html = response.content.decode()
-        self.assertLess(html.index('id="steps-title"'), html.index('id="listing-example-title"'))
-        self.assertLess(html.index('id="listing-example-title"'), html.index('id="metiers-title"'))
-        self.assertLess(html.index('id="metiers-title"'), html.index('id="diaspora-title"'))
-        self.assertLess(html.index('id="diaspora-title"'), html.index('id="optional-ai-title"'))
-        self.assertLess(html.index('id="optional-ai-title"'), html.index('id="demos-restaurant"'))
+        expected_order = ("steps-title", "metiers-title", "campaigns-title", "optional-ai-title", "prices-title", "listing-example-title", "demos-restaurant", "faq-title", "final-title")
+        positions = [html.index(f'id="{anchor}"') for anchor in expected_order]
+        self.assertEqual(positions, sorted(positions))
 
         video = HomeAdSlide.objects.create(
             title="Démo menu", media_type="video", show_in_restaurant_demos=True,
@@ -91,6 +107,19 @@ class HomeHeaderSlideTests(TestCase):
         html = response.content.decode()
         self.assertLess(html.index('id="demo-menu-accueil"'), html.index('class="es-home-restaurant-demos-grid"'))
         self.assertLess(html.index('id="metiers-title"'), html.index('id="demos-restaurant"'))
+
+    @override("fr")
+    def test_conversion_sections_and_structured_faq(self):
+        page = self.client.get(reverse("home"))
+        html = page.content.decode()
+        self.assertEqual(re.findall(r'data-cta="journey-(\d)"', html), list("123456"))
+        self.assertEqual(re.findall(r'data-cta="pricing-(free|business|premium)"', html), ["free", "business", "premium"])
+        graph = json.loads(re.search(r'<script type="application/ld\+json">\s*({.*?})\s*</script>', html, re.S)[1])["@graph"]
+        self.assertTrue({"Organization", "SoftwareApplication", "FAQPage"} <= {node["@type"] for node in graph})
+        faq = next(node["mainEntity"] for node in graph if node["@type"] == "FAQPage")
+        self.assertEqual(len(faq), 8)
+        self.assertTrue(all(question["name"] in html for question in faq))
+        self.assertNotContains(page, 'id="testimonials-title"')
 
     def test_restaurant_offer_is_shared_and_demo_appears_in_landing_header(self):
         home = self.client.get(reverse("home"))
