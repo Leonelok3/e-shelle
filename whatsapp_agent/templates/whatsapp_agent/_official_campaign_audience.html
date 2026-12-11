@@ -1,0 +1,23 @@
+<fieldset id="official-audience" class="wa-field wa-audience" data-contacts-url="{% url 'whatsapp_agent:wa_api_official_campaign_contacts' %}"{% if form.business.value %} hidden disabled{% endif %}>
+  <legend>Destinataires E‑Shelle</legend>
+  <input type="hidden" name="official_audience" value="1">
+  <label for="official-contact-search">Rechercher un contact consentant</label>
+  <input class="wa-input" id="official-contact-search" type="search" maxlength="120" placeholder="Nom ou numéro WhatsApp">
+  <label class="wa-contact-row"><input id="official-website-only" type="checkbox"> Inscriptions confirmées sur le site</label>
+  <p class="wa-muted" id="official-audience-count" role="status">{{ official_contacts_total }} contact(s) autorisé(s)</p>
+  <div id="official-contact-list" class="wa-contact-list">
+    {% for contact in official_selected %}
+      <label class="wa-contact-row" data-name="{{ contact.nom }}" data-phone="{{ contact.numero }}"><input type="checkbox" name="official_contact_ids" value="{{ contact.pk }}" checked> <span>{{ contact.nom|default:contact.numero }}{% if contact.nom %} · {{ contact.numero }}{% endif %}</span></label>
+    {% endfor %}
+    {% for contact in official_contacts %}
+      {% if contact not in official_selected %}
+        <label class="wa-contact-row" data-name="{{ contact.nom }}" data-phone="{{ contact.numero }}"><input type="checkbox" name="official_contact_ids" value="{{ contact.pk }}"> <span>{{ contact.nom|default:contact.numero }}{% if contact.nom %} · {{ contact.numero }}{% endif %}</span></label>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="wa-actions">
+    <button class="wa-btn ghost" id="official-contacts-prev" type="button" disabled>Précédent</button>
+    <button class="wa-btn ghost" id="official-contacts-next" type="button"{% if official_contacts_total <= 20 %} disabled{% endif %}>Suivant</button>
+    <span class="wa-muted" id="official-selected-count" aria-live="polite">{{ official_selected|length }} sélectionné(s)</span>
+  </div>
+</fieldset>

@@ -43,8 +43,11 @@
                 <div><dt>Contacts autorisés</dt><dd>{{ row.eligible_contacts }}</dd></div>
                 <div><dt>Campagnes</dt><dd>{{ row.campaign_count }}</dd></div>
               </dl>
-              {% if row.entitlements.can_use_crm %}
-                <a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}" class="wa-campaigns-button">Gérer les campagnes <span aria-hidden="true">→</span></a>
+              {% if row.entitlements.can_use_crm and row.connection %}
+                <a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}" class="wa-campaigns-button">{% translate "Gérer les campagnes" %} <span aria-hidden="true">→</span></a>
+              {% elif row.entitlements.can_use_crm %}
+                <a href="{% url 'whatsapp_commerce:business_connect' row.business.pk %}" class="wa-campaigns-button">{% translate "Connecter WhatsApp" %}</a>
+                <p><a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}">{% translate "Historique des campagnes" %}</a></p>
               {% else %}
                 <p class="wa-campaigns-note">Un abonnement Business ou Premium actif donne accès aux campagnes.</p>
                 <a href="{% url 'whatsapp_commerce:campaign_trial' row.business.pk %}" class="wa-campaigns-button">{% if LANGUAGE_CODE == "en" %}Try WhatsApp free for 7 days{% else %}Essayer WhatsApp gratuitement 7 jours{% endif %}</a>
@@ -80,6 +83,14 @@
           Reliez le compte WhatsApp Business de cette entreprise pour accéder à ses modèles Meta.
           <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">Connecter WhatsApp</a>
         </p>
+      {% endif %}
+
+      {% if entitlements.can_use_crm and whatsapp_enabled and connection %}
+        {% if not eligible_contacts %}
+          <a class="wa-campaigns-button" href="#import-contacts">{% translate "Importer les contacts" %}</a>
+        {% elif templates %}
+          <a class="wa-campaigns-button" href="#prepare-campaign">{% translate "Préparer une campagne" %}</a>
+        {% endif %}
       {% endif %}
 
       <div class="wa-campaigns-grid">

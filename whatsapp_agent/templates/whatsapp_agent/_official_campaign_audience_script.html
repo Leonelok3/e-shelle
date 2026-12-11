@@ -1,0 +1,83 @@
+<script>
+(() => {
+  const audience = document.getElementById('official-audience');
+  if (!audience) return;
+  const search = document.getElementById('official-contact-search');
+  const website = document.getElementById('official-website-only');
+  const list = document.getElementById('official-contact-list');
+  const count = document.getElementById('official-audience-count');
+  const previous = document.getElementById('official-contacts-prev');
+  const next = document.getElementById('official-contacts-next');
+  const selectedCount = document.getElementById('official-selected-count');
+  const selected = new Map();
+  let page = 1;
+  let latestRequest = 0;
+  let searchTimer;
+
+  function updateSelection(input) {
+    if (input.name !== 'official_contact_ids') return;
+    if (input.checked) {
+      const row = input.closest('label');
+      selected.set(input.value, {id: input.value, nom: row.dataset.name, numero: row.dataset.phone});
+    } else {
+      selected.delete(input.value);
+    }
+    selectedCount.textContent = `${selected.size} sélectionné(s)`;
+  }
+
+  list.querySelectorAll('input:checked').forEach(updateSelection);
+  list.addEventListener('change', event => updateSelection(event.target));
+
+  function renderContact(contact) {
+    const row = document.createElement('label');
+    row.className = 'wa-contact-row';
+    row.dataset.name = contact.nom;
+    row.dataset.phone = contact.numero;
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = 'official_contact_ids';
+    input.value = contact.id;
+    input.checked = selected.has(input.value);
+    const label = document.createElement('span');
+    label.textContent = contact.nom ? `${contact.nom} · ${contact.numero}` : contact.numero;
+    row.append(input, label);
+    return row;
+  }
+
+  async function loadContacts(targetPage) {
+    window.clearTimeout(searchTimer);
+    const requestId = ++latestRequest;
+    const params = new URLSearchParams({q: search.value.trim(), page: targetPage});
+    if (website.checked) params.set('source', 'website');
+    try {
+      const response = await fetch(`${audience.dataset.contactsUrl}?${params}`);
+      if (!response.ok || response.redirected) throw new Error();
+      const data = await response.json();
+      if (requestId !== latestRequest) return;
+      const rows = new Map(selected);
+      for (const contact of data.contacts) rows.set(String(contact.id), contact);
+      list.replaceChildren(...Array.from(rows.values(), renderContact));
+      count.textContent = data.total ? `${data.total} contact(s) autorisé(s) correspondant à la recherche` : 'Aucun contact autorisé correspondant à la recherche.';
+      page = data.page;
+      previous.disabled = page <= 1;
+      next.disabled = page >= data.pages;
+    } catch (_) {
+      if (requestId === latestRequest) count.textContent = 'Recherche indisponible. Ta sélection est conservée.';
+    }
+  }
+
+  search.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    ++latestRequest;
+    searchTimer = window.setTimeout(() => loadContacts(1), 250);
+  });
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    loadContacts(1);
+  });
+  website.addEventListener('change', () => loadContacts(1));
+  previous.addEventListener('click', () => loadContacts(page - 1));
+  next.addEventListener('click', () => loadContacts(page + 1));
+})();
+</script>

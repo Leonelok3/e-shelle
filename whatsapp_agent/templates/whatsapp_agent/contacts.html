@@ -41,12 +41,17 @@
       <div>
         <a class="wa-link" href="{% url 'whatsapp_agent:wa_dashboard' %}">Retour aux campagnes</a>
         <h1 class="wa-title">Contacts WhatsApp</h1>
-        <p class="wa-muted">Carnet des contacts pour tes campagnes E-Shelle.</p>
+        <p class="wa-muted">{% if show_all_contacts %}Carnet complet des contacts WhatsApp.{% else %}Sélectionne les contacts qui ont accepté de recevoir les campagnes E-Shelle.{% endif %}</p>
         {% if website_opt_in_available %}
           <p><a class="wa-link" href="?source=website">Inscriptions sur le site ({{ website_subscriptions }} actives)</a></p>
         {% endif %}
       </div>
       <div class="wa-actions">
+        {% if show_all_contacts %}
+          <a class="wa-btn ghost" href="{% url 'whatsapp_agent:wa_contacts' %}{% querystring scope=None page=None %}">Contacts autorisés pour les campagnes</a>
+        {% else %}
+          <a class="wa-btn ghost" href="{% querystring scope='all' page=None %}">Voir tout le carnet</a>
+        {% endif %}
         {% if website_opt_in_available %}
           <a class="wa-btn ghost" href="{% url 'whatsapp_agent:wa_website_opt_in' %}">Ouvrir le formulaire public</a>
         {% endif %}
@@ -56,13 +61,14 @@
 
     <section class="wa-card-grid">
       <div class="wa-card"><span>Total en base</span><strong>{{ total_contacts }}</strong></div>
-      <div class="wa-card"><span>Autorises</span><strong>{{ total_autorises }}</strong></div>
-      <div class="wa-card"><span>Resultats filtres</span><strong>{{ total_filtres }}</strong></div>
+      <div class="wa-card"><span>Consentements marketing actifs</span><strong>{{ total_autorises }}</strong></div>
+      <div class="wa-card"><span>{% if show_all_contacts %}Résultats filtrés{% else %}Destinataires éligibles{% endif %}</span><strong>{{ total_filtres }}</strong></div>
       <div class="wa-card"><span>Campagnes</span><strong>{{ total_campagnes }}</strong></div>
     </section>
 
     <section class="wa-panel">
       <form class="wa-filter" method="get">
+        {% if show_all_contacts %}<input type="hidden" name="scope" value="all">{% endif %}
         <input class="wa-input" name="q" value="{{ q }}" placeholder="Recherche nom, numero, groupe...">
         <input class="wa-input" name="ville" value="{{ ville }}" placeholder="Ville">
         <input class="wa-input" name="groupe" value="{{ groupe }}" placeholder="Groupe">
@@ -76,6 +82,7 @@
         <button class="wa-btn" type="submit">Filtrer</button>
       </form>
 
+      {% if not show_all_contacts and total_filtres %}
       <form method="post" action="{% url 'whatsapp_agent:wa_contacts_campagne' %}" id="contacts-campaign-form">
         {% csrf_token %}
         <input type="hidden" name="filter_q" value="{{ q }}">
@@ -105,25 +112,26 @@
         <div class="wa-select-line" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <input class="wa-check" id="select-page" type="checkbox">
-            <label for="select-page">Selectionner les {{ page_obj|length }} contacts de cette page</label>
-            <span class="wa-muted" id="selected-count">0 selectionne</span>
+            <label for="select-page">Sélectionner les {{ page_obj|length }} contacts autorisés de cette page</label>
+            <span class="wa-muted" id="selected-count" aria-live="polite">0 sélectionné</span>
           </div>
           {% if total_filtres > page_obj|length %}
           <div>
             <button type="button" class="wa-btn ghost" id="btn-select-all-filtered" style="padding:6px 14px; font-size:0.8rem; border-color:#ca8a04; color:#facc15; font-weight:800">
-              ⚡ Cibler TOUS les {{ total_filtres }} contacts filtres
+              Sélectionner les {{ total_filtres }} contacts autorisés correspondant aux filtres
             </button>
             <span id="all-filtered-notice" style="display:none; color:#4ade80; font-size:0.8rem; font-weight:800; margin-left:8px">
-              ✓ Les {{ total_filtres }} contacts filtres seront inclus !
+              ✓ Toute l’audience éligible correspondant aux filtres est sélectionnée.
             </span>
           </div>
           {% endif %}
         </div>
+      {% endif %}
 
         <table class="wa-table">
           <thead>
             <tr>
-              <th></th>
+              {% if not show_all_contacts %}<th></th>{% endif %}
               <th>Nom</th>
               <th>Numero</th>
               <th>Ville</th>
@@ -136,9 +144,9 @@
           <tbody>
             {% for contact in page_obj %}
             <tr>
-              <td>
-                <input class="wa-check contact-check" name="contacts" value="{{ contact.id }}" type="checkbox" {% if not contact.consentement_confirme or contact.desinscrit %}disabled{% endif %}>
-              </td>
+              {% if not show_all_contacts %}
+                <td><input class="wa-check contact-check" name="contacts" value="{{ contact.id }}" type="checkbox" aria-label="Sélectionner {{ contact.nom|default:contact.numero }}"></td>
+              {% endif %}
               <td>{{ contact.nom|default:"Contact WhatsApp" }}</td>
               <td><strong>{{ contact.numero }}</strong></td>
               <td class="wa-muted">{{ contact.ville|default:"-" }}</td>
@@ -147,32 +155,33 @@
               <td>
                 {% if contact.desinscrit %}
                 <span class="wa-badge off">Désinscrit</span>
-                {% elif contact.consentement_confirme %}
-                <span class="wa-badge">OK</span>
+                {% elif contact.consent_marketing %}
+                <span class="wa-badge">Marketing autorisé</span>
                 {% else %}
-                <span class="wa-badge off">Non confirme</span>
+                <span class="wa-badge off">Sans consentement marketing</span>
                 {% endif %}
               </td>
               <td class="wa-muted">{{ contact.cree_le|date:"d/m/Y H:i" }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="8" class="wa-muted">Aucun contact trouve.</td></tr>
+            <tr><td colspan="{% if show_all_contacts %}7{% else %}8{% endif %}" class="wa-muted">{% if show_all_contacts %}Aucun contact trouvé.{% else %}Aucun contact avec un consentement marketing actif ne correspond à ces filtres.{% endif %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
-      </form>
+      {% if not show_all_contacts and total_filtres %}</form>{% endif %}
       <div class="wa-pages">
-        {% if page_obj.has_previous %}<a class="wa-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&ville={{ ville }}&groupe={{ groupe }}&source={{ source }}">Precedent</a>{% endif %}
+        {% if page_obj.has_previous %}<a class="wa-link" href="{% querystring page=page_obj.previous_page_number %}">Précédent</a>{% endif %}
         <span class="wa-muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a class="wa-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&ville={{ ville }}&groupe={{ groupe }}&source={{ source }}">Suivant</a>{% endif %}
+        {% if page_obj.has_next %}<a class="wa-link" href="{% querystring page=page_obj.next_page_number %}">Suivant</a>{% endif %}
       </div>
     </section>
   </div>
 </main>
 
+{% if not show_all_contacts and total_filtres %}
 <script>
   const selectPage = document.getElementById('select-page');
-  const checks = Array.from(document.querySelectorAll('.contact-check:not(:disabled)'));
+  const checks = Array.from(document.querySelectorAll('.contact-check'));
   const selectedCount = document.getElementById('selected-count');
   const btnSelectAllFiltered = document.getElementById('btn-select-all-filtered');
   const allFilteredNotice = document.getElementById('all-filtered-notice');
@@ -184,7 +193,7 @@
   function updateSelectedCount() {
     if (selectAllFilteredInput.value === '1') return;
     const total = checks.filter((item) => item.checked).length;
-    selectedCount.textContent = `${total} selectionne${total > 1 ? 's' : ''}`;
+    selectedCount.textContent = `${total} sélectionné${total > 1 ? 's' : ''}`;
   }
 
   selectPage.addEventListener('change', () => {
@@ -213,8 +222,8 @@
       selectAllFilteredInput.value = '1';
       allFilteredNotice.style.display = 'inline';
       btnSelectAllFiltered.style.background = 'rgba(202, 138, 4, 0.2)';
-      selectedCount.textContent = '{{ total_filtres }} contact(s) filtres cibles';
-      btnSubmitCampaign.textContent = 'Creer campagne pour TOUS les {{ total_filtres }} contacts';
+      selectedCount.textContent = '{{ total_filtres }} contacts autorisés sélectionnés';
+      btnSubmitCampaign.textContent = 'Créer la campagne pour les {{ total_filtres }} contacts autorisés';
       checks.forEach((item) => item.checked = true);
     });
   }
@@ -237,4 +246,5 @@
 
   updateSelectedCount();
 </script>
+{% endif %}
 {% endblock %}

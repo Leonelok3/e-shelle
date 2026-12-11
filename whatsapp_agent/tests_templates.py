@@ -7,6 +7,8 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from pathlib import Path
 
+from business.models import BusinessProfile
+
 from .forms import TemplateSelectionForm
 from .meta_templates import approved_templates, TemplateError
 from .models import Campagne, MessageEnvoi
@@ -73,7 +75,30 @@ class TemplateCampaignTests(TestCase):
         self.assertContains(response, 'Bonjour Leonel')
         self.assertContains(response, 'data-selected="intro|fr"')
         response = self.client.get(reverse('whatsapp_agent:wa_creer'))
-        self.assertContains(response, 'meta_selector.js')
+        self.assertContains(response, 'meta_selector.js?v=')
+        self.assertContains(response, 'E-Shelle · numéro officiel')
+        self.assertContains(response, 'seuls ses contacts consentants et les modèles de son compte WhatsApp')
+
+    @patch('whatsapp_agent.forms.validate_business_campaign_template', return_value=(None, TEMPLATE))
+    @patch('whatsapp_agent.forms.validate_selection')
+    def test_invalid_campaign_field_does_not_switch_template_account(self, global_catalog, business_catalog):
+        business = BusinessProfile.objects.create(owner=self.user, name='Agence test', module='immobilier')
+        response = self.client.post(reverse('whatsapp_agent:wa_creer'), {
+            'business': business.pk, 'meta_template': 'intro|fr', 'meta_params': '["{{prenom}}"]',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('nom', response.context['form'].errors)
+        business_catalog.assert_called_once_with(business, 'intro', 'fr', ['{{prenom}}'])
+        global_catalog.assert_not_called()
+
+    @patch('whatsapp_agent.views.approved_templates', return_value=[TEMPLATE])
+    def test_staff_can_refresh_approved_meta_templates(self, catalog):
+        url = reverse('whatsapp_agent:wa_api_templates_meta')
+        response = self.client.get(url, {'refresh': '1'})
+
+        self.assertEqual(response.json(), {'templates': [TEMPLATE]})
+        catalog.assert_called_once_with(refresh=True)
 
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='template-staff', is_staff=True)

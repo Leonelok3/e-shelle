@@ -21,6 +21,8 @@ from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework import status
@@ -40,6 +42,7 @@ from business.models import BusinessLeadEvent, BusinessProfile
 from business.services import generate_campaign_links, get_audience_for_campaign
 from whatsapp_commerce.models import BusinessWhatsAppConnection
 from whatsapp_commerce.onboarding import MetaOnboardingError
+from whatsapp_commerce.campaigns import _connection_for_business
 
 
 def staff_required(view_func):
@@ -58,7 +61,7 @@ def api_templates_meta(request):
         except MetaOnboardingError as exc:
             return JsonResponse({"templates": [], "error": str(exc)}, status=503)
     try:
-        return JsonResponse({'templates': approved_templates()})
+        return JsonResponse({'templates': approved_templates(refresh=request.GET.get('refresh') == '1')})
     except TemplateError as exc:
         return JsonResponse({'templates': [], 'error': str(exc)}, status=503)
 
@@ -177,7 +180,11 @@ def _creer_messages_campagne(campagne):
         recalculer_stats_campagne(campagne)
         return
 
-    if campagne.destinataires_contacts.exists() or campagne.consent_type == Campagne.CONSENT_SERVICE:
+    if (
+        campagne.filtre_role == "selection_contacts"
+        or campagne.destinataires_contacts.exists()
+        or campagne.consent_type == Campagne.CONSENT_SERVICE
+    ):
         consent_field = (
             "consent_service"
             if campagne.consent_type == Campagne.CONSENT_SERVICE
@@ -233,16 +240,7 @@ def _personnaliser_message_contact(template, contact):
     return WhatsAppService.personnaliser_message(template, contact=contact)
 
 
-@staff_required
-def contacts_whatsapp(request):
-    """Carnet global des contacts WhatsApp importes."""
-
-    q = request.GET.get("q", "").strip()
-    ville = request.GET.get("ville", "").strip()
-    groupe = request.GET.get("groupe", "").strip()
-    source = request.GET.get("source", "").strip()
-
-    contacts = ContactWhatsApp.objects.select_related("importe_par").order_by("-cree_le")
+def _filter_whatsapp_contacts(contacts, *, q, ville, groupe, source):
     if q:
         contacts = contacts.filter(
             Q(nom__icontains=q)
@@ -258,11 +256,47 @@ def contacts_whatsapp(request):
         contacts = contacts.filter(consentement_source=CONFIRMED_SOURCE)
     elif source:
         contacts = contacts.filter(source=source)
+    return contacts
+
+
+def _official_campaign_contacts():
+    return ContactWhatsApp.objects.filter(consent_marketing=True, desinscrit=False)
+
+
+@staff_required
+@never_cache
+@require_GET
+def api_official_campaign_contacts(request):
+    contacts = _filter_whatsapp_contacts(
+        _official_campaign_contacts(), q=request.GET.get("q", "").strip()[:120],
+        ville="", groupe="", source="website" if request.GET.get("source") == "website" else "",
+    ).order_by("-consent_date", "-pk")
+    page = Paginator(contacts, 20).get_page(request.GET.get("page"))
+    return JsonResponse({
+        "contacts": [{"id": contact.pk, "nom": contact.nom, "numero": contact.numero} for contact in page],
+        "total": page.paginator.count, "page": page.number, "pages": page.paginator.num_pages,
+    })
+
+
+@staff_required
+def contacts_whatsapp(request):
+    """Sélection des destinataires marketing et accès au carnet complet."""
+
+    q = request.GET.get("q", "").strip()
+    ville = request.GET.get("ville", "").strip()
+    groupe = request.GET.get("groupe", "").strip()
+    source = request.GET.get("source", "").strip()
+    show_all_contacts = request.GET.get("scope") == "all"
+
+    all_contacts = ContactWhatsApp.objects.all()
+    eligible_contacts = _official_campaign_contacts()
+    contacts = _filter_whatsapp_contacts(
+        all_contacts if show_all_contacts else eligible_contacts,
+        q=q, ville=ville, groupe=groupe, source=source,
+    ).order_by("-cree_le", "-pk")
 
     paginator = Paginator(contacts, 50)
     page_obj = paginator.get_page(request.GET.get("page"))
-    total_contacts = ContactWhatsApp.objects.count()
-    total_autorises = ContactWhatsApp.objects.filter(consentement_confirme=True, desinscrit=False).count()
 
     return render(
         request,
@@ -274,13 +308,14 @@ def contacts_whatsapp(request):
             "groupe": groupe,
             "source": source,
             "sources": ContactWhatsApp.SOURCES,
-            "total_contacts": total_contacts,
-            "total_autorises": total_autorises,
-            "website_subscriptions": ContactWhatsApp.objects.filter(
-                consentement_source=CONFIRMED_SOURCE, consent_marketing=True, desinscrit=False,
+            "show_all_contacts": show_all_contacts,
+            "total_contacts": all_contacts.count(),
+            "total_autorises": eligible_contacts.count(),
+            "website_subscriptions": eligible_contacts.filter(
+                consentement_source=CONFIRMED_SOURCE,
             ).count(),
             "website_opt_in_available": bool(opt_in_number()),
-            "total_filtres": contacts.count(),
+            "total_filtres": paginator.count,
             "total_campagnes": Campagne.objects.count(),
         },
     )
@@ -291,39 +326,15 @@ def contacts_whatsapp(request):
 def creer_campagne_contacts(request):
     """Cree une campagne depuis une selection manuelle ou tous les contacts filtres."""
 
-    select_all_filtered = request.POST.get("select_all_filtered") in ("1", "true", "on")
-    if select_all_filtered:
-        q = request.POST.get("filter_q", "").strip()
-        ville = request.POST.get("filter_ville", "").strip()
-        groupe = request.POST.get("filter_groupe", "").strip()
-        source = request.POST.get("filter_source", "").strip()
-
-        contacts = ContactWhatsApp.objects.filter(
-            consentement_confirme=True,
-            desinscrit=False,
-        )
-        if q:
-            contacts = contacts.filter(
-                Q(nom__icontains=q)
-                | Q(numero__icontains=q)
-                | Q(note__icontains=q)
-                | Q(groupe__icontains=q)
-            )
-        if ville:
-            contacts = contacts.filter(ville__icontains=ville)
-        if groupe:
-            contacts = contacts.filter(groupe__icontains=groupe)
-        if source == "website":
-            contacts = contacts.filter(consentement_source=CONFIRMED_SOURCE)
-        elif source:
-            contacts = contacts.filter(source=source)
-    else:
-        contact_ids = request.POST.getlist("contacts")
-        contacts = ContactWhatsApp.objects.filter(
-            id__in=contact_ids,
-            consentement_confirme=True,
-            desinscrit=False,
-        )
+    contacts = _filter_whatsapp_contacts(
+        _official_campaign_contacts(),
+        q=request.POST.get("filter_q", "").strip(),
+        ville=request.POST.get("filter_ville", "").strip(),
+        groupe=request.POST.get("filter_groupe", "").strip(),
+        source=request.POST.get("filter_source", "").strip(),
+    )
+    if request.POST.get("select_all_filtered") not in ("1", "true", "on"):
+        contacts = contacts.filter(pk__in=request.POST.getlist("contacts"))
 
     if not contacts.exists():
         messages.warning(request, "Selectionne au moins un contact autorise avant de creer une campagne.")
@@ -335,16 +346,18 @@ def creer_campagne_contacts(request):
         messages.warning(request, "Ajoute un message avant de creer la campagne.")
         return redirect("whatsapp_agent:wa_contacts")
 
-    campagne = Campagne.objects.create(
-        nom=nom,
-        description="Campagne creee depuis le carnet global des contacts WhatsApp.",
-        message_template=message_template,
-        statut=Campagne.STATUT_VALIDEE,
-        filtre_role="selection_contacts",
-        cree_par=request.user,
-    )
-    campagne.destinataires_contacts.set(contacts)
-    _creer_messages_campagne(campagne)
+    with transaction.atomic():
+        campagne = Campagne.objects.create(
+            nom=nom,
+            description="Campagne creee depuis le carnet global des contacts WhatsApp.",
+            message_template=message_template,
+            statut=Campagne.STATUT_VALIDEE,
+            filtre_role="selection_contacts",
+            consent_type=Campagne.CONSENT_MARKETING,
+            cree_par=request.user,
+        )
+        campagne.destinataires_contacts.set(contacts)
+        _creer_messages_campagne(campagne)
     messages.success(
         request,
         f"Campagne creee avec {campagne.total_destinataires} contact(s) selectionne(s). Verifie avant lancement.",
@@ -515,38 +528,52 @@ def creer_campagne(request):
     """Creation d'une campagne en brouillon."""
 
     businesses = BusinessProfile.objects.all().order_by("name")
+    eligible_contacts = _official_campaign_contacts()
+    chosen_contacts = eligible_contacts.none()
+    sender_error = ""
     if request.method == "POST":
         form = CampagneForm(request.POST, business_queryset=businesses)
         form_valid = form.is_valid()
-        selection = TemplateSelectionForm(
-            request.POST,
-            business=form.cleaned_data.get("business") if form_valid else None,
-        )
+        if form.has_error("business"):
+            selection = TemplateSelectionForm()
+        else:
+            selection = TemplateSelectionForm(request.POST, business=form.cleaned_data.get("business"))
         selection_valid = selection.is_valid()
-        if form_valid and selection_valid:
+        action = request.POST.get("action", "draft")
+        business = form.cleaned_data.get("business")
+        official_selection = not business and not form.has_error("business") and request.POST.get("official_audience") == "1"
+        if official_selection:
+            ids = {
+                int(value) for value in request.POST.getlist("official_contact_ids")
+                if re.fullmatch(r"[0-9]{1,18}", value)
+            }
+            chosen_contacts = eligible_contacts.filter(pk__in=ids)
+            if not chosen_contacts.exists():
+                form.add_error(None, "Sélectionne au moins un contact avec un consentement marketing actif.")
+            if action == "validate" and selection_valid and not selection.cleaned_data.get("selected"):
+                selection.add_error(None, "Choisis un modèle Meta approuvé avant de valider la campagne.")
+        if business:
+            sender_error = _business_campaign_sender_error(business)
+        if form_valid and not form.errors and selection_valid and not selection.errors:
             campagne = form.save(commit=False)
             selection.apply(campagne)
             campagne.cree_par = request.user
-            action = request.POST.get("action", "draft")
-            business_connection_ready = (
-                not campagne.business_id
-                or (
-                    settings.WHATSAPP_COMMERCE_ENABLED
-                    and BusinessWhatsAppConnection.objects.filter(
-                        business=campagne.business,
-                        status=BusinessWhatsAppConnection.Status.ACTIVE,
-                        phone_registered=True,
-                        webhook_subscribed=True,
-                    ).exists()
-                )
-            )
+            if official_selection:
+                campagne.filtre_role = "selection_contacts"
+                campagne.consent_type = Campagne.CONSENT_MARKETING
+                campagne.filtre_ville = ""
+                campagne.audience_interest = ""
+                campagne.filtre_date_inscription_depuis = None
             campagne.statut = (
                 Campagne.STATUT_VALIDEE
-                if action == "validate" and business_connection_ready
+                if action == "validate" and not sender_error
                 else Campagne.STATUT_BROUILLON
             )
-            campagne.save()
-            _creer_messages_campagne(campagne)
+            with transaction.atomic():
+                campagne.save()
+                if official_selection:
+                    campagne.destinataires_contacts.set(chosen_contacts)
+                _creer_messages_campagne(campagne)
             if action == "validate" and not campagne.business_id:
                 messages.success(
                     request,
@@ -555,13 +582,15 @@ def creer_campagne(request):
             elif campagne.business_id and campagne.statut == Campagne.STATUT_VALIDEE:
                 messages.success(request, "Campagne Business validee avec les contacts consentants du WABA connecte.")
             elif campagne.business_id:
-                messages.success(request, "Brouillon lie au business enregistre. Active le commerce et connecte son WABA avant validation.")
+                messages.info(request, f"Brouillon enregistré. {sender_error}" if sender_error else "Brouillon WhatsApp enregistré.")
             else:
                 messages.success(request, "Campagne WhatsApp sauvegardee en brouillon.")
             return redirect("whatsapp_agent:wa_detail", pk=campagne.pk)
     else:
         form = CampagneForm(business_queryset=businesses)
         selection = TemplateSelectionForm()
+    form.fields["business"].label = gettext("Compte WhatsApp de la campagne")
+    form.fields["business"].empty_label = gettext("E-Shelle · numéro officiel")
 
     return render(
         request,
@@ -574,7 +603,10 @@ def creer_campagne(request):
             "ai_presets": AI_PRESETS,
             "whatsapp_dry_run": settings.WHATSAPP_DRY_RUN,
             "businesses": businesses,
-            "is_admin_campaign_mode": request.user.is_staff or request.user.is_superuser,
+            "official_contacts": eligible_contacts.order_by("-consent_date", "-pk")[:20],
+            "official_contacts_total": eligible_contacts.count(),
+            "official_selected": chosen_contacts,
+            "sender_error": sender_error,
         },
     )
 
@@ -582,6 +614,16 @@ def creer_campagne(request):
 def _business_campaign_audience(business, city="", interest=""):
     contacts = get_audience_for_campaign(business, city, interest)
     return contacts.count(), list(contacts[:5])
+
+
+def _business_campaign_sender_error(business):
+    if not settings.WHATSAPP_COMMERCE_ENABLED:
+        return "Le service WhatsApp Business est momentanément indisponible."
+    try:
+        _connection_for_business(business)
+    except MetaOnboardingError as exc:
+        return str(exc)
+    return ""
 
 
 @login_required
@@ -664,6 +706,7 @@ def api_business_campaign_audience(request):
             "city": data.get("city", ""),
             "interest": data.get("interest", ""),
             "global_audience": False,
+            "sender_error": _business_campaign_sender_error(business),
             "audience_message": (
                 "L'audience est limitée aux contacts de ce business ayant donné leur accord pour le marketing WhatsApp."
             ),

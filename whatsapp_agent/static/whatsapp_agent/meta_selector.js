@@ -6,10 +6,11 @@
     const variables = root.querySelector('[data-meta-variables]');
     const params = root.querySelector('[data-meta-params]');
     const savedNode = document.getElementById('saved-meta-params');
-    const businessInput = document.querySelector(root.dataset.businessInput || '');
+    const businessInput = root.dataset.businessInput ? document.querySelector(root.dataset.businessInput) : null;
     let saved = savedNode ? JSON.parse(savedNode.textContent) : [];
     let templates = [];
     let selected = root.dataset.selected;
+    let latestLoad = 0;
     if (selected) {
       select.add(new Option(selected.replace('|', ' (' ) + ') — enregistre', selected, true, true));
       params.value = JSON.stringify(saved);
@@ -37,14 +38,18 @@
       sync();
     }
     select.addEventListener('change', () => { saved = []; selected = select.value; render(); });
-    async function load() {
+    async function load(refresh = false) {
+      const loadId = ++latestLoad;
       status.textContent = 'Chargement des modeles approuves…';
       try {
         const url = new URL(root.dataset.url, window.location.href);
         const businessId = businessInput ? businessInput.value : root.dataset.businessId;
         if (businessId) url.searchParams.set('business_id', businessId);
+        if (refresh) url.searchParams.set('refresh', '1');
         const response = await fetch(url, {headers: {Accept: 'application/json'}});
+        if (response.redirected) throw new Error('Reconnecte-toi pour charger les modèles Meta.');
         const data = await response.json();
+        if (loadId !== latestLoad) return;
         if (!response.ok) throw new Error(data.error || 'Impossible de charger les modeles.');
         templates = data.templates;
         select.replaceChildren(new Option('Message texte de la campagne', ''));
@@ -59,17 +64,23 @@
           status.textContent = 'Le modele enregistre est indisponible. Choisis un autre modele avant l’envoi.';
         } else {
           select.value = selected || '';
-          status.textContent = `${templates.length} modele(s) approuve(s). La langue est selectionnee automatiquement.`;
+          const supported = templates.filter(template => template.supported).length;
+          status.textContent = templates.length === 0
+            ? 'Aucun modèle approuvé dans ce compte Meta.'
+            : `${supported} modèle(s) utilisable(s) sur ${templates.length} approuvé(s) par Meta.`;
           render();
         }
       } catch (error) {
-        status.textContent = error.message;
+        if (loadId === latestLoad) status.textContent = error.message;
       }
     }
-    root.querySelector('[data-meta-refresh]').addEventListener('click', load);
+    root.querySelector('[data-meta-refresh]').addEventListener('click', () => load(true));
     if (businessInput) businessInput.addEventListener('change', () => {
       selected = '';
       saved = [];
+      templates = [];
+      select.replaceChildren(new Option('Message texte de la campagne', ''));
+      render();
       load();
     });
     load();

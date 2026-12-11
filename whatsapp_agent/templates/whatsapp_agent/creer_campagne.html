@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Nouvelle campagne WhatsApp{% endblock %}
 
@@ -22,6 +23,14 @@
   .wa-btn.ghost{background:#10291c;border:1px solid #2f6b47}
   .wa-btn.validate{background:#22c55e}
   .wa-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .wa-shell [hidden]{display:none!important}
+  .wa-btn:disabled{opacity:.58;cursor:not-allowed}
+  .wa-audience{min-width:0;border:1px solid #315641;border-radius:8px;padding:12px}
+  .wa-audience legend{padding:0 6px;color:#facc15;font-weight:800}
+  .wa-audience .wa-contact-row{display:flex;align-items:flex-start;gap:8px;padding:8px;margin:0;overflow-wrap:anywhere}
+  .wa-contact-row input{flex:0 0 auto;margin-top:3px;accent-color:#22c55e}
+  .wa-contact-list{max-height:15rem;overflow:auto;margin-bottom:10px;background:#07120d;border-radius:8px}
+  .wa-audience .wa-muted{margin:8px 0}
   .wa-alert{background:#10291c;border:1px solid #2f6b47;color:#cfe0d6;border-radius:8px;padding:12px 14px;margin-bottom:16px}
   .wa-presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .wa-chip{border:1px solid #2f6b47;background:#07120d;color:#d9fbe7;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer}
@@ -50,20 +59,20 @@
     <form method="post" class="wa-grid" id="campaign-form" data-audience-url="{% if owner_view %}{% url 'business_whatsapp_campaign_audience' %}{% else %}{% url 'whatsapp_agent:wa_business_campaign_audience' %}{% endif %}">
       {% csrf_token %}
       <section class="wa-panel">
-        <h2>Parametres</h2>
+        <h2>{% translate "Parametres" %}</h2>
+        {% if form.errors %}<div class="wa-alert" role="alert">{{ form.errors }}</div>{% endif %}
         <div class="wa-field">{{ form.nom.label_tag }}{{ form.nom }}</div>
         <div class="wa-field">{{ form.description.label_tag }}{{ form.description }}</div>
-        <h2>Destinataires</h2>
+        <h2>{% translate "Destinataires" %}</h2>
         <div class="wa-field">{{ form.business.label_tag }}{{ form.business }}</div>
+        {% if not owner_view %}
+          <p class="wa-muted">Sélectionne les destinataires E‑Shelle ci-dessous. Si tu choisis une fiche Business, seuls ses contacts consentants et les modèles de son compte WhatsApp sont disponibles.</p>
+          {% include "whatsapp_agent/_official_campaign_audience.html" %}
+        {% endif %}
+        <div id="business-audience"{% if not owner_view and not form.business.value %} hidden{% endif %}>
         <div class="wa-field">{{ form.consent_type.label_tag }}{{ form.consent_type }}</div>
-        <div class="wa-alert">
-          {% if is_admin_campaign_mode %}MODE E-SHELLE ADMIN : Audience globale E-Shelle. Vous pouvez envoyer une campagne resto à un contact qui a consenti pour pressing. Consentement E-Shelle.
-          {% elif owner_view %}L'audience est limitée aux contacts de ce business ayant donné leur accord pour le marketing WhatsApp.
-          {% else %}Pour choisir des numeros precis deja importes, passe par le carnet global.{% endif %}
-          {% if not owner_view %}
-          <a class="wa-link" href="{% url 'whatsapp_agent:wa_contacts' %}">Voir et selectionner les contacts WhatsApp</a>
-          {% endif %}
-        </div>
+        {% if owner_view %}<p class="wa-alert">{% translate "L'audience est limitée aux contacts de ce business ayant donné leur accord pour le marketing WhatsApp." %}</p>{% endif %}
+        <p class="wa-muted" id="campaign-sender-status" aria-live="polite">{{ sender_error }}</p>
         <div class="wa-row">
           <div class="wa-field">{{ form.filtre_role.label_tag }}{{ form.filtre_role }}</div>
           <div class="wa-field">{{ form.filtre_ville.label_tag }}{{ form.filtre_ville }}</div>
@@ -71,10 +80,11 @@
         <div class="wa-field">{{ form.audience_interest.label_tag }}{{ form.audience_interest }}</div>
         <div class="wa-field">{{ form.filtre_date_inscription_depuis.label_tag }}{{ form.filtre_date_inscription_depuis }}</div>
         <div class="wa-actions">
-          <button class="wa-btn ghost" type="button" id="preview-contacts">Actualiser l'audience</button>
-          <span class="wa-muted" id="contacts-count">Aucun apercu lance.</span>
+          <button class="wa-btn ghost" type="button" id="preview-contacts">{% translate "Actualiser l'audience" %}</button>
+          <span class="wa-muted" id="contacts-count">{% translate "Aucun apercu lance." %}</span>
         </div>
         <div class="wa-examples" id="contacts-examples"></div>
+        </div>
       </section>
 
       <section class="wa-panel">
@@ -104,7 +114,7 @@
           {% endif %}
           <button class="wa-btn ghost" type="submit" name="action" value="draft">Sauvegarder brouillon</button>
           {% if not owner_view %}
-          <button class="wa-btn validate" type="submit" name="action" value="validate">Valider la campagne</button>
+          <button class="wa-btn validate" type="submit" name="action" value="validate" id="validate-campaign"{% if sender_error %} disabled{% endif %}>{% translate "Valider la campagne" %}</button>
           {% endif %}
         </div>
         <div class="wa-preview-phone" style="margin-top:16px">
@@ -140,6 +150,7 @@
   </div>
 </main>
 
+{% if not owner_view %}{% include "whatsapp_agent/_official_campaign_audience_script.html" %}{% endif %}
 <script>
   const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
   const campaignForm = document.getElementById('campaign-form');
@@ -151,10 +162,15 @@
   const interestInput = document.getElementById('id_audience_interest');
   const dateInput = document.getElementById('id_filtre_date_inscription_depuis');
   const descInput = document.getElementById('id_description');
+  const officialAudience = document.getElementById('official-audience');
+  const businessAudience = document.getElementById('business-audience');
+  const senderStatus = document.getElementById('campaign-sender-status');
+  const validateButton = document.getElementById('validate-campaign');
   let selectedPreset = '';
+  let latestAudienceRequest = 0;
 
   function refreshPreview() {
-    messagePreview.textContent = messageInput.value || 'Votre message apparait ici...';
+    messagePreview.textContent = messageInput.value || '{% translate "Votre message apparait ici..." as script_text %}{{ script_text|escapejs }}';
   }
   messageInput.addEventListener('input', refreshPreview);
   refreshPreview();
@@ -169,10 +185,11 @@
   }
 
   document.getElementById('preview-contacts').addEventListener('click', async () => {
+    const requestId = ++latestAudienceRequest;
     const count = document.getElementById('contacts-count');
     const examples = document.getElementById('contacts-examples');
     if (!businessInput.value && campaignForm.dataset.audienceUrl.includes('/business/')) {
-      count.textContent = 'Choisissez un business pour afficher son audience.';
+      count.textContent = '{% translate "Choisissez un business pour afficher son audience." as script_text %}{{ script_text|escapejs }}';
       examples.innerHTML = '';
       return;
     }
@@ -190,11 +207,15 @@
     let data;
     try {
       data = await postJson(url, payload);
+      if (requestId !== latestAudienceRequest) return;
     } catch (error) {
-      count.textContent = 'Impossible de charger cette audience.';
+      if (requestId !== latestAudienceRequest) return;
+      count.textContent = '{% translate "Impossible de charger cette audience." as script_text %}{{ script_text|escapejs }}';
       examples.innerHTML = '';
       return;
     }
+    senderStatus.textContent = data.sender_error || '';
+    if (validateButton && businessInput.value) validateButton.disabled = Boolean(data.sender_error);
     if (data.error) {
       count.textContent = data.error;
       examples.innerHTML = '';
@@ -202,16 +223,31 @@
     }
     const criteria = [data.business, data.city, data.interest].filter(Boolean).join(' - ');
     count.textContent = data.business
-      ? `${data.total} contacts trouves pour ${criteria}.`
-      : `${data.total} contact(s) trouve(s).`;
+      ? `${data.total} {% translate "contacts trouves pour" as script_text %}{{ script_text|escapejs }} ${criteria}.`
+      : `${data.total} {% translate "contact(s) trouve(s)." as script_text %}{{ script_text|escapejs }}`;
     if (data.audience_message) {
       count.textContent += ` ${data.audience_message}`;
     }
-    examples.innerHTML = (data.examples || data.exemples || []).map(item =>
-      `<div class="wa-example">${item.name || `${item.prenom} - ${item.ville || 'Ville non renseignee'}`}</div>`
-    ).join('');
+    examples.replaceChildren(...(data.examples || data.exemples || []).map(item => {
+      const example = document.createElement('div');
+      example.className = 'wa-example';
+      example.textContent = item.name || item.prenom;
+      return example;
+    }));
   });
-  businessInput.addEventListener('change', () => document.getElementById('preview-contacts').click());
+  function updateSender() {
+    ++latestAudienceRequest;
+    if (officialAudience) {
+      officialAudience.hidden = Boolean(businessInput.value);
+      officialAudience.disabled = officialAudience.hidden;
+      businessAudience.hidden = !officialAudience.hidden;
+      validateButton.disabled = officialAudience.hidden;
+      senderStatus.textContent = officialAudience.hidden ? 'Vérification de la connexion WhatsApp Business…' : '';
+    }
+    if (businessInput.value || !officialAudience) document.getElementById('preview-contacts').click();
+  }
+  businessInput.addEventListener('change', updateSender);
+  if (businessInput.value) updateSender();
   [cityInput, interestInput].forEach(input => {
     let debounce;
     input.addEventListener('input', () => {

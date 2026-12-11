@@ -12,6 +12,7 @@ urlpatterns = [
     path("campagnes/<int:pk>/modele/", views.selectionner_modele, name="wa_modele"),
     path("campagnes/", views.dashboard_campagnes, name="wa_dashboard"),
     path("api/campagnes/audience/", views.api_business_campaign_audience, name="wa_business_campaign_audience"),
+    path("api/campagnes/contacts/", views.api_official_campaign_contacts, name="wa_api_official_campaign_contacts"),
     path("inbox/", views.inbox_whatsapp, name="wa_inbox"),
     path("contacts/", views.contacts_whatsapp, name="wa_contacts"),
     path("contacts/campagne/", views.creer_campagne_contacts, name="wa_contacts_campagne"),
