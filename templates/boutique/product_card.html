@@ -9,8 +9,9 @@
   </a>
   <div class="digital-card-body">
     <p class="digital-kicker">{{ produit.categorie.display_name }}</p>
-    <h3><a href="{{ product_url }}">{{ produit.display_title }}</a></h3>
-    {% if produit.display_short_description %}<p class="digital-muted">{{ produit.display_short_description|striptags|truncatechars:150 }}</p>{% endif %}
+    <h3><a href="{{ product_url }}"{% if LANGUAGE_CODE == 'en' and produit.french_only_title %} lang="fr"{% endif %}>{{ produit.display_title }}</a></h3>
+    {% if LANGUAGE_CODE == 'en' %}{% if produit.french_only_title or produit.french_only_short_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
+    {% if produit.display_short_description %}<p class="digital-muted"{% if LANGUAGE_CODE == 'en' and produit.french_only_short_description %} lang="fr"{% endif %}>{{ produit.display_short_description|striptags|truncatechars:150 }}</p>{% endif %}
     <div class="digital-card-footer">
       <strong class="digital-price">{% if produit.prix == 0 %}{% if LANGUAGE_CODE == 'en' %}Free{% else %}Gratuit{% endif %}{% else %}{{ produit.prix|home_dual_price }}{% endif %}</strong>
       <a class="digital-btn" href="{{ product_url }}">{% if LANGUAGE_CODE == 'en' %}View product{% else %}Voir la ressource{% endif %}<span aria-hidden="true">↗</span></a>

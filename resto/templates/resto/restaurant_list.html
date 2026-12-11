@@ -1,4 +1,5 @@
 {% extends "resto/base.html" %}
+{% load i18n %}
 {% load static resto_tags %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Restaurants — E-Shelle Resto Africa{% else %}Restaurants — E-Shelle Resto Afrique{% endif %}{% endblock %}
@@ -66,7 +67,7 @@
           <a href="{% url 'resto:restaurant_list' %}{% querystring city=None page=None %}"
              class="px-3 py-1.5 text-xs rounded-full font-medium transition
                     {% if not active_city %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
-            {% if LANGUAGE_CODE == 'en' %}All{% else %}{% if LANGUAGE_CODE == 'en' %}All{% else %}Tout{% endif %}es{% endif %}
+            {% if LANGUAGE_CODE == 'en' %}All{% else %}Toutes{% endif %}
           </a>
           {% for city in cities %}
           <a href="?{% if market_country %}country={{ market_country }}&amp;{% endif %}city={{ city.slug }}{% if q %}&q={{ q }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}{% if active_status %}&status={{ active_status }}{% endif %}"
@@ -159,9 +160,9 @@
 <script>
   const STATUSES = [
     ["", "{% if LANGUAGE_CODE == 'en' %}All{% else %}Tous{% endif %}"],
-    ["open", "Ouvert"],
+    ["open", "{% translate "Ouvert" as open_status %}{{ open_status|escapejs }}"],
     ["closed", "{% if LANGUAGE_CODE == 'en' %}Closed{% else %}Fermé{% endif %}"],
-    ["opening_soon", "{% if LANGUAGE_CODE == 'en' %}Good{% else %}Bien{% endif %}tôt ouvert"],
+    ["opening_soon", "{% translate "Bientôt ouvert" as opening_status %}{{ opening_status|escapejs }}"],
   ];
 </script>
 {% endblock %}

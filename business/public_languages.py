@@ -25,6 +25,7 @@ def localized_public_page(view):
                 return response
             finally:
                 request.LANGUAGE_CODE = previous
+    localized.uses_public_language = True
     return localized
 
 

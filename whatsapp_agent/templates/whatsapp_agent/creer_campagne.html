@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Nouvelle campagne WhatsApp{% endblock %}
+{% block title %}{% translate "Nouvelle campagne WhatsApp" %}{% endblock %}
 
 {% block content %}
 <style>
@@ -49,11 +49,11 @@
   <div class="wa-wrap">
     {% include "partials/whatsapp_nav.html" %}
     <div class="wa-head">
-      <h1 class="wa-title">Nouvelle campagne WhatsApp</h1>
-      <a class="wa-link" href="{% if owner_view %}{% url 'business_whatsapp_campaigns' %}{% else %}{% url 'whatsapp_agent:wa_dashboard' %}{% endif %}">Retour au dashboard</a>
+      <h1 class="wa-title">{% translate "Nouvelle campagne WhatsApp" %}</h1>
+      <a class="wa-link" href="{% if owner_view %}{% url 'business_whatsapp_campaigns' %}{% else %}{% url 'whatsapp_agent:wa_dashboard' %}{% endif %}">{% translate "Retour au dashboard" %}</a>
     </div>
     {% if whatsapp_dry_run %}
-    <div class="wa-alert">Mode simulation actif: tu peux valider et lancer sans envoyer de vrais messages Meta.</div>
+    <div class="wa-alert">{% translate "Mode simulation actif: tu peux valider et lancer sans envoyer de vrais messages Meta." %}</div>
     {% endif %}
 
     <form method="post" class="wa-grid" id="campaign-form" data-audience-url="{% if owner_view %}{% url 'business_whatsapp_campaign_audience' %}{% else %}{% url 'whatsapp_agent:wa_business_campaign_audience' %}{% endif %}">
@@ -112,13 +112,13 @@
           <button class="wa-btn gold" type="button" id="generate-ai">Generer avec l'IA</button>
           <button class="wa-btn ghost" type="button" id="generate-variations-ai" style="border-color:#22c55e; color:#86efac;">⚡ Generer 5 variantes Anti-Spam IA</button>
           {% endif %}
-          <button class="wa-btn ghost" type="submit" name="action" value="draft">Sauvegarder brouillon</button>
+          <button class="wa-btn ghost" type="submit" name="action" value="draft">{% translate "Sauvegarder brouillon" %}</button>
           {% if not owner_view %}
           <button class="wa-btn validate" type="submit" name="action" value="validate" id="validate-campaign"{% if sender_error %} disabled{% endif %}>{% translate "Valider la campagne" %}</button>
           {% endif %}
         </div>
         <div class="wa-preview-phone" style="margin-top:16px">
-          <div class="wa-bubble" id="message-preview">Votre message apparaît ici…</div>
+          <div class="wa-bubble" id="message-preview">{% translate "Votre message apparaît ici…" %}</div>
           <p class="wa-muted" style="margin:.75rem 0 0">Les variables Meta comme <code>&#123;&#123;1&#125;&#125;</code> sont remplacées par le prénom du contact au moment de la personnalisation.</p>
         </div>
       </section>
@@ -126,15 +126,15 @@
     {% if owner_view %}
     {% if campaign_example_message %}
     <section class="wa-panel" style="margin-top:20px;padding:18px">
-      <h2>Exemple de message envoyé</h2>
+      <h2>{% translate "Exemple de message envoyé" %}</h2>
       <div class="wa-bubble">{{ campaign_example_message }}</div>
-      <p class="wa-muted" style="margin-bottom:0">Lien individuel : <a class="wa-link" href="{{ campaign_example_link }}">{{ campaign_example_link }}</a></p>
+      <p class="wa-muted" style="margin-bottom:0">{% translate "Lien individuel :" %} <a class="wa-link" href="{{ campaign_example_link }}">{{ campaign_example_link }}</a></p>
     </section>
     {% endif %}
     <section class="wa-panel" style="margin-top:20px;padding:18px">
-      <h2>Campagnes de vos business</h2>
+      <h2>{% translate "Campagnes de vos business" %}</h2>
       <table class="wa-table">
-        <thead><tr><th>Business</th><th>Campagne</th><th>Statut</th><th>Audience</th><th>Envoyés</th><th>Clics</th></tr></thead>
+        <thead><tr><th>Business</th><th>{% translate "Campagne" %}</th><th>{% translate "Statut" %}</th><th>Audience</th><th>{% translate "Envoyés" %}</th><th>{% translate "Clics" %}</th></tr></thead>
         <tbody>
           {% for campaign in owner_campaigns %}
           <tr>
@@ -142,7 +142,7 @@
             <td>{{ campaign.get_statut_display }}</td><td>{{ campaign.total_destinataires }}</td>
             <td>{{ campaign.total_envoyes }}</td><td>{{ campaign.clicked_count }}</td>
           </tr>
-          {% empty %}<tr><td colspan="6" class="wa-muted">Aucune campagne pour le moment.</td></tr>{% endfor %}
+          {% empty %}<tr><td colspan="6" class="wa-muted">{% translate "Aucune campagne pour le moment." %}</td></tr>{% endfor %}
         </tbody>
       </table>
     </section>

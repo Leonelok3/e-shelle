@@ -5,6 +5,7 @@ Produits digitaux, panier, commandes, téléchargements, avis.
 from django.db import models
 from django.conf import settings
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 import uuid
 
 
@@ -43,13 +44,13 @@ def thumbnail_upload_path(instance, filename):
 
 class Produit(models.Model):
     TYPES = [
-        ("template",  "Template / Thème"),
+        ("template",  _("Template / Thème")),
         ("ebook",     "Ebook / PDF"),
-        ("outil",     "Outil / Logiciel"),
+        ("outil",     _("Outil / Logiciel")),
         ("plugin",    "Plugin / Extension"),
-        ("pack_ia",   "Pack IA"),
-        ("cours",     "Cours standalone"),
-        ("autre",     "Autre"),
+        ("pack_ia",   _("Pack IA")),
+        ("cours",     _("Cours standalone")),
+        ("autre",     _("Autre")),
     ]
 
     titre         = models.CharField(max_length=200)
@@ -108,7 +109,21 @@ class Produit(models.Model):
     @property
     def display_short_description(self):
         from django.utils.translation import get_language
-        return (self.description_courte_en or self.description_courte or self.display_description) if get_language() == "en" else (self.description_courte or self.description)
+        return (self.description_courte_en or self.description_en or self.description_courte or self.description) if get_language() == "en" else (self.description_courte or self.description)
+
+    @property
+    def french_only_title(self):
+        return bool(self.titre.strip() and not self.titre_en.strip())
+
+    @property
+    def french_only_description(self):
+        return bool(self.description.strip() and not self.description_en.strip())
+
+    @property
+    def french_only_short_description(self):
+        return not (self.description_courte_en.strip() or self.description_en.strip()) and bool(
+            self.description_courte.strip() or self.description.strip()
+        )
 
     @property
     def thumbnail_url(self):

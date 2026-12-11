@@ -239,6 +239,7 @@ class ProviderOnboardingPaymentTests(TestCase):
                 "name": "Nouvelle boutique",
                 "country": "Cameroun", "city": "Douala",
                 "phone": "+237699000001",
+                "whatsapp": "+237699000001",
                 "plan": self.plan.code,
             },
         )
@@ -260,6 +261,7 @@ class ProviderOnboardingPaymentTests(TestCase):
                 "name": "Fiche gratuite",
                 "country": "Cameroun", "city": "Douala",
                 "phone": "+237699000002",
+                "whatsapp": "+237699000002",
                 "plan": "free",
             },
         )
@@ -282,6 +284,7 @@ class ProviderOnboardingPaymentTests(TestCase):
                 "name": "Deuxieme boutique",
                 "country": "Cameroun", "city": "Bafoussam",
                 "phone": "+237699000003",
+                "whatsapp": "+237699000003",
                 "plan": "free",
             },
             follow=True,
@@ -294,7 +297,8 @@ class ProviderOnboardingPaymentTests(TestCase):
     def test_immobilier_onboarding_opens_scoped_publication_and_lists_only_public_agencies(self):
         self.business.delete()
         response = self.client.post(reverse("business:onboarding"), {
-            "name": "Agence du Centre", "module": "immobilier", "country": "Cameroun", "city": "Yaoundé", "phone": "+237699000005",
+            "name": "Agence du Centre", "module": "immobilier", "country": "Cameroun", "city": "Yaoundé",
+            "phone": "+237699000005", "whatsapp": "+237699000005",
         })
         agency = BusinessProfile.objects.get(name="Agence du Centre")
         publication = reverse("immobilier:publier_bien", query={"agence": agency.pk})
@@ -327,7 +331,8 @@ class ProviderOnboardingPaymentTests(TestCase):
     def test_education_provider_catalogue_uses_the_business_workspace(self):
         self.business.delete()
         response = self.client.post(reverse("business:onboarding"), {
-            "name": "Centre de soutien Horizon", "module": "edu", "country": "Cameroun", "city": "Yaoundé", "phone": "+237699000006",
+            "name": "Centre de soutien Horizon", "module": "edu", "country": "Cameroun", "city": "Yaoundé",
+            "phone": "+237699000006", "whatsapp": "+237699000006",
         })
         profile = BusinessProfile.objects.get(name="Centre de soutien Horizon")
         catalogue = reverse("sector_catalog_manage", args=["centres-de-soutien", profile.pk])

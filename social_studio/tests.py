@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from adgen.models import AdCampaign, AdContent
-from business.models import BusinessProfile
+from business.models import BusinessCatalogItem, BusinessProfile
 from facebook_agent.models import FacebookPageConfig, PublishedPost, ScheduledPost
 from facebook_agent.tasks import publish_scheduled_post
 
@@ -106,8 +106,6 @@ class SocialStudioTests(TestCase):
         self.assertContains(self.client.get(reverse("social_studio:post", args=[post.pk])), "Publication Facebook confirmée.")
 
     def test_offer_variants_review_price_and_prevent_stale_dispatch(self):
-        from business.models import BusinessCatalogItem
-
         business = BusinessProfile.objects.create(
             owner=self.owner, name="Boutique publiée", plan=BusinessProfile.Plan.BUSINESS,
             activation_status=BusinessProfile.ActivationStatus.ACTIVE,
@@ -161,9 +159,37 @@ class SocialStudioTests(TestCase):
         monday = timezone.localdate() + timedelta(days=7 - timezone.localdate().weekday())
         url = reverse("social_studio:week", args=[source.pk])
         fields = {"starts_on": monday.isoformat(), "rhythm": "tue", "offre": "facebook", "demo": "facebook", "rappel": "whatsapp"}
+        preview = self.client.post(url, {**fields, "action": "preview"})
+        self.assertContains(preview, "Aperçu des créneaux")
+        self.assertFalse(source.weekly_briefs.exists())
         self.assertEqual(self.client.post(url, fields).status_code, 302)
         self.assertEqual(self.client.post(url, fields).status_code, 302)
         posts = list(SocialPost.objects.filter(brief__weekly_source=source).order_by("scheduled_at"))
         self.assertEqual([timezone.localtime(post.scheduled_at).weekday() for post in posts], [1, 3, 5])
+        self.assertEqual([slot["scheduled_at"] for slot in preview.context["preview"]], [post.scheduled_at for post in posts])
         self.assertTrue(all(post.stage == Stage.DRAFT for post in posts))
         self.assertContains(self.client.get(reverse("social_studio:results")), "Les données sont encore limitées")
+
+    def test_listing_results_open_a_campaign_for_an_owned_public_offer(self):
+        business = BusinessProfile.objects.create(
+            owner=self.owner, name="Restaurant publié", plan=BusinessProfile.Plan.BUSINESS,
+            activation_status=BusinessProfile.ActivationStatus.ACTIVE,
+            subscription_expires_at=timezone.now() + timedelta(days=10),
+        )
+        item = BusinessCatalogItem.objects.create(business=business, title="Menu du jour")
+        key = f"article-{item.pk}"
+        new = reverse("social_studio:new_brief")
+        results = self.client.get(reverse("business:first_results", args=[business.pk]), {"offer": item.pk})
+        self.assertContains(results, f'{new}?offer={key}')
+        self.assertEqual(self.client.get(new, {"offer": key}).context["form"]["offer"].value(), key)
+        response = self.client.post(new, {"offer": key, "action": "week", "objective": "Obtenir des commandes"})
+        brief = EditorialBrief.objects.get(owner=self.owner, offer_id=item.pk)
+        week = reverse("social_studio:week", args=[brief.pk])
+        self.assertRedirects(response, week)
+        self.assertContains(self.client.get(week), f'{reverse("adgen:create")}?offer={key}')
+
+        self.client.force_login(self.other)
+        form = self.client.get(new, {"offer": key}).context["form"]
+        self.assertNotEqual(form["offer"].value(), key)
+        self.assertIn("offer", self.client.post(new, {"offer": key, "action": "week"}).context["form"].errors)
+        self.assertEqual(self.client.get(week).status_code, 404)

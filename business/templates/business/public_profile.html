@@ -194,7 +194,11 @@
         </div>
         <div class="public-profile-description">
           {% with description=business.display_description|default:business.display_promo_offer %}
-            {% if description %}{{ description|linebreaks }}
+            {% if description %}
+              {% if LANGUAGE_CODE == 'en' and business.french_only_description %}
+                {% include "partials/french_only.html" %}
+                <div lang="fr">{{ description|linebreaks }}</div>
+              {% else %}{{ description|linebreaks }}{% endif %}
             {% elif LANGUAGE_CODE == 'en' %}<p>Contact the business for more information about its offers.</p>
             {% else %}<p>Contacte le prestataire pour en savoir plus sur ses offres.</p>{% endif %}
           {% endwith %}
@@ -207,6 +211,7 @@
 
         <div style="display:flex;flex-wrap:wrap;gap:.65rem;margin:1.5rem 0;color:rgba(255,255,255,.7);font-weight:700">
           {% if business.display_location %}<span style="padding:.45rem .7rem;border-radius:999px;background:rgba(255,255,255,.08)">{{ business.display_location }}</span>{% endif %}
+          {% if profile_whatsapp_number %}<span style="padding:.45rem .7rem;border-radius:999px;background:rgba(255,255,255,.08)">WhatsApp <bdi dir="ltr">+{{ profile_whatsapp_number }}</bdi></span>{% endif %}
           <span style="padding:.45rem .7rem;border-radius:999px;background:rgba(255,255,255,.08)">{{ business.views_count }} {% if LANGUAGE_CODE == 'en' %}views{% else %}vues{% endif %}</span>
         </div>
 
@@ -214,7 +219,7 @@
           {% if directory_restaurant %}
             {% if directory_contact %}{% include "partials/es_dir/contact.html" with card=directory_contact contact_source="profile" %}{% endif %}
           {% elif whatsapp_url %}
-            <form method="post" action="{% url 'business:whatsapp_consent' business.public_slug %}" class="public-profile-consent">
+            <form method="post" action="{% url 'business:whatsapp_consent' business.public_slug %}{% if LANGUAGE_CODE == 'en' %}?lang=en{% endif %}" class="public-profile-consent">
               {% csrf_token %}
               <label class="public-profile-choice">
                 <input type="checkbox" name="consent_service" required checked>
@@ -280,8 +285,9 @@
                     <span style="display:inline-flex;padding:.22rem .55rem;border-radius:999px;background:#dcfce7;color:#15803d;font-size:.68rem;font-weight:900;text-transform:uppercase;letter-spacing:.03em">{{ item.type }}</span>
                     {% if item.meta %}<span style="color:#94a3b8;font-size:.72rem;font-weight:750">📍 {{ item.meta }}</span>{% endif %}
                   </div>
-                  <h3 onclick="openProductModal({{ forloop.counter0 }})" class="public-product-title">{{ item.title }}</h3>
-                  <p class="public-product-description">{% if item.description %}{{ item.description|truncatechars:120 }}{% elif LANGUAGE_CODE == 'en' %}Available on E-Shelle.{% else %}Disponible sur E-Shelle.{% endif %}</p>
+                  <h3 onclick="openProductModal({{ forloop.counter0 }})" class="public-product-title"{% if LANGUAGE_CODE == 'en' and item.french_only_title %} lang="fr"{% endif %}>{{ item.title }}</h3>
+                  {% if LANGUAGE_CODE == 'en' %}{% if item.french_only_title or item.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
+                  <p class="public-product-description"{% if LANGUAGE_CODE == 'en' and item.french_only_description %} lang="fr"{% endif %}>{% if item.description %}{{ item.description|truncatechars:120 }}{% elif LANGUAGE_CODE == 'en' %}Available on E-Shelle.{% else %}Disponible sur E-Shelle.{% endif %}</p>
                   <span id="catalogue-price-{{ forloop.counter0 }}" style="display:inline-flex;align-self:flex-start;margin-bottom:.9rem;padding:.3rem .7rem;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-weight:900;font-size:.92rem">{{ item.price|catalogue_dual_price|default:"Price negotiable" }}</span>
                   <div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:auto">
                     {% if item.contact_url %}

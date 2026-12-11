@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from business.growth import weekly_business_summary
-from business.models import BusinessCatalogItem, BusinessProfile
+from business.models import BusinessCatalogItem, BusinessProfile, ProviderPlan
 from business.tasks import notify_weekly_business_summary
 from dashboard.models import Notification
 from immobilier_cameroun.models import Bien, StatutBien
@@ -69,15 +69,25 @@ class AgentCenterTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user(username="outside-center"))
         self.assertEqual(self.client.get(url).status_code, 404)
 
-    def test_connection_step_points_to_subscription_on_a_free_profile(self):
+    def test_connection_step_opens_plan_selection_for_the_same_free_profile(self):
         business = BusinessProfile.objects.create(owner=self.owner, name="Fiche gratuite")
         BusinessCatalogItem.objects.create(business=business, title="Première offre")
-        response = self.client.get(reverse("whatsapp_commerce:agent_center", args=[business.pk]))
+        for code, price in (("business", 15000), ("premium", 28000)):
+            ProviderPlan.objects.update_or_create(code=code, defaults={
+                "name": code, "plan_level": code, "monthly_price_xaf": price, "duration_days": 30, "is_active": True,
+            })
+        agents = reverse("whatsapp_commerce:agent_center", args=[business.pk])
+        response = self.client.get(agents)
         self.assertContains(response, "2 sur 5 étapes terminées")
         self.assertContains(response, "Voir les formules Business et Premium")
-        plan = reverse("business:business_progress", args=[business.pk])
-        self.assertContains(response, f'href="{plan}#bilan-abonnement"')
-        self.assertContains(self.client.get(plan), 'id="bilan-abonnement"')
+        plans = reverse("provider_special_offer", query={"business": business.pk, "plan": "business"})
+        self.assertEqual(response.context["next_step"].url, plans)
+        self.assertContains(response, f'href="{plans.replace("&", "&amp;")}"')
+        offer = self.client.get(plans)
+        self.assertEqual(offer.context["business"], business)
+        self.assertEqual(offer.context["selected_plan"].code, "business")
+        self.assertEqual(set(offer.context["plans"].values_list("code", flat=True)), {"business", "premium"})
+        self.assertContains(offer, f'href="{agents}#mise-en-route"')
 
     def test_today_uses_open_quotes_pending_appointments_and_confirmed_orders(self):
         date = timezone.localdate()

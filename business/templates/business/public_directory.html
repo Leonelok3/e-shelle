@@ -63,9 +63,10 @@
       {% for entry in entries %}
         <article{% if business %} class="es-public-offer-card"{% endif %}>
           {% if business and entry.image_url %}<img src="{{ entry.image_url }}" alt="" loading="lazy" decoding="async">{% endif %}
-          <h2>{% if business %}{{ entry.name }}{% else %}<a href="{{ entry.url }}">{{ entry.name }}</a>{% endif %}</h2>
+          <h2{% if LANGUAGE_CODE == 'en' and entry.french_only_title %} lang="fr"{% endif %}>{% if business %}{{ entry.name }}{% else %}<a href="{{ entry.url }}">{{ entry.name }}</a>{% endif %}</h2>
           {% if entry.detail %}<p class="es-provider-directory__detail">{{ entry.detail }}</p>{% endif %}
-          {% if entry.description %}<p>{{ entry.description|truncatewords:28 }}</p>{% endif %}
+          {% if LANGUAGE_CODE == 'en' %}{% if entry.french_only_title or entry.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
+          {% if entry.description %}<p{% if LANGUAGE_CODE == 'en' and entry.french_only_description %} lang="fr"{% endif %}>{{ entry.description|truncatewords:28 }}</p>{% endif %}
           {% if business %}<a class="es-public-offer-link" href="{{ entry.url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} · {{ entry.name }}">{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} →</a>{% endif %}
         </article>
       {% empty %}

@@ -16,10 +16,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from django.core.exceptions import ValidationError, SuspiciousFileOperation
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
@@ -641,7 +642,7 @@ def business_campaigns(request):
             campaign.save()
             campaign.total_destinataires = len(generate_campaign_links(campaign))
             campaign.save(update_fields=["total_destinataires"])
-            messages.success(request, "Brouillon WhatsApp enregistre. Aucun message Meta n'a ete envoye.")
+            messages.success(request, gettext("Brouillon WhatsApp enregistre. Aucun message Meta n'a ete envoye."))
             return redirect("business_whatsapp_campaigns")
     else:
         form = CampagneForm(**form_options)
@@ -661,7 +662,8 @@ def business_campaigns(request):
             .replace("{{prenom}}", first_name)
             .replace("{{1}}", first_name)
         )
-        sample_message = f"{sample_message}\n\nVoir : {settings.SITE_URL.rstrip('/')}/r/{sample_link.short_code}/"
+        label = gettext("Voir")
+        sample_message = f"{sample_message}\n\n{label} · {settings.SITE_URL.rstrip('/')}/r/{sample_link.short_code}/"
     return render(
         request,
         "whatsapp_agent/creer_campagne.html",
@@ -708,7 +710,7 @@ def api_business_campaign_audience(request):
             "global_audience": False,
             "sender_error": _business_campaign_sender_error(business),
             "audience_message": (
-                "L'audience est limitée aux contacts de ce business ayant donné leur accord pour le marketing WhatsApp."
+                gettext("L'audience est limitée aux contacts de ce business ayant donné leur accord pour le marketing WhatsApp.")
             ),
             "examples": [{"name": contact.display_name or contact.phone} for contact in examples],
         }
@@ -1431,14 +1433,19 @@ def inbox_whatsapp(request):
     groupe = request.GET.get("groupe", "").strip()
     active_id = request.GET.get("conv", "").strip()
 
-    conversations = ConversationWhatsApp.objects.select_related("contact", "commercial_prospect", "assigne_a").order_by("-dernier_message_le", "-mis_a_jour_le")
+    conversations = ConversationWhatsApp.objects.select_related(
+        "contact", "commercial_prospect", "assigne_a"
+    ).order_by(F("dernier_message_le").desc(nulls_last=True), "-mis_a_jour_le")
 
     if q:
+        matching_messages = MessageWhatsApp.objects.filter(conversation_id=OuterRef("pk"), texte__icontains=q)
         conversations = conversations.filter(
             Q(contact__nom__icontains=q)
             | Q(contact__numero__icontains=q)
+            | Q(contact__groupe__icontains=q)
             | Q(dernier_message_apercu__icontains=q)
             | Q(notes__icontains=q)
+            | Q(Exists(matching_messages))
         )
     if statut:
         if statut == "non_lus":
@@ -1497,7 +1504,9 @@ def api_conversations_list(request):
     q = request.GET.get("q", "").strip()
     statut = request.GET.get("statut", "").strip()
 
-    conversations = ConversationWhatsApp.objects.select_related("contact").order_by("-dernier_message_le")
+    conversations = ConversationWhatsApp.objects.select_related("contact").order_by(
+        F("dernier_message_le").desc(nulls_last=True), "-mis_a_jour_le"
+    )
     if q:
         conversations = conversations.filter(
             Q(contact__nom__icontains=q) | Q(contact__numero__icontains=q) | Q(dernier_message_apercu__icontains=q)
@@ -1909,23 +1918,38 @@ def api_envoyer_reponse(request, pk):
     """Envoie une reponse directe via Meta WhatsApp Business."""
     get_object_or_404(ConversationWhatsApp, pk=pk)
     data = _json_body(request) if request.content_type == 'application/json' else request.POST
-    if not isinstance(data, dict) and not hasattr(data, 'get'):
+    if not hasattr(data, 'get'):
         return JsonResponse({'error': 'Requête invalide.'}, status=400)
-    texte = (data.get("texte") or request.POST.get("texte", "")).strip()
+    native_form = request.POST.get("inbox_reply") == "1"
+    text = data.get("texte") or ""
+    if not isinstance(text, str):
+        return JsonResponse({'error': 'Le texte du message est invalide.'}, status=400)
+    texte = text.strip()
     upload = request.FILES.get('fichier')
     if upload:
         try:
             result = WhatsAppService.envoyer_fichier_conversation(pk, upload, texte, request.user)
+            status_code = 200 if result.get('success') else 502
         except ValidationError as exc:
-            return JsonResponse({'success': False, 'erreur': ' '.join(exc.messages)}, status=400)
-        return JsonResponse(result, status=200 if result.get('success') else 502)
-    if not texte:
-        return JsonResponse({"error": "Le message ne peut pas etre vide."}, status=400)
+            result = {'success': False, 'erreur': ' '.join(exc.messages)}
+            status_code = 400
+    elif texte:
+        result = WhatsAppService.envoyer_message_conversation(pk, texte, auteur=request.user)
+        status_code = 200 if result.get("success") or settings.WHATSAPP_DRY_RUN else 500
+    else:
+        result = {"error": "Le message ne peut pas être vide."}
+        status_code = 400
 
-    result = WhatsAppService.envoyer_message_conversation(pk, texte, auteur=request.user)
+    if not native_form:
+        return JsonResponse(result, status=status_code)
     if result.get("success"):
-        return JsonResponse(result)
-    return JsonResponse(result, status=500 if not settings.WHATSAPP_DRY_RUN else 200)
+        message = ("Simulation. Aucun message transmis." if result.get("simulation")
+                   else "Accepté par WhatsApp. La confirmation de livraison apparaît dans le fil.")
+        messages.success(request, message, extra_tags="wa-inbox-send")
+    else:
+        error = result.get("erreur") or result.get("error") or "Envoi refusé."
+        messages.error(request, error, extra_tags="wa-inbox-send")
+    return redirect(f"{reverse('whatsapp_agent:wa_inbox')}?conv={pk}")
 
 
 @staff_required

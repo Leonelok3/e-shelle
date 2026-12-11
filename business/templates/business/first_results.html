@@ -46,6 +46,7 @@
           <h2>{% if LANGUAGE_CODE == 'en' %}Share{% else %}Partager{% endif %}{% if offer %} · {{ offer.display_title }}{% endif %}</h2>
           <a href="{{ public_link }}">{% if LANGUAGE_CODE == 'en' %}View the public page{% else %}Voir la page publique{% endif %}</a>
           <a href="{{ whatsapp_share }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Share on WhatsApp{% else %}Partager sur WhatsApp{% endif %}</a>
+          {% if offer %}<a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'social_studio:new_brief' %}?offer=article-{{ offer.pk }}">{% if LANGUAGE_CODE == 'en' %}Plan a campaign for this offer{% else %}Préparer une campagne pour cette offre{% endif %}</a>{% endif %}
           {% if whatsapp_test %}<a href="{{ whatsapp_test }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Test my WhatsApp contact button{% else %}Tester mon contact WhatsApp{% endif %}</a>{% endif %}
           <label for="first-share-link">{% if LANGUAGE_CODE == 'en' %}Copy this link for your social profiles{% else %}Copie ce lien pour tes réseaux sociaux{% endif %}</label>
           <input id="first-share-link" class="form-control" readonly value="{{ social_link }}">

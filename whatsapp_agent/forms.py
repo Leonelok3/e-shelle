@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from business.models import BusinessProfile
 
@@ -23,7 +24,7 @@ class TemplateSelectionForm(forms.Form):
             if self.business:
                 name, separator, language = key.partition("|")
                 if not separator:
-                    raise forms.ValidationError("Selectionne un modele et une langue valides.")
+                    raise forms.ValidationError(_("Selectionne un modele et une langue valides."))
                 try:
                     _connection, template = validate_business_campaign_template(
                         self.business,
@@ -62,7 +63,7 @@ class CampagneForm(forms.ModelForm):
     business = forms.ModelChoiceField(
         queryset=BusinessProfile.objects.none(),
         required=False,
-        label="Pour quel business ?",
+        label=_("Pour quel business ?"),
         widget=forms.Select(attrs={"class": "wa-input"}),
     )
 
@@ -81,6 +82,14 @@ class CampagneForm(forms.ModelForm):
 
     class Meta:
         model = Campagne
+        labels = {
+            "nom": _("Nom de la campagne"),
+            "filtre_role": _("Filtre par rôle"),
+            "filtre_ville": _("Filtre par ville"),
+            "filtre_date_inscription_depuis": _("Inscription depuis"),
+            "audience_interest": _("Centre d’intérêt"),
+            "message_template": _("Message à envoyer"),
+        }
         fields = [
             "nom",
             "description",
@@ -93,13 +102,13 @@ class CampagneForm(forms.ModelForm):
             "message_template",
         ]
         widgets = {
-            "nom": forms.TextInput(attrs={"class": "wa-input", "placeholder": "Promotion week-end"}),
+            "nom": forms.TextInput(attrs={"class": "wa-input", "placeholder": _("Promotion week-end")}),
             "description": forms.Textarea(attrs={"class": "wa-input", "rows": 3}),
             "consent_type": forms.Select(attrs={"class": "wa-input"}),
-            "filtre_role": forms.TextInput(attrs={"class": "wa-input", "placeholder": "vendeur, acheteur, premium ou tous"}),
+            "filtre_role": forms.TextInput(attrs={"class": "wa-input", "placeholder": _("vendeur, acheteur, premium ou tous")}),
             "filtre_ville": forms.TextInput(attrs={"class": "wa-input", "placeholder": "Douala, Yaounde..."}),
             "filtre_date_inscription_depuis": forms.DateInput(attrs={"class": "wa-input", "type": "date"}),
-            "audience_interest": forms.TextInput(attrs={"class": "wa-input", "placeholder": "restaurant, poulet braisé..."}),
+            "audience_interest": forms.TextInput(attrs={"class": "wa-input", "placeholder": _("restaurant, poulet braisé...")}),
             "message_template": forms.Textarea(
                 attrs={
                     "class": "wa-input",

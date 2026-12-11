@@ -26,7 +26,7 @@
 {% endblock %}
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=home-paths">
-  <link rel="stylesheet" href="{% static 'css/es-home-redesign.css' %}?v=1">
+  <link rel="stylesheet" href="{% versioned_static 'css/es-home-redesign.css' %}">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=laterite" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation" media="print" onload="this.media='all'">
   <noscript>
@@ -60,6 +60,7 @@
         <p id="free-listing-terms" class="es-home-start-note">{% blocktranslate with days=free_visibility_days offers=free_offer_limit %}{{ days }} jours de visibilité gratuite, jusqu’à {{ offers }} offres.{% endblocktranslate %} {% translate "Compte requis." %} {% translate "L’essai commence à la publication de ta première offre." %}</p>
         <div class="es-home-hero-links">
           <a class="es-home-text-link" href="#steps-title" data-cta="hero-journey">{% translate "Voir le parcours en six étapes" %}</a>
+          <a class="es-home-text-link" href="#metiers-title" data-cta="hero-sectors">{% translate "Ton secteur, ton agent IA" %}</a>
           {% whatsapp_opt_in_cta "accueil" "es-home-text-link" inline=True %}
           <a class="es-home-text-link" href="#parcours-eshelle" data-cta="hero-other">{% translate "Autres parcours" %}</a>
           {% if home_country_directories %}<a class="es-home-text-link" href="#home-countries-title" data-cta="hero-countries">{% translate "Explorer par pays" %}</a>{% endif %}

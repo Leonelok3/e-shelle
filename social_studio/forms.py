@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 from django.core.validators import URLValidator
 from django.utils import timezone
 
@@ -17,27 +18,27 @@ LOCAL_DATETIME = "%Y-%m-%dT%H:%M"
 
 
 class BriefForm(forms.ModelForm):
-    offer = forms.ChoiceField(label="Partir d’une offre publiée", required=False)
+    offer = forms.ChoiceField(label=_("Partir d’une offre publiée"), required=False)
     channels = forms.MultipleChoiceField(
-        label="Canaux à préparer", choices=Channel.choices, required=False, widget=forms.CheckboxSelectMultiple,
+        label=_("Canaux à préparer"), choices=Channel.choices, required=False, widget=forms.CheckboxSelectMultiple,
     )
     message = forms.CharField(
-        label="Informations à communiquer", max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 5}),
+        label=_("Informations à communiquer"), max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 5}),
     )
     target_url = forms.URLField(
-        label="Lien de destination", max_length=500, required=False, validators=[http_url], assume_scheme="https",
+        label=_("Lien de destination"), max_length=500, required=False, validators=[http_url], assume_scheme="https",
     )
 
     class Meta:
         model = EditorialBrief
         fields = ("title", "objective", "audience", "message", "call_to_action", "target_url", "business", "adgen_campaign")
         labels = {
-            "title": "Titre du brief",
-            "objective": "Objectif",
-            "audience": "Public visé",
-            "call_to_action": "Appel à l’action",
-            "business": "Fiche professionnelle",
-            "adgen_campaign": "Campagne AdGen",
+            "title": _("Titre du brief"),
+            "objective": _("Objectif"),
+            "audience": _("Public visé"),
+            "call_to_action": _("Appel à l’action"),
+            "business": _("Fiche professionnelle"),
+            "adgen_campaign": _("Campagne AdGen"),
         }
 
     def __init__(self, *args, owner, **kwargs):
@@ -53,7 +54,7 @@ class BriefForm(forms.ModelForm):
                 self.fields["business"].disabled = True
                 self.fields["target_url"].disabled = True
         else:
-            self.fields["offer"].choices = [("", "Créer un brief libre")] + [
+            self.fields["offer"].choices = [("", _("Créer un brief libre"))] + [
                 (offer.key, f"{offer.title} · {offer.price} · {offer.business.display_name}")
                 for offer in owned_offers(owner, limit=None)
             ]
@@ -65,7 +66,7 @@ class BriefForm(forms.ModelForm):
         if data.get("offer"):
             offer = find_offer(self.owner, data["offer"])
             if not offer:
-                self.add_error("offer", "Cette offre n’est plus disponible. Sélectionne une offre publiée.")
+                self.add_error("offer", _("Cette offre n’est plus disponible. Sélectionne une offre publiée."))
             else:
                 self.selected_offer = offer
                 data["business"] = offer.business
@@ -73,13 +74,13 @@ class BriefForm(forms.ModelForm):
                 data["title"] = data.get("title") or offer.title[:160]
                 data["message"] = data.get("message") or offer.description[:5000]
         if not data.get("title"):
-            self.add_error("title", "Renseigne un titre ou sélectionne une offre publiée.")
+            self.add_error("title", _("Renseigne un titre ou sélectionne une offre publiée."))
         return data
 
 
 class ChannelsForm(forms.Form):
     channels = forms.MultipleChoiceField(
-        label="Canaux à ajouter", choices=Channel.choices, widget=forms.CheckboxSelectMultiple,
+        label=_("Canaux à ajouter"), choices=Channel.choices, widget=forms.CheckboxSelectMultiple,
     )
 
     def __init__(self, *args, existing, **kwargs):
@@ -88,18 +89,18 @@ class ChannelsForm(forms.Form):
 
 
 class PostForm(forms.ModelForm):
-    body = forms.CharField(label="Texte de la publication", max_length=20000, widget=forms.Textarea(attrs={"rows": 12}))
+    body = forms.CharField(label=_("Texte de la publication"), max_length=20000, widget=forms.Textarea(attrs={"rows": 12}))
     media_url = forms.URLField(
-        label="Lien du visuel ou de la vidéo", max_length=500, required=False,
+        label=_("Lien du visuel ou de la vidéo"), max_length=500, required=False,
         validators=[http_url], assume_scheme="https",
     )
-    stage = forms.ChoiceField(label="État éditorial", choices=[(value, label) for value, label in Stage.choices if value != Stage.PUBLISHED])
+    stage = forms.ChoiceField(label=_("État éditorial"), choices=[(value, label) for value, label in Stage.choices if value != Stage.PUBLISHED])
     scheduled_at = forms.DateTimeField(
-        label="Date et heure prévues", required=False, input_formats=[LOCAL_DATETIME],
+        label=_("Date et heure prévues"), required=False, input_formats=[LOCAL_DATETIME],
         widget=forms.DateTimeInput(format=LOCAL_DATETIME, attrs={"type": "datetime-local"}),
     )
     revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
-    confirm_price = forms.BooleanField(label="J’ai vérifié le prix dans le texte et le visuel", required=False)
+    confirm_price = forms.BooleanField(label=_("J’ai vérifié le prix dans le texte et le visuel"), required=False)
     expected_offer_price = forms.CharField(required=False, widget=forms.HiddenInput)
 
     class Meta:

@@ -18,6 +18,7 @@ from .models import (
 EXISTING_WABA_TARGET_PUBLIC_SLUG = "immigration-canada-douala"
 EXISTING_WABA_TARGET_BUSINESS_ID = 44
 EXISTING_WABA_ID = "1415282143385478"
+COEXISTENCE_FINISH_EVENT = "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING"
 
 
 class MetaOnboardingError(RuntimeError):
@@ -344,15 +345,22 @@ def _finish_connection(connection, pin):
     return True
 
 
-def connect_business(business, *, code, waba_id, phone_number_id, meta_business_id, pin):
+def connect_business(
+    business, *, code, waba_id, phone_number_id, meta_business_id, pin,
+    coexistence=False, trial=None,
+):
     """Exchange the one-time Embedded Signup code and finish the Tech Provider setup."""
-    if not re.fullmatch(r"\d{6}", pin or ""):
+    if not coexistence and (not isinstance(pin, str) or not re.fullmatch(r"[0-9]{6}", pin)):
         raise MetaOnboardingError("Le code PIN WhatsApp doit contenir exactement 6 chiffres.")
-    if not re.fullmatch(r"\d{1,64}", waba_id or ""):
+    if not isinstance(waba_id, str) or not re.fullmatch(r"[0-9]{1,64}", waba_id):
         raise MetaOnboardingError("L’identifiant WABA retourné par Meta est invalide.")
-    if not re.fullmatch(r"\d{1,64}", phone_number_id or ""):
+    if (phone_number_id or not coexistence) and (
+        not isinstance(phone_number_id, str) or not re.fullmatch(r"[0-9]{1,64}", phone_number_id)
+    ):
         raise MetaOnboardingError("L’identifiant du numéro WhatsApp retourné par Meta est invalide.")
-    if meta_business_id and not re.fullmatch(r"\d{1,64}", meta_business_id):
+    if meta_business_id and (
+        not isinstance(meta_business_id, str) or not re.fullmatch(r"[0-9]{1,64}", meta_business_id)
+    ):
         raise MetaOnboardingError("L’identifiant Business retourné par Meta est invalide.")
     if not isinstance(code, str) or not code or len(code) > 4096:
         raise MetaOnboardingError("Le code temporaire retourné par Meta est invalide.")
@@ -360,13 +368,39 @@ def connect_business(business, *, code, waba_id, phone_number_id, meta_business_
     existing = BusinessWhatsAppConnection.objects.filter(business=business).first()
     if existing and existing.status != BusinessWhatsAppConnection.Status.DISCONNECTED:
         raise MetaOnboardingError("Déconnectez le compte WhatsApp existant avant d’en connecter un autre.")
+    phone_data = {}
+    if coexistence:
+        token = _exchange_signup_code(code)
+        result = _request_meta(
+            "GET", f"{waba_id}/phone_numbers", token=token,
+            params={"fields": "id,display_phone_number,is_on_biz_app,platform_type", "limit": 1000},
+        )
+        matches = [
+            phone for phone in result.get("data", [])
+            if isinstance(phone, dict)
+            and phone.get("is_on_biz_app") is True
+            and phone.get("platform_type") == "CLOUD_API"
+            and (not phone_number_id or str(phone.get("id")) == phone_number_id)
+        ]
+        if len(matches) != 1 or (not phone_number_id and result.get("paging", {}).get("next")):
+            raise MetaOnboardingError("Meta n’a pas confirmé un unique numéro en coexistence pour ce compte.")
+        phone_data = matches[0]
+        phone_number_id = str(phone_data.get("id", ""))
+        if not re.fullmatch(r"[0-9]{1,64}", phone_number_id):
+            raise MetaOnboardingError("L’identifiant du numéro WhatsApp retourné par Meta est invalide.")
+        if trial is not None and (
+            phone_number_id == settings.WHATSAPP_PHONE_ID
+            or (trial.phone_number_id and trial.phone_number_id != phone_number_id)
+        ):
+            raise MetaOnboardingError("Ce numéro ne peut pas être associé à cet essai.")
     conflict = BusinessWhatsAppConnection.objects.exclude(business=business).filter(
         Q(waba_id=waba_id) | Q(phone_number_id=phone_number_id)
     ).exists()
     if conflict:
         raise MetaOnboardingError("Ce compte ou numéro WhatsApp est déjà relié à une autre fiche E-Shelle.")
 
-    token = _exchange_signup_code(code)
+    if not coexistence:
+        token = _exchange_signup_code(code)
     if existing:
         ScheduledBusinessWhatsAppMessage.objects.filter(
             connection=existing,
@@ -382,7 +416,6 @@ def connect_business(business, *, code, waba_id, phone_number_id, meta_business_
         connection.meta_business_id = meta_business_id
         connection.catalog_id = ""
         connection.display_phone_number = ""
-        connection.phone_registered = False
         connection.webhook_subscribed = False
         connection.status = BusinessWhatsAppConnection.Status.CONNECTING
     else:
@@ -392,13 +425,16 @@ def connect_business(business, *, code, waba_id, phone_number_id, meta_business_
             phone_number_id=phone_number_id,
             meta_business_id=meta_business_id,
         )
+    connection.phone_registered = coexistence
+    if coexistence:
+        connection.display_phone_number = str(phone_data.get("display_phone_number", ""))[:32]
     connection.set_access_token(token)
     connection.save()
     return connection, _finish_connection(connection, pin)
 
 
 def retry_connection_setup(connection, pin):
-    if not re.fullmatch(r"\d{6}", pin or ""):
+    if not connection.phone_registered and not re.fullmatch(r"\d{6}", pin or ""):
         raise MetaOnboardingError("Le code PIN WhatsApp doit contenir exactement 6 chiffres.")
     if connection.status != BusinessWhatsAppConnection.Status.ACTION_REQUIRED:
         raise MetaOnboardingError("Cette connexion ne nécessite pas de reprise.")

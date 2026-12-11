@@ -24,7 +24,7 @@ class PartnerSalesTests(TestCase):
         onboarding = reverse("business:onboarding")
         invite = reverse("public_ref_redirect", args=[affiliate.ref_code]) + "?" + urlencode({"next": onboarding})
         self.assertRedirects(self.client.get(invite), onboarding, fetch_redirect_response=False)
-        response = self.client.post(onboarding, {"name": name, "country": "Cameroun", "city": "Douala", "phone": "+237699000011", "plan": self.plan.code})
+        response = self.client.post(onboarding, {"name": name, "country": "Cameroun", "city": "Douala", "phone": "+237699000011", "whatsapp": "+237699000011", "plan": self.plan.code})
         self.assertEqual(response.status_code, 302)
         return BusinessProfile.objects.get(name=name, owner=self.owner)
 

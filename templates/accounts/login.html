@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load socialaccount %}
 
-{% block title %}Connexion — {% if request.is_canada_space %}E-Shelle Canada{% else %}E-Shelle{% endif %}{% endblock %}
+{% block title %}{% translate "Connexion — " %}{% if request.is_canada_space %}E-Shelle Canada{% else %}E-Shelle{% endif %}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block navbar %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -33,11 +34,11 @@
         {% if LANGUAGE_CODE == 'en' %}{% if request.is_canada_space %}Access your TCF preparation, Canada pathway and planning tools.{% else %}One account gives you access to E-Shelle services — restaurants, laundry, gas delivery, learning and AI tools.{% endif %}{% else %}{% if request.is_canada_space %}Retrouvez votre préparation au TCF, votre parcours et vos outils Canada.{% else %}Un seul compte pour accéder à tous les services E-Shelle — restaurants, pressing, gaz, formations, IA...{% endif %}{% endif %}
       </p>
       {% if not request.is_canada_space %}
-      <p style="max-width:320px;margin:0 auto 1.25rem;color:var(--text-primary);font-weight:750;line-height:1.5">Tu crées ta fiche gratuite. Ton Business Ne Dort Jamais 🚀</p>
+      <p style="max-width:320px;margin:0 auto 1.25rem;color:var(--text-primary);font-weight:750;line-height:1.5">{% translate "Tu crées ta fiche gratuite. Ton Business Ne Dort Jamais 🚀" %}</p>
       <div style="display:flex;flex-direction:column;gap:.85rem;text-align:left;max-width:320px;margin:0 auto">
         <div style="display:flex;align-items:flex-start;gap:.6rem;color:var(--text-secondary);font-size:.88rem"><span style="color:var(--primary-light);font-weight:700">✓</span> {% if LANGUAGE_CODE == 'en' %}For businesses across Africa and the diaspora, in English and French{% else %}Pour les entreprises d’Afrique et de la diaspora, en français et en anglais{% endif %}</div>
-        <div style="display:flex;align-items:flex-start;gap:.6rem;color:var(--text-secondary);font-size:.88rem"><span style="color:var(--primary-light);font-weight:700">✓</span> 1 fiche claire : menu, prix, bouton WhatsApp</div>
-        <div style="display:flex;align-items:flex-start;gap:.6rem;color:var(--text-secondary);font-size:.88rem"><span style="color:var(--primary-light);font-weight:700">✓</span> Support WhatsApp, réponse sous 24h ouvrées</div>
+        <div style="display:flex;align-items:flex-start;gap:.6rem;color:var(--text-secondary);font-size:.88rem"><span style="color:var(--primary-light);font-weight:700">✓</span> {% translate "1 fiche claire : menu, prix, bouton WhatsApp" %}</div>
+        <div style="display:flex;align-items:flex-start;gap:.6rem;color:var(--text-secondary);font-size:.88rem"><span style="color:var(--primary-light);font-weight:700">✓</span> {% translate "Support WhatsApp, réponse sous 24h ouvrées" %}</div>
       </div>
       {% endif %}
     </div>
@@ -57,6 +58,8 @@
         {% if LANGUAGE_CODE == 'en' %}No account yet?{% else %}Pas encore de compte ?{% endif %}
         <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="color:var(--primary-light);font-weight:600">{% if LANGUAGE_CODE == 'en' %}Sign up for free →{% else %}S'inscrire gratuitement →{% endif %}</a>
       </p>
+
+      {% include "partials/language_switcher.html" %}
 
       {# ── Boutons social ── #}
       {% if social_google_enabled %}
@@ -81,7 +84,7 @@
       {# ── Messages d'erreur ──────────────────────────────────── #}
       {% if form.errors %}
       <div class="auth-alert auth-alert--error">
-        ❌ Identifiants incorrects. Vérifiez votre nom d'utilisateur et mot de passe.
+        ❌ {% translate "Identifiants incorrects. Vérifiez votre nom d'utilisateur et mot de passe." %}
       </div>
       {% endif %}
 
@@ -111,7 +114,7 @@
           <div class="input-password-wrap">
             <input type="password" name="password" id="id_password" class="form-control"
                    placeholder="••••••••" autocomplete="current-password" required>
-            <button type="button" class="toggle-password" onclick="togglePwd()" title="Afficher/masquer">
+            <button type="button" class="toggle-password" onclick="togglePwd()" title="{% translate "Afficher/masquer" %}">
               <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>

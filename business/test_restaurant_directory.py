@@ -37,7 +37,8 @@ class RestaurantDirectoryTests(TestCase):
     def test_onboarding_opens_the_restaurant_menu_and_publishes_in_both_directories(self):
         self.client.force_login(self.owner)
         response = self.client.post(reverse("business:onboarding"), {
-            "name": "Le menu de Douala", "module": "resto", "country": "Cameroun", "city": "Douala", "phone": "+237699000007",
+            "name": "Le menu de Douala", "module": "resto", "country": "Cameroun", "city": "Douala",
+            "phone": "+237699000007", "whatsapp": "+237699000007",
         })
         profile = BusinessProfile.objects.get(name="Le menu de Douala")
         menu = reverse("sector_catalog_manage", args=["resto", profile.pk])

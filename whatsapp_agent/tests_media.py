@@ -44,8 +44,10 @@ class AttachmentTests(TestCase):
         response = self.client.get(reverse('whatsapp_agent:wa_inbox'), {'conv': self.conversation.pk})
         self.assertContains(response, 'id="wa-file-input"')
         self.assertContains(response, 'id="wa-attach-button"')
-        self.assertContains(response, f'data-send-url="{self.url}"')
-        self.assertContains(response, 'inbox-media.js?v=20261003-1')
+        self.assertContains(response, f'action="{self.url}"')
+        self.assertContains(response, 'method="post" enctype="multipart/form-data"')
+        self.assertContains(response, 'name="texte"')
+        self.assertContains(response, 'inbox-media.js?v=')
 
     def setUp(self):
         self.temp = TemporaryDirectory()
@@ -249,6 +251,25 @@ class AttachmentTests(TestCase):
         self.assertEqual(self.client.post(self.url, {'texte': 'Bonjour'}).status_code, 200)
         msg = self.conversation.messages.get(direction='sortant')
         self.assertFalse(msg.has_media)
+
+    def test_native_form_sends_and_returns_to_the_inbox(self):
+        self.post.side_effect = [self.response({'messages': [{'id': 'wamid.native'}]})]
+        response = self.client.post(self.url, {'texte': 'Réponse de test', 'inbox_reply': '1'}, follow=True)
+        inbox = reverse('whatsapp_agent:wa_inbox')
+
+        self.assertRedirects(response, f'{inbox}?conv={self.conversation.pk}')
+        self.assertContains(response, 'Accepté par WhatsApp')
+        self.assertContains(response, 'Réponse de test')
+        self.assertEqual(self.post.call_count, 1)
+        self.assertEqual(self.conversation.messages.get(direction='sortant').whatsapp_msg_id, 'wamid.native')
+
+    @override_settings(WHATSAPP_DRY_RUN=True)
+    def test_native_form_reports_a_simulation(self):
+        response = self.client.post(self.url, {'texte': 'Réponse de test', 'inbox_reply': '1'}, follow=True)
+
+        self.assertContains(response, 'Simulation. Aucun message transmis.')
+        self.assertEqual(self.conversation.messages.get(direction='sortant').statut, 'simulation')
+        self.post.assert_not_called()
 
     def test_file_type_validation_rejects_renamed_images(self):
         file = self.image()

@@ -102,11 +102,11 @@ function initCounters() {
         // Easing easeOutCubic
         const eased   = 1 - Math.pow(1 - progress, 3);
         const value   = Math.round(eased * target);
-        entry.target.textContent = value.toLocaleString('fr-FR') + suffix;
+        entry.target.textContent = value.toLocaleString(document.documentElement.lang || 'fr') + suffix;
 
         if (progress < 1) requestAnimationFrame(tick);
         else {
-          entry.target.textContent = target.toLocaleString('fr-FR') + suffix;
+          entry.target.textContent = target.toLocaleString(document.documentElement.lang || 'fr') + suffix;
           entry.target.classList.add('counter-done');
         }
       }
@@ -353,10 +353,11 @@ const Toasts = (() => {
         ${title ? `<div class="toast-title">${title}</div>` : ''}
         ${message ? `<div class="toast-msg">${message}</div>` : ''}
       </div>
-      <button class="toast-close" aria-label="Fermer">✕</button>
+      <button class="toast-close">✕</button>
     `;
 
     const close = toast.querySelector('.toast-close');
+    close.setAttribute('aria-label', document.body.dataset.closeLabel || 'Fermer');
     const dismiss = () => {
       toast.style.opacity    = '0';
       toast.style.transform  = 'translateX(40px)';
@@ -540,7 +541,7 @@ async function aiStream(endpoint, payload, outputEl, { onDone, onError } = {}) {
     if (onDone) onDone(outputEl.textContent);
   } catch (err) {
     outputEl.classList.remove('streaming');
-    outputEl.textContent = '⚠️ Erreur de génération. Réessaie.';
+    outputEl.textContent = '⚠️ ' + (document.body.dataset.generationError || 'Erreur de génération. Réessaie.');
     if (onError) onError(err);
     console.error('[aiStream]', err);
   }
@@ -646,24 +647,28 @@ function initSearchOverlay() {
       if (q.length < 2) { results.innerHTML = ''; return; }
       try {
         const data = await ajax(`/api/v1/search/?q=${encodeURIComponent(q)}`);
-        renderSearchResults(data, results);
+        renderSearchResults(data, results, overlay.dataset);
       } catch {
-        results.innerHTML = '<p class="text-muted" style="padding:1rem">Erreur de recherche.</p>';
+        const error = document.createElement('p');
+        error.className = 'text-muted';
+        error.style.padding = '1rem';
+        error.textContent = overlay.dataset.error;
+        results.replaceChildren(error);
       }
     }, 350));
   }
 }
 
-function renderSearchResults(data, container) {
+function renderSearchResults(data, container, labels) {
   if (!data.results?.length) {
     const unmet = data.unmet_search || {};
     container.innerHTML = `
       <div style="padding:1rem">
-        <strong style="display:block;color:var(--text-primary);margin-bottom:.35rem">Aucun resultat parfait dans E-Shelle.</strong>
-        <p class="text-muted" style="margin:0 0 .8rem">${unmet.message || 'E-Shelle peut chercher pour vous.'}</p>
+        <strong style="display:block;color:var(--text-primary);margin-bottom:.35rem">${labels.emptyTitle}</strong>
+        <p class="text-muted" style="margin:0 0 .8rem">${unmet.message || labels.emptyMessage}</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          ${unmet.capture_url ? `<a class="btn btn-primary btn-sm" href="${unmet.capture_url}">Demander au reseau</a>` : ''}
-          ${unmet.chat_url ? `<a class="btn btn-outline btn-sm" href="${unmet.chat_url}">Chercher avec IA</a>` : ''}
+          ${unmet.capture_url ? `<a class="btn btn-primary btn-sm" href="${unmet.capture_url}">${labels.networkLabel}</a>` : ''}
+          ${unmet.chat_url ? `<a class="btn btn-outline btn-sm" href="${unmet.chat_url}">${labels.assistantLabel}</a>` : ''}
           ${unmet.google_url ? `<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="${unmet.google_url}">Google</a>` : ''}
           ${unmet.facebook_url ? `<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="${unmet.facebook_url}">Facebook</a>` : ''}
         </div>

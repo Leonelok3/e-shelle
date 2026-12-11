@@ -119,14 +119,14 @@
         data.append('texte', text);
         if (file) data.append('fichier', file);
         try {
-            const response = await fetch(form.dataset.sendUrl, {method: 'POST',
+            const response = await fetch(form.action, {method: 'POST',
                 headers: {'X-CSRFToken': token}, body: data, credentials: 'same-origin'});
             let result;
             try { result = await response.json(); }
             catch (_) { throw new Error(response.status === 413 ? 'Le serveur refuse ce fichier : taille trop importante.' : 'Réponse du serveur indisponible. Vérifiez l’historique avant de réessayer.'); }
             if (!response.ok || !result.success) throw new Error(result.erreur || result.error || 'Envoi refusé.');
             input.value = ''; picker.value = ''; preview.hidden = true;
-            showFeedback(result.simulation ? 'Simulation : aucun fichier envoyé au client.' : 'Accepté par WhatsApp. La confirmation de livraison apparaît dans le fil.');
+            showFeedback(result.simulation ? 'Simulation. Aucun message transmis.' : 'Accepté par WhatsApp. La confirmation de livraison apparaît dans le fil.');
             await refresh(); history.scrollTop = history.scrollHeight;
         } catch (error) {
             showFeedback(`${error.message} Votre brouillon et votre fichier sont conservés.`, true);

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django.db import models
 from django.db.models import Case, Value, When
 from django.db.models.functions import Coalesce
@@ -16,10 +17,10 @@ class Channel(models.TextChoices):
 
 
 class Stage(models.TextChoices):
-    DRAFT = "draft", "En rédaction"
-    READY = "ready", "Prêt"
-    PLANNED = "planned", "Planifié"
-    PUBLISHED = "published", "Publié"
+    DRAFT = "draft", _("En rédaction")
+    READY = "ready", _("Prêt")
+    PLANNED = "planned", _("Planifié")
+    PUBLISHED = "published", _("Publié")
 
 
 class EditorialBrief(models.Model):

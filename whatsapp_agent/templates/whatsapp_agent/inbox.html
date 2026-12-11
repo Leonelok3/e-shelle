@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static versioned_assets %}
 
 {% block title %}Boîte de Réception WhatsApp | E-Shelle Live Inbox{% endblock %}
 
@@ -640,7 +640,7 @@
         <div class="wa-sidebar-header">
           <div class="wa-search-box">
             <span class="wa-search-icon">🔍</span>
-            <input type="text" id="conv-search" placeholder="Nom, numéro, groupe..." value="{{ q }}">
+            <input type="text" id="conv-search" aria-label="Rechercher dans les conversations" placeholder="Nom, numéro, groupe, message…" value="{{ q }}">
           </div>
           <div class="wa-filter-chips">
             <a href="{% url 'whatsapp_agent:wa_inbox' %}" class="wa-chip-btn {% if not statut %}active{% endif %}">Tous</a>
@@ -653,7 +653,7 @@
 
         <div class="wa-conv-list" id="conv-list-container">
           {% for conv in conversations %}
-          <a href="?conv={{ conv.id }}&statut={{ statut }}&q={{ q }}" 
+          <a href="?conv={{ conv.id }}&amp;statut={{ statut|urlencode }}&amp;q={{ q|urlencode }}&amp;groupe={{ groupe|urlencode }}"
              class="wa-conv-item {% if active_conv and active_conv.id == conv.id %}active{% endif %}" 
              data-conv-id="{{ conv.id }}">
             <div class="wa-avatar">
@@ -687,10 +687,15 @@
           {% empty %}
           <div class="wa-empty-state">
             <span class="wa-empty-icon">📭</span>
-            <p>Aucune réponse reçue pour le moment.</p>
-            <button class="wa-ai-btn" id="btn-demo-simulate" style="margin-top:10px">
-              Simuler une réponse de test
-            </button>
+            {% if q or statut or groupe %}
+              <p>Aucune conversation ne correspond à cette recherche ou à ces filtres.</p>
+              <a class="wa-chip-btn" href="{% url 'whatsapp_agent:wa_inbox' %}">Afficher toutes les conversations</a>
+            {% else %}
+              <p>Aucune réponse reçue pour le moment.</p>
+              <button class="wa-ai-btn" id="btn-demo-simulate" style="margin-top:10px">
+                Simuler une réponse de test
+              </button>
+            {% endif %}
           </div>
           {% endfor %}
         </div>
@@ -781,7 +786,7 @@
               <span>{{ msg.cree_le|date:"H:i" }}</span>
               {% if msg.direction == "sortant" %}
                 <span class="wa-tick">
-                  {% if msg.statut == "lu" %}✓✓{% elif msg.statut == "livre" %}✓✓{% elif msg.statut == "envoye" %}✓{% else %}⏱{% endif %}
+                  {% if msg.statut == "lu" %}✓✓{% elif msg.statut == "livre" %}✓✓{% elif msg.statut == "envoye" %}✓{% elif msg.statut == "simulation" %}Simulation{% elif msg.statut == "echec" %}Échec{% else %}⏱{% endif %}
                 </span>
               {% endif %}
             </div>
@@ -802,12 +807,13 @@
             </button>
           </div>
           <div id="wa-file-preview" class="wa-file-preview" hidden><span id="wa-file-description"></span><button id="wa-remove-file" type="button" aria-label="Retirer le fichier">✕</button></div>
-          <p id="wa-send-feedback" role="status" aria-live="polite" class="wa-send-feedback"></p>
-          <form id="chat-form" class="wa-input-row" data-conv-id="{{ active_conv.id }}" data-send-url="{% url 'whatsapp_agent:wa_api_repondre' active_conv.id %}" data-detail-url="{% url 'whatsapp_agent:wa_api_conv_detail' active_conv.id %}">
+          <p id="wa-send-feedback" role="status" aria-live="polite" class="wa-send-feedback">{% for message in messages %}{% if message.extra_tags == 'wa-inbox-send' %}<span{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %} class="wa-error"{% endif %}>{{ message }}</span>{% endif %}{% endfor %}</p>
+          <form id="chat-form" class="wa-input-row" method="post" enctype="multipart/form-data" action="{% url 'whatsapp_agent:wa_api_repondre' active_conv.id %}" data-detail-url="{% url 'whatsapp_agent:wa_api_conv_detail' active_conv.id %}">
             {% csrf_token %}
+            <input type="hidden" name="inbox_reply" value="1">
             <input type="file" id="wa-file-input" name="fichier" hidden accept=".pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.mp3,.m4a,.aac,.amr,.ogg,.mp4,.3gp">
             <button type="button" id="wa-attach-button" class="wa-attach-btn" title="Joindre un fichier" aria-label="Joindre un fichier">📎</button>
-            <textarea id="chat-input" placeholder="Écrivez votre réponse WhatsApp... (Entrée pour envoyer, Maj+Entrée pour saut de ligne)"></textarea>
+            <textarea id="chat-input" name="texte" placeholder="Écrivez votre réponse WhatsApp... (Entrée pour envoyer, Maj+Entrée pour saut de ligne)"></textarea>
             <button type="submit" class="wa-send-btn">
               <span>Envoyer</span>
               <span>➤</span>
@@ -1012,7 +1018,7 @@
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         const query = convSearch.value.trim();
-        window.location.href = `?q=${encodeURIComponent(query)}&statut={{ statut }}`;
+        window.location.href = `?q=${encodeURIComponent(query)}&statut={{ statut|urlencode }}&groupe={{ groupe|urlencode }}`;
       }, 600);
     });
   }
@@ -1024,6 +1030,6 @@
     );
   }
 </script>
-<script src="{% static 'whatsapp_agent/js/inbox-media.js' %}?v=20261003-1" defer></script>
+<script src="{% versioned_static 'whatsapp_agent/js/inbox-media.js' %}" defer></script>
 <script src="{% static 'whatsapp_agent/calling.js' %}?v=20261005-1" defer></script>
 {% endblock %}

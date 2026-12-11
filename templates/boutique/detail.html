@@ -7,8 +7,9 @@
   <div class="digital-wrap">
     <a class="digital-link" href="{% url 'boutique:index' %}#catalogue">← {% if LANGUAGE_CODE == 'en' %}Back to the store{% else %}Retour à la boutique{% endif %}</a>
     <p class="digital-kicker">{{ produit.categorie.display_name }} · {{ produit.get_type_produit_display }}</p>
-    <h1>{{ produit.display_title }}</h1>
-    {% if produit.display_short_description %}<p>{{ produit.display_short_description }}</p>{% endif %}
+    <h1{% if LANGUAGE_CODE == 'en' and produit.french_only_title %} lang="fr"{% endif %}>{{ produit.display_title }}</h1>
+    {% if LANGUAGE_CODE == 'en' %}{% if produit.french_only_title or produit.french_only_description or produit.french_only_short_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
+    {% if produit.display_short_description %}<p{% if LANGUAGE_CODE == 'en' and produit.french_only_short_description %} lang="fr"{% endif %}>{{ produit.display_short_description }}</p>{% endif %}
   </div>
 </section>
 <div class="digital-wrap">
@@ -17,7 +18,9 @@
       {% if produit.thumbnail %}<img class="digital-cover-large" src="{{ produit.thumbnail.url }}" alt="{{ produit.display_title }}" width="700" height="450" fetchpriority="high">{% endif %}
       <section class="digital-panel digital-prose">
         <h2>Description</h2>
-        {% if LANGUAGE_CODE != 'en' and produit.description_longue %}{{ produit.description_longue|safe }}{% else %}{{ produit.display_description|linebreaks }}{% endif %}
+        {% if LANGUAGE_CODE != 'en' and produit.description_longue %}{{ produit.description_longue|safe }}
+        {% elif LANGUAGE_CODE == 'en' and produit.french_only_description %}<div lang="fr">{{ produit.display_description|linebreaks }}</div>
+        {% else %}{{ produit.display_description|linebreaks }}{% endif %}
       </section>
       {% if avis %}
         <section class="digital-panel">

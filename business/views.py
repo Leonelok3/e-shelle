@@ -25,7 +25,7 @@ from billing.affiliates import (
     get_affiliate_by_code,
     get_or_create_affiliate_profile,
 )
-from core.whatsapp import payment_request_url, whatsapp_url as build_whatsapp_url
+from core.whatsapp import payment_request_url, public_whatsapp_number, whatsapp_url as build_whatsapp_url
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
 from immobilier_cameroun.models import Bien
 
@@ -60,7 +60,6 @@ from .restaurant_directory import (
     directory as restaurant_directory,
     directory_context,
     public_business_restaurants,
-    public_whatsapp_number,
 )
 from .services import collect_business_items, create_tracking_event, record_event_hit
 from .sectors import SECTORS, SECTOR_BY_MODULE, inventory_url, sector_directory_url
@@ -706,9 +705,12 @@ def public_profile(request, public_slug):
         share_text = f"Discover {business.display_name} on E-Shelle: {public_url}"
     else:
         share_text = f"Decouvrez {business.display_name} sur E-Shelle: {public_url}"
-    whatsapp_url = reverse(
-        "business:go_business", kwargs={"business_id": business.pk, "event_type": "whatsapp"}
-    ) + "?source=profile"
+    profile_whatsapp_number = business.clean_whatsapp_number
+    whatsapp_url = ""
+    if profile_whatsapp_number:
+        whatsapp_url = reverse(
+            "business:go_business", kwargs={"business_id": business.pk, "event_type": "whatsapp"}
+        ) + "?source=profile"
     directory_restaurant = (
         business.module == BusinessProfile.Module.RESTO and
         public_business_restaurants().filter(pk=business.pk).exists()
@@ -718,12 +720,16 @@ def public_profile(request, public_slug):
     directory_contact = None
     if directory_restaurant:
         number = public_whatsapp_number(business.whatsapp, business.country)
+        profile_whatsapp_number = number
         if number:
             directory_contact = {"kind": "business", "id": business.pk}
         for item in items:
-            item["contact_url"] = build_whatsapp_url(
-                f"Bonjour, je t’écris depuis E-Shelle au sujet de {item['title']}.", number,
-            ) if number else ""
+            message = (
+                f"Hello, I’m contacting you through E-Shelle about {item['title']}."
+                if request.LANGUAGE_CODE == "en"
+                else f"Bonjour, je t’écris depuis E-Shelle au sujet de {item['title']}."
+            )
+            item["contact_url"] = build_whatsapp_url(message, number) if number else ""
     from whatsapp_commerce.offer_tracking import offer_connection
 
     connection = offer_connection(business)
@@ -755,12 +761,14 @@ def public_profile(request, public_slug):
             "share_text": share_text,
             "share_whatsapp_url": f"https://wa.me/?text={urllib.parse.quote(share_text)}",
             "whatsapp_url": whatsapp_url,
+            "profile_whatsapp_number": profile_whatsapp_number,
             "reviews": reviews,
             "review_stars": range(1, 6),
         },
     )
 
 
+@localized_public_page
 @require_POST
 def capture_whatsapp_consent(request, public_slug):
     """Enregistre les choix de consentement avant d'ouvrir WhatsApp."""
@@ -2422,8 +2430,15 @@ def onboarding(request):
         description_en = request.POST.get("description_en", "").strip()
 
         location_valid = location_form.is_valid()
+        whatsapp_number = public_whatsapp_number(whatsapp, location_form.cleaned_data.get("country", ""))
         if not name or not phone:
             messages.error(request, "Business name and phone number are required." if request.LANGUAGE_CODE == "en" else "Le nom du business et le telephone sont obligatoires.")
+        elif not whatsapp or (location_valid and not whatsapp_number):
+            messages.error(
+                request,
+                "Enter a valid WhatsApp number with its country code." if english
+                else "Renseigne un numéro WhatsApp valide avec son indicatif international.",
+            )
         elif location_valid and not plan and _provider_profiles(request.user).exists():
             messages.error(
                 request,
@@ -2444,7 +2459,7 @@ def onboarding(request):
                 **location_form.cleaned_data,
                 language=language if language in dict(BusinessProfile.Language.choices) else BusinessProfile.Language.FRENCH,
                 phone=phone,
-                whatsapp=whatsapp or phone,
+                whatsapp=f"+{whatsapp_number}",
                 promo_headline=promo_headline,
                 promo_headline_en=promo_headline_en,
                 promo_offer=promo_offer,
@@ -3414,8 +3429,15 @@ def business_edit(request, business_id):
         promo_url = request.POST.get("promo_url", "").strip()
 
         location_valid = location_form.is_valid()
+        whatsapp_number = public_whatsapp_number(whatsapp, location_form.cleaned_data.get("country", ""))
         if not name or not phone:
             messages.error(request, "Business name and phone number are required." if request.LANGUAGE_CODE == "en" else "Le nom du business et le telephone sont obligatoires.")
+        elif not whatsapp or (location_valid and not whatsapp_number):
+            messages.error(
+                request,
+                "Enter a valid WhatsApp number with its country code." if request.LANGUAGE_CODE == "en"
+                else "Renseigne un numéro WhatsApp valide avec son indicatif international.",
+            )
         elif location_valid:
             business.name = name
             business.name_en = name_en
@@ -3426,7 +3448,7 @@ def business_edit(request, business_id):
             if language in BusinessProfile.Language.values:
                 business.language = language
             business.phone = phone
-            business.whatsapp = whatsapp or phone
+            business.whatsapp = f"+{whatsapp_number}"
             business.promo_headline = promo_headline
             business.promo_headline_en = promo_headline_en
             business.promo_offer = promo_offer

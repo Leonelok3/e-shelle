@@ -43,8 +43,9 @@
     </nav>
     <div class="es-offer-layout{% if seo.images %} es-offer-layout--with-photo{% endif %}">
       <div class="es-wa-setup__card es-offer-info">
-        <h1 id="offer-title">{{ item.display_title }}</h1>
-        {% if item.display_description %}<p>{{ item.display_description|linebreaksbr }}</p>{% endif %}
+        <h1 id="offer-title"{% if LANGUAGE_CODE == 'en' and item.french_only_title %} lang="fr"{% endif %}>{{ item.display_title }}</h1>
+        {% if LANGUAGE_CODE == 'en' %}{% if item.french_only_title or item.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
+        {% if item.display_description %}<p{% if LANGUAGE_CODE == 'en' and item.french_only_description %} lang="fr"{% endif %}>{{ item.display_description|linebreaksbr }}</p>{% endif %}
         <dl class="es-wa-setup__result">
           <dt>{% if LANGUAGE_CODE == 'en' %}Price{% else %}Prix{% endif %}</dt><dd><strong>{% if seo.price_label %}{{ seo.price_label|catalogue_dual_price }}{% elif LANGUAGE_CODE == 'en' %}Price on request{% else %}Prix sur demande{% endif %}</strong></dd>
           {% if item.stock_quantity is not None %}

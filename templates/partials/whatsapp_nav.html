@@ -1,4 +1,4 @@
-{# Barre d'onglets unifiée pour l'écosystème WhatsApp & Prospection E-Shelle #}
+{% load i18n %}
 <div class="wa-nav-tabs-wrapper">
   <div class="wa-nav-tabs-container">
     <div class="wa-nav-tabs-header">
@@ -6,29 +6,29 @@
         <span class="wa-nav-badge-icon">💬</span>
         <div>
           <strong class="wa-nav-brand-title">E-Shelle WhatsApp &amp; Commercial Suite</strong>
-          <span class="wa-nav-brand-sub">Campagnes Meta &bull; Contacts &bull; Prospection &bull; Sourcing</span>
+          <span class="wa-nav-brand-sub">{% translate "Campagnes Meta &bull; Contacts &bull; Prospection &bull; Sourcing" %}</span>
         </div>
       </div>
       <div class="wa-nav-quick-status">
         {% if whatsapp_dry_run %}
-          <span class="wa-nav-pill simulation" title="Les messages ne sont pas débités sur Meta">🟡 Mode Simulation</span>
+          <span class="wa-nav-pill simulation" title="{% translate "Les messages ne sont pas débités sur Meta" %}">🟡 {% translate "Mode Simulation" %}</span>
         {% else %}
-          <span class="wa-nav-pill live" title="Prêt pour les envois réels via l'API Meta">🟢 Meta API Direct</span>
+          <span class="wa-nav-pill live" title="{% translate "Prêt pour les envois réels via l'API Meta" %}">🟢 Meta API Direct</span>
         {% endif %}
       </div>
     </div>
 
-    <nav class="wa-nav-tabs" aria-label="Navigation WhatsApp et Prospection">
+    <nav class="wa-nav-tabs" aria-label="{% translate "Navigation WhatsApp et Prospection" %}">
       <a href="{% url 'whatsapp_agent:wa_dashboard' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'wa_dashboard' or request.resolver_match.url_name == 'wa_detail' or request.resolver_match.url_name == 'wa_creer' %}active{% endif %}">
         <span class="wa-tab-icon">📢</span>
-        <span>Campagnes</span>
+        <span>{% translate "Campagnes" %}</span>
       </a>
 
       <a href="{% url 'whatsapp_agent:wa_inbox' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'wa_inbox' %}active{% endif %}">
         <span class="wa-tab-icon">💬</span>
-        <span>Réponses &amp; Inbox</span>
+        <span>{% translate "Réponses &amp; Inbox" %}</span>
         {% if total_non_lus %}
           <span class="wa-unread-badge">{{ total_non_lus }}</span>
         {% endif %}
@@ -37,37 +37,37 @@
       <a href="{% url 'whatsapp_agent:wa_contacts' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'wa_contacts' or request.resolver_match.url_name == 'wa_contacts_campagne' %}active{% endif %}">
         <span class="wa-tab-icon">👥</span>
-        <span>Contacts WhatsApp</span>
+        <span>{% translate "Contacts WhatsApp" %}</span>
       </a>
 
       <a href="{% url 'whatsapp_agent:wa_import_contacts' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'wa_import_contacts' %}active{% endif %}">
         <span class="wa-tab-icon">📥</span>
-        <span>Importer Numéros</span>
+        <span>{% translate "Importer Numéros" %}</span>
       </a>
 
       <a href="{% url 'whatsapp_agent:wa_creer' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'wa_creer' %}active{% endif %}">
         <span class="wa-tab-icon">✨</span>
-        <span>Créer campagne</span>
+        <span>{% translate "Créer campagne" %}</span>
       </a>
 
       <a href="{% url 'commercial_agent:prospect_list' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'prospect_list' or request.resolver_match.url_name == 'prospect_detail' %}active{% endif %}">
         <span class="wa-tab-icon">🎯</span>
-        <span>Prospects Commerciaux</span>
+        <span>{% translate "Prospects Commerciaux" %}</span>
       </a>
 
       <a href="{% url 'commercial_agent:sourcing_hub' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'sourcing_hub' %}active{% endif %}">
         <span class="wa-tab-icon">🔍</span>
-        <span>Sourcing Prestataires</span>
+        <span>{% translate "Sourcing Prestataires" %}</span>
       </a>
 
       <a href="{% url 'commercial_agent:dashboard' %}" 
          class="wa-tab-item {% if request.resolver_match.url_name == 'dashboard' and request.resolver_match.app_name == 'commercial_agent' %}active{% endif %}">
         <span class="wa-tab-icon">💼</span>
-        <span>Cockpit Commercial</span>
+        <span>{% translate "Cockpit Commercial" %}</span>
       </a>
     </nav>
   </div>

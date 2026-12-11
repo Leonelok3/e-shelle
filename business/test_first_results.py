@@ -16,7 +16,7 @@ class FirstResultsTests(TestCase):
         self.client.force_login(self.owner)
         self.client.post(reverse("business:onboarding"), {
             "name": "Cuisine d’essai", "module": "services", "country": "CM", "city": "Douala",
-            "phone": "+237699000812", "plan": "free",
+            "phone": "+237699000812", "whatsapp": "+237699000812", "plan": "free",
         })
         self.business = BusinessProfile.objects.get(owner=self.owner)
         self.results = reverse("business:first_results", args=[self.business.pk])

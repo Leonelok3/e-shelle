@@ -1,4 +1,5 @@
 {% extends "resto/base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}{% if LANGUAGE_CODE == 'en' %}List my restaurant{% else %}Inscrire mon restaurant{% endif %} — E-Shelle Resto{% endblock %}
@@ -12,8 +13,8 @@
       <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-resto-primary/10 mb-4">
         <span class="text-3xl">🍽️</span>
       </div>
-      <h1 class="text-2xl font-bold text-gray-900">Inscrivez votre restaurant</h1>
-      <p class="text-gray-500 text-sm mt-2">Essai gratuit 30{% if LANGUAGE_CODE == 'en' %} days{% else %} jours{% endif %} · Sans engagement · Commandez via WhatsApp</p>
+      <h1 class="text-2xl font-bold text-gray-900">{% translate "Inscrivez votre restaurant" %}</h1>
+      <p class="text-gray-500 text-sm mt-2">{% translate "Essai gratuit 30 jours · Sans engagement · Commandez via WhatsApp" %}</p>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -21,7 +22,7 @@
         {% csrf_token %}
 
         <!-- ── Informations personnelles ── -->
-        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Vos informations</h2>
+        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">{% translate "Vos informations" %}</h2>
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">{{ form.first_name.label }}</label>
@@ -46,7 +47,7 @@
         </div>
 
         <!-- ── Informations restaurant ── -->
-        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 pt-4 border-t border-gray-100">Votre restaurant</h2>
+        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 pt-4 border-t border-gray-100">{% translate "Votre restaurant" %}</h2>
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-1">{{ form.restaurant_name.label }}</label>
           {{ form.restaurant_name }}
@@ -96,11 +97,11 @@
 
         <button type="submit"
                 class="w-full py-3 bg-resto-primary hover:bg-orange-700 text-white font-bold rounded-xl transition text-base">
-          Créer mon restaurant gratuitement
+          {% translate "Créer mon restaurant gratuitement" %}
         </button>
 
         <p class="text-center text-xs text-gray-400 mt-4">
-          En vous inscrivant, vous acceptez nos conditions d'utilisation. Essai gratuit de 30{% if LANGUAGE_CODE == 'en' %} days{% else %} jours{% endif %}, sans carte bancaire.
+          {% translate "En vous inscrivant, vous acceptez nos conditions d'utilisation. Essai gratuit de 30 jours, sans carte bancaire." %}
         </p>
       </form>
     </div>

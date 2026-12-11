@@ -29,7 +29,9 @@ class BusinessLocationTests(TestCase):
         self.onboarding = reverse("business:onboarding")
 
     def test_form_requires_country_and_city_and_preserves_other_fields(self):
-        response = self.client.post(self.onboarding, {"name": "Studio Abena", "phone": "+233241234567"})
+        response = self.client.post(self.onboarding, {
+            "name": "Studio Abena", "phone": "+233241234567", "whatsapp": "+233241234567",
+        })
         self.assertEqual(set(response.context["location_form"].errors), {"country", "city"})
         self.assertContains(response, 'value="Studio Abena"')
         self.assertFalse(BusinessProfile.objects.filter(owner=self.owner).exists())
@@ -59,7 +61,7 @@ class BusinessLocationTests(TestCase):
         self.assertNotContains(form, "Other countries and territories")
         response = self.client.post(self.onboarding, {
             "name": "Lagos Studio", "name_en": "Lagos Design Studio", "country": "NG",
-            "city": "lagos", "district": "yaba", "phone": "+234 803 123 4567",
+            "city": "lagos", "district": "yaba", "phone": "+234 803 123 4567", "whatsapp": "+234 803 123 4567",
         }, HTTP_ACCEPT_LANGUAGE="en")
         self.assertEqual(response.status_code, 302)
         profile = BusinessProfile.objects.get(owner=self.owner)
@@ -88,12 +90,12 @@ class BusinessLocationTests(TestCase):
                 self.assertIn("Luanda", response.context["location_form"].suggestions["cities"]["Angola"])
         for blocked in ("CA", "Morocco", "SO"):
             response = self.client.post(self.onboarding, {
-                "name": "Studio", "phone": "+244923123456", "country": blocked, "city": "Cidade",
+                "name": "Studio", "phone": "+244923123456", "whatsapp": "+244923123456", "country": blocked, "city": "Cidade",
             })
             self.assertIn("country", response.context["location_form"].errors)
             self.assertFalse(BusinessProfile.objects.filter(owner=self.owner).exists())
         response = self.client.post(self.onboarding, {
-            "name": "Estúdio Luanda", "phone": "+244923123456", "country": "AO",
+            "name": "Estúdio Luanda", "phone": "+244923123456", "whatsapp": "+244923123456", "country": "AO",
             "city": "luanda", "district": "Maianga", "language": "pt",
         })
         self.assertEqual(response.status_code, 302)
@@ -110,6 +112,7 @@ class BusinessLocationTests(TestCase):
         self.assertIn("Canada", dict(response.context["location_form"].fields["country"].choices))
         response = self.client.post(url, {
             "module": profile.module, "name": profile.name, "phone": "+1 613 555 0100",
+            "whatsapp": "+1 613 555 0100",
             "country": "CA", "city": "Pembroke", "district": "", "language": "pt",
         })
         self.assertEqual(response.status_code, 302)
@@ -117,6 +120,7 @@ class BusinessLocationTests(TestCase):
         self.assertEqual((profile.country, profile.city, profile.district, profile.language), ("Canada", "Pembroke", "", "pt"))
         response = self.client.post(url, {
             "module": profile.module, "name": profile.name, "phone": profile.phone,
+            "whatsapp": profile.whatsapp,
             "country": "FR", "city": "Paris", "district": "",
         })
         self.assertIn("country", response.context["location_form"].errors)
@@ -129,6 +133,7 @@ class BusinessLocationTests(TestCase):
         )
         response = self.client.post(reverse("business:business_edit", args=[profile.pk]), {
             "module": profile.module, "name": "New name", "phone": "+33 612 345 678",
+            "whatsapp": "+33 612 345 678",
             "country": profile.country, "city": "",
         })
         self.assertEqual(response.status_code, 302)
@@ -240,7 +245,7 @@ class BusinessLocationTests(TestCase):
     def test_provider_catalogue_keeps_offer_location_and_ownership_through_a_move(self):
         response = self.client.post(self.onboarding, {
             "name": "Atelier Amina", "module": "services", "country": "NG", "city": "Lagos",
-            "district": "Yaba", "phone": "+2348031234567",
+            "district": "Yaba", "phone": "+2348031234567", "whatsapp": "+2348031234567",
         })
         self.assertEqual(response.status_code, 302)
         profile = BusinessProfile.objects.get(owner=self.owner)
@@ -283,14 +288,14 @@ class BusinessLocationTests(TestCase):
         edit = reverse("business:business_edit", args=[profile.pk])
         response = self.client.post(edit, {
             "name": profile.name, "module": profile.module, "country": "GH", "city": "Accra",
-            "phone": "+233241234567",
+            "phone": "+233241234567", "whatsapp": "+233241234567",
         })
         self.assertEqual(response.status_code, 302)
         profile.refresh_from_db()
         self.assertEqual(profile.district, "")
         response = self.client.post(edit, {
             "name": profile.name, "module": profile.module, "country": "GH", "city": "Accra",
-            "district": "Osu", "phone": "+233241234567",
+            "district": "Osu", "phone": "+233241234567", "whatsapp": "+233241234567",
         })
         self.assertEqual(response.status_code, 302)
         self.client.logout()

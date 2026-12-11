@@ -1,20 +1,21 @@
 {% extends "social_studio/base.html" %}
+{% load i18n %}
 {% block studio_content %}
 <header class="social-hero">
-  <div><h1>Mes briefs</h1><p>Retrouvez les campagnes et leurs déclinaisons par réseau.</p></div>
+  <div><h1>{% translate "Mes briefs" %}</h1><p>{% translate "Retrouvez les campagnes et leurs déclinaisons par réseau." %}</p></div>
 </header>
 <div class="social-list">
   {% for brief in page %}
     <a href="{% url 'social_studio:brief' brief.pk %}"><strong>{{ brief.title }}</strong><small>{{ brief.business.name|default:"Brief personnel" }} · {{ brief.updated_at|date:"d/m/Y" }}</small></a>
   {% empty %}
-    <a href="{% url 'social_studio:new_brief' %}">Créer votre premier brief →</a>
+    <a href="{% url 'social_studio:new_brief' %}">{% translate "Créer votre premier brief →" %}</a>
   {% endfor %}
 </div>
 {% if page.has_other_pages %}
-  <nav class="social-pagination" aria-label="Pages des briefs">
-    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Précédent</a>{% endif %}
+  <nav class="social-pagination" aria-label="{% translate "Pages des briefs" %}">
+    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{% translate "Précédent" %}</a>{% endif %}
     <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Suivant</a>{% endif %}
+    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">{% translate "Suivant" %}</a>{% endif %}
   </nav>
 {% endif %}
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "business/sales_landing_base.html" %}
-{% load whatsapp_opt_in %}
+{% load i18n whatsapp_opt_in %}
 {% block page_class %}shop-sales-page{% endblock %}
 {% block title %}{% if LANGUAGE_CODE == 'en' %}Online store for African businesses | E-Shelle{% else %}Boutique en ligne pour les commerces africains | E-Shelle{% endif %}{% endblock %}
 {% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Share your products, prices and photos with customers in Africa and the diaspora through an E-Shelle catalogue.{% else %}Présente tes produits, tes prix et tes photos aux clients d’Afrique et de la diaspora dans un catalogue E-Shelle.{% endif %}{% endblock %}
@@ -7,19 +7,19 @@
 {% block headline %}{% if LANGUAGE_CODE == 'en' %}An online shop you can share with customers{% else %}Ta boutique en ligne, claire et facile à partager{% endif %}{% endblock %}
 {% block intro %}{% if LANGUAGE_CODE == 'en' %}Share a mobile-friendly product catalogue. Customers can contact you on WhatsApp to arrange payment and delivery.{% else %}Partage un catalogue adapté au téléphone. Tes clients te contactent sur WhatsApp pour convenir du paiement et de la livraison.{% endif %}{% endblock %}
 {% block hero_visual %}
-<div class="shop-hero-scene" aria-label="Exemple de catalogue de boutique sur téléphone">
+<div class="shop-hero-scene" aria-label="{% translate "Exemple de catalogue de boutique sur téléphone" %}">
   <div class="shop-device">
     <div class="shop-device-top"><span>9:41</span><span>●●● ▰</span></div>
-    <div class="shop-brand-row"><span class="shop-brand-mark">W</span><span><strong>ATELIER WAX</strong><small>Mode · Douala</small></span><span class="shop-menu-mark">⋯</span></div>
-    <div class="shop-catalog-label"><span>COLLECTION DU MOMENT</span><b>Exemple de boutique</b></div>
+    <div class="shop-brand-row"><span class="shop-brand-mark">W</span><span><strong>ATELIER WAX</strong><small>{% translate "Mode · Douala" %}</small></span><span class="shop-menu-mark">⋯</span></div>
+    <div class="shop-catalog-label"><span>{% translate "COLLECTION DU MOMENT" %}</span><b>{% translate "Exemple de boutique" %}</b></div>
     <div class="shop-hero-products">
-      <article class="shop-hero-product"><div class="shop-product-art shop-dress" aria-hidden="true"><span>👗</span><i>FAIT AU CAMEROUN</i></div><strong>Robe en wax</strong><small>Tailles disponibles</small><b>12 500 F</b></article>
-      <article class="shop-hero-product"><div class="shop-product-art shop-bag" aria-hidden="true"><span>👜</span><i>PIÈCE ARTISANALE</i></div><strong>Sac artisanal</strong><small>Plusieurs couleurs</small><b>8 000 F</b></article>
+      <article class="shop-hero-product"><div class="shop-product-art shop-dress" aria-hidden="true"><span>👗</span><i>{% translate "FAIT AU CAMEROUN" %}</i></div><strong>{% translate "Robe en wax" %}</strong><small>{% translate "Tailles disponibles" %}</small><b>12 500 F</b></article>
+      <article class="shop-hero-product"><div class="shop-product-art shop-bag" aria-hidden="true"><span>👜</span><i>{% translate "PIÈCE ARTISANALE" %}</i></div><strong>{% translate "Sac artisanal" %}</strong><small>{% translate "Plusieurs couleurs" %}</small><b>8 000 F</b></article>
     </div>
-    <div class="shop-device-wa"><span aria-hidden="true">◉</span> Écrire à la boutique</div>
-    <small class="shop-device-caption">Maquette · Produits et prix fictifs</small>
+    <div class="shop-device-wa"><span aria-hidden="true">◉</span> {% translate "Écrire à la boutique" %}</div>
+    <small class="shop-device-caption">{% translate "Maquette · Produits et prix fictifs" %}</small>
   </div>
-  <span class="shop-float-tag">📱 Lisible sur téléphone</span>
+  <span class="shop-float-tag">📱 {% translate "Lisible sur téléphone" %}</span>
 </div>
 {% endblock %}
 {% block top_cta %}
@@ -68,8 +68,8 @@
   @media(max-width:600px){.shop-sales-page .sales-grid{grid-template-columns:1fr;gap:.9rem}.shop-sales-page .sales-card{min-height:0;padding:1.35rem}.shop-hero-products{gap:.5rem}.shop-product-art{min-height:110px}.shop-float-tag{font-size:.65rem}}
 </style>
 <div class="sales-grid">
-  <section class="sales-card"><h2>Une boutique facile à parcourir</h2><p>Réunis tes produits, leurs photos, leurs prix et tes coordonnées sur une page que tu peux partager par WhatsApp, Facebook ou Instagram.</p><ul><li>Un catalogue lisible sur téléphone.</li><li>Des fiches produits avec prix et visuels.</li><li>Un bouton pour écrire directement à ton commerce.</li></ul></section>
-  <section class="sales-card"><h2>Un échange direct avec tes clients</h2><p>Le client te contacte sur WhatsApp. Tu confirmes la disponibilité, puis vous convenez ensemble du paiement et du retrait ou de la livraison.</p><p class="sales-note">La fiche catalogue E-Shelle ne réalise pas automatiquement le paiement ni la livraison. Pour un site e-commerce avec panier et fonctions spécifiques, demande une étude et un devis.</p><a class="sales-cta" href="{% url 'services:configurateur' %}">Étudier un site e-commerce sur mesure</a></section>
+  <section class="sales-card"><h2>{% translate "Une boutique facile à parcourir" %}</h2><p>{% translate "Réunis tes produits, leurs photos, leurs prix et tes coordonnées sur une page que tu peux partager par WhatsApp, Facebook ou Instagram." %}</p><ul><li>{% translate "Un catalogue lisible sur téléphone." %}</li><li>{% translate "Des fiches produits avec prix et visuels." %}</li><li>{% translate "Un bouton pour écrire directement à ton commerce." %}</li></ul></section>
+  <section class="sales-card"><h2>{% translate "Un échange direct avec tes clients" %}</h2><p>{% translate "Le client te contacte sur WhatsApp. Tu confirmes la disponibilité, puis vous convenez ensemble du paiement et du retrait ou de la livraison." %}</p><p class="sales-note">{% translate "La fiche catalogue E-Shelle ne réalise pas automatiquement le paiement ni la livraison. Pour un site e-commerce avec panier et fonctions spécifiques, demande une étude et un devis." %}</p><a class="sales-cta" href="{% url 'services:configurateur' %}">{% translate "Étudier un site e-commerce sur mesure" %}</a></section>
 </div>
 <div class="sales-cta-wrap"><a class="sales-cta" href="{% url 'business:onboarding' %}?plan=free">{% if LANGUAGE_CODE == 'en' %}Create my free profile →{% else %}Créer ma fiche gratuite →{% endif %}</a></div>
 {% endblock %}

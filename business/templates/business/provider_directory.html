@@ -77,7 +77,10 @@
                   <p class="provider-directory__module">{{ entry.module }}</p>
                   <h3><a href="{{ entry.url }}">{{ entry.name }}</a></h3>
                   {% if entry.location %}<p class="provider-directory__location">{{ entry.location }}</p>{% endif %}
-                  {% if entry.description %}<p class="provider-directory__description">{{ entry.description|striptags|truncatewords:23 }}</p>{% endif %}
+                  {% if entry.description %}
+                    {% if LANGUAGE_CODE == 'en' and entry.french_only_description %}{% include "partials/french_only.html" %}{% endif %}
+                    <p class="provider-directory__description"{% if LANGUAGE_CODE == 'en' and entry.french_only_description %} lang="fr"{% endif %}>{{ entry.description|striptags|truncatewords:23 }}</p>
+                  {% endif %}
                   <span class="provider-directory__card-action" aria-hidden="true">{% if LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %} →</span>
                 </div>
               </article>

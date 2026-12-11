@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -15,7 +16,7 @@ from whatsapp_commerce.offer_tracking import offer_connection
 from .channels import CHANNEL_GUIDES, make_draft
 from .forms import BriefForm, ChannelsForm, FacebookDraftForm, PostForm, PublishForm
 from .models import Channel, EditorialBrief, SocialPost, Stage
-from .offers import current_offer, offer_warning, photo_urls, tracked_url
+from .offers import current_offer, find_offer, offer_warning, photo_urls, tracked_url
 from .publishing import mark_published, prepare_facebook_draft
 
 
@@ -50,8 +51,13 @@ def briefs(request):
 @never_cache
 def new_brief(request):
     initial = {}
+    if request.method != "POST":
+        offer = find_offer(request.user, request.GET.get("offer", "")[:32])
+        if offer:
+            initial["offer"] = offer.key
     campaign_id = request.GET.get("adgen", "")
-    if request.method != "POST" and campaign_id.isascii() and campaign_id.isdecimal() and len(campaign_id) <= 18:
+    if (request.method != "POST" and not initial and campaign_id.isascii()
+            and campaign_id.isdecimal() and len(campaign_id) <= 18):
         campaign = AdCampaign.objects.filter(user=request.user, pk=int(campaign_id)).first()
         if campaign:
             initial = {
@@ -77,7 +83,9 @@ def new_brief(request):
                 brief.offer_id = form.selected_offer.pk
             brief.save()
             seed_channels(brief, form.cleaned_data["channels"])
-        messages.success(request, "Brief enregistré.")
+        messages.success(request, _("Brief enregistré."))
+        if request.POST.get("action") == "week":
+            return redirect("social_studio:week", pk=brief.pk)
         return redirect("social_studio:brief", pk=brief.pk)
     return render(request, "social_studio/brief.html", {"form": form})
 
@@ -102,7 +110,7 @@ def brief_detail(request, pk):
     form = BriefForm(request.POST if request.method == "POST" else None, instance=brief, owner=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Brief mis à jour.")
+        messages.success(request, _("Brief mis à jour."))
         return redirect("social_studio:brief", pk=pk)
     return render(request, "social_studio/brief.html", brief_context(brief, form))
 
@@ -116,7 +124,7 @@ def add_channels(request, pk):
         form = ChannelsForm(request.POST, existing=set(brief.posts.values_list("channel", flat=True)))
         if form.is_valid():
             seed_channels(brief, form.cleaned_data["channels"])
-            messages.success(request, "Les brouillons sont prêts à relire.")
+            messages.success(request, _("Les brouillons sont prêts à relire."))
             return redirect("social_studio:brief", pk=pk)
     context = brief_context(brief, BriefForm(instance=brief, owner=request.user), form)
     return render(request, "social_studio/brief.html", context, status=400)

@@ -379,6 +379,34 @@ class BusinessWhatsAppTests(TestCase):
 		self.assertSetEqual(set(group.businesses_participants.all()), {shop})
 		self.assertTrue(accepted["reached"])
 
+	@patch("whatsapp_commerce.onboarding._request_meta")
+	@patch("whatsapp_commerce.onboarding._exchange_signup_code", return_value="test-token")
+	def test_coexistence_resolves_existing_phone_and_subscribes_without_registration(self, exchange, meta):
+		meta.side_effect = [
+			{"data": [{
+				"id": "654321",
+				"is_on_biz_app": True,
+				"platform_type": "CLOUD_API",
+				"display_phone_number": "+237 680 625 082",
+			}]},
+			{"success": True},
+		]
+
+		connection, active = connect_business(
+			self.business, code="one-time-code", waba_id="123456",
+			phone_number_id="", meta_business_id="", pin="", coexistence=True,
+		)
+
+		exchange.assert_called_once_with("one-time-code")
+		self.assertTrue(active)
+		self.assertTrue(connection.phone_registered)
+		self.assertEqual(connection.phone_number_id, "654321")
+		self.assertEqual(connection.display_phone_number, "+237 680 625 082")
+		self.assertEqual(
+			[call.args for call in meta.call_args_list],
+			[("GET", "123456/phone_numbers"), ("POST", "123456/subscribed_apps")],
+		)
+
 	@patch("whatsapp_commerce.onboarding.requests.request")
 	def test_embedded_signup_exchanges_token_registers_and_subscribes(self, request):
 		responses = []

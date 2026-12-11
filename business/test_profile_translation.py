@@ -1,5 +1,6 @@
 import json
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
@@ -25,6 +26,52 @@ class ProfileTranslationTests(TestCase):
         response = self.client.get(edit_url, HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(response, self.url)
         self.assertContains(response, "Suggest English wording with AI")
+        self.assertContains(response, 'name="whatsapp" value="" type="tel" required')
+
+    def test_owner_forms_require_a_valid_explicit_whatsapp_number(self):
+        data = {"name": "Studio local", "country": "CM", "city": "Douala", "phone": "+237222123456"}
+        for whatsapp in ("", "https://example.test", "+237 68"):
+            response = self.client.post(reverse("business:onboarding"), {**data, "whatsapp": whatsapp})
+            self.assertContains(response, "Renseigne un numéro WhatsApp valide")
+        self.assertFalse(BusinessProfile.objects.filter(owner=self.owner).exists())
+
+        profile = BusinessProfile.objects.create(owner=self.owner, **{**data, "country": "Cameroun"}, whatsapp="+237680625082")
+        response = self.client.post(reverse("business:business_edit", args=[profile.pk]), data, HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Enter a valid WhatsApp number")
+        profile.refresh_from_db()
+        self.assertEqual(profile.whatsapp, "+237680625082")
+
+    @patch("business.profile_translation.cache.add", return_value=True)
+    @patch("business.profile_translation.call_llm", return_value='{"description":"Local services for every business."}')
+    def test_generated_english_profile_displays_and_uses_the_saved_whatsapp_number(self, llm, reserve):
+        description = "Services locaux pour les entreprises."
+        number = "+237 680 625 082"
+        suggestions = self.client.post(self.url, {"description": description, "whatsapp": number}).json()["suggestions"]
+        self.assertEqual(json.loads(llm.call_args.args[1]), {"description": description})
+
+        response = self.client.post(reverse("business:onboarding"), {
+            "name": "Studio local", "module": "services", "country": "CM", "city": "Douala",
+            "phone": "+237222123456", "whatsapp": number, "description": description, **suggestions,
+        })
+        self.assertEqual(response.status_code, 302)
+        profile = BusinessProfile.objects.get(owner=self.owner)
+        self.assertEqual(profile.whatsapp, "+237680625082")
+        profile.catalog_items.create(title="Service")
+
+        visitor = Client()
+        form_url = reverse("business:whatsapp_consent", args=[profile.public_slug], query={"lang": "en"})
+        english = visitor.get(profile.get_absolute_url(), {"lang": "en"}, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(english, "Local services for every business.")
+        self.assertContains(english, "WhatsApp <bdi dir=\"ltr\">+237680625082</bdi>")
+        self.assertContains(english, f'action="{form_url}"')
+        french = visitor.get(profile.get_absolute_url(), {"lang": "fr"})
+        self.assertContains(french, "WhatsApp <bdi dir=\"ltr\">+237680625082</bdi>")
+
+        click = visitor.post(form_url, {"phone": "+237699000077", "consent_service": "on"}, HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertEqual(click.status_code, 302)
+        target = urlsplit(click.url)
+        self.assertEqual((target.netloc, target.path), ("wa.me", "/237680625082"))
+        self.assertTrue(parse_qs(target.query)["text"][0].startswith("Hello Studio local"))
 
     @patch("business.profile_translation.cache.add", return_value=True)
     @patch("business.profile_translation.call_llm")

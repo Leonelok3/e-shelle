@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django.core.paginator import InvalidPage, Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -99,12 +100,14 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
                 "name": row.display_title, "url": offer_path(business.public_slug, row.pk),
                 "description": row.display_description, "detail": catalogue_price_label(label, catalogue_price(label)),
                 "image_url": row.image_url,
+                "french_only_title": row.french_only_title, "french_only_description": row.french_only_description,
             })
         else:
             image = row.promo_image or row.logo
             entries.append({
                 "name": row.display_name, "url": row.get_absolute_url(), "description": row.display_description,
                 "module": row.display_module, "location": row.display_location, "image_url": image.url if image else "",
+                "french_only_description": row.french_only_description,
             })
     context = {
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
@@ -266,7 +269,7 @@ def render_restaurant_order(request, business, *, back_url=""):
             )
     if request.method == "POST" and form.is_valid():
         if any(key not in offers and request.POST[key] not in {"", "0"} for key in request.POST if key.startswith("qty-")):
-            form.add_error(None, "Un plat sélectionné est devenu indisponible. Vérifie la carte.")
+            form.add_error(None, _("Un plat sélectionné est devenu indisponible. Vérifie la carte."))
         else:
             lines = []
             totals = defaultdict(Decimal)
@@ -279,13 +282,14 @@ def render_restaurant_order(request, business, *, back_url=""):
             total = " + ".join(format_price(amount, currency) for currency, amount in totals.items())
             intro = "Hello, I would like to order:" if english else "Bonjour, je souhaite commander :"
             closing = "Please confirm availability." if english else "Merci de me confirmer la disponibilité."
-            message = "\n".join([intro, *lines, "", f"Total : {total}", closing])
+            total_label = f"Total: {total}" if english else f"Total : {total}"
+            message = "\n".join([intro, *lines, "", total_label, closing])
             if not lines:
-                form.add_error(None, "Choisis une quantité pour au moins un plat.")
+                form.add_error(None, _("Choisis une quantité pour au moins un plat."))
             elif demo:
                 preview_message = message
             elif len(whatsapp_url(message, number)) > 4000:
-                form.add_error(None, "La commande est trop longue. Réduis le nombre de plats différents.")
+                form.add_error(None, _("La commande est trop longue. Réduis le nombre de plats différents."))
             else:
                 return redirect(whatsapp_url(message, number))
     return render(request, "business/restaurant_order.html", {

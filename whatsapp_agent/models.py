@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django.db import models
 
 
@@ -71,11 +72,11 @@ class Campagne(models.Model):
     STATUT_ANNULEE = "annulee"
 
     STATUTS = [
-        (STATUT_BROUILLON, "Brouillon"),
-        (STATUT_VALIDEE, "Validee"),
-        (STATUT_EN_COURS, "En cours"),
-        (STATUT_TERMINEE, "Terminee"),
-        (STATUT_ANNULEE, "Annulee"),
+        (STATUT_BROUILLON, _("Brouillon")),
+        (STATUT_VALIDEE, _("Validee")),
+        (STATUT_EN_COURS, _("En cours")),
+        (STATUT_TERMINEE, _("Terminee")),
+        (STATUT_ANNULEE, _("Annulee")),
     ]
 
     nom = models.CharField(max_length=200)
@@ -88,13 +89,13 @@ class Campagne(models.Model):
         related_name="whatsapp_campaigns",
     )
     message_template = models.TextField(
-        help_text="Message a envoyer. Utilise {{prenom}} pour personnaliser."
+        help_text=_("Message a envoyer. Utilise {{prenom}} pour personnaliser.")
     )
     consent_type = models.CharField(
         max_length=16,
         choices=CONSENT_TYPES,
         default=CONSENT_MARKETING,
-        verbose_name="Type de consentement requis",
+        verbose_name=_("Type de consentement requis"),
     )
     audience_interest = models.CharField(max_length=180, blank=True)
     price_charged = models.IntegerField(default=10000)
@@ -199,11 +200,11 @@ class MessageEnvoi(models.Model):
     STATUT_ECHEC = "echec"
 
     STATUTS = [
-        (STATUT_EN_ATTENTE, "En attente"),
-        (STATUT_ENVOYE, "Envoye"),
-        (STATUT_LIVRE, "Livre"),
-        (STATUT_LU, "Lu"),
-        (STATUT_ECHEC, "Echec"),
+        (STATUT_EN_ATTENTE, _("En attente")),
+        (STATUT_ENVOYE, _("Envoye")),
+        (STATUT_LIVRE, _("Livre")),
+        (STATUT_LU, _("Lu")),
+        (STATUT_ECHEC, _("Echec")),
     ]
 
     campagne = models.ForeignKey(Campagne, on_delete=models.CASCADE, related_name="messages")
@@ -302,7 +303,7 @@ class ConversationWhatsApp(models.Model):
 
     STATUTS = [
         (STATUT_NOUVEAU, "Nouveau"),
-        (STATUT_EN_COURS, "En cours"),
+        (STATUT_EN_COURS, _("En cours")),
         (STATUT_INTERESSE, "🔥 Intéressé"),
         (STATUT_QUALIFIE, "⭐ Qualifié"),
         (STATUT_CONVERTI, "✅ Converti / Vendu"),
@@ -388,13 +389,13 @@ class MessageWhatsApp(models.Model):
     STATUT_ECHEC = "echec"
 
     STATUTS = [
-        (STATUT_EN_ATTENTE, "En attente"),
-        (STATUT_ENVOYE, "Envoye"),
-        (STATUT_LIVRE, "Livre"),
-        (STATUT_LU, "Lu"),
+        (STATUT_EN_ATTENTE, _("En attente")),
+        (STATUT_ENVOYE, _("Envoye")),
+        (STATUT_LIVRE, _("Livre")),
+        (STATUT_LU, _("Lu")),
         (STATUT_RECU, "Recu"),
         (STATUT_SIMULATION, "Simulation"),
-        (STATUT_ECHEC, "Echec"),
+        (STATUT_ECHEC, _("Echec")),
     ]
 
     conversation = models.ForeignKey(
@@ -505,13 +506,13 @@ class WhatsAppCall(models.Model):
     STATUS_ENDED = "ended"
     STATUS_FAILED = "failed"
     STATUSES = [
-        (STATUS_PENDING, "En attente"),
+        (STATUS_PENDING, _("En attente")),
         (STATUS_RINGING, "Sonnerie"),
         (STATUS_CONNECTING, "Connexion"),
-        (STATUS_ACTIVE, "En cours"),
+        (STATUS_ACTIVE, _("En cours")),
         (STATUS_REJECTED, "Refuse"),
         (STATUS_ENDED, "Termine"),
-        (STATUS_FAILED, "Echec"),
+        (STATUS_FAILED, _("Echec")),
     ]
 
     conversation = models.ForeignKey(ConversationWhatsApp, on_delete=models.CASCADE, related_name="calls")

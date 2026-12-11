@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load socialaccount %}
 
-{% block title %}{% if listing_signup %}{% if LANGUAGE_CODE == 'en' %}Create your account to publish your listing{% else %}Créer ton compte pour publier ta fiche{% endif %}{% else %}S'inscrire{% endif %} — {% if request.is_canada_space %}E-Shelle Canada{% else %}E-Shelle{% endif %}{% endblock %}
+{% block title %}{% if listing_signup %}{% if LANGUAGE_CODE == 'en' %}Create your account to publish your listing{% else %}Créer ton compte pour publier ta fiche{% endif %}{% else %}{% translate "S'inscrire" %}{% endif %} — {% if request.is_canada_space %}E-Shelle Canada{% else %}E-Shelle{% endif %}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block navbar %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -31,19 +32,19 @@
       <div style="background:rgba(46,125,50,.1);border:1px solid rgba(46,125,50,.25);border-radius:var(--radius-xl);padding:2rem;max-width:300px;margin:0 auto">
         <div style="font-size:2.5rem;margin-bottom:1rem">🚀</div>
         <h3 style="font-family:var(--font-display);font-size:1.15rem;font-weight:700;margin-bottom:.5rem">
-          {% if plan == 'pro' %}Plan Pro — 7 jours gratuits{% else %}Compte Starter — Gratuit{% endif %}
+          {% if plan == 'pro' %}{% translate "Plan Pro — 7 jours gratuits" %}{% else %}{% translate "Compte Starter — Gratuit" %}{% endif %}
         </h3>
         <p style="color:var(--text-secondary);font-size:.85rem;line-height:1.6;margin-bottom:1.5rem">
           {% if plan == 'pro' %}
-            Accès complet à toutes les fonctionnalités pendant 7 jours sans engagement.
+            {% translate "Accès complet à toutes les fonctionnalités pendant 7 jours sans engagement." %}
           {% else %}
-            Commence gratuitement, passe Pro quand tu es prêt.
+            {% translate "Commence gratuitement, passe Pro quand tu es prêt." %}
           {% endif %}
         </p>
         <div style="display:flex;flex-direction:column;gap:.6rem;text-align:left">
-          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> 500+ entrepreneurs inscrits</div>
-          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> Inscription en 30 secondes</div>
-          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> Sans carte bancaire</div>
+          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> {% translate "500+ entrepreneurs inscrits" %}</div>
+          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> {% translate "Inscription en 30 secondes" %}</div>
+          <div style="display:flex;align-items:center;gap:.5rem;color:var(--text-secondary);font-size:.82rem"><span style="color:#4CAF50;font-weight:700">✓</span> {% translate "Sans carte bancaire" %}</div>
         </div>
       </div>
     </div>
@@ -64,6 +65,8 @@
         {% if LANGUAGE_CODE == 'en' %}{% if request.is_canada_space %}Start your preparation and Canada pathway with E-Shelle Canada.{% else %}Join entrepreneurs across Africa on E-Shelle{% endif %}{% else %}{% if request.is_canada_space %}Commencez votre préparation et votre parcours Canada avec E-Shelle Canada.{% else %}Rejoins 500+ entrepreneurs africains sur E-Shelle{% endif %}{% endif %}
       </p>
 
+      {% include "partials/language_switcher.html" %}
+
       {# ── Boutons sociaux ── #}
       {% if social_google_enabled %}
       <div class="social-btns">
@@ -74,7 +77,7 @@
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
-          <span>S'inscrire avec Google</span>
+          <span>{% translate "S'inscrire avec Google" %}</span>
         </a>
       </div>
       {% endif %}
@@ -134,7 +137,7 @@
             <label class="form-label">{% if LANGUAGE_CODE == 'en' %}Password{% else %}Mot de passe{% endif %} <span style="color:#EF5350">*</span></label>
             <div class="input-password-wrap">
               <input type="password" name="password1" id="pwd1" class="form-control" placeholder="{% if LANGUAGE_CODE == 'en' %}At least 8 characters{% else %}Min. 8 caractères{% endif %}" required autocomplete="new-password">
-              <button type="button" class="toggle-password" onclick="togglePwd('pwd1')" title="Afficher">
+              <button type="button" class="toggle-password" onclick="togglePwd('pwd1')" title="{% translate "Afficher" %}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
@@ -143,7 +146,7 @@
             <label class="form-label">{% if LANGUAGE_CODE == 'en' %}Confirm password{% else %}Confirmer{% endif %} <span style="color:#EF5350">*</span></label>
             <div class="input-password-wrap">
               <input type="password" name="password2" id="pwd2" class="form-control" placeholder="{% if LANGUAGE_CODE == 'en' %}Repeat password{% else %}Répéter{% endif %}" required autocomplete="new-password">
-              <button type="button" class="toggle-password" onclick="togglePwd('pwd2')" title="Afficher">
+              <button type="button" class="toggle-password" onclick="togglePwd('pwd2')" title="{% translate "Afficher" %}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
@@ -160,7 +163,7 @@
         </button>
 
         <p style="font-size:.75rem;color:var(--text-muted);text-align:center;margin-top:.75rem">
-          En t'inscrivant, tu acceptes nos <a href="{% url 'cgu' %}" style="color:var(--primary-light)">conditions d'utilisation</a>.
+          {% translate "En t'inscrivant, tu acceptes nos" %} <a href="{% url 'cgu' %}" style="color:var(--primary-light)">{% translate "conditions d'utilisation" %}</a>.
         </p>
       </form>
       {% if listing_signup %}

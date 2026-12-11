@@ -533,13 +533,20 @@ REGLES:
 
         numero = conversation.contact.numero
         result = WhatsAppService.envoyer_message(numero, texte)
+        simulation = settings.WHATSAPP_DRY_RUN and result.get("success", False)
+        message_status = MessageWhatsApp.STATUT_ECHEC
+        if simulation:
+            message_status = MessageWhatsApp.STATUT_SIMULATION
+        elif result.get("success"):
+            message_status = MessageWhatsApp.STATUT_ENVOYE
 
         msg = MessageWhatsApp.objects.create(
             conversation=conversation,
             direction=MessageWhatsApp.DIRECTION_SORTANT,
             texte=texte,
             whatsapp_msg_id=result.get("message_id", ""),
-            statut=MessageWhatsApp.STATUT_ENVOYE if result.get("success") else MessageWhatsApp.STATUT_ECHEC,
+            statut=message_status,
+            erreur=result.get("erreur", ""),
             envoye_par=auteur if auteur and auteur.is_authenticated else None,
         )
 
@@ -551,6 +558,7 @@ REGLES:
 
         return {
             "success": result.get("success", False),
+            "simulation": simulation,
             "erreur": result.get("erreur", ""),
             "message_id": msg.id,
             "cree_le": msg.cree_le.strftime("%d/%m/%Y %H:%M"),

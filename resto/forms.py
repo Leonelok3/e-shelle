@@ -3,6 +3,7 @@ E-Shelle Resto — Formulaires
 """
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 from django.utils.text import slugify
 
 from .models import Restaurant, Dish, MenuCategory, City, Neighborhood, FoodCategory, Review
@@ -24,7 +25,7 @@ class RestaurantForm(forms.ModelForm):
             "categories", "opening_time", "closing_time", "status",
         ]
         widgets = {
-            "name": forms.TextInput(attrs={"class": "form-input", "placeholder": "Nom du restaurant"}),
+            "name": forms.TextInput(attrs={"class": "form-input", "placeholder": _("Nom du restaurant")}),
             "description": forms.Textarea(attrs={"class": "form-input", "rows": 3, "placeholder": "Décrivez votre restaurant..."}),
             "address": forms.TextInput(attrs={"class": "form-input", "placeholder": "Ex: Rue de la Réunification, Bastos"}),
             "phone": forms.TextInput(attrs={"class": "form-input", "placeholder": "+237 6XX XX XX XX"}),
@@ -80,13 +81,13 @@ class RestaurantForm(forms.ModelForm):
     def clean_phone(self):
         phone = self.cleaned_data.get("phone", "").strip()
         if phone and not phone.startswith("+237"):
-            raise ValidationError("Le numéro doit commencer par +237.")
+            raise ValidationError(_("Le numéro doit commencer par +237."))
         return phone
 
     def clean_whatsapp(self):
         wa = self.cleaned_data.get("whatsapp", "").strip()
         if wa and not wa.startswith("+237"):
-            raise ValidationError("Le numéro WhatsApp doit commencer par +237.")
+            raise ValidationError(_("Le numéro WhatsApp doit commencer par +237."))
         return wa
 
 
@@ -154,35 +155,35 @@ class RestaurantRegisterForm(forms.Form):
 
     # User fields
     first_name = forms.CharField(
-        max_length=100, label="Prénom",
-        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "Votre prénom"})
+        max_length=100, label=_("Prénom"),
+        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": _("Votre prénom")})
     )
     last_name = forms.CharField(
-        max_length=100, label="Nom",
-        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "Votre nom"})
+        max_length=100, label=_("Nom"),
+        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": _("Votre nom")})
     )
     email = forms.EmailField(
         label="Email",
-        widget=forms.EmailInput(attrs={"class": "form-input", "placeholder": "votre@email.com"})
+        widget=forms.EmailInput(attrs={"class": "form-input", "placeholder": _("votre@email.com")})
     )
     password = forms.CharField(
-        label="Mot de passe",
-        widget=forms.PasswordInput(attrs={"class": "form-input", "placeholder": "Minimum 8 caractères"}),
+        label=_("Mot de passe"),
+        widget=forms.PasswordInput(attrs={"class": "form-input", "placeholder": _("Minimum 8 caractères")}),
         min_length=8,
     )
 
     # Restaurant fields
     restaurant_name = forms.CharField(
-        max_length=200, label="Nom du restaurant",
+        max_length=200, label=_("Nom du restaurant"),
         widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "Chez Mama Fouda"})
     )
     city = forms.ModelChoiceField(
         queryset=City.objects.filter(is_active=True),
-        label="Ville",
+        label=_("Ville"),
         widget=forms.Select(attrs={"class": "form-input"}),
     )
     phone = forms.CharField(
-        max_length=20, label="Téléphone",
+        max_length=20, label=_("Téléphone"),
         widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "+237 6XX XX XX XX"})
     )
     whatsapp = forms.CharField(
@@ -190,28 +191,28 @@ class RestaurantRegisterForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "+237 6XX XX XX XX"})
     )
     address = forms.CharField(
-        max_length=300, label="Adresse",
-        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": "Quartier, rue..."})
+        max_length=300, label=_("Adresse"),
+        widget=forms.TextInput(attrs={"class": "form-input", "placeholder": _("Quartier, rue...")})
     )
     opening_time = forms.TimeField(
-        label="Heure d'ouverture",
+        label=_("Heure d'ouverture"),
         widget=forms.TimeInput(attrs={"class": "form-input", "type": "time"})
     )
     closing_time = forms.TimeField(
-        label="Heure de fermeture",
+        label=_("Heure de fermeture"),
         widget=forms.TimeInput(attrs={"class": "form-input", "type": "time"})
     )
 
     def clean_phone(self):
         phone = self.cleaned_data.get("phone", "").strip()
         if not phone.startswith("+237"):
-            raise ValidationError("Le numéro doit commencer par +237.")
+            raise ValidationError(_("Le numéro doit commencer par +237."))
         return phone
 
     def clean_whatsapp(self):
         wa = self.cleaned_data.get("whatsapp", "").strip()
         if not wa.startswith("+237"):
-            raise ValidationError("Le numéro WhatsApp doit commencer par +237.")
+            raise ValidationError(_("Le numéro WhatsApp doit commencer par +237."))
         return wa
 
 
@@ -238,11 +239,11 @@ class ReviewForm(forms.ModelForm):
     def clean_comment(self):
         comment = self.cleaned_data.get("comment", "").strip()
         if len(comment) < 10:
-            raise ValidationError("Votre avis doit contenir au moins 10 caractères.")
+            raise ValidationError(_("Votre avis doit contenir au moins 10 caractères."))
         return comment
 
     def clean_rating(self):
         rating = self.cleaned_data.get("rating")
         if not rating or int(rating) not in range(1, 6):
-            raise ValidationError("Veuillez choisir une note entre 1 et 5 étoiles.")
+            raise ValidationError(_("Veuillez choisir une note entre 1 et 5 étoiles."))
         return rating

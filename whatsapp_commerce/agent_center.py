@@ -51,12 +51,11 @@ class SetupStep:
 def _setup_steps(business, connection, activation, *, eligible, estate, offers, dashboard, inventory, agenda):
     setup = activation["setup"]
     profile = reverse("business:business_edit", args=[business.pk])
-    plan = reverse("business:business_progress", args=[business.pk]) + "#bilan-abonnement"
     connection_url = dashboard + "#whatsapp-connection"
     connection_action = "Ouvrir la connexion WhatsApp"
     connection_detail = " ".join(activation["connection_blockers"])
     if not eligible:
-        connection_url = plan
+        connection_url = reverse("provider_special_offer", query={"business": business.pk, "plan": "business"})
         connection_action = "Voir les formules Business et Premium"
         connection_detail = "Une formule Business ou Premium active est nécessaire pour connecter ton numéro."
     elif connection and connection.status == BusinessWhatsAppConnection.Status.ACTION_REQUIRED:
@@ -72,7 +71,8 @@ def _setup_steps(business, connection, activation, *, eligible, estate, offers, 
     visibility_expired = business.free_visibility_expires_at and business.free_visibility_expires_at <= timezone.now()
     if not business.is_published and (business.is_active or visibility_expired):
         publication_url, publication_action, publication_detail = (
-            plan, "Vérifier le statut de la formule", "Vérifie la durée de visibilité ou le statut de l’abonnement de la fiche.",
+            reverse("business:business_progress", args=[business.pk]) + "#bilan-abonnement",
+            "Vérifier le statut de la formule", "Vérifie la durée de visibilité ou le statut de l’abonnement de la fiche.",
         )
 
     test_action = "Préparer le test WhatsApp"

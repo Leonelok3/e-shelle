@@ -578,7 +578,7 @@ class RestaurantRegisterView(View):
             else:
                 # Check email uniqueness
                 if User.objects.filter(email=cd["email"]).exists():
-                    form.add_error("email", "Un compte avec cet email existe déjà.")
+                    form.add_error("email", "An account with this email address already exists." if request.LANGUAGE_CODE == "en" else "Un compte avec cet email existe déjà.")
                     return render(request, self.template_name, {"form": form})
                 user = User.objects.create_user(
                     username=cd["email"],
@@ -615,8 +615,11 @@ class RestaurantRegisterView(View):
 
             messages.success(
                 request,
-                f"Bienvenue ! Votre restaurant « {restaurant.name} » a été créé. "
-                "Votre essai gratuit de 30 jours est activé."
+                (
+                    f"Welcome! Your restaurant “{restaurant.name}” has been created. Your {trial_days}-day free trial is active."
+                    if request.LANGUAGE_CODE == "en"
+                    else f"Bienvenue ! Votre restaurant « {restaurant.name} » a été créé. Votre essai gratuit de {trial_days} jours est activé."
+                ),
             )
             return redirect("resto:dashboard_home")
 

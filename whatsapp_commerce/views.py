@@ -52,6 +52,7 @@ from .models import (
 	WhatsAppDraftOrder,
 )
 from .onboarding import (
+	COEXISTENCE_FINISH_EVENT,
 	EXISTING_WABA_ID,
 	EXISTING_WABA_TARGET_BUSINESS_ID,
 	EXISTING_WABA_TARGET_PUBLIC_SLUG,
@@ -750,6 +751,8 @@ def complete_business_connection(request, business_id):
 
 	session = request.session.get("wa_embedded_signup", {})
 	state = data.get("state", "")
+	event = data.get("event")
+	coexistence = event == COEXISTENCE_FINISH_EVENT
 	try:
 		issued_at = int(session.get("issued_at", 0)) if isinstance(session, dict) else 0
 	except (TypeError, ValueError):
@@ -759,14 +762,14 @@ def complete_business_connection(request, business_id):
 		or session.get("business_id") != business.pk
 		or not secrets.compare_digest(str(session.get("state", "")), str(state))
 		or int(time.time()) - issued_at > 900
-		or data.get("event") != "FINISH"
+		or event not in ("FINISH", COEXISTENCE_FINISH_EVENT)
 	):
 		return JsonResponse({"error": "Cette session Meta a expiré. Relancez la connexion."}, status=403)
 
 	try:
-		if not paid:
+		trial = trial_for(business) if not paid else None
+		if trial is not None and not coexistence:
 			phone_id = data.get("phone_number_id", "")
-			trial = trial_for(business)
 			if phone_id == settings.WHATSAPP_PHONE_ID or (trial.phone_number_id and trial.phone_number_id != phone_id):
 				raise MetaOnboardingError("Ce numéro ne peut pas être associé à cet essai.")
 		connection, ready = connect_business(
@@ -776,6 +779,7 @@ def complete_business_connection(request, business_id):
 			phone_number_id=data.get("phone_number_id", ""),
 			meta_business_id=data.get("business_id", ""),
 			pin=data.get("pin", ""),
+			**({"coexistence": True, "trial": trial} if coexistence else {}),
 		)
 	except MetaOnboardingError as exc:
 		referral_id = session.get("provider_referral_id")

@@ -73,8 +73,8 @@
             <input name="phone" value="{{ profile_data.phone }}" id="phone-input" required autocomplete="tel" inputmode="tel" placeholder="{% if LANGUAGE_CODE == 'en' %}+ Country code and number{% else %}+ Indicatif du pays et numéro{% endif %}">
           </div>
           <div class="onboarding-field">
-            <label for="whatsapp-input">WhatsApp <span>{% if LANGUAGE_CODE == 'en' %}(optional){% else %}(facultatif){% endif %}</span></label>
-            <input name="whatsapp" value="{{ profile_data.whatsapp }}" id="whatsapp-input" autocomplete="tel" inputmode="tel" placeholder="{% if LANGUAGE_CODE == 'en' %}+ Country code and number{% else %}+ Indicatif du pays et numéro{% endif %}">
+            <label for="whatsapp-input">WhatsApp *</label>
+            <input name="whatsapp" value="{{ profile_data.whatsapp }}" id="whatsapp-input" type="tel" required autocomplete="tel" maxlength="40" placeholder="{% if LANGUAGE_CODE == 'en' %}+ Country code and number{% else %}+ Indicatif du pays et numéro{% endif %}">
           </div>
         </div>
         <p class="onboarding-hint">{% if LANGUAGE_CODE == 'en' %}Customers contact you directly. You agree with them on payment and delivery.{% else %}Le client te contacte directement. Vous vous arrangez ensemble pour le paiement et la livraison.{% endif %}</p>

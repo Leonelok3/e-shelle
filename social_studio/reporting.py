@@ -1,6 +1,7 @@
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.utils.translation import gettext as _
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
 from django.shortcuts import render
@@ -51,14 +52,14 @@ def activity(posts, since, until):
 
 def recommend(totals, best):
     if totals["clicks"] < 5 and not (totals["paid"] or totals["bookings"]):
-        return "Les données sont encore limitées. Teste le lien suivi et continue à le diffuser avant de comparer les contenus."
+        return _("Les données sont encore limitées. Teste le lien suivi et continue à le diffuser avant de comparer les contenus.")
     if totals["clicks"] >= 5 and not totals["conversations"]:
-        return "Des personnes cliquent sur WhatsApp. Demande à quelqu’un de tester le parcours jusqu’à l’envoi du message."
+        return _("Des personnes cliquent sur WhatsApp. Demande à quelqu’un de tester le parcours jusqu’à l’envoi du message.")
     if totals["conversations"] >= 3 and not (totals["paid"] or totals["bookings"]):
-        return "Les contenus déclenchent des conversations. Vérifie le prix et le parcours de paiement ou de réservation."
+        return _("Les contenus déclenchent des conversations. Vérifie le prix et le parcours de paiement ou de réservation.")
     if best and best["paid"] + best["bookings"]:
-        return "Reprends l’accroche du contenu qui a généré le plus de résultats confirmés et teste une deuxième version."
-    return "Continue la collecte pour comparer les résultats confirmés sur une semaine complète."
+        return _("Reprends l’accroche du contenu qui a généré le plus de résultats confirmés et teste une deuxième version.")
+    return _("Continue la collecte pour comparer les résultats confirmés sur une semaine complète.")
 
 
 def week_start(raw):

@@ -25,16 +25,6 @@
     };
     openConnection();
     window.addEventListener('hashchange', openConnection);
-
-    const track = document.querySelector('.es-redesign-track');
-    if (!track || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0].isIntersecting) return;
-      track.classList.add('es-redesign-track-visible');
-      observer.disconnect();
-    });
-    track.classList.add('es-redesign-track-animated');
-    observer.observe(track);
   })();
 
   (() => {

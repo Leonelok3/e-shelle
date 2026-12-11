@@ -1,18 +1,48 @@
 {% extends "social_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Plan de campagne" %} · Studio Social · E-Shelle{% endblock %}
 {% block studio_content %}
-<p class="social-return"><a href="{% url 'social_studio:brief' brief.pk %}">← Retour au brief</a></p>
+<p class="social-return"><a href="{% url 'social_studio:brief' brief.pk %}">← {% translate "Retour au brief" %}</a></p>
 <header class="social-hero">
   <div>
-    <h1>Préparer une semaine</h1>
-    <p>{{ brief.title }} · Une offre, une démonstration et une relance à relire avant diffusion.</p>
+    <h1>{% translate "Plan de campagne" %}</h1>
+    <p>{{ brief.title }} · {% translate "Prépare une semaine de contenu pour présenter ton offre, la montrer en action et relancer tes clients." %}</p>
   </div>
 </header>
 <div class="social-editor">
   <form class="social-panel social-form" method="post">
     {% csrf_token %}
+    <h2>{% translate "Configurer la semaine" %}</h2>
     {{ form.as_div }}
-    <p class="social-note">Fuseau horaire {{ studio_timezone }}. Les trois créneaux sont créés à l’état En rédaction.</p>
-    <button class="social-button social-primary" type="submit">Créer les trois brouillons</button>
+    <p class="social-note">{% blocktranslate with zone=studio_timezone %}Fuseau horaire {{ zone }}. Les trois contenus seront enregistrés en brouillon pour relecture.{% endblocktranslate %}</p>
+    <div class="social-form-actions">
+      <button class="social-button" type="submit" name="action" value="preview">{% translate "Aperçu du planning" %}</button>
+      <button class="social-button social-primary" type="submit">{% translate "Créer les trois brouillons" %}</button>
+    </div>
   </form>
+  <aside class="social-panel social-week-summary" aria-labelledby="social-week-title">
+    <h2 id="social-week-title">{% if preview %}{% translate "Aperçu des créneaux" %}{% else %}{% translate "Contenus à préparer" %}{% endif %}</h2>
+    {% if brief.objective %}<p><strong>{% translate "Objectif" %}</strong> · {{ brief.objective }}</p>{% endif %}
+    {% if preview %}
+      <ol aria-live="polite">
+        {% for slot in preview %}
+          <li>
+            <strong>{{ slot.label }}</strong>
+            <small>{{ slot.channel.label }} · <time datetime="{{ slot.scheduled_at|date:'c' }}">{{ slot.scheduled_at|date:"D j M, H:i" }}</time></small>
+            <p>{{ slot.objective }}</p>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <ol>
+        {% for key, label, clock, objective in slots %}
+          <li><strong>{{ label }}</strong><p>{{ objective }}</p></li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+    {% if offer %}
+      <a class="social-button" href="{% url 'adgen:create' %}?offer={{ offer.key }}">{% translate "Créer une vidéo dans AdGen" %}</a>
+    {% endif %}
+  </aside>
 </div>
 {% endblock %}

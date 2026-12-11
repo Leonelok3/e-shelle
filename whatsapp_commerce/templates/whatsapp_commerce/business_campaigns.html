@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load i18n %}
+{% load static %}
 
-{% block title %}Campagnes WhatsApp de mon entreprise | E-Shelle{% endblock %}
+{% block title %}{% translate "Campagnes WhatsApp de mon entreprise | E-Shelle" %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=laterite">
@@ -14,13 +15,13 @@
     <header class="wa-campaigns-hero">
       <div class="wa-campaigns-hero-copy">
         {% if business %}
-          <a href="{% url 'whatsapp_commerce:campaigns_home' %}" class="wa-campaigns-back">← Mes entreprises</a>
-          <h1>Campagnes WhatsApp</h1>
+          <a href="{% url 'whatsapp_commerce:campaigns_home' %}" class="wa-campaigns-back">{% translate "← Mes entreprises" %}</a>
+          <h1>{% translate "Campagnes WhatsApp" %}</h1>
           <p class="wa-campaigns-company">{{ business.display_name }}</p>
-          <p>Importez vos contacts, choisissez un modèle Meta approuvé et suivez les résultats de vos envois.</p>
+          <p>{% translate "Importez vos contacts, choisissez un modèle Meta approuvé et suivez les résultats de vos envois." %}</p>
         {% else %}
-          <h1>Mes campagnes WhatsApp</h1>
-          <p>Choisissez une entreprise reliée à WhatsApp Business pour gérer ses campagnes.</p>
+          <h1>{% translate "Mes campagnes WhatsApp" %}</h1>
+          <p>{% translate "Choisissez une entreprise reliée à WhatsApp Business pour gérer ses campagnes." %}</p>
         {% endif %}
       </div>
     </header>
@@ -29,19 +30,19 @@
 
     {% if not business %}
       {% if business_rows %}
-        <section class="wa-campaigns-grid" aria-label="Mes entreprises">
+        <section class="wa-campaigns-grid" aria-label="{% translate "Mes entreprises" %}">
           {% for row in business_rows %}
             <article class="wa-campaigns-card wa-campaigns-business">
               <header class="wa-campaigns-card-heading">
                 <h2>{{ row.business.display_name }}</h2>
                 <span class="wa-campaigns-status {% if row.connection %}wa-campaigns-status-success{% else %}wa-campaigns-status-waiting{% endif %}">
-                  {% if row.connection %}WhatsApp connecté{% else %}WhatsApp à connecter{% endif %}
+                  {% if row.connection %}{% translate "WhatsApp connecté" %}{% else %}{% translate "WhatsApp à connecter" %}{% endif %}
                 </span>
               </header>
               <dl class="wa-campaigns-business-info">
-                <div><dt>Abonnement</dt><dd>{{ row.entitlements.plan|title }}</dd></div>
-                <div><dt>Contacts autorisés</dt><dd>{{ row.eligible_contacts }}</dd></div>
-                <div><dt>Campagnes</dt><dd>{{ row.campaign_count }}</dd></div>
+                <div><dt>{% translate "Abonnement" %}</dt><dd>{{ row.entitlements.plan|title }}</dd></div>
+                <div><dt>{% translate "Contacts autorisés" %}</dt><dd>{{ row.eligible_contacts }}</dd></div>
+                <div><dt>{% translate "Campagnes" %}</dt><dd>{{ row.campaign_count }}</dd></div>
               </dl>
               {% if row.entitlements.can_use_crm and row.connection %}
                 <a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}" class="wa-campaigns-button">{% translate "Gérer les campagnes" %} <span aria-hidden="true">→</span></a>
@@ -49,7 +50,7 @@
                 <a href="{% url 'whatsapp_commerce:business_connect' row.business.pk %}" class="wa-campaigns-button">{% translate "Connecter WhatsApp" %}</a>
                 <p><a href="{% url 'whatsapp_commerce:business_campaigns' row.business.pk %}">{% translate "Historique des campagnes" %}</a></p>
               {% else %}
-                <p class="wa-campaigns-note">Un abonnement Business ou Premium actif donne accès aux campagnes.</p>
+                <p class="wa-campaigns-note">{% translate "Un abonnement Business ou Premium actif donne accès aux campagnes." %}</p>
                 <a href="{% url 'whatsapp_commerce:campaign_trial' row.business.pk %}" class="wa-campaigns-button">{% if LANGUAGE_CODE == "en" %}Try WhatsApp free for 7 days{% else %}Essayer WhatsApp gratuitement 7 jours{% endif %}</a>
               {% endif %}
               <p><a href="{% url 'whatsapp_commerce:managed_campaigns' row.business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
@@ -58,33 +59,32 @@
         </section>
       {% else %}
         <section class="wa-campaigns-card wa-campaigns-empty" aria-labelledby="wa-campaigns-empty-title">
-          <h2 id="wa-campaigns-empty-title">Aucune entreprise associée</h2>
-          <p>Créez une fiche pour gérer les campagnes WhatsApp de votre entreprise.</p>
-          <a class="wa-campaigns-button" href="{% url 'business:onboarding' %}">Créer ma fiche</a>
+          <h2 id="wa-campaigns-empty-title">{% translate "Aucune entreprise associée" %}</h2>
+          <p>{% translate "Créez une fiche pour gérer les campagnes WhatsApp de votre entreprise." %}</p>
+          <a class="wa-campaigns-button" href="{% url 'business:onboarding' %}">{% translate "Créer ma fiche" %}</a>
         </section>
       {% endif %}
     {% else %}
       <p><a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:managed_campaigns' business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
-      <dl class="wa-campaigns-stats" aria-label="Audience et connexion WhatsApp">
+      <dl class="wa-campaigns-stats" aria-label="{% translate "Audience et connexion WhatsApp" %}">
         <div><dt>Contacts</dt><dd>{{ total_contacts }}</dd></div>
-        <div><dt>Contacts consentants</dt><dd>{{ eligible_contacts }}</dd></div>
-        <div><dt>Plafond par campagne</dt><dd>{{ campaign_limit }}</dd></div>
-        <div><dt>WhatsApp Business</dt><dd>{% if connection %}{{ connection.display_phone_number|default:"Connecté" }}{% else %}À connecter{% endif %}</dd></div>
+        <div><dt>{% translate "Contacts consentants" %}</dt><dd>{{ eligible_contacts }}</dd></div>
+        <div><dt>{% translate "Plafond par campagne" %}</dt><dd>{{ campaign_limit }}</dd></div>
+        <div><dt>WhatsApp Business</dt><dd>{% if connection %}{{ connection.display_phone_number|default:"Connecté" }}{% else %}{% translate "À connecter" %}{% endif %}</dd></div>
       </dl>
 
       {% if not entitlements.can_use_crm %}
-        <p class="wa-campaigns-notice" role="alert">Les campagnes sont disponibles avec un abonnement Business ou Premium actif.</p>
+        <p class="wa-campaigns-notice" role="alert">{% translate "Les campagnes sont disponibles avec un abonnement Business ou Premium actif." %}</p>
         <p><a href="{% url 'whatsapp_commerce:campaign_trial' business.pk %}">{% if LANGUAGE_CODE == "en" %}Try WhatsApp free for 7 days{% else %}Essayer WhatsApp gratuitement 7 jours{% endif %}</a></p>
       {% endif %}
       {% if not whatsapp_enabled %}
-        <p class="wa-campaigns-notice" role="alert">Le service WhatsApp Business est momentanément désactivé sur le serveur. Aucun envoi ne sera lancé.</p>
+        <p class="wa-campaigns-notice" role="alert">{% translate "Le service WhatsApp Business est momentanément désactivé sur le serveur. Aucun envoi ne sera lancé." %}</p>
       {% elif not connection %}
         <p class="wa-campaigns-notice" role="alert">
-          Reliez le compte WhatsApp Business de cette entreprise pour accéder à ses modèles Meta.
-          <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">Connecter WhatsApp</a>
+          {% translate "Reliez le compte WhatsApp Business de cette entreprise pour accéder à ses modèles Meta." %}
+          <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">{% translate "Connecter WhatsApp" %}</a>
         </p>
       {% endif %}
-
       {% if entitlements.can_use_crm and whatsapp_enabled and connection %}
         {% if not eligible_contacts %}
           <a class="wa-campaigns-button" href="#import-contacts">{% translate "Importer les contacts" %}</a>
@@ -95,33 +95,33 @@
 
       <div class="wa-campaigns-grid">
         <article class="wa-campaigns-card" id="import-contacts">
-          <h2>Importer des contacts CSV</h2>
+          <h2>{% translate "Importer des contacts CSV" %}</h2>
           <p>Colonnes acceptées : <code>phone</code> (ou <code>numero</code>) et, facultativement, <code>name</code>. Les numéros désinscrits ne seront jamais réactivés par l’import.</p>
           <p>{% translate "Pour cibler un marché, ajoutez les colonnes country et language avec les codes déclarés par vos contacts, par exemple FR et fr. Saisissez les numéros avec leur indicatif international." %}</p>
           <form class="wa-campaigns-form" method="post" enctype="multipart/form-data" action="{% url 'whatsapp_commerce:business_campaign_import' business.pk %}">
             {% csrf_token %}
             <div class="wa-campaigns-field">
-              <label for="contacts-file">Fichier CSV UTF-8</label>
+              <label for="contacts-file">{% translate "Fichier CSV UTF-8" %}</label>
               <input id="contacts-file" type="file" name="contacts_file" accept=".csv,text/csv" required>
             </div>
             <div class="wa-campaigns-field">
-              <label for="consent-source">Source et preuve du consentement</label>
-              <input id="consent-source" name="consent_source" maxlength="120" required placeholder="Ex. formulaire boutique du 15/05/2026">
+              <label for="consent-source">{% translate "Source et preuve du consentement" %}</label>
+              <input id="consent-source" name="consent_source" maxlength="120" required placeholder="{% translate "Ex. formulaire boutique du 15/05/2026" %}">
             </div>
             <label class="wa-campaigns-check">
               <input type="checkbox" name="consent_attestation" required>
-              <span>J’atteste que ces personnes ont accepté de recevoir les offres WhatsApp de mon entreprise.</span>
+              <span>{% translate "J’atteste que ces personnes ont accepté de recevoir les offres WhatsApp de mon entreprise." %}</span>
             </label>
-            <button type="submit" class="wa-campaigns-button"{% if not entitlements.can_use_crm %} disabled{% endif %}>Importer les contacts</button>
+            <button type="submit" class="wa-campaigns-button"{% if not entitlements.can_use_crm %} disabled{% endif %}>{% translate "Importer les contacts" %}</button>
           </form>
         </article>
 
         <article class="wa-campaigns-card" id="prepare-campaign">
-          <h2>Préparer une campagne</h2>
+          <h2>{% translate "Préparer une campagne" %}</h2>
           {% if template_error %}
-            <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">Impossible de charger les modèles Meta : {{ template_error }}</p>
+            <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">{% translate "Impossible de charger les modèles Meta :" %} {{ template_error }}</p>
           {% elif not templates %}
-            <p class="wa-campaigns-note">Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business.</p>
+            <p class="wa-campaigns-note">{% translate "Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business." %}</p>
           {% else %}
             <form class="wa-campaigns-form" method="post" action="{% url 'whatsapp_commerce:business_campaign_create' business.pk %}">
               {% csrf_token %}
@@ -149,33 +149,33 @@
                 </div>
               </details>
               <div class="wa-campaigns-field">
-                <label for="campaign-name">Nom de la campagne</label>
+                <label for="campaign-name">{% translate "Nom de la campagne" %}</label>
                 <input id="campaign-name" name="nom" maxlength="200" required>
               </div>
               <div class="wa-campaigns-field">
-                <label for="campaign-description">Description <span class="wa-campaigns-muted">(facultatif)</span></label>
+                <label for="campaign-description">Description <span class="wa-campaigns-muted">{% translate "(facultatif)" %}</span></label>
                 <textarea id="campaign-description" name="description" rows="2" maxlength="2000"></textarea>
               </div>
               <div class="wa-campaigns-field">
-                <label for="meta-template">Modèle marketing approuvé par Meta</label>
+                <label for="meta-template">{% translate "Modèle marketing approuvé par Meta" %}</label>
                 <select id="meta-template" name="meta_template" required>
-                  <option value="">Choisir un modèle</option>
+                  <option value="">{% translate "Choisir un modèle" %}</option>
                   {% for template in templates %}
                     <option value="{{ template.key }}" data-parameters="{{ template.parameter_count }}">{{ template.name }} — {{ template.language }}{% if template.parameter_count %} ({{ template.parameter_count }} variable{{ template.parameter_count|pluralize }}){% endif %}</option>
                   {% endfor %}
                 </select>
               </div>
               <div class="wa-campaigns-field">
-                <label for="template-params">Valeurs des variables</label>
+                <label for="template-params">{% translate "Valeurs des variables" %}</label>
                 <textarea id="template-params" name="meta_params" rows="2" placeholder="[]" aria-describedby="template-params-help"></textarea>
                 <p id="template-params-help">Utilisez le format JSON, par exemple <code>["Alice"]</code>. Pour insérer le prénom du contact, utilisez <code>{% templatetag openvariable %}prenom{% templatetag closevariable %}</code>.</p>
               </div>
               <label class="wa-campaigns-check">
                 <input type="checkbox" name="consent_attestation" required>
-                <span>Je confirme que les destinataires ont accepté les messages marketing de mon entreprise.</span>
+                <span>{% translate "Je confirme que les destinataires ont accepté les messages marketing de mon entreprise." %}</span>
               </label>
-              <p class="wa-campaigns-note">La campagne est limitée à {{ campaign_limit }} contacts consentants. Les frais Meta éventuels sont facturés séparément.</p>
-              <button type="submit" class="wa-campaigns-button"{% if not entitlements.can_use_crm or not connection or not whatsapp_enabled %} disabled{% endif %}>Préparer la campagne</button>
+              <p class="wa-campaigns-note">{% blocktranslate with limit=campaign_limit %}La campagne est limitée à {{ limit }} contacts consentants. Les frais Meta éventuels sont facturés séparément.{% endblocktranslate %}</p>
+              <button type="submit" class="wa-campaigns-button"{% if not entitlements.can_use_crm or not connection or not whatsapp_enabled %} disabled{% endif %}>{% translate "Préparer la campagne" %}</button>
             </form>
           {% endif %}
         </article>
@@ -187,58 +187,61 @@
             <h2 id="campaign-detail-title">{{ campaign_detail.nom }}</h2>
             <span class="wa-campaigns-status">{{ campaign_detail.get_statut_display }}</span>
           </header>
-          <p>Modèle Meta <strong>{{ campaign_detail.template_meta_name }}</strong> ({{ campaign_detail.template_meta_language }})</p>
+          <p>{% translate "Modèle Meta" %} <strong>{{ campaign_detail.template_meta_name }}</strong> ({{ campaign_detail.template_meta_language }})</p>
+          {% if campaign_template_unavailable %}
+            <p class="wa-campaigns-notice" role="status">{% translate "La variante Meta approuvée dans la langue prévue pour cette campagne est indisponible." %}</p>
+          {% endif %}
           <p>{{ campaign_detail.total_envoyes }} envoyé(s), {{ campaign_detail.total_livres }} livré(s), {{ campaign_detail.total_lus }} lu(s), {{ campaign_detail.total_echecs }} échec(s), sur {{ campaign_detail.total_destinataires }} destinataire(s).</p>
-          <h3>Résultats des liens</h3>
+          <h3>{% translate "Résultats des liens" %}</h3>
           <dl class="wa-campaigns-stats wa-campaigns-results">
-            <div><dt>Clics WhatsApp</dt><dd>{{ attributed.clicks }}</dd></div>
+            <div><dt>{% translate "Clics WhatsApp" %}</dt><dd>{{ attributed.clicks }}</dd></div>
             <div><dt>Contacts</dt><dd>{{ attributed.conversations }}</dd></div>
-            <div><dt>Commandes payées</dt><dd>{{ attributed.paid }}</dd></div>
-            <div><dt>Rendez-vous confirmés</dt><dd>{{ attributed.bookings }}</dd></div>
+            <div><dt>{% translate "Commandes payées" %}</dt><dd>{{ attributed.paid }}</dd></div>
+            <div><dt>{% translate "Rendez-vous confirmés" %}</dt><dd>{{ attributed.bookings }}</dd></div>
           </dl>
           {% if tracked_offers %}
             <form class="wa-campaigns-form wa-campaigns-offer-form" method="get">
               <div class="wa-campaigns-field">
-                <label for="campaign-offer">Offre à partager dans la campagne</label>
+                <label for="campaign-offer">{% translate "Offre à partager dans la campagne" %}</label>
                 <select name="offre" id="campaign-offer" required>
-                  <option value="">Choisir une offre</option>
+                  <option value="">{% translate "Choisir une offre" %}</option>
                   {% for key, title in tracked_offers %}
                     <option value="{{ key }}"{% if request.GET.offre == key %} selected{% endif %}>{{ title }}</option>
                   {% endfor %}
                 </select>
               </div>
-              <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">Générer le lien</button>
+              <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">{% translate "Générer le lien" %}</button>
             </form>
             {% if campaign_offer_link %}
               <div class="wa-campaigns-field wa-campaigns-offer-output">
-                <label for="campaign-link">Lien de campagne à copier</label>
+                <label for="campaign-link">{% translate "Lien de campagne à copier" %}</label>
                 <input id="campaign-link" type="url" readonly value="{{ campaign_offer_link }}" onfocus="this.select()">
-                <a href="{{ campaign_offer_link }}">Ouvrir l’offre</a>
+                <a href="{{ campaign_offer_link }}">{% translate "Ouvrir l’offre" %}</a>
               </div>
             {% endif %}
             {% if campaign_copy %}
               <div class="wa-campaigns-field wa-campaigns-offer-output">
-                <label for="campaign-copy">Texte proposé à valider</label>
+                <label for="campaign-copy">{% translate "Texte proposé à valider" %}</label>
                 <textarea id="campaign-copy" readonly rows="4">{{ campaign_copy }}</textarea>
               </div>
             {% endif %}
-            {% if campaign_image %}<p><a href="{{ campaign_image }}" target="_blank" rel="noopener noreferrer">Ouvrir le visuel de l’offre</a></p>{% endif %}
+            {% if campaign_image %}<p><a href="{{ campaign_image }}" target="_blank" rel="noopener noreferrer">{% translate "Ouvrir le visuel de l’offre" %}</a></p>{% endif %}
           {% endif %}
-          {% if campaign_detail.statut == "validee" and campaign_detail.total_destinataires %}
+          {% if campaign_detail.statut == "validee" and campaign_detail.total_destinataires and not campaign_template_unavailable %}
             <form class="wa-campaigns-form wa-campaigns-launch" method="post" action="{% url 'whatsapp_commerce:business_campaign_launch' business.pk campaign_detail.pk %}">
               {% csrf_token %}
               <label class="wa-campaigns-check">
                 <input type="checkbox" name="confirm_launch" required>
-                <span>Je confirme l’envoi de cette campagne aux contacts consentants affichés ci-dessous.</span>
+                <span>{% translate "Je confirme l’envoi de cette campagne aux contacts consentants affichés ci-dessous." %}</span>
               </label>
-              <button type="submit" class="wa-campaigns-button wa-campaigns-button-danger">Lancer la campagne</button>
+              <button type="submit" class="wa-campaigns-button wa-campaigns-button-danger">{% translate "Lancer la campagne" %}</button>
             </form>
           {% endif %}
 
-          <h3 id="campaign-recipients-title">Destinataires de la campagne</h3>
+          <h3 id="campaign-recipients-title">{% translate "Destinataires de la campagne" %}</h3>
           <div class="wa-campaigns-table-scroll" role="region" tabindex="0" aria-labelledby="campaign-recipients-title">
             <table class="wa-campaigns-table">
-              <thead><tr><th scope="col">Contact</th><th scope="col">Numéro</th><th scope="col">Statut</th><th scope="col">Détail</th></tr></thead>
+              <thead><tr><th scope="col">Contact</th><th scope="col">{% translate "Numéro" %}</th><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Détail" %}</th></tr></thead>
               <tbody>
                 {% for message in page_obj %}
                   <tr>
@@ -248,26 +251,26 @@
                     <td>{{ message.erreur }}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="4">Aucun destinataire préparé.</td></tr>
+                  <tr><td colspan="4">{% translate "Aucun destinataire préparé." %}</td></tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
           {% if page_obj.has_other_pages %}
             <nav class="wa-campaigns-pagination" aria-label="Pagination">
-              {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">Précédent</a>{% endif %}
+              {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">{% translate "Précédent" %}</a>{% endif %}
               <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-              {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Suivant</a>{% endif %}
+              {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">{% translate "Suivant" %}</a>{% endif %}
             </nav>
           {% endif %}
         </section>
       {% endif %}
 
       <section class="wa-campaigns-card" aria-labelledby="wa-history-title">
-        <h2 id="wa-history-title">Historique des campagnes</h2>
+        <h2 id="wa-history-title">{% translate "Historique des campagnes" %}</h2>
         <div class="wa-campaigns-table-scroll" role="region" tabindex="0" aria-labelledby="wa-history-title">
           <table class="wa-campaigns-table">
-            <thead><tr><th scope="col">Campagne</th><th scope="col">Modèle Meta</th><th scope="col">Statut</th><th scope="col">Envoyés / cible</th><th scope="col">Suivi</th></tr></thead>
+            <thead><tr><th scope="col">{% translate "Campagne" %}</th><th scope="col">{% translate "Modèle Meta" %}</th><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Envoyés / cible" %}</th><th scope="col">{% translate "Suivi" %}</th></tr></thead>
             <tbody>
               {% for campaign in campaigns %}
                 <tr>
@@ -275,10 +278,10 @@
                   <td>{{ campaign.template_meta_name }}</td>
                   <td><span class="wa-campaigns-status">{{ campaign.get_statut_display }}</span></td>
                   <td>{{ campaign.total_envoyes }} / {{ campaign.total_destinataires }}</td>
-                  <td><a href="{% url 'whatsapp_commerce:business_campaign_detail' business.pk campaign.pk %}" aria-label="Détails de la campagne {{ campaign.nom }}">Détails</a></td>
+                  <td><a href="{% url 'whatsapp_commerce:business_campaign_detail' business.pk campaign.pk %}" aria-label="{% blocktranslate with name=campaign.nom %}Détails de la campagne {{ name }}{% endblocktranslate %}">{% translate "Détails" %}</a></td>
                 </tr>
               {% empty %}
-                <tr><td colspan="5">Aucune campagne pour cette entreprise.</td></tr>
+                <tr><td colspan="5">{% translate "Aucune campagne pour cette entreprise." %}</td></tr>
               {% endfor %}
             </tbody>
           </table>

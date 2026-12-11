@@ -75,12 +75,12 @@
   
   <div class="es-chat-float__panel" aria-label="{% translate "Raccourcis E-Shelle AI" %}">
     {% if request.is_canada_space %}
-      <button onclick="openChatWithQuery('je veux manger')">{% translate "Trouver un resto" %}</button>
+      <button onclick="{% translate "je veux manger" as quick_query %}openChatWithQuery('{{ quick_query|escapejs }}')">{% translate "Trouver un resto" %}</button>
     {% else %}
       <a href="{% url 'restaurant_landing' %}#annuaire">{% translate "Trouver un resto" %}</a>
     {% endif %}
     <a href="{% url 'adgen:dashboard' %}">{% translate "Créer une pub" %}</a>
-    <button onclick="openChatWithQuery('je veux vendre sur e-shelle')">{% translate "Inscrire un business" %}</button>
+    <button onclick="{% translate "je veux vendre sur e-shelle" as quick_query %}openChatWithQuery('{{ quick_query|escapejs }}')">{% translate "Inscrire un business" %}</button>
   </div>
 </div>
 

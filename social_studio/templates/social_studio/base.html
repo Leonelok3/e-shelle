@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load creator_locale %}
 {% block title %}Studio Social · E-Shelle{% endblock %}
@@ -6,7 +7,7 @@
 {% block footer %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/social-studio.css' %}?v=laterite">
+  <link rel="stylesheet" href="{% static 'css/social-studio.css' %}?v=plan-campagne">
 {% endblock %}
 {% block content %}
   <div class="social-shell">
@@ -15,13 +16,13 @@
       <div class="social-nav-links">
         {% creator_studio_enabled as creator_enabled %}
         {% if creator_enabled %}<a href="{% url 'social_studio:creator_home' %}">Creator Studio</a>{% endif %}
-        <a href="{% url 'social_studio:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Planning</a>
-        <a href="{% url 'social_studio:briefs' %}"{% if request.resolver_match.url_name == 'briefs' %} aria-current="page"{% endif %}>Mes briefs</a>
-        <a href="{% url 'social_studio:opportunities' %}"{% if request.resolver_match.url_name == 'opportunities' %} aria-current="page"{% endif %}>Opportunités</a>
-        <a href="{% url 'social_studio:results' %}"{% if request.resolver_match.url_name == 'results' %} aria-current="page"{% endif %}>Résultats</a>
-        <a href="{% url 'dashboard:index' %}">Mon tableau de bord</a>
+        <a href="{% url 'social_studio:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>{% translate "Planning" %}</a>
+        <a href="{% url 'social_studio:briefs' %}"{% if request.resolver_match.url_name == 'briefs' %} aria-current="page"{% endif %}>{% translate "Mes briefs" %}</a>
+        <a href="{% url 'social_studio:opportunities' %}"{% if request.resolver_match.url_name == 'opportunities' %} aria-current="page"{% endif %}>{% translate "Opportunités" %}</a>
+        <a href="{% url 'social_studio:results' %}"{% if request.resolver_match.url_name == 'results' %} aria-current="page"{% endif %}>{% translate "Résultats" %}</a>
+        <a href="{% url 'dashboard:index' %}">{% translate "Mon tableau de bord" %}</a>
       </div>
-      <a class="social-button social-primary" href="{% url 'social_studio:new_brief' %}">Nouveau brief <span aria-hidden="true">+</span></a>
+      <a class="social-button social-primary" href="{% url 'social_studio:new_brief' %}">{% translate "Nouveau brief" %} <span aria-hidden="true">+</span></a>
     </nav>
     {% block studio_content %}{% endblock %}
   </div>

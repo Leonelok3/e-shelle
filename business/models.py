@@ -453,6 +453,10 @@ class BusinessProfile(models.Model):
         return (self.description_en or self.description) if get_language() == "en" else self.description
 
     @property
+    def french_only_description(self):
+        return bool(self.description.strip() and not self.description_en.strip())
+
+    @property
     def display_promo_headline(self):
         return (self.promo_headline_en or self.promo_headline) if get_language() == "en" else self.promo_headline
 
@@ -557,6 +561,14 @@ class BusinessCatalogItem(models.Model):
         return (self.description_en or self.description) if get_language() == "en" else self.description
 
     @property
+    def french_only_title(self):
+        return bool(self.title.strip() and not self.title_en.strip())
+
+    @property
+    def french_only_description(self):
+        return bool(self.description.strip() and not self.description_en.strip())
+
+    @property
     def display_price_label(self):
         return (self.price_label_en or self.price_label) if get_language() == "en" else self.price_label
 
@@ -614,6 +626,8 @@ class BusinessCatalogItem(models.Model):
             "type": self.display_item_type,
             "title": self.display_title,
             "description": self.display_description,
+            "french_only_title": self.french_only_title,
+            "french_only_description": self.french_only_description,
             "price": self.formatted_price,
             "price_raw": self.price_schema,
             "image": self.image_url,

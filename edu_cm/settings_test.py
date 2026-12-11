@@ -28,6 +28,10 @@ HEYGEN_API_KEY = ""
 ADGEN_STUDIO_CLONING_ENABLED = False
 GOOGLE_API_KEY = ""
 GEMINI_SEARCH_API_KEY = ""
+GCP_VERTEX_KEY_PATH = ""
+# The Google adapter also checks the environment when the Django keys are empty.
+os.environ["GOOGLE_API_KEY"] = ""
+os.environ["GEMINI_SEARCH_API_KEY"] = ""
 FACEBOOK_AGENT_AUTO_PUBLISH_ENABLED = False
 FACEBOOK_AUTO_SHARE_ENABLED = False
 WHATSAPP_TOKEN = ""

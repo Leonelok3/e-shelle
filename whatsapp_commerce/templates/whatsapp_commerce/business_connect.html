@@ -127,6 +127,11 @@
     </div>
 
     {% if signup_configured %}
+      <button id="wa-connect-existing" type="button" class="wa-btn-connect">
+        Connecter mon WhatsApp Business existant
+      </button>
+      <p>Gardez votre numéro et continuez à utiliser WhatsApp Business sur votre téléphone.</p>
+
       <label for="wa-pin" style="display:block;margin:1.4rem 0 .5rem;font-weight:600;color:#ffffff">PIN de vérification en deux étapes WhatsApp (6 chiffres)</label>
       <input id="wa-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" required class="wa-pin-input">
       <p style="color:#cbd5e1;font-size:.88rem;margin:.6rem 0 1.25rem">Choisissez ou saisissez le PIN à 6 chiffres demandé pour enregistrer le numéro sur Cloud API. Il ne sera pas conservé après la configuration.</p>
@@ -147,6 +152,13 @@
           const graphVersion = "{{ graph_api_version|escapejs }}";
           const status = document.getElementById("wa-status");
           const button = document.getElementById("wa-connect");
+          const existingButton = document.getElementById("wa-connect-existing");
+          const pinInput = document.getElementById("wa-pin");
+          const coexistenceEvent = "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
+          const disableButtons = disabled => {
+            button.disabled = disabled;
+            existingButton.disabled = disabled;
+          };
           let code = "";
           let signup = null;
           let submitting = false;
@@ -160,18 +172,20 @@
 
           const finish = async () => {
             if (!code || !signup || submitting) return;
-            if (!signup.waba_id || !signup.phone_number_id) {
+            const coexistence = signup.event === coexistenceEvent;
+            if (!signup.data?.waba_id || (!coexistence && !signup.data.phone_number_id)) {
               status.textContent = "Meta n’a pas retourné de WABA et de numéro Cloud API. Vérifiez le parcours puis réessayez.";
+              disableButtons(false);
               return;
             }
-            const pin = document.getElementById("wa-pin").value.trim();
-            if (!/^\d{6}$/.test(pin)) {
+            const pin = coexistence ? "" : pinInput.value.trim();
+            if (!coexistence && !/^\d{6}$/.test(pin)) {
               status.textContent = "Saisissez un PIN de 6 chiffres avant de continuer.";
-              button.disabled = false;
+              disableButtons(false);
               return;
             }
             submitting = true;
-            button.disabled = true;
+            disableButtons(true);
             status.textContent = "Sécurisation de la connexion avec Meta…";
             const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
             try {
@@ -185,7 +199,7 @@
                   pin,
                   event: signup.event,
                   waba_id: signup.data.waba_id,
-                  phone_number_id: signup.data.phone_number_id,
+                  phone_number_id: signup.data.phone_number_id || "",
                   business_id: signup.data.business_id || ""
                 })
               });
@@ -196,11 +210,11 @@
               }
               status.textContent = data.error || "La connexion n’a pas abouti. Relancez le parcours Meta.";
               submitting = false;
-              button.disabled = false;
+              disableButtons(false);
             } catch {
               status.textContent = "Connexion réseau interrompue. Vérifiez le statut avant de relancer le parcours.";
               submitting = false;
-              button.disabled = false;
+              disableButtons(false);
             }
           };
 
@@ -210,14 +224,14 @@
             if (typeof message === "string") {
               try { message = JSON.parse(message); } catch { return; }
             }
-            if (message && message.type === "WA_EMBEDDED_SIGNUP" && message.event === "FINISH") {
+            if (message?.type === "WA_EMBEDDED_SIGNUP" && ["FINISH", coexistenceEvent].includes(message.event)) {
               signup = message;
               finish();
             }
           });
 
-          button.addEventListener("click", () => {
-            if (!/^\d{6}$/.test(document.getElementById("wa-pin").value.trim())) {
+          const launch = coexistence => {
+            if (!coexistence && !/^\d{6}$/.test(pinInput.value.trim())) {
               status.textContent = "Saisissez d’abord un PIN de 6 chiffres.";
               return;
             }
@@ -225,23 +239,29 @@
               status.textContent = "Le service Meta n’est pas encore chargé. Réessayez.";
               return;
             }
-            button.disabled = true;
+            code = "";
+            signup = null;
+            disableButtons(true);
             status.textContent = "Ouverture sécurisée de Meta…";
             FB.login(response => {
-              if (response.authResponse && response.authResponse.code) {
+              if (response?.authResponse?.code) {
                 code = response.authResponse.code;
                 finish();
               } else {
                 status.textContent = "Connexion annulée ou non autorisée par Meta.";
-                button.disabled = false;
+                disableButtons(false);
               }
             }, {
               config_id: configId,
               response_type: "code",
               override_default_response_type: true,
-              extras: {setup: {}}
+              extras: coexistence
+                ? {setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3"}
+                : {setup: {}}
             });
-          });
+          };
+          button.addEventListener("click", () => launch(false));
+          existingButton.addEventListener("click", () => launch(true));
         })();
       </script>
     {% else %}

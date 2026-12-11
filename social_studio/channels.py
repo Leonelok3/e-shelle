@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from adgen.models import AdContent
 
 from .models import Channel
@@ -43,12 +45,12 @@ def make_draft(brief, channel, offer=None):
         facts = f"{offer.title} · {offer.price}"
         message = "\n".join(filter(None, (facts, message)))
     if channel == Channel.NEWSLETTER:
-        return "\n\n".join(filter(None, [f"Objet : {brief.title}", message, action]))
+        return "\n\n".join(filter(None, [_("Objet : %(title)s") % {"title": brief.title}, message, action]))
     if channel == Channel.TIKTOK:
-        details = [f"Accroche : {brief.title}"]
+        details = [_("Accroche : %(title)s") % {"title": brief.title}]
         if message:
-            details.append(f"À montrer : {message}")
+            details.append(_("À montrer : %(message)s") % {"message": message})
         if action:
-            details.append(f"Action finale : {action}")
+            details.append(_("Action finale : %(action)s") % {"action": action})
         return "\n\n".join(details)
     return "\n\n".join(filter(None, [brief.title, message, action]))

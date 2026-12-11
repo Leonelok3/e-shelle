@@ -15,6 +15,7 @@ from business.sectors import SECTORS
 from business.video_ads import video_ads_landing
 from billing import views_affiliate
 from dashboard.admin_guide import admin_guide
+from edu_cm.language import switch_language
 from germany_opportunities import applications, travel_project
 from seo_agent import views as seo_views
 from whatsapp_agent import views as whatsapp_agent_views
@@ -701,7 +702,7 @@ admin.site.index_template = "admin/eshelle_index.html"
 urlpatterns = [
     path("<slug:sector>/espace-pro/<int:business_id>/catalogue/", business_views.catalog_manage, name="sector_catalog_manage"),
     path("health/whatsapp", whatsapp_agent_views.whatsapp_health, name="whatsapp_health"),
-    path("i18n/", include("django.conf.urls.i18n")),
+    path("i18n/setlang/", switch_language, name="set_language"),
     path("avatar/", avatar_redirect, name="avatar_redirect"),
     path("e-shelle-commercial.pdf", commercial_pdf_view, name="commercial_pdf"),
     path("admin/guide/", admin.site.admin_view(admin_guide), name="admin_guide"),

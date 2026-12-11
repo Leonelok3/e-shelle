@@ -897,7 +897,9 @@
   </style>
 </head>
 
-<body class="{% if canada_menu.enabled %}canada-space {% endif %}{% block body_class %}{% endblock %}">
+<body class="{% if canada_menu.enabled %}canada-space {% endif %}{% block body_class %}{% endblock %}"
+  data-close-label="{% translate "Fermer" %}"
+  data-generation-error="{% translate "Erreur de génération. Réessaie." %}">
 
   <div id="site-scroll-progress" aria-hidden="true"><span></span></div>
   <style>
@@ -1123,7 +1125,13 @@
   {% endwith %}
 
   {# Overlay de recherche #}
-  <div id="search-overlay" style="
+  <div id="search-overlay"
+    data-error="{% translate "Erreur de recherche." %}"
+    data-empty-title="{% translate "Aucun résultat exact sur E-Shelle." %}"
+    data-empty-message="{% translate "E-Shelle peut chercher pour vous." %}"
+    data-network-label="{% translate "Demander au réseau" %}"
+    data-assistant-label="{% translate "Chercher avec l’IA" %}"
+    style="
   position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   z-index:var(--z-modal);display:flex;align-items:flex-start;justify-content:center;
   padding:5rem 1rem 1rem;opacity:0;pointer-events:none;transition:opacity .25s ease;" role="search">

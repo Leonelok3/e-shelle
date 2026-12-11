@@ -111,7 +111,7 @@ class GrowthTests(TestCase):
         merchant = get_user_model().objects.get(username="restaurant-invite")
         self.assertEqual(Referral.objects.get(referred_user=merchant).affiliate_id, self.affiliate.pk)
         self.assertEqual(self.client.get(onboarding).context["selected_module"], BusinessProfile.Module.RESTO)
-        self.client.post(onboarding, {"module": "resto", "name": "Restaurant invité", "country": "CM", "city": "Douala", "phone": "+237699000001"})
+        self.client.post(onboarding, {"module": "resto", "name": "Restaurant invité", "country": "CM", "city": "Douala", "phone": "+237699000001", "whatsapp": "+237699000001"})
         self.assertEqual(BusinessProfile.objects.get(name="Restaurant invité").owner_id, merchant.pk)
 
     def test_first_result_and_expiry_notices_are_once_and_lead_to_correct_fiche(self):
