@@ -73,9 +73,7 @@
           {% endif %}
         </div>
         <h1 class="text-2xl sm:text-3xl font-black text-white mb-2">{{ medicament.nom }}</h1>
-        {% if medicament.description %}
-        <p class="text-white/50 text-sm leading-relaxed">{{ medicament.description }}</p>
-        {% endif %}
+        <p class="text-white/60 text-sm">Vérifie le stock auprès de l’officine avant de te déplacer. Pour toute question sur le médicament, contacte le pharmacien.</p>
       </div>
     </div>
   </div>
@@ -83,19 +81,19 @@
   <!-- Filtres -->
   <div class="mb-6 space-y-3">
     <div class="flex flex-wrap gap-2">
-      <a href="{% url 'pharma:detail_medicament' medicament.slug %}"
+      <a href="{% querystring ville=None %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 {% if not ville_slug %}active{% endif %}">
         Toutes villes
       </a>
       {% for ville in villes %}
-      <a href="?ville={{ ville.slug }}{% if garde_only %}&garde=1{% endif %}"
+      <a href="{% querystring ville=ville.slug %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 {% if ville_slug == ville.slug %}active{% endif %}">
         {{ ville.nom }}
       </a>
       {% endfor %}
     </div>
     <div class="flex flex-wrap gap-2">
-      <a href="?{% if ville_slug %}ville={{ ville_slug }}&{% endif %}{% if not garde_only %}garde=1{% endif %}"
+      <a href="{% if garde_only %}{% querystring garde=None %}{% else %}{% querystring garde='1' %}{% endif %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 {% if garde_only %}active{% endif %}">
         🌙 Pharmacies de garde uniquement
       </a>
@@ -106,11 +104,8 @@
   <div class="mb-3 flex items-center justify-between">
     <h2 class="font-black text-white text-lg">
       <span style="color:#10B981">{{ nb_results }}</span>
-      pharmacie{{ nb_results|pluralize }} disponible{{ nb_results|pluralize }}
+      pharmacie{{ nb_results|pluralize }} avec un stock signalé
     </h2>
-    {% if nb_results > 0 %}
-    <span class="text-xs text-white/30">Prix le plus bas en premier</span>
-    {% endif %}
   </div>
 
   {% if stocks %}
@@ -126,36 +121,41 @@
         </div>
         <div class="flex-1 min-w-0">
           <div class="font-black text-white text-sm truncate">{{ stock.pharmacie.nom }}</div>
-          <div class="text-xs text-white/40">📍 {{ stock.pharmacie.quartier.nom|default:stock.pharmacie.ville.nom }}, {{ stock.pharmacie.ville.nom }}</div>
+          <div class="text-xs text-white/40">📍 {{ stock.pharmacie.localisation }}</div>
           <div class="text-xs text-white/30 mt-0.5">🕐 {{ stock.pharmacie.horaires }}</div>
         </div>
       </div>
 
       <!-- Badges -->
       <div class="flex flex-wrap gap-2 items-center">
-        {% if stock.pharmacie.garde %}
-        <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:rgba(124,58,237,.12);color:#a78bfa;border:1px solid rgba(124,58,237,.2)">🌙 Garde</span>
+        {% if stock.pharmacie.garde_signalee %}
+        <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:rgba(124,58,237,.12);color:#a78bfa;border:1px solid rgba(124,58,237,.2)">Garde déclarée</span>
         {% endif %}
         {% if stock.pharmacie.livraison %}
         <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:rgba(16,185,129,.1);color:#34d399;border:1px solid rgba(16,185,129,.2)">🛵 Livraison</span>
         {% endif %}
-        {% if stock.prix %}
+        {% if stock.prix and not medicament.ordonnance %}
         <span class="text-sm font-black px-3 py-1 rounded-full" style="background:rgba(16,185,129,.15);color:#10B981;border:1px solid rgba(16,185,129,.3)">
-          {{ stock.prix }} FCFA
+          {{ stock.prix }} FCFA indicatifs
         </span>
         {% else %}
-        <span class="text-xs text-white/30">Prix sur demande</span>
+        <span class="text-xs text-white/50">Prix à confirmer en officine</span>
         {% endif %}
+        <span class="text-xs text-white/60">Signalé le {{ stock.updated_at|date:'d/m/Y' }}</span>
       </div>
 
       <!-- CTA -->
       <div class="flex gap-2 flex-shrink-0">
-        <a href="{{ stock.pharmacie.whatsapp_url }}" target="_blank" rel="noopener"
+        {% if stock.pharmacie.accepte_demandes %}
+        <a href="{% url 'pharma:demander_medicament' stock.pharmacie.slug medicament.slug %}"
+           class="flex items-center px-4 py-2.5 rounded-xl text-xs font-black text-white" style="background:#097457">Vérifier la disponibilité</a>
+        {% elif stock.pharmacie.whatsapp_url %}
+        <a href="{{ stock.pharmacie.whatsapp_url }}" target="_blank" rel="noopener noreferrer"
            class="wa-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-           style="background:#25D366"
-           onclick="this.href='https://wa.me/{{ stock.pharmacie.whatsapp|default:stock.pharmacie.telephone }}?text={{ medicament.nom|urlencode }}'">
-          📱 WhatsApp
+           style="background:#097457">
+          Contacter l’officine
         </a>
+        {% endif %}
         <a href="{{ stock.pharmacie.tel_url }}"
            class="flex items-center justify-center px-3 py-2.5 rounded-xl text-xs font-black text-white transition hover:opacity-90"
            style="background:rgba(59,130,246,.8)">📞</a>
@@ -172,7 +172,7 @@
   {% else %}
   <div class="text-center py-20">
     <div class="text-5xl mb-4">😔</div>
-    <h3 class="text-lg font-black text-white mb-2">Rupture de stock</h3>
+    <h3 class="text-lg font-black text-white mb-2">Aucun stock signalé</h3>
     <p class="text-white/40 text-sm mb-6 max-w-sm mx-auto">
       Aucune pharmacie ne signale ce médicament disponible actuellement. Essayez une autre ville ou contactez directement une pharmacie.
     </p>
@@ -181,24 +181,6 @@
        style="background:linear-gradient(135deg,#10B981,#059669)">
       Voir toutes les pharmacies
     </a>
-  </div>
-  {% endif %}
-
-  <!-- Médicaments similaires -->
-  {% if medicaments_similaires %}
-  <div class="mt-4">
-    <h3 class="font-black text-white text-base mb-4">Médicaments similaires</h3>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-      {% for med in medicaments_similaires %}
-      <a href="{% url 'pharma:detail_medicament' med.slug %}"
-         class="card-hover p-4 rounded-2xl border text-center"
-         style="background:rgba(255,255,255,.03);border-color:rgba(16,185,129,.1)">
-        <div class="text-2xl mb-1">{{ med.categorie.icone|default:"💊" }}</div>
-        <div class="font-bold text-white text-xs">{{ med.nom }}</div>
-        <div class="text-xs mt-1" style="color:#10B981">{{ med.nb_pharmacies }} dispo</div>
-      </a>
-      {% endfor %}
-    </div>
   </div>
   {% endif %}
 

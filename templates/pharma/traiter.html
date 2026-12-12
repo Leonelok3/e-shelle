@@ -1,0 +1,16 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Demande {{ demande.code }} · EShelle Pharma{% endblock %}
+{% block officine_content %}
+{% include 'pharma/_officine_nav.html' %}
+<div class="officine-narrow">
+  <section class="officine-card">
+    <p class="officine-kicker">{{ pharmacie.nom }} · {{ demande.code }}</p>
+    <h1>{{ demande.medicament.nom|default:'Demande de contact' }}</h1>
+    {% if demande.medicament.ordonnance %}<p>Sur ordonnance</p>{% endif %}
+    <p>Contact du client&nbsp; {{ demande.telephone }}</p>
+    <p>Enregistre le résultat de la vérification. Tu peux ensuite ouvrir WhatsApp et envoyer le lien de suivi au client.</p>
+    <form method="post" class="officine-form">{% csrf_token %}{{ form.as_p }}<button class="officine-button" type="submit">Enregistrer la réponse</button></form>
+    {% if demande.traitee_le %}<div class="officine-actions"><a class="officine-button officine-secondary" href="{{ reponse_url }}" target="_blank" rel="noreferrer">Ouvrir la réponse dans WhatsApp</a></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

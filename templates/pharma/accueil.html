@@ -38,6 +38,7 @@
     <div class="flex items-center gap-3 ml-auto">
       <a href="{% url 'pharma:recherche' %}" class="text-sm font-semibold text-white/60 hover:text-white transition hidden sm:block">Médicaments</a>
       <a href="{% url 'pharma:catalogue' %}" class="text-sm font-semibold text-white/60 hover:text-white transition hidden sm:block">Pharmacies</a>
+      <a href="{% url 'pharma:vente' %}" class="text-sm font-semibold text-emerald-300 hover:text-white">Officines</a>
       {% if user.is_authenticated %}
       <a href="{% url 'accounts:mon_compte' %}" class="text-sm font-medium text-white/60 hover:text-white transition">Mon Compte</a>
       {% else %}
@@ -157,14 +158,14 @@
   <div class="flex items-center justify-between mb-6">
     <div>
       <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#10B981">Pharmacies en vedette</div>
-      <h2 class="text-2xl font-black text-white">Les meilleures pharmacies</h2>
+      <h2 class="text-2xl font-black text-white">Officines à découvrir</h2>
     </div>
     <a href="{% url 'pharma:catalogue' %}" class="text-sm font-bold transition" style="color:#10B981">Voir toutes →</a>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
     {% for pharma in pharmacies_vedette %}
-    <a href="{% url 'pharma:detail_pharmacie' pharma.slug %}"
+    <article
        class="card-hover flex flex-col rounded-2xl overflow-hidden border"
        style="background:rgba(255,255,255,.03);border-color:rgba(16,185,129,.15)">
       <!-- Top bar -->
@@ -174,10 +175,10 @@
           <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
                style="background:linear-gradient(135deg,#10B981,#059669)">💊</div>
           <div class="flex-1 min-w-0">
-            <div class="font-black text-white text-sm leading-snug truncate">{{ pharma.nom }}</div>
-            <div class="text-xs text-white/40 mt-0.5">📍 {{ pharma.quartier.nom|default:pharma.ville.nom }}, {{ pharma.ville.nom }}</div>
+            <a href="{% url 'pharma:detail_pharmacie' pharma.slug %}" class="font-black text-white text-sm leading-snug truncate">{{ pharma.nom }}</a>
+            <div class="text-xs text-white/40 mt-0.5">📍 {{ pharma.localisation }}</div>
           </div>
-          {% if pharma.garde %}
+          {% if pharma.garde_signalee %}
           <span class="text-xs font-bold px-2 py-0.5 rounded-full badge-garde flex-shrink-0">🌙 Garde</span>
           {% endif %}
         </div>
@@ -186,15 +187,10 @@
         <div class="text-xs font-semibold mb-3" style="color:#10B981">🛵 Livraison disponible{% if pharma.delai_livraison %} · {{ pharma.delai_livraison }}{% endif %}</div>
         {% endif %}
         <div class="flex gap-2 mt-auto">
-          <a href="{{ pharma.whatsapp_url }}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
-             class="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-             style="background:#25D366">📱 WhatsApp</a>
-          <a href="{{ pharma.tel_url }}" onclick="event.stopPropagation()"
-             class="flex items-center justify-center px-3 py-2 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-             style="background:rgba(59,130,246,.8)">📞</a>
+          {% include 'pharma/_directory_contact.html' with pharmacie=pharma %}
         </div>
       </div>
-    </a>
+    </article>
     {% endfor %}
   </div>
 </section>

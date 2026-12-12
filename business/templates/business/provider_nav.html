@@ -14,6 +14,7 @@
   {% if business.owner_id == user.pk %}
     <a class="btn {% if provider_tab == 'partner' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:partner_catalogue_owner' business.pk %}"{% if provider_tab == 'partner' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Partner access and drafts{% else %}Accès et brouillons du partenaire{% endif %}</a>
     <a class="btn {% if provider_tab == 'hospitality' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:hospitality_reception' business.pk %}"{% if provider_tab == 'hospitality' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Stays{% else %}Séjours{% endif %}</a>
+    {% if business.module == 'pharma' %}<a class="btn btn-outline-white" href="{% url 'pharma:mes_officines' %}">{% if LANGUAGE_CODE == 'en' %}My pharmacies{% else %}Mes officines{% endif %}</a>{% endif %}
   {% endif %}
   <a class="btn {% if provider_tab == 'share' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:offer_report' business.pk %}"{% if provider_tab == 'share' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}

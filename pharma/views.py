@@ -1,14 +1,25 @@
 """pharma/views.py — E-Shelle Pharma"""
 from django.shortcuts import render, get_object_or_404
-from django.db.models import Q, Count, Min
+from django.core.paginator import Paginator
+from django.db.models import Q, Count
+from django.urls import reverse
 from .models import (VillePharma, QuartierPharma, CategorieMedicament,
-                     Medicament, Pharmacie, StockPharmacie, AvisPharmacie)
-
-TAILLES_CHOICES = []  # unused here, kept for consistency
+                     Medicament, Pharmacie, StockPharmacie, AvisPharmacie, garde_en_cours, pharmacy_visibility)
 
 
 def _pharmacies_actives():
-    return Pharmacie.objects.filter(is_active=True, abonnement_actif=True)
+    return Pharmacie.objects.filter(pharmacy_visibility())
+
+
+def _disponibilites(request, prefix=""):
+    filters = pharmacy_visibility(f"{prefix}pharmacie__") & Q(**{f"{prefix}disponible": True})
+    if ville := request.GET.get("ville"):
+        filters &= Q(**{f"{prefix}pharmacie__ville__slug": ville})
+    if request.GET.get("garde") == "1":
+        filters &= garde_en_cours(f"{prefix}pharmacie__")
+    if request.GET.get("livraison") == "1":
+        filters &= Q(**{f"{prefix}pharmacie__livraison": True})
+    return filters
 
 
 # ─── Accueil ──────────────────────────────────────────────────────────────────
@@ -18,18 +29,14 @@ def accueil(request):
     categories  = CategorieMedicament.objects.filter(active=True)
     pharmacies_vedette = _pharmacies_actives().filter(is_featured=True).select_related("ville", "quartier")[:6]
     medicaments_populaires = Medicament.objects.filter(actif=True).annotate(
-        nb_dispo=Count("stocks", filter=Q(
-            stocks__disponible=True,
-            stocks__pharmacie__is_active=True,
-            stocks__pharmacie__abonnement_actif=True,
-        ))
+        nb_dispo=Count("stocks", filter=pharmacy_visibility("stocks__pharmacie__") & Q(stocks__disponible=True))
     ).filter(nb_dispo__gt=0).order_by("-nb_dispo")[:12]
 
     stats = {
         "nb_pharmacies": _pharmacies_actives().count(),
         "nb_medicaments": Medicament.objects.filter(actif=True).count(),
         "nb_villes": villes.count(),
-        "nb_stocks": StockPharmacie.objects.filter(disponible=True).count(),
+        "nb_stocks": StockPharmacie.objects.filter(pharmacy_visibility("pharmacie__"), disponible=True, medicament__actif=True).count(),
     }
 
     return render(request, "pharma/accueil.html", {
@@ -44,11 +51,11 @@ def accueil(request):
 # ─── Recherche médicament ─────────────────────────────────────────────────────
 
 def recherche(request):
-    q            = request.GET.get("q", "").strip()
+    q            = request.GET.get("q", "").strip()[:120]
     ville_slug   = request.GET.get("ville", "")
     cat_slug     = request.GET.get("cat", "")
-    garde_only   = request.GET.get("garde", "")
-    livraison    = request.GET.get("livraison", "")
+    garde_only   = request.GET.get("garde") == "1"
+    livraison    = request.GET.get("livraison") == "1"
 
     villes     = VillePharma.objects.filter(active=True)
     categories = CategorieMedicament.objects.filter(active=True)
@@ -59,47 +66,26 @@ def recherche(request):
     if cat_slug:
         medicaments = medicaments.filter(categorie__slug=cat_slug)
 
-    # Pour chaque médicament, récupérer les pharmacies qui l'ont
-    ville_active = None
-    if ville_slug:
-        try:
-            ville_active = VillePharma.objects.get(slug=ville_slug)
-        except VillePharma.DoesNotExist:
-            pass
-
-    # Annoter nb pharmacies dispo
-    stocks_qs = StockPharmacie.objects.filter(
-        disponible=True,
-        pharmacie__is_active=True,
-        pharmacie__abonnement_actif=True,
-    )
-    if ville_active:
-        stocks_qs = stocks_qs.filter(pharmacie__ville=ville_active)
-    if garde_only:
-        stocks_qs = stocks_qs.filter(pharmacie__garde=True)
-    if livraison:
-        stocks_qs = stocks_qs.filter(pharmacie__livraison=True)
-
     medicaments = medicaments.annotate(
-        nb_dispo=Count("stocks", filter=Q(
-            stocks__disponible=True,
-            stocks__pharmacie__is_active=True,
-            stocks__pharmacie__abonnement_actif=True,
-            **({} if not ville_active else {"stocks__pharmacie__ville": ville_active}),
-        ))
+        nb_dispo=Count("stocks", filter=_disponibilites(request, "stocks__"))
     ).order_by("-nb_dispo", "nom")
+    if ville_slug or garde_only or livraison:
+        medicaments = medicaments.filter(nb_dispo__gt=0)
+    resultats = Paginator(medicaments, 30).get_page(request.GET.get("page"))
+    detail_query = {key: request.GET[key] for key in ("ville", "garde", "livraison") if request.GET.get(key)}
+    for medicament in resultats:
+        medicament.result_url = reverse("pharma:detail_medicament", args=[medicament.slug], query=detail_query)
 
     return render(request, "pharma/recherche.html", {
         "q": q,
         "villes": villes,
         "categories": categories,
-        "medicaments": medicaments,
+        "medicaments": resultats,
         "ville_slug": ville_slug,
-        "ville_active": ville_active,
         "cat_slug": cat_slug,
         "garde_only": garde_only,
         "livraison": livraison,
-        "nb_results": medicaments.count(),
+        "nb_results": resultats.paginator.count,
     })
 
 
@@ -108,24 +94,14 @@ def recherche(request):
 def detail_medicament(request, slug):
     medicament = get_object_or_404(Medicament, slug=slug, actif=True)
     ville_slug = request.GET.get("ville", "")
-    garde_only = request.GET.get("garde", "")
+    garde_only = request.GET.get("garde") == "1"
+    livraison = request.GET.get("livraison") == "1"
 
     stocks = StockPharmacie.objects.filter(
-        medicament=medicament,
-        disponible=True,
-        pharmacie__is_active=True,
-        pharmacie__abonnement_actif=True,
-    ).select_related("pharmacie", "pharmacie__ville", "pharmacie__quartier").order_by("prix")
-
-    if ville_slug:
-        stocks = stocks.filter(pharmacie__ville__slug=ville_slug)
-    if garde_only:
-        stocks = stocks.filter(pharmacie__garde=True)
+        _disponibilites(request), medicament=medicament,
+    ).select_related("pharmacie", "pharmacie__ville", "pharmacie__quartier").order_by("-pharmacie__is_verified", "-updated_at")
 
     villes = VillePharma.objects.filter(active=True)
-    medicaments_similaires = Medicament.objects.filter(
-        actif=True, categorie=medicament.categorie
-    ).exclude(pk=medicament.pk)[:6]
 
     return render(request, "pharma/detail_medicament.html", {
         "medicament": medicament,
@@ -134,7 +110,7 @@ def detail_medicament(request, slug):
         "villes": villes,
         "ville_slug": ville_slug,
         "garde_only": garde_only,
-        "medicaments_similaires": medicaments_similaires,
+        "livraison": livraison,
     })
 
 
@@ -162,10 +138,10 @@ def catalogue(request):
     if ville_active:
         quartiers_list = QuartierPharma.objects.filter(ville=ville_active, active=True)
 
-    if quartier_id:
+    if quartier_id.isascii() and quartier_id.isdecimal() and len(quartier_id) <= 18:
         pharmacies = pharmacies.filter(quartier__pk=quartier_id)
-    if garde_only:
-        pharmacies = pharmacies.filter(garde=True)
+    if garde_only == "1":
+        pharmacies = pharmacies.filter(garde_en_cours())
     if livraison:
         pharmacies = pharmacies.filter(livraison=True)
     if q:
@@ -192,10 +168,10 @@ def catalogue(request):
 # ─── Détail pharmacie ─────────────────────────────────────────────────────────
 
 def detail_pharmacie(request, slug):
-    pharmacie = get_object_or_404(Pharmacie, slug=slug, is_active=True, abonnement_actif=True)
+    pharmacie = get_object_or_404(_pharmacies_actives().select_related("ville", "quartier"), slug=slug)
 
     # Stock médicaments disponibles
-    stocks = pharmacie.stocks.filter(disponible=True).select_related(
+    stocks = pharmacie.stocks.filter(disponible=True, medicament__actif=True).select_related(
         "medicament", "medicament__categorie"
     ).order_by("medicament__categorie__nom", "medicament__nom")
 
@@ -203,10 +179,14 @@ def detail_pharmacie(request, slug):
     cat_slug = request.GET.get("cat", "")
     if cat_slug:
         stocks = stocks.filter(medicament__categorie__slug=cat_slug)
+    q_med = request.GET.get("q_med", "").strip()[:120]
+    if q_med:
+        stocks = stocks.filter(medicament__nom__icontains=q_med)
 
     categories_dispo = CategorieMedicament.objects.filter(
         medicaments__stocks__pharmacie=pharmacie,
         medicaments__stocks__disponible=True,
+        medicaments__actif=True,
     ).distinct()
 
     # Avis
@@ -245,6 +225,7 @@ def detail_pharmacie(request, slug):
         "stocks": stocks,
         "categories_dispo": categories_dispo,
         "cat_slug": cat_slug,
+        "q_med": q_med,
         "avis_list": avis_list,
         "user_avis": user_avis,
         "avis_error": avis_error,

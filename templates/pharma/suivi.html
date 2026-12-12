@@ -1,0 +1,14 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Suivi de la demande {{ demande.code }} · EShelle Pharma{% endblock %}
+{% block officine_content %}
+<div class="officine-narrow">
+  <section class="officine-card">
+    <p class="officine-kicker">{{ demande.pharmacie.nom }} · {{ demande.code }}</p>
+    <h1>Suivi de ta demande</h1>
+    <p class="officine-status">{{ demande.get_statut_display }}</p>
+    {% if demande.traitee_le %}<p>Réponse enregistrée le {{ demande.traitee_le|date:'j F Y à H:i' }}.{% if demande.statut != 'contact' %} La disponibilité peut évoluer avant ton passage.{% endif %}</p>
+    {% else %}<p>L’officine a reçu ta demande. Reviens sur cette page pour consulter la réponse.</p>{% endif %}
+    {% if contact_url %}<a class="officine-button" href="{{ contact_url }}" target="_blank" rel="noreferrer">Écrire à l’officine</a>{% endif %}
+  </section>
+</div>
+{% endblock %}

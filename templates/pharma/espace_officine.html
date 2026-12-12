@@ -1,0 +1,40 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Demandes · {{ pharmacie.nom }} · EShelle Pharma{% endblock %}
+{% block officine_content %}
+{% include 'pharma/_officine_nav.html' %}
+<div class="officine-heading">
+  <div><p class="officine-kicker">{{ pharmacie.nom }}</p><h1>Demandes de l’officine</h1></div>
+  {% if publique %}<a class="officine-button officine-secondary" href="{% url 'pharma:detail_pharmacie' pharmacie.slug %}">Voir la fiche publique</a>{% endif %}
+</div>
+{% if publique and pharmacie.is_verified %}
+  <form method="post" action="{% url 'pharma:activer_demandes' pharmacie.slug %}" class="officine-actions">
+    {% csrf_token %}<input type="hidden" name="activer" value="{% if pharmacie.demandes_actives %}0{% else %}1{% endif %}">
+    <span>{% if pharmacie.demandes_actives %}Demandes publiques actives{% else %}Demandes publiques en pause{% endif %}</span>
+    <button class="officine-button officine-secondary" type="submit">{% if pharmacie.demandes_actives %}Mettre en pause{% else %}Activer les demandes{% endif %}</button>
+  </form>
+{% else %}<p class="officine-notice">Ta fiche pourra recevoir des demandes après sa publication et sa vérification par EShelle.</p>{% endif %}
+<section class="officine-section" aria-labelledby="bilan-officine">
+  <h2 id="bilan-officine">Activité des 30 derniers jours</h2>
+  <dl class="officine-metrics">
+    <div><dt>Demandes reçues</dt><dd>{{ bilan.total }}</dd></div>
+    <div><dt>À traiter</dt><dd>{{ bilan.ouvertes }}</dd></div>
+    <div><dt>Traitées</dt><dd>{{ bilan.traitees }}</dd></div>
+    <div><dt>Délai moyen</dt><dd>{{ bilan.minutes|default_if_none:'—' }}{% if bilan.minutes != None %} min{% endif %}</dd></div>
+  </dl>
+</section>
+<section class="officine-card officine-section" aria-labelledby="file-officine">
+  <div class="officine-heading">
+    <h2 id="file-officine">File des demandes</h2>
+    <form method="get" class="officine-actions">
+      <label for="filtre-statut">État</label><select id="filtre-statut" name="statut"><option value="">Tous</option>{% for value,label in statuts %}<option value="{{ value }}"{% if statut == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="officine-button officine-secondary" type="submit">Filtrer</button>
+    </form>
+  </div>
+  <div class="officine-table"><table>
+    <thead><tr><th>Référence</th><th>Objet</th><th>Reçue le</th><th>État</th><th></th></tr></thead>
+    <tbody>{% for demande in demandes %}<tr><td>{{ demande.code }}</td><td>{{ demande.medicament.nom|default:'Demande de contact' }}</td><td>{{ demande.soumise_le|date:'d/m/Y H:i' }}</td><td>{{ demande.get_statut_display }}</td><td><a href="{% url 'pharma:traiter' pharmacie.slug demande.reference %}">Ouvrir</a></td></tr>
+    {% empty %}<tr><td colspan="5">Aucune demande à afficher.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include 'pharma/_pagination.html' with results=demandes %}
+</section>
+{% endblock %}

@@ -86,7 +86,7 @@ class PharmacieAdmin(admin.ModelAdmin):
     )
     list_filter   = ("ville", "is_active", "abonnement_actif", "plan_actif",
                      "is_verified", "is_featured", "garde", "livraison")
-    search_fields = ("nom", "telephone", "whatsapp", "adresse", "ref_paiement")
+    search_fields = ("nom", "telephone", "whatsapp", "adresse", "ref_paiement", "gerant__username", "gerant__email")
     list_editable = ("is_featured",)
     list_display_links = ("nom",)
     date_hierarchy = "created_at"
@@ -105,7 +105,7 @@ class PharmacieAdmin(admin.ModelAdmin):
             "description": "Le numéro WhatsApp doit être sans + (ex: 237687156257)"
         }),
         ("SERVICE & HORAIRES", {
-            "fields": ("horaires", "garde", "garde_info", "livraison", "delai_livraison"),
+            "fields": ("horaires", "garde", "garde_jusquau", "garde_info", "livraison", "delai_livraison"),
         }),
         ("SOUSCRIPTION MENSUELLE", {
             "fields": (
@@ -118,7 +118,7 @@ class PharmacieAdmin(admin.ModelAdmin):
             ),
         }),
         ("VISIBILITÉ", {
-            "fields": ("is_active", "is_verified", "is_featured"),
+            "fields": ("is_active", "is_verified", "is_featured", "demandes_actives"),
         }),
         ("STATISTIQUES (lecture seule)", {
             "fields": ("note_moyenne", "nb_avis"),

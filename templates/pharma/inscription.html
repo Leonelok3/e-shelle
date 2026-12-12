@@ -1,0 +1,13 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}{% if pharmacie %}Informations de l’officine{% else %}Inscrire mon officine{% endif %} · EShelle Pharma{% endblock %}
+{% block officine_content %}
+<div class="officine-narrow">
+  <a class="officine-back" href="{% if pharmacie %}{% url 'pharma:espace_officine' pharmacie.slug %}{% else %}{% url 'pharma:mes_officines' %}{% endif %}">← Retour à mon espace</a>
+  <section class="officine-card">
+    <h1>{% if pharmacie %}Informations de l’officine{% else %}Inscrire mon officine{% endif %}</h1>
+    {% if not pharmacie %}<p>Renseigne les coordonnées de l’officine. L’équipe EShelle vérifiera la fiche avant sa publication.</p>{% endif %}
+    {% if pharmacie.is_verified %}<p>Contacte EShelle pour une modification du nom ou de l’adresse de cette officine vérifiée.</p>{% endif %}
+    <form method="post" class="officine-form">{% csrf_token %}{{ form.as_p }}<button class="officine-button" type="submit">{% if pharmacie %}Enregistrer{% else %}Soumettre la fiche{% endif %}</button></form>
+  </section>
+</div>
+{% endblock %}

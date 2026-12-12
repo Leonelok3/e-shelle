@@ -1,0 +1,21 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Stock · {{ pharmacie.nom }} · EShelle Pharma{% endblock %}
+{% block officine_content %}
+{% include 'pharma/_officine_nav.html' %}
+<h1>Stock de {{ pharmacie.nom }}</h1>
+<div class="officine-columns">
+  <section class="officine-card" aria-labelledby="references">
+    <h2 id="references">Références de l’officine</h2>
+    <form method="get" action="{% url 'pharma:stock' pharmacie.slug %}" class="officine-actions officine-search"><label for="stock-recherche">Nom de la référence</label><input type="search" id="stock-recherche" name="q" value="{{ recherche }}"><button class="officine-button officine-secondary" type="submit">Chercher</button></form>
+    <ul class="officine-stock-list">
+      {% for ligne in lignes %}<li><a href="{% url 'pharma:modifier_stock' pharmacie.slug ligne.pk %}">{{ ligne.medicament.nom }}</a><br><small>{% if ligne.disponible and ligne.medicament.actif %}Disponible{% else %}Masqué ou indisponible{% endif %} · {{ ligne.updated_at|date:'d/m/Y' }}</small></li>
+      {% empty %}<li>Aucune référence trouvée dans ton inventaire.</li>{% endfor %}
+    </ul>
+    {% include 'pharma/_pagination.html' with results=lignes %}
+  </section>
+  <section class="officine-card" aria-labelledby="modifier-stock">
+    <h2 id="modifier-stock">{% if instance %}Modifier {{ instance.medicament.nom }}{% else %}Ajouter une référence du catalogue{% endif %}</h2>
+    <form method="post" class="officine-form">{% csrf_token %}{{ form.as_p }}<button class="officine-button" name="action" value="{% if instance %}modifier{% else %}ajouter{% endif %}" type="submit">Enregistrer</button></form>
+  </section>
+</div>
+{% endblock %}

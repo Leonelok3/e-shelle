@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}EShelle Pharma pour les officines | Disponibilités et accueil{% endblock %}
+{% block meta_description %}Publiez les informations de votre officine et suivez les demandes de disponibilité dans EShelle Pharma.{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-pharma-parcours.css' %}">{% endblock %}
+{% block content %}
+<main class="officine-sales">
+  <div class="officine-shell">
+    <header class="officine-hero">
+      <div class="officine-hero-content">
+        <p class="officine-kicker">EShelle Pharma · Pour les officines</p>
+        <h1>Moins d’appels répétitifs. Des disponibilités vérifiées au comptoir.</h1>
+        <p>Vos clients trouvent vos horaires et vos coordonnées. Les demandes de disponibilité arrivent dans votre espace. Votre équipe vérifie le stock et répond quand elle est disponible.</p>
+        <div class="officine-actions">
+          <a class="officine-button" href="{% url 'pharma:inscription' %}">Inscrire mon officine</a>
+          <a class="officine-button officine-secondary" href="#demo-officine">Essayer la démo</a>
+        </div>
+      </div>
+      <img class="officine-hero-image" src="{% static 'img/es-pharma-officine.jpg' %}" width="1536" height="1024" alt="Pharmacienne accueillant un client au comptoir">
+    </header>
+
+    <section class="officine-section" aria-labelledby="pharma-benefits">
+      <h2 id="pharma-benefits">Le parcours de votre officine</h2>
+      <div class="officine-trio">
+        <article><h3>Une fiche utile avant le déplacement</h3><p>Indiquez votre adresse, vos horaires et le bon numéro. Vos clients peuvent filtrer l’annuaire par ville et consulter les gardes déclarées.</p></article>
+        <article><h3>Un stock que votre équipe peut actualiser</h3><p>Retrouvez les références du catalogue et publiez leur disponibilité. Le visiteur voit la date de la dernière mise à jour.</p></article>
+        <article><h3>Une réponse envoyée par votre équipe</h3><p>Traitez la demande et partagez son suivi via votre WhatsApp habituel. Vos clients peuvent consulter la réponse avant de venir au comptoir.</p></article>
+      </div>
+    </section>
+
+    <section class="officine-section officine-columns" id="demo-officine" aria-labelledby="demo-officine-title">
+      <div><h2 id="demo-officine-title">Essayez le parcours en rendez-vous</h2><p>Jouez la scène avec votre équipe. Recevez une demande fictive, puis voyez comment le statut s’affiche après vérification du stock.</p><p>Le tableau de l’officine indique les demandes reçues, celles qui attendent et le délai moyen de traitement.</p></div>
+      <div class="officine-card officine-demo">
+        <p class="officine-kicker">Démonstration fictive</p>
+        <h3>Vérification de disponibilité</h3>
+        {% if demo == 'disponible' %}<p class="officine-status">Disponible au moment de la vérification</p>{% elif demo == 'indisponible' %}<p class="officine-status">Non disponible au moment de la vérification</p>{% endif %}
+        {% if demo %}
+          {% if demo == 'nouvelle' %}<p class="officine-status">Demande reçue · À traiter</p>{% endif %}
+          <form action="#demo-officine" method="get" class="officine-actions">
+            <button class="officine-button" name="demo" value="disponible" type="submit">Signaler disponible</button>
+            <button class="officine-button officine-secondary" name="demo" value="indisponible" type="submit">Signaler indisponible</button>
+          </form>
+        {% else %}<a class="officine-button" href="?demo=nouvelle#demo-officine">Simuler une demande</a>{% endif %}
+      </div>
+    </section>
+
+    <section class="officine-section officine-cta" aria-labelledby="pharma-cta">
+      <div><h2 id="pharma-cta">Présentez votre officine à l’équipe EShelle</h2><p>Nous pouvons parcourir votre fiche, vos références et le tableau de demandes avec vous avant l’activation.</p></div>
+      <a class="officine-button" href="{{ demo_url }}" target="_blank" rel="noopener noreferrer">Demander une démonstration</a>
+    </section>
+  </div>
+</main>
+{% endblock %}

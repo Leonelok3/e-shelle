@@ -1,0 +1,7 @@
+{% if results.has_other_pages %}
+  <nav class="officine-actions" aria-label="Pages des résultats">
+    {% if results.has_previous %}<a href="{% querystring page=results.previous_page_number %}">Précédente</a>{% endif %}
+    <span>Page {{ results.number }} sur {{ results.paginator.num_pages }}</span>
+    {% if results.has_next %}<a href="{% querystring page=results.next_page_number %}">Suivante</a>{% endif %}
+  </nav>
+{% endif %}

@@ -3,12 +3,28 @@ pharma/models.py — E-Shelle Pharma
 Annuaire de pharmacies + disponibilité médicaments au Cameroun.
 Le client trouve la pharmacie, contacte par WhatsApp/appel, paie sur place.
 """
-import urllib.parse
+import uuid
 from datetime import date
 from django.db import models
+from django.db.models import Q
 from django.utils.text import slugify
+from django.utils import timezone
 from django.conf import settings
 
+from core.whatsapp import public_whatsapp_number, whatsapp_url
+
+
+def pharmacy_visibility(prefix=""):
+    return Q(**{f"{prefix}is_active": True, f"{prefix}abonnement_actif": True, f"{prefix}ville__active": True}) & (
+        Q(**{f"{prefix}abonnement_expire_le__isnull": True})
+        | Q(**{f"{prefix}abonnement_expire_le__gte": timezone.localdate()})
+    )
+
+
+def garde_en_cours(prefix=""):
+    return Q(**{f"{prefix}garde": True}) & (
+        Q(**{f"{prefix}garde_jusquau__isnull": True}) | Q(**{f"{prefix}garde_jusquau__gte": timezone.localdate()})
+    )
 
 # ─── Référentiels géographiques ───────────────────────────────────────────────
 
@@ -111,9 +127,7 @@ class Medicament(models.Model):
 
     @property
     def nb_pharmacies(self):
-        return self.stocks.filter(disponible=True,
-                                  pharmacie__is_active=True,
-                                  pharmacie__abonnement_actif=True).count()
+        return self.stocks.filter(pharmacy_visibility("pharmacie__"), disponible=True).count()
 
 
 # ─── Pharmacies ───────────────────────────────────────────────────────────────
@@ -147,9 +161,11 @@ class Pharmacie(models.Model):
                         help_text="Pharmacie de garde (ouverte nuit/weekend)")
     garde_info       = models.CharField(max_length=200, blank=True,
                         help_text="Ex: Garde du 12 au 15 avril")
+    garde_jusquau   = models.DateField(null=True, blank=True, verbose_name="Garde déclarée jusqu’au")
     livraison        = models.BooleanField(default=False,
                         help_text="Livraison à domicile disponible")
     delai_livraison  = models.CharField(max_length=60, blank=True, default="")
+    demandes_actives = models.BooleanField(default=False, verbose_name="Recevoir les demandes de disponibilité")
 
     # Souscription mensuelle
     PLAN_CHOICES = [
@@ -214,14 +230,31 @@ class Pharmacie(models.Model):
 
     @property
     def whatsapp_url(self):
-        numero = (self.whatsapp or self.telephone).replace(" ", "").replace("+", "")
-        msg = self.whatsapp_msg or "Bonjour, je cherche un médicament."
-        return f"https://wa.me/{numero}?text={urllib.parse.quote(msg)}"
+        number = self.whatsapp_number
+        return whatsapp_url(self.whatsapp_msg or "Bonjour, je voudrais joindre votre officine.", number) if number else ""
+
+    @property
+    def whatsapp_number(self):
+        return public_whatsapp_number(self.whatsapp, "Cameroun") or public_whatsapp_number(self.telephone, "Cameroun")
+
+    @property
+    def accepte_demandes(self):
+        return self.is_verified and self.demandes_actives
+
+    @property
+    def garde_signalee(self):
+        return self.garde and (self.garde_jusquau is None or self.garde_jusquau >= timezone.localdate())
+
+    @property
+    def localisation(self):
+        quartier = self.quartier.nom if self.quartier_id else ""
+        details = self.adresse or quartier
+        return f"{details}, {self.ville.nom}" if details else self.ville.nom
 
     def whatsapp_url_medicament(self, medicament_nom):
-        numero = (self.whatsapp or self.telephone).replace(" ", "").replace("+", "")
-        msg = f"Bonjour, avez-vous {medicament_nom} en stock ? Quel est le prix ?"
-        return f"https://wa.me/{numero}?text={urllib.parse.quote(msg)}"
+        number = self.whatsapp_number
+        message = f"Bonjour, pouvez-vous me renseigner sur la disponibilité de {medicament_nom} à votre officine ?"
+        return whatsapp_url(message, number) if number else ""
 
     @property
     def tel_url(self):
@@ -233,7 +266,7 @@ class Pharmacie(models.Model):
 
     @property
     def nb_medicaments_dispo(self):
-        return self.stocks.filter(disponible=True).count()
+        return self.stocks.filter(disponible=True, medicament__actif=True).count()
 
 
 # ─── Stock pharmacie ↔ médicament ────────────────────────────────────────────
@@ -257,6 +290,29 @@ class StockPharmacie(models.Model):
         dispo = "✓" if self.disponible else "✗"
         prix_str = f"{self.prix} FCFA" if self.prix else "prix N/C"
         return f"{dispo} {self.medicament.nom} @ {self.pharmacie.nom} ({prix_str})"
+
+class DemandeDisponibilite(models.Model):
+    class Statut(models.TextChoices):
+        NOUVELLE = "nouvelle", "À traiter"
+        DISPONIBLE = "disponible", "Disponible au moment de la vérification"
+        INDISPONIBLE = "indisponible", "Non disponible au moment de la vérification"
+        CONTACT = "contact", "Contacter l’officine"
+
+    pharmacie = models.ForeignKey(Pharmacie, on_delete=models.CASCADE, related_name="demandes_disponibilite")
+    medicament = models.ForeignKey(Medicament, on_delete=models.SET_NULL, null=True, blank=True)
+    reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    telephone = models.CharField(max_length=16)
+    statut = models.CharField(max_length=14, choices=Statut.choices, default=Statut.NOUVELLE)
+    soumise_le = models.DateTimeField(auto_now_add=True)
+    traitee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-soumise_le", "-pk"]
+        indexes = [models.Index(fields=["pharmacie", "statut", "-soumise_le"], name="pharma_demande_inbox_idx")]
+
+    @property
+    def code(self):
+        return self.reference.hex[:8].upper()
 
 
 # ─── Avis clients ─────────────────────────────────────────────────────────────

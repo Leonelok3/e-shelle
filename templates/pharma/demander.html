@@ -1,0 +1,14 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Demande de disponibilité · EShelle Pharma{% endblock %}
+{% block officine_content %}
+<div class="officine-narrow">
+  <a class="officine-back" href="{% url 'pharma:detail_pharmacie' pharmacie.slug %}">← Revenir à l’officine</a>
+  <section class="officine-card">
+    <p class="officine-kicker">{{ pharmacie.nom }} · {{ pharmacie.ville.nom }}</p>
+    <h1>{% if medicament %}Vérifier la disponibilité{% else %}Demander un retour de l’officine{% endif %}</h1>
+    {% if medicament %}<p><strong>{{ medicament.nom }}</strong>{% if medicament.ordonnance %} · Sur ordonnance{% endif %}</p>{% endif %}
+    <p>L’équipe de l’officine utilisera ton numéro pour répondre à cette demande. Tu pourras aussi consulter son état sur un lien de suivi.</p>
+    <form method="post" class="officine-form">{% csrf_token %}{{ form.as_p }}<button class="officine-button" type="submit">Envoyer la demande</button></form>
+  </section>
+</div>
+{% endblock %}

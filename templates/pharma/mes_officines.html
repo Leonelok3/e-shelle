@@ -1,0 +1,13 @@
+{% extends 'pharma/parcours_base.html' %}
+{% block title %}Mes officines · EShelle Pharma{% endblock %}
+{% block officine_content %}
+<div class="officine-heading">
+  <h1>Mes officines</h1>
+  <a class="officine-button" href="{% url 'pharma:inscription' %}">Inscrire une officine</a>
+</div>
+<div class="officine-trio">
+  {% for pharmacie in pharmacies %}
+    <article class="officine-card"><h2>{{ pharmacie.nom }}</h2><p>{{ pharmacie.ville.nom }}</p><a href="{% url 'pharma:espace_officine' pharmacie.slug %}">Gérer l’officine</a></article>
+  {% empty %}<p>Ajoute une officine pour préparer ta fiche et ton inventaire.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -78,12 +78,12 @@
 
     <!-- Pills villes -->
     <div class="flex flex-wrap gap-2">
-      <a href="?{% if q %}q={{ q }}&{% endif %}{% if cat_slug %}cat={{ cat_slug }}&{% endif %}"
+      <a href="{% querystring ville=None page=None %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 {% if not ville_slug %}active{% endif %}">
         Toutes villes
       </a>
       {% for ville in villes %}
-      <a href="?{% if q %}q={{ q }}&{% endif %}ville={{ ville.slug }}{% if cat_slug %}&cat={{ cat_slug }}{% endif %}"
+      <a href="{% querystring ville=ville.slug page=None %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 {% if ville_slug == ville.slug %}active{% endif %}">
         {{ ville.nom }}
       </a>
@@ -96,6 +96,8 @@
       <form method="get" class="flex gap-2">
         {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
         {% if ville_slug %}<input type="hidden" name="ville" value="{{ ville_slug }}">{% endif %}
+        {% if garde_only %}<input type="hidden" name="garde" value="1">{% endif %}
+        {% if livraison %}<input type="hidden" name="livraison" value="1">{% endif %}
         <select name="cat" onchange="this.form.submit()"
                 class="text-xs border rounded-xl px-3 py-1.5 outline-none"
                 style="background:rgba(255,255,255,.06);border-color:rgba(16,185,129,.15);color:#fff">
@@ -107,13 +109,13 @@
       </form>
 
       <!-- Toggle garde -->
-      <a href="?{% if q %}q={{ q }}&{% endif %}{% if ville_slug %}ville={{ ville_slug }}&{% endif %}{% if cat_slug %}cat={{ cat_slug }}&{% endif %}{% if not garde_only %}garde=1{% endif %}"
+      <a href="{% if garde_only %}{% querystring garde=None page=None %}{% else %}{% querystring garde='1' page=None %}{% endif %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 flex items-center gap-1 {% if garde_only %}active{% endif %}">
         🌙 Pharmacies de garde
       </a>
 
       <!-- Toggle livraison -->
-      <a href="?{% if q %}q={{ q }}&{% endif %}{% if ville_slug %}ville={{ ville_slug }}&{% endif %}{% if cat_slug %}cat={{ cat_slug }}&{% endif %}{% if not livraison %}livraison=1{% endif %}"
+      <a href="{% if livraison %}{% querystring livraison=None page=None %}{% else %}{% querystring livraison='1' page=None %}{% endif %}"
          class="filter-pill text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10 text-white/60 flex items-center gap-1 {% if livraison %}active{% endif %}">
         🛵 Avec livraison
       </a>
@@ -124,7 +126,7 @@
   {% if medicaments %}
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
     {% for med in medicaments %}
-    <a href="{% url 'pharma:detail_medicament' med.slug %}{% if ville_slug %}?ville={{ ville_slug }}{% endif %}"
+    <a href="{{ med.result_url }}"
        class="card-hover flex flex-col rounded-2xl overflow-hidden border p-4"
        style="background:rgba(255,255,255,.03);{% if med.nb_dispo > 0 %}border-color:rgba(16,185,129,.2){% else %}border-color:rgba(255,255,255,.06){% endif %}">
       <div class="text-3xl mb-3">{{ med.categorie.icone|default:"💊" }}</div>
@@ -144,13 +146,18 @@
         {% else %}
         <div class="flex items-center gap-1.5">
           <div class="w-2 h-2 rounded-full bg-red-400"></div>
-          <span class="text-xs text-white/30">Non disponible</span>
+          <span class="text-xs text-white/50">Aucun stock signalé</span>
         </div>
         {% endif %}
       </div>
     </a>
     {% endfor %}
   </div>
+  {% if medicaments.has_other_pages %}<nav class="flex items-center justify-center gap-4 mt-6" aria-label="Pages de recherche">
+    {% if medicaments.has_previous %}<a href="{% querystring page=medicaments.previous_page_number %}">Précédente</a>{% endif %}
+    <span>{{ medicaments.number }} / {{ medicaments.paginator.num_pages }}</span>
+    {% if medicaments.has_next %}<a href="{% querystring page=medicaments.next_page_number %}">Suivante</a>{% endif %}
+  </nav>{% endif %}
 
   {% else %}
   <!-- Aucun résultat -->

@@ -1,0 +1,6 @@
+{% if pharmacie.accepte_demandes %}
+  <a href="{% url 'pharma:demander' pharmacie.slug %}" class="flex-1 px-3 py-2.5 rounded-xl text-center text-xs font-bold text-white" style="background:#097457">Demander un retour</a>
+{% elif pharmacie.whatsapp_url %}
+  <a href="{{ pharmacie.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="flex-1 px-3 py-2.5 rounded-xl text-center text-xs font-bold text-white" style="background:#097457">Contacter sur WhatsApp</a>
+{% endif %}
+<a href="{{ pharmacie.tel_url }}" class="px-3 py-2.5 rounded-xl border border-white/20 text-xs font-bold text-white">Appeler</a>

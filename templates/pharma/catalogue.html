@@ -32,6 +32,7 @@
     </a>
     <div class="flex items-center gap-3 ml-auto">
       <a href="{% url 'pharma:recherche' %}" class="text-sm font-semibold text-white/60 hover:text-white transition hidden sm:block">Médicaments</a>
+      <a href="{% url 'pharma:vente' %}" class="text-sm font-semibold text-emerald-300 hover:text-white">Officines</a>
       {% if user.is_authenticated %}
       <a href="{% url 'accounts:mon_compte' %}" class="text-sm font-medium text-white/60 hover:text-white transition">Mon Compte</a>
       {% else %}
@@ -127,7 +128,7 @@
   {% if pharmacies %}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
     {% for pharma in pharmacies %}
-    <a href="{% url 'pharma:detail_pharmacie' pharma.slug %}"
+    <article
        class="card-hover group flex flex-col rounded-3xl overflow-hidden border
               {% if pharma.is_featured %}featured-glow border-green-500/30{% elif pharma.is_verified %}verified-glow border-green-500/15{% else %}border-white/5{% endif %}"
        style="background:rgba(255,255,255,.03)">
@@ -157,7 +158,7 @@
         </div>
 
         <!-- Badge garde -->
-        {% if pharma.garde %}
+        {% if pharma.garde_signalee %}
         <div class="absolute top-3 right-3">
           <span class="text-xs font-black px-2 py-0.5 rounded-full text-white"
                 style="background:rgba(124,58,237,.8)">🌙 Garde</span>
@@ -175,10 +176,10 @@
 
       <!-- Infos -->
       <div class="p-4 flex flex-col flex-1">
-        <h3 class="font-black text-white text-sm leading-snug mb-1.5">{{ pharma.nom }}</h3>
+        <h3 class="font-black text-white text-sm leading-snug mb-1.5"><a href="{% url 'pharma:detail_pharmacie' pharma.slug %}">{{ pharma.nom }}</a></h3>
         <div class="flex items-center gap-1.5 text-xs text-white/40 mb-2">
           <span>📍</span>
-          <span>{{ pharma.quartier.nom|default:pharma.ville.nom }}, {{ pharma.ville.nom }}</span>
+          <span>{{ pharma.localisation }}</span>
         </div>
         <div class="text-xs text-white/30 mb-2">🕐 {{ pharma.horaires }}</div>
 
@@ -195,24 +196,16 @@
         <!-- Médicaments dispo -->
         {% if pharma.nb_medicaments_dispo %}
         <div class="text-xs mb-3" style="color:#10B981">
-          💊 {{ pharma.nb_medicaments_dispo }} médicament{{ pharma.nb_medicaments_dispo|pluralize }} disponible{{ pharma.nb_medicaments_dispo|pluralize }}
+          {{ pharma.nb_medicaments_dispo }} référence{{ pharma.nb_medicaments_dispo|pluralize }} avec stock signalé
         </div>
         {% endif %}
 
         <!-- CTA -->
         <div class="flex gap-2 mt-auto">
-          <a href="{{ pharma.whatsapp_url }}" target="_blank" rel="noopener noreferrer"
-             onclick="event.stopPropagation()"
-             class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-             style="background:#25D366">
-            📱 WhatsApp
-          </a>
-          <a href="{{ pharma.tel_url }}" onclick="event.stopPropagation()"
-             class="flex items-center justify-center px-3.5 py-2.5 rounded-xl text-xs font-black text-white transition hover:opacity-90"
-             style="background:rgba(59,130,246,.8)">📞</a>
+          {% include 'pharma/_directory_contact.html' with pharmacie=pharma %}
         </div>
       </div>
-    </a>
+    </article>
     {% endfor %}
   </div>
 
