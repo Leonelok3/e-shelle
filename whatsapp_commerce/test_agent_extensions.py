@@ -95,3 +95,25 @@ class AgentExtensionTests(TestCase):
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.post(url, {"language": "pt"}).status_code, 404)
         self.assertEqual(call_llm.call_count, 1)
+
+    @patch("whatsapp_commerce.quality.call_llm")
+    def test_quality_shows_reference_answers_when_simulation_fails_without_whatsapp(self, call_llm):
+        self.connection.delete()
+        self.business.catalog_items.create(title="Menu", price_label="2500 XAF")
+        url = reverse("whatsapp_commerce:quality_checks", args=[self.business.pk])
+        failures = (RuntimeError("AI service unavailable"), "invalid JSON")
+        for failure in failures:
+            with self.subTest(failure=failure):
+                cache.delete(f"whatsapp-voice-quality:{self.business.pk}")
+                if isinstance(failure, RuntimeError):
+                    call_llm.side_effect = failure
+                else:
+                    call_llm.side_effect = None
+                    call_llm.return_value = failure
+                response = self.client.post(url, {"language": "fr"})
+                self.assertTrue(response.context["using_reference"])
+                hours, price = response.context["results"]
+                self.assertEqual(hours["expected"], "")
+                self.assertIn("Je ne peux pas confirmer", hours["answer"])
+                self.assertIn("2500 XAF", price["answer"])
+                self.assertNotContains(response, "Contrôles automatiques réussis")

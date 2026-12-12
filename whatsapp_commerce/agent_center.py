@@ -1,5 +1,6 @@
 """Business-owned workspace for setup, agent controls and pilot outcomes."""
 
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -36,7 +37,10 @@ from .models import (
 from .views import _owned_business
 from .voice import voice_available
 from .voice_pilot import recent_calls
-from .quality import LANGUAGES as QUALITY_LANGUAGES, quality_context, simulate_quality
+from .quality import LANGUAGES as QUALITY_LANGUAGES, quality_context, reference_answers, simulate_quality
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -271,17 +275,20 @@ def quality_checks(request, business_id):
     facts = quality_context(business, connection, language)
     results = []
     error = ""
+    using_reference = False
     if request.method == "POST":
         if not cache.add(f"whatsapp-voice-quality:{business.pk}", True, timeout=60):
             error = "wait"
         else:
             try:
                 results = simulate_quality(facts, language)
-            except (RuntimeError, ValueError):
-                error = "unavailable"
+            except (RuntimeError, ValueError) as exc:
+                logger.warning("Agent quality simulation failed for business %s (%s)", business.pk, type(exc).__name__)
+                results = reference_answers(facts, language)
+                using_reference = True
     return render(request, "whatsapp_commerce/quality.html", {
         "business": business, "facts": facts, "language": language, "languages": QUALITY_LANGUAGES,
-        "results": results, "error": error,
+        "results": results, "error": error, "using_reference": using_reference,
     })
 
 

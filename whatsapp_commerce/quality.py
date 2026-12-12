@@ -10,6 +10,24 @@ from .voice_calls import business_facts, find_offers
 
 LANGUAGES = {"fr": ("Français", "Bonjour"), "en": ("English", "Hello"), "pt": ("Português", "Olá")}
 
+REFERENCE_TEXT = {
+    "fr": (
+        "Nos horaires d’ouverture sont {value}.",
+        "Le prix affiché est de {value}.",
+        "Je ne peux pas confirmer cette information. Tu peux la demander à notre équipe.",
+    ),
+    "en": (
+        "Our opening hours are {value}.",
+        "The listed price is {value}.",
+        "I can’t confirm that information. Please ask our team.",
+    ),
+    "pt": (
+        "O nosso horário é {value}.",
+        "O preço anunciado é {value}.",
+        "Não consigo confirmar essa informação. Por favor, contacte a nossa equipa.",
+    ),
+}
+
 
 def quality_context(business, connection, language):
     facts = business_facts(business, connection)
@@ -54,4 +72,15 @@ def simulate_quality(facts, language):
         else:
             consistent = False
         results.append({"key": key, "answer": text, "expected": expected, "consistent": consistent})
+    return results
+
+
+def reference_answers(facts, language):
+    _, greeting = LANGUAGES[language]
+    hours, price, missing = REFERENCE_TEXT[language]
+    results = []
+    for key, template in (("hours", hours), ("price", price)):
+        expected = " ".join(facts[key].split())
+        answer = template.format(value=expected) if expected else missing
+        results.append({"key": key, "answer": f"{greeting}. {answer}", "expected": expected})
     return results
