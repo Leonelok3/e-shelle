@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Demande de séjour · {{ business.display_name }} | E-Shelle{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-shell stay-workspace">
+  <a class="stay-back" href="{{ business.get_absolute_url }}">← Revenir à la fiche</a>
+  <h1>{{ business.display_name }}</h1>
+  <p class="stay-lead">{{ business.display_location }}</p>
+  <div class="stay-workspace-grid">
+    <section aria-labelledby="units-heading">
+      <h2 id="units-heading">Hébergements</h2>
+      <div class="stay-unit-list">
+        {% for unit in units %}
+          <article class="stay-card stay-unit-card">
+            {% if unit.photo %}<img src="{{ unit.photo.url }}" alt="{{ unit.name }}" loading="lazy" width="600" height="360">{% endif %}
+            <div><h3>{{ unit.name }}</h3><p>{{ unit.capacity }} voyageur{{ unit.capacity|pluralize }} maximum · {{ unit.nightly_rate }} FCFA par nuit</p>
+            {% if unit.description %}<p>{{ unit.description|linebreaksbr }}</p>{% endif %}
+            <a href="?unit={{ unit.pk }}#stay-dates">Choisir cet hébergement</a></div>
+          </article>
+        {% empty %}<p>Aucun hébergement n’est proposé pour le moment.</p>{% endfor %}
+      </div>
+    </section>
+    {% if units %}
+      <section class="stay-card stay-form-card" id="stay-dates" aria-labelledby="request-heading">
+        <h2 id="request-heading">Demander la disponibilité</h2>
+        <p>La réception utilisera ton numéro WhatsApp pour répondre à cette demande et confirmer le prix et la disponibilité.</p>
+        <form method="post" class="stay-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="stay-button" type="submit">Envoyer ma demande</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

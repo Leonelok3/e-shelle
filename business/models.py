@@ -1913,3 +1913,6 @@ class FacebookShareLog(models.Model):
 
     def __str__(self):
         return f"Partage FB #{self.id} — {self.business.name} ({self.status})"
+
+
+from .hospitality_models import HospitalityProfile, StayCalendarBlock, StayDeposit, StayRequest, StayUnit  # noqa: E402,F401

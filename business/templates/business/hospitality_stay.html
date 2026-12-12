@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Demande {{ stay.short_reference }} · {{ business.display_name }} | E-Shelle{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-shell stay-workspace">
+  <a class="stay-back" href="{% url 'business:hospitality_reception' business.pk %}">← Retour à la réception</a>
+  <h1>{{ stay.guest_name }}</h1>
+  <div class="stay-workspace-grid">
+    <section class="stay-card stay-form-card" aria-labelledby="stay-information-heading">
+      <h2 id="stay-information-heading">Demande {{ stay.short_reference }}</h2>
+      <p class="stay-status">{{ stay.get_status_display }}</p>
+      <dl class="stay-facts">
+        <dt>WhatsApp</dt><dd>{{ stay.guest_phone }}</dd>
+        <dt>Hébergement</dt><dd>{{ stay.unit.name }}</dd>
+        <dt>Dates</dt><dd>Du {{ stay.arrival|date:'j F Y' }} au {{ stay.departure|date:'j F Y' }}</dd>
+        <dt>Séjour</dt><dd>{{ stay.nights }} nuit{{ stay.nights|pluralize }} · {{ stay.guests }} voyageur{{ stay.guests|pluralize }}</dd>
+        {% if payment %}<dt>Acompte</dt><dd>{% if paid %}Paiement CamPay vérifié{% else %}{{ payment.get_statut_display }}{% endif %}</dd>{% endif %}
+      </dl>
+      <div class="stay-actions">
+        <a class="stay-button" href="{{ reply_url }}" target="_blank" rel="noreferrer">Ouvrir la réponse dans WhatsApp</a>
+        <a class="stay-button stay-button-secondary" href="{{ receipt_url }}" target="_blank" rel="noreferrer">Voir le suivi du voyageur</a>
+      </div>
+    </section>
+    <section class="stay-card stay-form-card" aria-labelledby="stay-decision-heading">
+      <h2 id="stay-decision-heading">Offre et confirmation</h2>
+      <p>Vérifie la disponibilité et le prix total. Une offre avec acompte réserve les dates pendant le suivi du paiement.</p>
+      <form method="post" class="stay-form">{% csrf_token %}{{ form.as_p }}<button class="stay-button" type="submit">Enregistrer le suivi</button></form>
+    </section>
+  </div>
+</main>
+{% endblock %}

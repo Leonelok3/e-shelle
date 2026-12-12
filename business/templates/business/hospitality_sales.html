@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Hôtels et appartements meublés | EShelle Hébergement{% endblock %}
+{% block meta_description %}Recevez des demandes de séjour directes, vérifiez vos disponibilités et confirmez vos réservations depuis EShelle.{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-sales">
+  <div class="stay-shell">
+    <header class="stay-hero">
+      <div>
+        <p class="stay-kicker">Hôtels indépendants et appartements meublés</p>
+        <h1>Recevez plus de demandes de séjour en direct.</h1>
+        <p class="stay-lead">Présentez vos chambres, vos meublés et leurs tarifs sur une page. Les voyageurs vous envoient leurs dates et votre réception confirme le séjour.</p>
+        <div class="stay-actions">
+          <a class="stay-button" href="{{ pilot_url }}">Demander une démonstration</a>
+          <a class="stay-button stay-button-secondary" href="#demo-sejour">Essayer le parcours</a>
+        </div>
+      </div>
+      <div class="stay-hero-media" role="img" aria-label="Chambre lumineuse d’un hébergement au Cameroun"></div>
+    </header>
+
+    <section class="stay-section" id="parcours-sejour" aria-labelledby="parcours-heading">
+      <h2 id="parcours-heading">De la demande au séjour confirmé</h2>
+      <div class="stay-steps">
+        <article><h3>Présentez l’hébergement</h3><p>Partagez votre page avec les photos, la capacité et le prix par nuit de chaque chambre ou logement.</p></article>
+        <article><h3>Traitez la demande</h3><p>Recevez les dates, le nombre de voyageurs et leur contact. Vérifiez le calendrier et envoyez votre offre via le WhatsApp de la réception.</p></article>
+        <article><h3>Confirmez le séjour</h3><p>Bloquez les dates et confirmez la demande. Si l’encaissement CamPay est activé pour votre établissement, demandez un acompte Mobile Money.</p></article>
+      </div>
+    </section>
+
+    <section class="stay-section stay-example" id="demo-sejour" aria-labelledby="example-heading">
+      <div>
+        <h2 id="example-heading">La réception voit ce qu’il faut pour répondre.</h2>
+        <p>Filtrez les demandes à traiter, les offres et les réservations confirmées. Suivez les nuitées confirmées et le délai moyen de traitement des 30 derniers jours.</p>
+        <p>Bloquez aussi les dates prises par téléphone et rapprochez vos disponibilités des plateformes qui acceptent iCalendar.</p>
+      </div>
+      <div class="stay-card stay-sample" aria-label="Démonstration de demande de séjour">
+        <h3>Essayer une demande</h3>
+        <p>Les saisies de cette démo servent uniquement à l’aperçu.</p>
+        <form method="get" action="#demo-sejour" class="stay-form stay-demo-form">
+          <input type="hidden" name="demo" value="1">{{ demo_form.as_p }}
+          <button class="stay-button" type="submit">Voir la demande côté réception</button>
+        </form>
+        {% if demo_stay %}
+          <div class="stay-demo-result" role="status">
+            <h3>{{ demo_stay.unit }} · {{ demo_stay.guests }} voyageur{{ demo_stay.guests|pluralize }}</h3>
+            <dl><dt>Arrivée</dt><dd>{{ demo_stay.arrival|date:'j F Y' }}</dd><dt>Départ</dt><dd>{{ demo_stay.departure|date:'j F Y' }}</dd><dt>Durée</dt><dd>{{ demo_stay.nights }} nuit{{ demo_stay.nights|pluralize }}</dd></dl>
+            <span class="stay-status">À traiter</span>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="stay-section stay-pilot" aria-labelledby="pilot-heading">
+      <div>
+        <h2 id="pilot-heading">Pilote accompagné de 30 jours</h2>
+        <p class="stay-price">15 000 FCFA <span>par établissement</span></p>
+        <p>Nous configurons votre page, présentons jusqu’à cinq types d’hébergement et mettons en place le suivi des demandes avec votre réception.</p>
+      </div>
+      <a class="stay-button" href="{{ pilot_url }}">Parler de mon établissement</a>
+    </section>
+  </div>
+</main>
+{% endblock %}

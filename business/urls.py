@@ -11,10 +11,21 @@ from . import profile_translation
 from . import assistant_views
 from . import first_results
 from . import partner_catalogue
+from . import hospitality_views
 
 app_name = "business"
 
 urlpatterns = [
+    path("hebergement/", hospitality_views.sales, name="hospitality_sales"),
+    path("hebergement/demande/<slug:public_slug>/", hospitality_views.request_stay, name="stay_request"),
+    path("hebergement/suivi/<uuid:reference>/", hospitality_views.stay_receipt, name="stay_receipt"),
+    path("hebergement/suivi/<uuid:reference>/payer/", hospitality_views.pay_stay, name="stay_payment"),
+    path("hebergement/suivi/<uuid:reference>/verifier-paiement/", hospitality_views.check_stay_payment, name="stay_payment_check"),
+    path("hebergement/reception/<int:business_id>/", hospitality_views.reception, name="hospitality_reception"),
+    path("hebergement/reception/<int:business_id>/logements/ajouter/", hospitality_views.manage_unit, name="hospitality_add_unit"),
+    path("hebergement/reception/<int:business_id>/logements/<int:unit_id>/", hospitality_views.manage_unit, name="hospitality_unit"),
+    path("hebergement/reception/<int:business_id>/demandes/<int:stay_id>/", hospitality_views.manage_stay, name="hospitality_stay"),
+    path("hebergement/calendrier/<uuid:key>.ics", hospitality_views.calendar, name="hospitality_calendar"),
     path("demo/<slug:page>/<int:pk>/lecture/", demo_tracking.play, name="page_demo_play"),
     path("demo/<slug:page>/<int:pk>/action/", demo_tracking.click, name="page_demo_click"),
     path("restaurants/", views.restaurant_sales, name="restaurant_sales"),

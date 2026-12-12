@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ unit.name|default:'Ajouter un hébergement' }} · {{ business.display_name }} | E-Shelle{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-shell stay-workspace">
+  <a class="stay-back" href="{% url 'business:hospitality_reception' business.pk %}">← Retour à la réception</a>
+  <h1>{{ unit.name|default:'Ajouter un hébergement' }}</h1>
+  <div class="stay-workspace-grid">
+    <section class="stay-card stay-form-card" aria-labelledby="unit-details-heading">
+      <h2 id="unit-details-heading">Informations du logement</h2>
+      <form method="post" enctype="multipart/form-data" class="stay-form">{% csrf_token %}{{ form.as_p }}<button class="stay-button" name="action" value="save" type="submit">Enregistrer</button></form>
+    </section>
+    {% if unit.pk %}
+      <section class="stay-card stay-form-card" aria-labelledby="calendar-heading">
+        <h2 id="calendar-heading">Disponibilités</h2>
+        <p>Le jour du départ reste disponible pour une nouvelle arrivée.</p>
+        <form method="post" class="stay-form">{% csrf_token %}{{ block_form.as_p }}<button class="stay-button" name="action" value="block" type="submit">Bloquer les dates</button></form>
+        <ul class="stay-unit-links">
+          {% for stay in holds %}<li>{{ stay.arrival|date:'d/m/Y' }} – {{ stay.departure|date:'d/m/Y' }} · <a href="{% url 'business:hospitality_stay' business.pk stay.pk %}">{{ stay.short_reference }}</a></li>{% endfor %}
+          {% for block in blocks %}<li><form method="post" class="stay-inline-form">{% csrf_token %}<input type="hidden" name="block_id" value="{{ block.pk }}"><span>{{ block.arrival|date:'d/m/Y' }} – {{ block.departure|date:'d/m/Y' }} · {{ block.source|default:'Blocage manuel' }}</span><button class="stay-button stay-button-secondary" name="action" value="remove" type="submit">Libérer</button></form></li>{% endfor %}
+          {% if not holds and not blocks %}<li>Aucune date bloquée.</li>{% endif %}
+        </ul>
+      </section>
+      <section class="stay-card stay-form-card" aria-labelledby="sync-heading">
+        <h2 id="sync-heading">Calendriers externes</h2>
+        <label for="external-calendar">Lien iCalendar à fournir à ta plateforme</label>
+        <input id="external-calendar" type="url" readonly value="{{ calendar_url }}">
+        <p>Importe le fichier .ics d’une plateforme pour bloquer ses séjours en journées entières. Un nouvel import du même nom remplace ses dates précédentes.</p>
+        <form method="post" class="stay-form" enctype="multipart/form-data">{% csrf_token %}{{ import_form.as_p }}<button class="stay-button" name="action" value="import" type="submit">Importer le calendrier</button></form>
+      </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

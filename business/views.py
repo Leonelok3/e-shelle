@@ -738,6 +738,7 @@ def public_profile(request, public_slug):
             if item.get("id"):
                 item["contact_url"] = reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[business.public_slug, item["id"]])
     is_owner = request.user.is_authenticated and business.owner == request.user
+    hospitality = getattr(business, "hospitality", None)
     reviews = business.reviews.all() if is_owner else business.approved_reviews
     return render(
         request,
@@ -749,6 +750,7 @@ def public_profile(request, public_slug):
             "source_url": source_url,
             "items": items,
             "has_public_catalogue": has_public_catalogue,
+            "accepts_stays": bool(hospitality and hospitality.enabled and hospitality.units.filter(active=True).exists()),
             "directory_restaurant": directory_restaurant,
             "directory_contact": directory_contact,
             "public_url": public_url,

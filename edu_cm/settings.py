@@ -14,6 +14,7 @@ CAMPAY_TOKEN = os.getenv("CAMPAY_TOKEN", "").strip()
 CAMPAY_USERNAME = os.getenv("CAMPAY_USERNAME", "").strip()
 CAMPAY_PASSWORD = os.getenv("CAMPAY_PASSWORD", "").strip()
 CAMPAY_PUBLIC_BASE_URL = os.getenv("CAMPAY_PUBLIC_BASE_URL", "").strip().rstrip("/")
+HOSPITALITY_CAMPAY_BUSINESS_IDS = os.getenv("HOSPITALITY_CAMPAY_BUSINESS_IDS", "")
 
 # Sécurité
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key-change-me")

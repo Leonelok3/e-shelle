@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Suivi de la demande {{ stay.short_reference }} | E-Shelle{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-shell stay-workspace stay-narrow">
+  <section class="stay-card stay-form-card">
+    <p class="stay-kicker">{{ business.display_name }} · {{ stay.short_reference }}</p>
+    <h1>Suivi de ta demande</h1>
+    <p class="stay-status">{{ stay.get_status_display }}</p>
+    <dl class="stay-facts">
+      <dt>Hébergement</dt><dd>{{ stay.unit.name }}</dd>
+      <dt>Dates</dt><dd>Du {{ stay.arrival|date:'j F Y' }} au {{ stay.departure|date:'j F Y' }}</dd>
+      <dt>Séjour</dt><dd>{{ stay.nights }} nuit{{ stay.nights|pluralize }} · {{ stay.guests }} voyageur{{ stay.guests|pluralize }}</dd>
+      {% if stay.quoted_total %}<dt>Prix total</dt><dd>{{ stay.quoted_total }} FCFA</dd>{% endif %}
+      {% if stay.deposit_amount %}<dt>Acompte</dt><dd>{{ stay.deposit_amount }} FCFA{% if paid %} · Paiement vérifié{% endif %}</dd>{% endif %}
+    </dl>
+    {% if stay.status == 'new' %}<p>La réception a reçu ta demande. Reviens sur cette page pour suivre sa réponse.</p>{% endif %}
+    {% if paid and stay.status == 'offer' %}<p>Ton acompte a été vérifié. La réception doit encore confirmer le séjour.</p>{% endif %}
+    <div class="stay-actions">
+      {% if can_pay %}<form method="post" action="{% url 'business:stay_payment' stay.reference %}">{% csrf_token %}<button class="stay-button" type="submit">Payer l’acompte par Mobile Money</button></form>{% endif %}
+      {% if payment_pending %}<form method="post" action="{% url 'business:stay_payment_check' stay.reference %}">{% csrf_token %}<button class="stay-button stay-button-secondary" type="submit">Vérifier mon paiement</button></form>{% endif %}
+      {% if contact_url %}<a class="stay-button stay-button-secondary" href="{{ contact_url }}" target="_blank" rel="noreferrer">Écrire à la réception</a>{% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

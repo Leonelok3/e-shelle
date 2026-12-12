@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Réception · {{ business.display_name }} | E-Shelle{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-hospitality.css' %}">{% endblock %}
+{% block content %}
+<main class="stay-shell stay-workspace">
+  {% include 'business/provider_nav.html' with provider_tab='hospitality' %}
+  <header class="stay-heading">
+    <div><p class="stay-kicker">{{ business.display_name }}</p><h1>Demandes de séjour</h1></div>
+    {% if profile.enabled and business.is_published and business.public_slug and units %}
+      <a class="stay-button stay-button-secondary" href="{% url 'business:stay_request' business.public_slug %}">Voir le formulaire des voyageurs</a>
+    {% endif %}
+  </header>
+  {% if summary %}
+    <section aria-labelledby="summary-heading" class="stay-section">
+      <h2 id="summary-heading">Activité des 30 derniers jours</h2>
+      <dl class="stay-metrics">
+        <div><dt>Demandes reçues</dt><dd>{{ summary.requests }}</dd></div>
+        <div><dt>Séjours confirmés</dt><dd>{{ summary.confirmed }}</dd></div>
+        <div><dt>Nuitées confirmées</dt><dd>{{ summary.nights }}</dd></div>
+        <div><dt>Délai moyen avant traitement</dt><dd>{{ summary.response_minutes|default_if_none:'—' }}{% if summary.response_minutes != None %} min{% endif %}</dd></div>
+      </dl>
+    </section>
+    <section class="stay-card stay-form-card" aria-labelledby="inbox-heading">
+      <div class="stay-heading">
+        <h2 id="inbox-heading">Réception</h2>
+        <form method="get" class="stay-inline-form">
+          <label for="stay-status-filter">État</label>
+          <select name="status" id="stay-status-filter"><option value="">Tous les états</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="stay-button stay-button-secondary" type="submit">Filtrer</button>
+        </form>
+      </div>
+      <div class="stay-table"><table>
+        <thead><tr><th>Voyageur</th><th>Hébergement</th><th>Dates</th><th>État</th><th></th></tr></thead>
+        <tbody>{% for stay in stays %}<tr><td>{{ stay.guest_name }}<br><small>{{ stay.short_reference }}</small></td><td>{{ stay.unit.name }}</td><td>{{ stay.arrival|date:'d/m/Y' }} – {{ stay.departure|date:'d/m/Y' }}</td><td><span class="stay-status">{{ stay.get_status_display }}</span></td><td><a href="{% url 'business:hospitality_stay' business.pk stay.pk %}">Ouvrir</a></td></tr>
+        {% empty %}<tr><td colspan="5">Aucune demande à afficher.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% if stays.has_other_pages %}<nav class="stay-actions" aria-label="Pages des demandes">
+        {% if stays.has_previous %}<a href="?status={{ status_filter|urlencode }}&amp;page={{ stays.previous_page_number }}">Précédente</a>{% endif %}
+        <span>Page {{ stays.number }} sur {{ stays.paginator.num_pages }}</span>
+        {% if stays.has_next %}<a href="?status={{ status_filter|urlencode }}&amp;page={{ stays.next_page_number }}">Suivante</a>{% endif %}
+      </nav>{% endif %}
+    </section>
+  {% endif %}
+  <div class="stay-workspace-grid stay-section">
+    <section class="stay-card stay-form-card" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Réglages</h2>
+      <form method="post" class="stay-form">{% csrf_token %}{{ form.as_p }}<button class="stay-button" type="submit">Enregistrer</button></form>
+    </section>
+    {% if profile %}<section class="stay-card stay-form-card" aria-labelledby="reception-units-heading">
+      <h2 id="reception-units-heading">Chambres et logements</h2>
+      <ul class="stay-unit-links">{% for unit in units %}<li><a href="{% url 'business:hospitality_unit' business.pk unit.pk %}">{{ unit.name }}</a> · {{ unit.nightly_rate }} FCFA/nuit{% if not unit.active %} · Masqué{% endif %}</li>
+      {% empty %}<li>Ajoute ton premier hébergement pour recevoir des demandes.</li>{% endfor %}</ul>
+      <a class="stay-button" href="{% url 'business:hospitality_add_unit' business.pk %}">Ajouter un hébergement</a>
+    </section>{% endif %}
+  </div>
+</main>
+{% endblock %}

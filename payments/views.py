@@ -559,6 +559,16 @@ def campay_return(request):
         )
         tx.refresh_from_db()
 
+    if (tx.metadata or {}).get("source") == "hospitality_deposit":
+        from business.hospitality_models import StayDeposit
+
+        deposit = get_object_or_404(StayDeposit.objects.select_related("stay"), payment=tx)
+        if not verified:
+            messages.warning(request, "CamPay n’a pas encore pu vérifier l’acompte. Tu peux revenir sur cette page plus tard.")
+        response = redirect("business:stay_receipt", reference=deposit.stay.reference)
+        response["Referrer-Policy"] = "no-referrer"
+        return response
+
     provider_business_id = (tx.metadata or {}).get("provider_whatsapp_business_id")
     is_canada_plan = (tx.metadata or {}).get("immigration97_app_key") == "prep"
     immigration_payment = None
