@@ -410,6 +410,10 @@ def business_whatsapp_dashboard(request, business_id):
 			"selected_contact": contact,
 			"selected_estate_property": selected_estate_property,
 			"conversation_messages": list(reversed(conversation)),
+			"reply_window_open": bool(
+				contact and contact.last_inbound_at
+				and contact.last_inbound_at >= timezone.now() - timedelta(hours=24)
+			),
 			"entitlements": entitlements,
 			"status_choices": BusinessWhatsAppContact.PipelineStatus.choices,
 			"status_filter": status_filter,
@@ -882,7 +886,7 @@ def reply_to_business_contact(request, business_id, contact_id):
 		)
 		return redirect("tarifs")
 	contact = get_object_or_404(BusinessWhatsAppContact, pk=contact_id, business=business)
-	return_url = f"{reverse('whatsapp_commerce:business_dashboard', args=[business.pk])}?contact={contact.pk}"
+	return_url = f"{reverse('whatsapp_commerce:business_dashboard', args=[business.pk])}?contact={contact.pk}#conversation"
 	mode = request.POST.get("agent_mode")
 	if mode in {"pause", "resume"}:
 		paused = mode == "pause"

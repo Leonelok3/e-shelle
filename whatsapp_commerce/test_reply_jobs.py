@@ -60,6 +60,31 @@ class BusinessWhatsAppReplyQueueTests(TestCase):
         self.assertEqual(dispatch_pending_jobs(publish), 1)
         publish.assert_called_once_with(job.pk)
 
+    def test_inbox_keeps_the_agent_control_visible_and_shows_when_the_reply_window_closes(self):
+        contact, _, _ = self.receive("inbox-agent-control", body="Puis-je visiter le bien ?")
+        contact.agent_paused = True
+        contact.save(update_fields=["agent_paused"])
+        self.client.force_login(self.owner)
+        dashboard = reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk])
+        contact_url = f"{dashboard}?contact={contact.pk}"
+
+        response = self.client.get(contact_url)
+        page = response.content.decode()
+        self.assertContains(response, 'class="wa-inbox__button" name="agent_mode" value="resume"')
+        self.assertLess(page.index("Réactiver l’agent"), page.index("Puis-je visiter le bien ?"))
+        self.assertContains(response, 'id="reply-body"')
+
+        resume_url = reverse("whatsapp_commerce:business_contact_reply", args=[self.business.pk, contact.pk])
+        result = self.client.post(resume_url, {"agent_mode": "resume"})
+        self.assertRedirects(result, f"{contact_url}#conversation", fetch_redirect_response=False)
+        contact.last_inbound_at = timezone.now() - timedelta(hours=25)
+        contact.save(update_fields=["last_inbound_at"])
+
+        response = self.client.get(contact_url)
+        self.assertContains(response, "Reprendre la conversation")
+        self.assertContains(response, "La fenêtre de réponse directe de 24 h est fermée.")
+        self.assertNotContains(response, 'id="reply-body"')
+
     @patch("whatsapp_commerce.reply_jobs._respond", return_value=Status.SENT)
     def test_message_order_is_preserved_per_contact(self, respond):
         _, first, _ = self.receive("queue-first")

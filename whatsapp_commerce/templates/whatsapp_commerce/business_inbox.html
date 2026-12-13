@@ -1,0 +1,207 @@
+<section class="wa-inbox" id="whatsapp-inbox" aria-labelledby="wa-inbox-title">
+  <h2 id="wa-inbox-title">Boîte de réception WhatsApp</h2>
+  <div class="wa-inbox__layout">
+    <aside class="wa-inbox__sidebar" aria-labelledby="wa-contacts-title">
+      <h3 id="wa-contacts-title">Contacts et prospects</h3>
+      <form class="wa-inbox__form wa-inbox__filters" method="get" action="#whatsapp-inbox">
+        <label for="wa-contact-search">Rechercher un contact</label>
+        <input id="wa-contact-search" type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Nom ou numéro">
+        <label for="wa-contact-status">Statut du contact</label>
+        <select id="wa-contact-status" name="status">
+          <option value="">Tous les statuts</option>
+          {% for value, label in status_choices %}<option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="wa-inbox__button wa-inbox__button--secondary" type="submit">Filtrer</button>
+      </form>
+      <ul class="wa-inbox__contacts">
+        {% for contact in contacts %}
+          <li>
+            <a class="wa-inbox__contact" href="?contact={{ contact.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}{% if status_filter %}&amp;status={{ status_filter|urlencode }}{% endif %}#conversation"{% if contact.id == selected_contact.id %} aria-current="true"{% endif %}>
+              <strong>{{ contact.display_name|default:contact.phone }}</strong>
+              <small>{{ contact.get_pipeline_status_display }} · {{ contact.phone }}</small>
+              {% if contact.opted_out_at %}
+                <span class="wa-inbox__badge">Désinscrit</span>
+              {% elif contact.agent_paused %}
+                <span class="wa-inbox__badge wa-inbox__badge--attention">À reprendre</span>
+              {% endif %}
+            </a>
+          </li>
+        {% empty %}
+          <li class="wa-inbox__empty">{% if search_query or status_filter %}Aucun contact ne correspond aux filtres.{% else %}Les nouveaux messages WhatsApp apparaîtront ici.{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </aside>
+
+    <article class="wa-inbox__thread" id="conversation" aria-labelledby="wa-conversation-title">
+      {% if selected_contact %}
+        <header class="wa-inbox__header">
+          <div>
+            <h3 id="wa-conversation-title">{{ selected_contact.display_name|default:selected_contact.phone }}</h3>
+            {% if selected_contact.display_name %}<p>{{ selected_contact.phone }}</p>{% endif %}
+            {% if selected_estate_property %}
+              <p>Bien sélectionné · <a href="{{ selected_estate_property.get_absolute_url }}">{{ selected_estate_property.titre }}</a></p>
+            {% endif %}
+          </div>
+          <span class="wa-inbox__badge">{{ selected_contact.get_pipeline_status_display }}</span>
+        </header>
+
+        {% if connection.status == "active" and not selected_contact.opted_out_at %}
+          <section class="wa-inbox__agent{% if selected_contact.agent_paused %} wa-inbox__agent--paused{% endif %}" aria-labelledby="wa-agent-state">
+            <div>
+              {% if selected_contact.agent_paused %}
+                <h4 id="wa-agent-state">Agent en pause pour ce contact</h4>
+                <p>Réponds directement ou réactive l’agent pour les prochains messages.</p>
+              {% elif agent_enabled and agent_globally_enabled %}
+                <h4 id="wa-agent-state">Agent actif pour ce contact</h4>
+                <p>Prends la main pour répondre toi-même à la conversation.</p>
+              {% else %}
+                <h4 id="wa-agent-state">Réponses automatiques en pause sur la fiche</h4>
+                <p>Tu peux répondre directement ou <a href="#activation-agent">ouvrir les réglages de l’agent</a>.</p>
+              {% endif %}
+            </div>
+            <form method="post" action="{% url 'whatsapp_commerce:business_contact_reply' business.id selected_contact.id %}">
+              {% csrf_token %}
+              {% if selected_contact.agent_paused %}
+                <button class="wa-inbox__button" name="agent_mode" value="resume" type="submit">Réactiver l’agent</button>
+              {% else %}
+                <button class="wa-inbox__button wa-inbox__button--secondary" name="agent_mode" value="pause" type="submit">Reprendre la conversation</button>
+              {% endif %}
+            </form>
+          </section>
+        {% endif %}
+
+        <section class="wa-inbox__history" aria-labelledby="wa-messages-title">
+          <h4 id="wa-messages-title">Messages</h4>
+          <div class="wa-inbox__messages" role="region" aria-labelledby="wa-messages-title" tabindex="0">
+            {% for item in conversation_messages %}
+              <div class="wa-inbox__message{% if item.direction == 'outbound' %} wa-inbox__message--outgoing{% endif %}">
+                <div class="wa-inbox__message-meta">
+                  <span>{% if item.direction == 'inbound' %}Reçu{% elif item.status == 'delivered' %}Livré{% elif item.status == 'read' %}Lu{% elif item.status == 'failed' %}Échec de l’envoi{% else %}{{ item.get_direction_display }}{% endif %}</span>
+                  {% with sent_at=item.meta_timestamp|default:item.created_at %}<time datetime="{{ sent_at|date:'c' }}">{{ sent_at|date:"d/m · H:i" }}</time>{% endwith %}
+                </div>
+                {% if item.reply_job %}<p class="wa-inbox__message-job">{{ item.reply_job.get_status_display }}</p>{% endif %}
+                <div class="wa-inbox__message-body">{{ item.body|default:"Message média" }}</div>
+              </div>
+            {% empty %}
+              <p class="wa-inbox__empty">Aucun message enregistré.</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        {% if connection.status != "active" %}
+          <p class="wa-inbox__notice"><a href="#whatsapp-connection">Connecte WhatsApp</a> pour répondre aux messages.</p>
+        {% elif selected_contact.opted_out_at %}
+          <p class="wa-inbox__notice">Ce contact a demandé à ne plus recevoir de messages.</p>
+        {% elif reply_window_open %}
+          <form class="wa-inbox__form wa-inbox__composer" method="post" action="{% url 'whatsapp_commerce:business_contact_reply' business.id selected_contact.id %}">
+            {% csrf_token %}
+            <label for="reply-body">Réponse directe</label>
+            <textarea id="reply-body" name="body" maxlength="4096" required rows="3" placeholder="Écris ta réponse…"></textarea>
+            <button class="wa-inbox__button" type="submit">Envoyer la réponse</button>
+          </form>
+        {% elif selected_contact.last_inbound_at %}
+          <p class="wa-inbox__notice">La fenêtre de réponse directe de 24 h est fermée. Un nouveau message du contact la rouvrira.</p>
+        {% else %}
+          <p class="wa-inbox__notice">La réponse directe sera disponible après le premier message de ce contact.</p>
+        {% endif %}
+
+        <details class="wa-inbox__details">
+          <summary>Suivi commercial et notes</summary>
+          <div class="wa-inbox__details-body">
+            <form method="post" action="{% url 'whatsapp_commerce:business_contact_update' business.id selected_contact.id %}" class="wa-inbox__form">
+              {% csrf_token %}
+              <label for="pipeline-status">Suivi commercial</label>
+              <select id="pipeline-status" name="pipeline_status">
+                {% for value, label in status_choices %}<option value="{{ value }}" {% if selected_contact.pipeline_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <label for="contact-tags">Étiquettes (séparées par des virgules)</label>
+              <input id="contact-tags" name="tags" value="{% for tag in selected_contact.tags %}{% if not forloop.first %}, {% endif %}{{ tag }}{% endfor %}" maxlength="400">
+              <label for="next-follow-up">Prochaine relance</label>
+              <input id="next-follow-up" type="date" name="next_follow_up_at" value="{{ selected_contact.next_follow_up_at|date:'Y-m-d' }}">
+              <label for="contact-notes">Notes internes</label>
+              <textarea id="contact-notes" name="notes" maxlength="5000" rows="3">{{ selected_contact.notes }}</textarea>
+              <button type="submit" class="wa-inbox__button wa-inbox__button--secondary">Enregistrer le suivi</button>
+            </form>
+          </div>
+        </details>
+        <details class="wa-inbox__details" id="wa-contact-marketing">
+          <summary>Consentement et relances</summary>
+          <div class="wa-inbox__details-body">
+            {% if selected_contact.marketing_opt_in and selected_contact.consented_at and not selected_contact.opted_out_at %}
+              <div style="padding:.8rem;border-radius:10px;background:rgba(34,197,94,.08);color:#bbf7d0">
+                Consentement actif enregistré le {{ selected_contact.consented_at|date:"d/m/Y H:i" }} — {{ selected_contact.consent_source }}
+              </div>
+              <form method="post" action="{% url 'whatsapp_commerce:business_contact_consent' business.id selected_contact.id %}" style="margin:.6rem 0">
+                {% csrf_token %}
+                <button type="submit" style="padding:.55rem .8rem;border:1px solid rgba(248,113,113,.45);border-radius:8px;background:transparent;color:#fecaca;cursor:pointer">Retirer le consentement et annuler les relances</button>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'whatsapp_commerce:business_contact_consent' business.id selected_contact.id %}" class="wa-inbox__form">
+                {% csrf_token %}
+                <input type="hidden" name="marketing_opt_in" value="on">
+                <strong>Consentement aux messages WhatsApp</strong>
+                <p style="margin:0;color:rgba(255,255,255,.62)">Ne cochez cette confirmation que si le client a réellement accepté de recevoir des messages de cette entreprise.</p>
+                <label for="consent-source">Source / preuve (ex. formulaire daté, accord verbal documenté)</label>
+                <input id="consent-source" name="consent_source" required minlength="5" maxlength="120" placeholder="Décrivez où le consentement a été obtenu">
+                <label style="display:flex;gap:.5rem;align-items:flex-start">
+                  <input type="checkbox" name="consent_confirmed" required>
+                  <span>J’atteste que le client a donné son accord explicite pour recevoir des messages WhatsApp de cette entreprise.</span>
+                </label>
+                <button type="submit" class="wa-inbox__button wa-inbox__button--secondary">Enregistrer le consentement</button>
+              </form>
+            {% endif %}
+            {% if entitlements.can_automate and automations_enabled and business_automations_enabled and connection.status == "active" and selected_contact.marketing_opt_in and selected_contact.consented_at and not selected_contact.opted_out_at %}
+              <section style="margin:1rem 0;padding:1rem;border:1px solid rgba(59,130,246,.25);border-radius:12px;background:rgba(59,130,246,.06)">
+                <h3 style="margin:.1rem 0 .5rem">Planifier une relance par modèle approuvé</h3>
+                <p style="color:rgba(255,255,255,.62);font-size:.9rem">Envoi unique à ce contact. La formule, le consentement et l’approbation Meta seront revérifiés juste avant l’envoi.</p>
+                <button type="button" id="load-wa-templates" data-url="{% url 'whatsapp_commerce:business_approved_templates' business.id %}" class="wa-inbox__button wa-inbox__button--secondary">Charger les modèles approuvés par Meta</button>
+                <p id="wa-template-error" role="status" style="color:#fca5a5"></p>
+                <form method="post" action="{% url 'whatsapp_commerce:business_contact_schedule' business.id selected_contact.id %}" class="wa-inbox__form">
+                  {% csrf_token %}
+                  <label for="wa-template">Modèle et langue</label>
+                  <select id="wa-template" required>
+                    <option value="">Charger puis choisir un modèle</option>
+                  </select>
+                  <input type="hidden" name="template_name" id="wa-template-name">
+                  <input type="hidden" name="template_language" id="wa-template-language">
+                  <label for="wa-template-params">Variables du corps, sous forme de tableau JSON (ex. ["Amina", "lundi"])</label>
+                  <textarea id="wa-template-params" name="body_parameters" rows="2" required>[]</textarea>
+                  <label for="wa-template-schedule">Date et heure locale</label>
+                  <input id="wa-template-schedule" type="datetime-local" name="scheduled_for" required>
+                  <label style="display:flex;gap:.5rem;align-items:flex-start">
+                    <input type="checkbox" name="confirm_send" required>
+                    <span>Je confirme que cette relance individuelle est attendue et conforme au consentement du client.</span>
+                  </label>
+                  <button type="submit" style="justify-self:start;padding:.65rem .9rem;border:0;border-radius:8px;background:#1877f2;color:#fff;font-weight:800;cursor:pointer">Planifier la relance</button>
+                </form>
+              </section>
+            {% elif entitlements.can_automate and not automations_enabled or entitlements.can_automate and not business_automations_enabled %}
+              <p style="margin:1rem 0;padding:.8rem;border-radius:10px;background:rgba(250,204,21,.08);color:#fde68a">L’envoi planifié est prêt mais désactivé par la configuration serveur. Aucun modèle ne sera envoyé tant que l’intégration n’a pas été validée et activée.</p>
+            {% endif %}
+            {% if scheduled_messages %}
+              <section style="margin:1rem 0">
+                <h3>Relances planifiées et récentes</h3>
+                {% for scheduled in scheduled_messages %}
+                  <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.1)">
+                    <span>{{ scheduled.template_name }} · {{ scheduled.get_status_display }} · {{ scheduled.scheduled_for|date:"d/m/Y H:i" }}{% if scheduled.delivery_status %} · livraison : {{ scheduled.delivery_status }}{% endif %}{% if scheduled.last_error %}<small style="display:block;color:#fca5a5">{{ scheduled.last_error }}</small>{% endif %}</span>
+                    {% if scheduled.status == "scheduled" and entitlements.can_automate %}
+                      <form method="post" action="{% url 'whatsapp_commerce:business_contact_schedule_cancel' business.id selected_contact.id scheduled.id %}">
+                        {% csrf_token %}<button type="submit" style="padding:.45rem .65rem;border:1px solid rgba(248,113,113,.4);border-radius:7px;background:transparent;color:#fecaca;cursor:pointer">Annuler</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+                <small style="display:block;margin-top:.5rem;color:rgba(255,255,255,.55)">« Accepté par Meta » ne signifie pas que le message a été livré ; le statut de livraison est mis à jour par webhook.</small>
+              </section>
+            {% endif %}
+          </div>
+        </details>
+      {% else %}
+        <div class="wa-inbox__no-selection">
+          <h3 id="wa-conversation-title">Choisis une conversation</h3>
+          <p>Sélectionne un contact pour lire ses messages et répondre.</p>
+        </div>
+      {% endif %}
+    </article>
+  </div>
+</section>
