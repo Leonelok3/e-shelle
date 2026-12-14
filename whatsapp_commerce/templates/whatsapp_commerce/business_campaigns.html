@@ -5,7 +5,11 @@
 {% block title %}{% translate "Campagnes WhatsApp de mon entreprise | E-Shelle" %}{% endblock %}
 {% block extra_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=laterite">
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=campaign-contacts">
+{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if business %}<script src="{% static 'js/whatsapp-campaign-contacts.js' %}" defer></script>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -18,7 +22,7 @@
           <a href="{% url 'whatsapp_commerce:campaigns_home' %}" class="wa-campaigns-back">{% translate "← Mes entreprises" %}</a>
           <h1>{% translate "Campagnes WhatsApp" %}</h1>
           <p class="wa-campaigns-company">{{ business.display_name }}</p>
-          <p>{% translate "Importez vos contacts, choisissez un modèle Meta approuvé et suivez les résultats de vos envois." %}</p>
+          <p>{% translate "Choisissez les destinataires et un modèle Meta approuvé, puis vérifiez votre campagne avant l’envoi." %}</p>
         {% else %}
           <h1>{% translate "Mes campagnes WhatsApp" %}</h1>
           <p>{% translate "Choisissez une entreprise reliée à WhatsApp Business pour gérer ses campagnes." %}</p>
@@ -65,7 +69,10 @@
         </section>
       {% endif %}
     {% else %}
-      <p><a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:managed_campaigns' business.pk %}">{% translate "Demander une campagne accompagnée" %}</a></p>
+      <div class="wa-campaigns-actions">
+        <a class="wa-campaigns-button" href="#campaign-contacts">{% translate "Choisir les destinataires" %}</a>
+        <a class="wa-campaigns-button wa-campaigns-button-outline" href="{% url 'whatsapp_commerce:managed_campaigns' business.pk %}">{% translate "Demander une campagne accompagnée" %}</a>
+      </div>
       <dl class="wa-campaigns-stats" aria-label="{% translate "Audience et connexion WhatsApp" %}">
         <div><dt>Contacts</dt><dd>{{ total_contacts }}</dd></div>
         <div><dt>{% translate "Contacts consentants" %}</dt><dd>{{ eligible_contacts }}</dd></div>
@@ -87,7 +94,7 @@
       {% endif %}
       {% if entitlements.can_use_crm and whatsapp_enabled and connection %}
         {% if not eligible_contacts %}
-          <a class="wa-campaigns-button" href="#import-contacts">{% translate "Importer les contacts" %}</a>
+          <a href="#import-contacts">{% translate "Importer les contacts" %}</a>
         {% elif templates %}
           <a class="wa-campaigns-button" href="#prepare-campaign">{% translate "Préparer une campagne" %}</a>
         {% endif %}
@@ -118,13 +125,13 @@
 
         <article class="wa-campaigns-card" id="prepare-campaign">
           <h2>{% translate "Préparer une campagne" %}</h2>
-          {% if template_error %}
-            <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">{% translate "Impossible de charger les modèles Meta :" %} {{ template_error }}</p>
-          {% elif not templates %}
-            <p class="wa-campaigns-note">{% translate "Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business." %}</p>
-          {% else %}
-            <form class="wa-campaigns-form" method="post" action="{% url 'whatsapp_commerce:business_campaign_create' business.pk %}">
-              {% csrf_token %}
+          <form id="wa-campaign-form" class="wa-campaigns-form" method="post" action="{% url 'whatsapp_commerce:business_campaign_create' business.pk %}">
+            {% csrf_token %}
+            {% if template_error %}
+              <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">{% translate "Impossible de charger les modèles Meta :" %} {{ template_error }}</p>
+            {% elif not templates %}
+              <p class="wa-campaigns-note">{% translate "Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business." %}</p>
+            {% else %}
               <details{% if market_country or market_language %} open{% endif %}>
                 <summary>{% translate "Cibler un marché et une langue" %}</summary>
                 <div class="wa-campaigns-form">
@@ -170,14 +177,9 @@
                 <textarea id="template-params" name="meta_params" rows="2" placeholder="[]" aria-describedby="template-params-help"></textarea>
                 <p id="template-params-help">Utilisez le format JSON, par exemple <code>["Alice"]</code>. Pour insérer le prénom du contact, utilisez <code>{% templatetag openvariable %}prenom{% templatetag closevariable %}</code>.</p>
               </div>
-              <label class="wa-campaigns-check">
-                <input type="checkbox" name="consent_attestation" required>
-                <span>{% translate "Je confirme que les destinataires ont accepté les messages marketing de mon entreprise." %}</span>
-              </label>
-              <p class="wa-campaigns-note">{% blocktranslate with limit=campaign_limit %}La campagne est limitée à {{ limit }} contacts consentants. Les frais Meta éventuels sont facturés séparément.{% endblocktranslate %}</p>
-              <button type="submit" class="wa-campaigns-button"{% if not entitlements.can_use_crm or not connection or not whatsapp_enabled %} disabled{% endif %}>{% translate "Préparer la campagne" %}</button>
-            </form>
-          {% endif %}
+              <p><a href="#campaign-contacts">{% translate "Sélectionner les contacts et vérifier le consentement ↓" %}</a></p>
+            {% endif %}
+          </form>
         </article>
       </div>
 
@@ -287,6 +289,7 @@
           </table>
         </div>
       </section>
+      {% include "whatsapp_commerce/campaign_contacts.html" %}
     {% endif %}
   </div>
 </div>

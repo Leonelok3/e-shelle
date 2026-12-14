@@ -153,7 +153,8 @@ class ManagedCampaignTests(TestCase):
     def test_campaign_preparation_keeps_the_same_segment_and_template_language(self):
         connection = self.connect()
         included = self.contact("+14165550100")
-        self.contact("+14165550101", language="en")
+        wrong_language = self.contact("+14165550101", language="en")
+        self.contact("+14165550106")
         self.contact("+14165550102", country="SN")
         self.contact("+14165550103", opted_out=True)
         self.contact("+14165550104", dated=False)
@@ -161,7 +162,7 @@ class ManagedCampaignTests(TestCase):
         url = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
         data = {
             "nom": "Montréal", "consent_attestation": "on", "meta_template": "promo|fr",
-            "market_country": "CA", "market_language": "fr",
+            "market_country": "CA", "market_language": "fr", "contact_ids": [included.pk],
         }
         with (
             patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
@@ -172,7 +173,61 @@ class ManagedCampaignTests(TestCase):
             self.client.post(url, data)
             self.assertFalse(Campagne.objects.exists())
             template.return_value = (connection, {"name": "promo", "body": "Offre", "language": "fr"})
+            self.client.post(url, {**data, "contact_ids": [included.pk, wrong_language.pk]})
+            self.assertFalse(Campagne.objects.exists())
             self.client.post(url, data)
             launch.assert_not_called()
         campaign = Campagne.objects.get(business=self.business)
         self.assertEqual(list(campaign.messages.values_list("business_contact_id", flat=True)), [included.pk])
+
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    def test_campaign_contacts_are_visible_without_a_template_and_scoped_to_the_business(self):
+        self.connect()
+        consented = self.contact("+14165550100")
+        inbound = BusinessWhatsAppContact.objects.create(
+            business=self.business, phone="+14165550101", last_inbound_at=timezone.now(), consent_service=True,
+        )
+        stopped = self.contact("+14165550102", opted_out=True)
+        stopped.last_inbound_at = timezone.now()
+        stopped.save(update_fields=["last_inbound_at"])
+        foreign = self.contact("+14165550103", business=self.other_business)
+        url = reverse("whatsapp_commerce:business_campaigns", args=[self.business.pk])
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_commerce.business_campaigns.business_campaign_template_catalog", return_value=[]),
+        ):
+            response = self.client.get(url)
+        self.assertContains(response, "Aucun modèle marketing approuvé")
+        for contact in (inbound, stopped, consented):
+            self.assertContains(response, contact.phone)
+        self.assertNotContains(response, foreign.phone)
+        self.assertContains(response, f'?contact={inbound.pk}#consent-source')
+        self.assertContains(response, f'value="{consented.pk}" name="contact_ids"')
+        self.assertNotContains(response, f'value="{inbound.pk}" name="contact_ids"')
+        self.assertNotContains(response, f'value="{stopped.pk}" name="contact_ids"')
+        self.assertContains(response, 'form="wa-campaign-form" disabled')
+        rendered = response.content.decode()
+        self.assertLess(rendered.index('id="wa-history-title"'), rendered.index('id="campaign-contacts"'))
+        self.assertLess(rendered.index(inbound.phone), rendered.index(consented.phone))
+
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    def test_campaign_rejects_missing_or_ineligible_selection_without_preparing_a_partial_batch(self):
+        connection = self.connect()
+        allowed = self.contact("+14165550100")
+        foreign = self.contact("+14165550101", business=self.other_business)
+        stopped = self.contact("+14165550102", opted_out=True)
+        inbound = BusinessWhatsAppContact.objects.create(
+            business=self.business, phone="+14165550103", last_inbound_at=timezone.now(), consent_service=True,
+        )
+        url = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
+        data = {"nom": "Ma campagne", "consent_attestation": "on", "meta_template": "promo|fr"}
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_agent.forms.validate_business_campaign_template", return_value=(
+                connection, {"name": "promo", "body": "Offre", "language": "fr"},
+            )),
+        ):
+            for selected in ([], [allowed.pk, foreign.pk], [allowed.pk, stopped.pk], [allowed.pk, inbound.pk]):
+                with self.subTest(selected=selected):
+                    self.assertEqual(self.client.post(url, {**data, "contact_ids": selected}).status_code, 302)
+                    self.assertFalse(Campagne.objects.exists())

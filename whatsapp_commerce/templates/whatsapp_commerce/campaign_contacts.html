@@ -1,0 +1,84 @@
+{% load i18n %}
+
+<section id="campaign-contacts" class="wa-campaigns-card wa-campaigns-contacts" aria-labelledby="campaign-contacts-title">
+  <h2 id="campaign-contacts-title">{% translate "Contacts et consentement marketing" %}</h2>
+  <p>{% translate "Les contacts qui ont écrit à cette entreprise apparaissent en premier. Cochez les numéros dont l’accord marketing est enregistré." %}</p>
+
+  {% if campaign_contacts %}
+    <label class="wa-campaigns-field wa-campaigns-contact-search" hidden>
+      {% translate "Rechercher par nom ou numéro" %}
+      <input type="search" id="campaign-contact-search" aria-controls="campaign-contact-list">
+    </label>
+    <div class="wa-campaigns-table-scroll wa-campaigns-contact-list" role="region" tabindex="0" aria-labelledby="campaign-contacts-title">
+      <table class="wa-campaigns-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Contact WhatsApp" %}</th>
+            <th scope="col">{% translate "Dernier message reçu" %}</th>
+            <th scope="col">{% translate "Consentement marketing" %}</th>
+            <th scope="col">{% translate "Action" %}</th>
+          </tr>
+        </thead>
+        <tbody id="campaign-contact-list">
+          {% for contact in campaign_contacts %}
+            <tr data-name="{{ contact.display_name }}" data-phone="{{ contact.phone }}">
+              <td>
+                {% if contact.campaign_eligible %}
+                  <label class="wa-campaigns-check">
+                    <input type="checkbox" value="{{ contact.pk }}" name="contact_ids" form="wa-campaign-form">
+                    <span>{% if contact.display_name %}<strong>{{ contact.display_name }}</strong><br>{% endif %}{{ contact.phone }}</span>
+                  </label>
+                {% else %}
+                  {% if contact.display_name %}<strong>{{ contact.display_name }}</strong><br>{% endif %}{{ contact.phone }}
+                {% endif %}
+              </td>
+              <td>{% if contact.last_inbound_at %}{{ contact.last_inbound_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}—{% endif %}</td>
+              <td>
+                {% if contact.campaign_eligible %}
+                  <span class="wa-campaigns-status wa-campaigns-status-success">{% translate "Accord enregistré" %}</span>
+                {% elif contact.opted_out_at %}
+                  <span class="wa-campaigns-status">{% translate "Désinscrit" %}</span>
+                {% else %}
+                  <span class="wa-campaigns-status wa-campaigns-status-waiting">{% translate "Accord à obtenir" %}</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ contact.pk }}{% if entitlements.can_use_crm and not contact.campaign_eligible and not contact.opted_out_at %}#consent-source{% else %}#conversation{% endif %}">
+                  {% if entitlements.can_use_crm and not contact.campaign_eligible and not contact.opted_out_at %}
+                    {% translate "Enregistrer un accord" %}
+                  {% else %}
+                    {% translate "Ouvrir le contact" %}
+                  {% endif %}
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+          <tr id="campaign-contact-no-match" hidden><td colspan="4">{% translate "Aucun contact correspondant." %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wa-campaigns-contact-review">
+      {% if eligible_contacts %}
+        <p class="wa-campaigns-contact-count" hidden>
+          <span role="status">{% translate "Destinataires sélectionnés" %} <strong id="campaign-contact-count">0</strong></span>
+        </p>
+        <label class="wa-campaigns-check">
+          <input type="checkbox" name="consent_attestation" form="wa-campaign-form" required>
+          <span>{% translate "Je confirme que les destinataires sélectionnés ont accepté de recevoir les offres WhatsApp de cette entreprise." %}</span>
+        </label>
+        <p class="wa-campaigns-note">{% blocktranslate with limit=campaign_limit %}Vous pouvez choisir jusqu’à {{ limit }} destinataires. Les frais Meta éventuels sont facturés séparément.{% endblocktranslate %}</p>
+        {% if not templates %}
+          <p><a href="#prepare-campaign">{% translate "Un modèle marketing approuvé est nécessaire pour préparer la campagne." %}</a></p>
+        {% endif %}
+        <button type="submit" class="wa-campaigns-button" form="wa-campaign-form"{% if not templates %} disabled{% endif %}>
+          {% translate "Préparer la campagne" %}
+        </button>
+      {% else %}
+        <p>{% translate "Dès qu’un client donne son accord pour recevoir vos offres, enregistrez-le pour pouvoir sélectionner son numéro." %}</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>{% translate "Les numéros qui écrivent à cette entreprise et les contacts importés avec leur accord apparaîtront ici." %}</p>
+  {% endif %}
+</section>

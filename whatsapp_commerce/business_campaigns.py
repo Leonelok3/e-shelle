@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -52,11 +53,14 @@ def _active_connection(business):
     ).first()
 
 
-def prepare_campaign(*, business, user, name, description, selection, eligible, recipient_limit=MAX_CAMPAIGN_RECIPIENTS):
+def prepare_campaign(
+    *, business, user, name, description, selection, eligible,
+    recipient_limit=MAX_CAMPAIGN_RECIPIENTS, expected_count=None,
+):
     selected = selection["selected"]
     params = selection.get("meta_params") or []
     recipients = list(eligible.order_by("pk")[:recipient_limit])
-    if not recipients:
+    if not recipients or (expected_count is not None and len(recipients) != expected_count):
         return None
 
     with transaction.atomic():
@@ -96,12 +100,20 @@ def prepare_campaign(*, business, user, name, description, selection, eligible, 
 
 def _campaign_context(business, connection):
     campaigns = Campagne.objects.filter(business=business).order_by("-cree_le")
+    contacts = BusinessWhatsAppContact.objects.filter(business=business)
+    audience = get_audience_for_campaign(business)
     context = {
         "business": business,
         "connection": connection,
         "campaigns": campaigns,
-        "eligible_contacts": get_audience_for_campaign(business).count(),
-        "total_contacts": BusinessWhatsAppContact.objects.filter(business=business).count(),
+        "eligible_contacts": audience.count(),
+        "total_contacts": contacts.count(),
+        "campaign_contacts": (
+            contacts.annotate(campaign_eligible=Exists(audience.filter(pk=OuterRef("pk"))))
+            .filter(Q(last_inbound_at__isnull=False) | Q(campaign_eligible=True))
+            .only("phone", "display_name", "last_inbound_at", "opted_out_at")
+            .order_by(F("last_inbound_at").desc(nulls_last=True), "-pk")
+        ),
         "campaign_limit": MAX_CAMPAIGN_RECIPIENTS,
         "campaign_countries": country_choices("en" if (get_language() or "").startswith("en") else "fr"),
         "campaign_languages": LANGUAGES,
@@ -281,6 +293,19 @@ def create_business_campaign(request, business_id):
     if not consent_acknowledged:
         messages.error(request, _("Confirmez que les destinataires ont accepté de recevoir vos offres sur WhatsApp."))
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+    raw_ids = request.POST.getlist("contact_ids")
+    if not raw_ids or len(raw_ids) > MAX_CAMPAIGN_RECIPIENTS:
+        messages.error(request, _("Sélectionnez entre 1 et %(limit)s destinataires en bas de la page.") % {
+            "limit": MAX_CAMPAIGN_RECIPIENTS,
+        })
+        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+    if any(not value.isascii() or not value.isdecimal() or len(value) > 19 for value in raw_ids):
+        messages.error(request, _("La sélection contient un identifiant de contact invalide."))
+        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+    recipient_ids = {int(value) for value in raw_ids}
+    if any(pk <= 0 or pk > 2**63 - 1 for pk in recipient_ids):
+        messages.error(request, _("La sélection contient un identifiant de contact invalide."))
+        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
     if not selection.is_valid() or not selection.cleaned_data.get("selected"):
         errors = " ".join(
             str(error)
@@ -299,10 +324,6 @@ def create_business_campaign(request, business_id):
         eligible = audience_for_market(business, market, language)
     else:
         eligible = get_audience_for_campaign(business)
-    recipient_count = eligible.count()
-    if recipient_count == 0:
-        messages.error(request, _("Aucun contact de cette entreprise n’a un consentement marketing actif."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
 
     selected = selection.cleaned_data["selected"]
     if language and not template_matches_language(selected, language):
@@ -314,18 +335,13 @@ def create_business_campaign(request, business_id):
         business=business,
         user=request.user,
         selection=selection.cleaned_data,
-        eligible=eligible,
+        eligible=eligible.filter(pk__in=recipient_ids),
+        expected_count=len(recipient_ids),
     )
     if campaign is None:
-        messages.error(request, _("Aucun contact de cette entreprise n’a un consentement marketing actif."))
+        messages.error(request, _("Au moins un destinataire sélectionné est indisponible. Vérifiez son consentement et, si un marché est choisi, son pays et sa langue."))
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
-    if recipient_count > MAX_CAMPAIGN_RECIPIENTS:
-        messages.warning(
-            request,
-            f"La campagne est limitée aux {MAX_CAMPAIGN_RECIPIENTS} premiers contacts consentants.",
-        )
-    else:
-        messages.success(request, _("Campagne prête. Vérifiez le modèle et les destinataires avant le lancement."))
+    messages.success(request, _("Campagne prête. Vérifiez le modèle et les destinataires avant le lancement."))
     return redirect("whatsapp_commerce:business_campaign_detail", business_id=business.pk, campaign_id=campaign.pk)
 
 
