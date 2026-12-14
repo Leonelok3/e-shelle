@@ -64,6 +64,18 @@ class GuidedAgentActivationTests(TestCase):
         self.client.post(self.configure, {"action": "start_test", "test_sender": "+237699000052"})
         return BusinessWhatsAppActivation.objects.get(connection=self.connection)
 
+    def test_dashboard_quick_links_open_the_inbox_settings_test_and_campaigns(self):
+        self.connection.agent_enabled = True
+        self.connection.save(update_fields=["agent_enabled"])
+        response = self.client.get(self.dashboard)
+        for section in ("whatsapp-inbox", "agent-settings-title", "agent-test-title", "whatsapp-operations"):
+            self.assertContains(response, f'href="#{section}"')
+            self.assertContains(response, f'id="{section}"')
+        self.assertContains(response, "Activées pour les clients")
+        self.assertContains(response, reverse("whatsapp_commerce:business_campaigns", args=[self.business.pk]))
+        rendered = response.content.decode()
+        self.assertLess(rendered.index('id="whatsapp-inbox"'), rendered.index('id="activation-agent"'))
+
     @patch("whatsapp_commerce.brain.call_llm")
     @patch("whatsapp_commerce.inbox._request_meta")
     def test_test_is_bound_to_sender_and_activation_waits_for_receipt(self, meta, llm):

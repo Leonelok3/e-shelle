@@ -1,34 +1,21 @@
 <section id="activation-agent" class="es-wa-setup" aria-labelledby="agent-activation-title">
   <header class="es-wa-setup__header">
     <div>
-      <h2 id="agent-activation-title">Activer le Vendeur WhatsApp</h2>
-      <p>Choisis les questions auxquelles l’agent peut répondre et vérifie sa première réponse sur ton téléphone.</p>
+      <h2 id="agent-activation-title">Vendeur WhatsApp</h2>
+      <p>Enregistre les réglages, puis teste la réponse de l’agent depuis un autre numéro WhatsApp.</p>
     </div>
-    {% if agent_enabled %}
-      <span class="es-wa-setup__status es-wa-setup__status--good">Réponses clients activées</span>
-    {% else %}
-      <span class="es-wa-setup__status">Réponses clients en pause</span>
-    {% endif %}
   </header>
 
   <div class="es-wa-setup__grid">
-    <section class="es-wa-setup__card" aria-labelledby="agent-connection-title">
-      <h3 id="agent-connection-title">Connexion WhatsApp</h3>
-      {% if activation.connection_blockers %}
+    {% if activation.connection_blockers %}
+      <section class="es-wa-setup__card es-wa-setup__card--connection" aria-labelledby="agent-connection-title">
+        <h3 id="agent-connection-title">Connexion à finaliser avant le test</h3>
         <ul class="es-wa-setup__issues">
           {% for blocker in activation.connection_blockers %}<li>{{ blocker }}</li>{% endfor %}
         </ul>
-        {% if not connection and signup_configured and whatsapp_payment_verified %}
-          <a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:business_connect' business.id %}">Connecter avec Meta</a>
-        {% endif %}
-      {% else %}
-        <span class="es-wa-setup__status es-wa-setup__status--good">Numéro prêt pour le test</span>
-        <p>{{ connection.display_phone_number|default:"Numéro d’entreprise connecté via Meta" }}</p>
-      {% endif %}
-      {% if not agent_globally_enabled %}
-        <p class="es-wa-setup__issues">L’envoi automatique doit être activé côté E-Shelle pour lancer un test.</p>
-      {% endif %}
-    </section>
+        <a href="#whatsapp-connection">Voir ma connexion WhatsApp</a>
+      </section>
+    {% endif %}
 
     {% if connection %}
       {% url 'whatsapp_commerce:business_agent_configure' business.id as setup_url %}

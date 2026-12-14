@@ -1,158 +1,203 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}WhatsApp Business — {{ business.name }} | E-Shelle{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=parcours">
-<link rel="stylesheet" href="{% static 'css/es-whatsapp-inbox.css' %}">{% endblock %}
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=campaign-workspace">
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=parcours">
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-inbox.css' %}">
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-dashboard.css' %}?v=agent-dashboard">
+{% endblock %}
 {% block content %}
-<section style="min-height:75vh;padding:7rem 1rem 3rem;background:#0a1628;color:#fff">
-  <div style="max-width:1100px;margin:auto">
-    {% include "business/provider_nav.html" %}
-    <div id="whatsapp-connection" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0">
-      <div>
-        <h1 style="margin:0">WhatsApp Business</h1>
-        <p style="color:rgba(255,255,255,.68);margin:.35rem 0">{{ business.name }}</p>
-        <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}#mise-en-route">← Revenir à la mise en route</a>
-      </div>
-      {% if entitlements.can_use_crm %}
-        {% if connection %}<a href="#whatsapp-inbox" style="color:#86efac;font-weight:800">Boîte de réception</a>{% endif %}
-        <a href="{% url 'whatsapp_commerce:business_workflows' business.id %}" style="color:#86efac;font-weight:800">Automatisations</a>
-        <a href="{% url 'whatsapp_commerce:follow_up_list' business.id %}" style="color:#fde68a;font-weight:800">À reprendre</a>
-        <a href="{% url 'whatsapp_commerce:business_campaigns' business.id %}" style="padding:.8rem 1rem;border-radius:10px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800">Mes campagnes WhatsApp</a>
-      {% endif %}
-      {% if connection and connection.status == "active" %}
-        <span style="padding:.55rem .85rem;border-radius:999px;background:rgba(34,197,94,.15);color:#86efac;font-weight:800">
-          Connecté : {{ connection.meta_verified_name|default:business.name }} {{ connection.display_phone_number }}{% if meta_messaging_limit_display %} ({{ meta_messaging_limit_display }}){% endif %}
-        </span>
-      {% endif %}
-      {% if existing_waba_sync_available %}
-        {% if not connection or connection.status != "active" %}
-          <span style="padding:.55rem .85rem;border-radius:999px;background:rgba(34,197,94,.15);color:#86efac;font-weight:800">Compte Meta prêt à vérifier</span>
-        {% endif %}
-        <form method="post" action="{% url 'whatsapp_commerce:business_sync_existing_waba' business.id %}">
-          {% csrf_token %}
-          <button type="submit" style="padding:.8rem 1rem;border:0;border-radius:10px;background:#16a34a;color:white;font-weight:800;cursor:pointer">Synchroniser</button>
-        </form>
-      {% elif existing_waba_ids_configured %}
-        <span style="padding:.55rem .85rem;border-radius:10px;background:rgba(250,204,21,.12);color:#fde68a">
-          La connexion WhatsApp dédiée à cette fiche est incomplète.
-        </span>
-      {% elif whatsapp_connection_needs_signup %}
-        {% if entitlements.can_connect and whatsapp_payment_verified %}
-          <a href="{% url 'whatsapp_commerce:business_connect' business.id %}" style="padding:.8rem 1rem;border-radius:10px;background:#1877f2;color:white;text-decoration:none;font-weight:800">Connecter mon compte WhatsApp</a>
-        {% else %}
-          <button type="button" disabled aria-describedby="whatsapp-payment-required" style="padding:.8rem 1rem;border:0;border-radius:10px;background:#475569;color:#cbd5e1;font-weight:800;cursor:not-allowed">
-            Connecter mon compte WhatsApp
-          </button>
-          <p id="whatsapp-payment-required" style="flex-basis:100%;margin:0;color:#fde68a">
-            Payez d'abord pour débloquer la connexion WhatsApp officielle Meta
-            <a href="{% url 'provider_special_offer' %}?business={{ business.pk }}" style="color:#fff;text-decoration:underline">— choisir une offre</a>
-          </p>
-        {% endif %}
-      {% endif %}
-    </div>
-    {% for message in messages %}
-      <p role="status" style="padding:.75rem 1rem;border-radius:10px;background:rgba(255,255,255,.08)">{{ message }}</p>
-    {% endfor %}
-
-    {% include "whatsapp_commerce/agent_activation.html" %}
-
-    {% if entitlements.can_use_crm and connection %}
-      <section style="margin:1rem 0;padding:1rem;border:1px solid rgba(34,197,94,.3);border-radius:14px;background:rgba(34,197,94,.06)">
-        <h2 style="margin-top:0">Activité WhatsApp</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.65rem">
-          <div><strong>{{ agent_metrics.conversations }}</strong><small style="display:block;color:rgba(255,255,255,.65)">Conversations actives</small></div>
-          <div><strong>{{ agent_metrics.sales_today }}</strong><small style="display:block;color:rgba(255,255,255,.65)">Contacts gagnés aujourd’hui</small></div>
-          <div><strong>{{ agent_metrics.appointments_upcoming }}</strong><small style="display:block;color:rgba(255,255,255,.65)">Rendez-vous à venir</small></div>
-          <div><strong>{{ agent_metrics.follow_ups_pending }}</strong><small style="display:block;color:rgba(255,255,255,.65)">Relances planifiées</small></div>
-          <div><strong>{{ agent_metrics.conversion_percent }}%</strong><small style="display:block;color:rgba(255,255,255,.65)">Taux contacts gagnés</small></div>
+<div class="wa-campaigns wa-campaign-workspace wa-agent-dashboard">
+  <div class="wa-campaigns-shell">
+    <header class="wa-workspace-header">
+      <a class="wa-workspace-back" href="{% url 'whatsapp_commerce:agent_center' business.pk %}#mise-en-route">← Mise en route des agents</a>
+      <div class="wa-workspace-heading">
+        <div>
+          <h1>WhatsApp Business</h1>
+          <p>{{ business.display_name }}</p>
         </div>
-      </section>
-    {% endif %}
-
-    {% if not entitlements.can_use_crm %}
-      <div style="margin:1rem 0;padding:1rem;border:1px solid rgba(250,204,21,.25);border-radius:12px;background:rgba(250,204,21,.08);color:#fde68a">
-        Le WhatsApp CRM et le tableau de campagnes sont inclus dans les formules Business et Premium actives. Votre connexion et vos données sont conservées si l’abonnement expire.
-      </div>
-    {% elif entitlements.can_sync_catalog %}
-      <div style="margin:1rem 0;padding:1rem;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04)">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
-          <div>
-            <strong>Catalogue Meta</strong>
-            <p style="margin:.3rem 0 0;color:rgba(255,255,255,.62)">{{ catalog_item_count }} article(s) sur votre fiche E-Shelle. Une image HTTPS et un prix numérique XAF sont requis.</p>
-          </div>
-          {% if connection.status == "active" %}
-            <form method="post" action="{% url 'whatsapp_commerce:business_catalog_sync' business.id %}">
-              {% csrf_token %}
-              <button type="submit" style="padding:.65rem .9rem;border:0;border-radius:8px;background:#1877f2;color:white;font-weight:800;cursor:pointer">Synchroniser le catalogue</button>
-            </form>
+        <div class="wa-agent-dashboard__actions">
+          {% if entitlements.can_use_crm %}
+            <a class="wa-campaigns-button" href="#whatsapp-inbox">Ouvrir la boîte de réception</a>
+            <a class="wa-campaigns-button wa-campaigns-button-outline" href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}">Mes campagnes</a>
           {% endif %}
         </div>
-        {% if catalog_syncs %}
-          <ul style="margin:.75rem 0 0;padding-left:1.2rem;color:rgba(255,255,255,.7)">
-            {% for sync in catalog_syncs %}
-              <li>{{ sync.business_catalog_item.title }} — {{ sync.get_sync_status_display }}{% if sync.last_error %}: {{ sync.last_error }}{% endif %}</li>
-            {% endfor %}
-          </ul>
+      </div>
+      <nav class="wa-workspace-nav" aria-label="Gestion de WhatsApp Business">
+        {% if connection %}
+          <a href="#agent-settings-title">Réglages de l’agent</a>
+          <a href="#agent-test-title">Tester l’agent</a>
         {% endif %}
-      </div>
-    {% elif entitlements.can_use_crm %}
-      <p style="color:rgba(255,255,255,.6)">La synchronisation du catalogue Meta est incluse dans Business et Premium.</p>
-    {% endif %}
+        {% if entitlements.can_use_crm %}
+          <a href="{% url 'whatsapp_commerce:follow_up_list' business.pk %}">Conversations à reprendre</a>
+          <a href="{% url 'whatsapp_commerce:business_workflows' business.pk %}">Automatisations</a>
+          <a href="#whatsapp-operations">Catalogue et commandes</a>
+        {% endif %}
+        <a href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ business.pk }}">Vue d’ensemble de la fiche</a>
+      </nav>
+    </header>
 
-    {% if connection.status == "action_required" %}
-      <div id="whatsapp-connection-action" style="margin:1rem 0;padding:1rem;border-radius:12px;background:rgba(250,204,21,.12);color:#fde68a">
-        <strong>Une action Meta est nécessaire :</strong> {{ connection.last_error }}
-        <form method="post" action="{% url 'whatsapp_commerce:business_connect_retry' business.id %}" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem">
-          {% csrf_token %}
-          <input name="pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" placeholder="PIN à 6 chiffres" required style="padding:.65rem;border-radius:8px">
-          <button type="submit" style="padding:.65rem 1rem;border:0;border-radius:8px;cursor:pointer">Reprendre la configuration</button>
-        </form>
-      </div>
-    {% endif %}
-
-    {% if not signup_configured and not existing_waba_ids_configured and connection.status != "active" %}
-      <p style="padding:1rem;border-radius:12px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.72)">Le parcours Meta sera disponible après configuration et validation des accès du Tech Provider.</p>
-    {% endif %}
-    {% if entitlements.can_use_crm %}
-    {% if upcoming_bookings %}
-    <section style="margin:1rem 0;padding:1rem;border:1px solid rgba(34,197,94,.3);border-radius:14px">
-      <h2>Rendez-vous WhatsApp à venir</h2>
-      <ul>
-        {% for booking in upcoming_bookings %}
-          <li>{{ booking.appointment.date|date:"d/m/Y" }} à {{ booking.appointment.time|time:"H:i" }} · {% if booking.property_visit %}{{ booking.property_visit.bien.titre }}{% else %}{{ booking.appointment.service.name }}{% endif %} · <a href="?contact={{ booking.contact_id }}">{{ booking.contact.display_name|default:booking.contact.phone }}</a>{% if booking.presence_confirmed_at %} · Présence confirmée{% endif %}</li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-    <section style="margin:1rem 0;padding:1rem;border:1px solid rgba(34,197,94,.3);border-radius:14px;background:rgba(34,197,94,.05)">
-      <h2>Commandes WhatsApp</h2>
-      {% for draft in draft_orders %}
-        <article style="padding:.75rem 0;border-bottom:1px solid rgba(255,255,255,.1)">
-          <strong>{{ draft.catalog_item.title }} × {{ draft.quantity }}</strong>
-          <span> — {{ draft.total_price }} FCFA — {{ draft.contact.display_name|default:draft.contact.phone }}</span>
-          <span style="display:block;color:rgba(255,255,255,.65)">{{ draft.get_status_display }}{% if draft.boutique_order %} · Commande {{ draft.boutique_order.reference }} · {{ draft.payment_display }}{% endif %}</span>
-          {% if draft.status == "awaiting_confirmation" %}
-            <div style="display:flex;gap:.5rem;margin-top:.5rem">
-              <form method="post" action="{% url 'whatsapp_commerce:draft_order_update' business.id draft.id %}">
-                {% csrf_token %}<input type="hidden" name="action" value="confirm">
-                <button type="submit" style="padding:.45rem .7rem;border:0;border-radius:6px;background:#16a34a;color:#fff">Confirmer après OUI client</button>
-              </form>
-              <form method="post" action="{% url 'whatsapp_commerce:draft_order_update' business.id draft.id %}">
-                {% csrf_token %}<input type="hidden" name="action" value="cancel">
-                <button type="submit" style="padding:.45rem .7rem;border:0;border-radius:6px;background:#7f1d1d;color:#fff">Annuler</button>
-              </form>
+    <section id="whatsapp-connection" class="wa-campaigns-card wa-agent-dashboard__connection" aria-labelledby="whatsapp-connection-title">
+      <div class="wa-agent-dashboard__connection-grid">
+        <div>
+          <h2 id="whatsapp-connection-title">Connexion WhatsApp</h2>
+          {% if connection.status == "active" %}
+            <p class="wa-agent-dashboard__connected">Connecté : {{ connection.meta_verified_name|default:business.name }}{% if connection.display_phone_number %} {{ connection.display_phone_number }}{% endif %}{% if meta_messaging_limit_display %} ({{ meta_messaging_limit_display }}){% endif %}</p>
+          {% elif existing_waba_sync_available %}
+            <p>Compte Meta prêt à vérifier</p>
+          {% elif existing_waba_ids_configured %}
+            <p>La connexion WhatsApp dédiée à cette fiche est incomplète.</p>
+          {% elif connection.status == "action_required" %}
+            <p>Configuration Meta à terminer</p>
+          {% elif connection.status == "connecting" %}
+            <p>Connexion en cours</p>
+          {% else %}
+            <p>Compte WhatsApp à connecter</p>
+          {% endif %}
+        </div>
+        <div>
+          <h2>Réponses de l’agent</h2>
+          {% if activation.connection_blockers or not agent_globally_enabled %}
+            <span class="wa-campaigns-status wa-campaigns-status-waiting">Indisponibles</span>
+          {% elif agent_enabled %}
+            <span class="wa-campaigns-status wa-campaigns-status-success">Activées pour les clients</span>
+          {% elif activation.test_received or activation.test_can_confirm %}
+            <span class="wa-campaigns-status wa-campaigns-status-waiting">À activer</span>
+          {% else %}
+            <span class="wa-campaigns-status">En pause</span>
+          {% endif %}
+        </div>
+        {% if existing_waba_sync_available %}
+          <form method="post" action="{% url 'whatsapp_commerce:business_sync_existing_waba' business.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">Synchroniser</button>
+          </form>
+        {% elif not existing_waba_ids_configured and whatsapp_connection_needs_signup %}
+          {% if entitlements.can_connect and whatsapp_payment_verified %}
+            <a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:business_connect' business.pk %}">Connecter mon compte WhatsApp</a>
+          {% else %}
+            <div>
+              <button class="wa-campaigns-button" type="button" disabled aria-describedby="whatsapp-payment-required">Connecter mon compte WhatsApp</button>
+              <p id="whatsapp-payment-required">Le paiement débloque la connexion officielle Meta. <a href="{% url 'provider_special_offer' %}?business={{ business.pk }}">Choisir une offre</a></p>
             </div>
           {% endif %}
-        </article>
-      {% empty %}
-        <p>Aucune demande de commande WhatsApp.</p>
-      {% endfor %}
+        {% endif %}
+      </div>
+
+      {% if connection.status == "action_required" %}
+        <div id="whatsapp-connection-action" class="wa-agent-dashboard__notice" role="status">
+          <strong>Une action Meta est nécessaire.</strong>
+          {% if connection.last_error %}<p>{{ connection.last_error }}</p>{% endif %}
+          <form class="wa-agent-dashboard__inline-form" method="post" action="{% url 'whatsapp_commerce:business_connect_retry' business.pk %}">
+            {% csrf_token %}
+            <div class="wa-campaigns-field">
+              <label for="whatsapp-retry-pin">PIN à 6 chiffres</label>
+              <input id="whatsapp-retry-pin" name="pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" required>
+            </div>
+            <button class="wa-campaigns-button" type="submit">Reprendre la configuration</button>
+          </form>
+        </div>
+      {% endif %}
+      {% if not signup_configured and not existing_waba_ids_configured and connection.status != "active" %}
+        <p class="wa-agent-dashboard__notice">Le parcours Meta sera disponible après configuration et validation des accès du Tech Provider.</p>
+      {% endif %}
     </section>
-    {% include "whatsapp_commerce/business_inbox.html" %}
+
+    {% for message in messages %}
+      <p class="wa-agent-dashboard__notice" role="status">{{ message }}</p>
+    {% endfor %}
+
+    {% if entitlements.can_use_crm and connection %}
+      <dl class="wa-campaigns-stats wa-workspace-metrics wa-agent-dashboard__stats" aria-label="Activité WhatsApp">
+        <div><dt>Conversations actives</dt><dd>{{ agent_metrics.conversations }}</dd></div>
+        <div><dt>Contacts gagnés aujourd’hui</dt><dd>{{ agent_metrics.sales_today }}</dd></div>
+        <div><dt>Rendez-vous à venir</dt><dd>{{ agent_metrics.appointments_upcoming }}</dd></div>
+        <div><dt>Relances planifiées</dt><dd>{{ agent_metrics.follow_ups_pending }}</dd></div>
+        <div><dt>Taux de contacts gagnés</dt><dd>{{ agent_metrics.conversion_percent }} %</dd></div>
+      </dl>
     {% endif %}
-    <p style="margin-top:1.5rem;color:rgba(255,255,255,.55);font-size:.9rem">Meta facture directement à votre entreprise les frais de messagerie WhatsApp. E-Shelle ne peut pas garantir le volume de messages ou les ventes.</p>
+
+    {% if entitlements.can_use_crm and connection.status == "active" %}
+      {% include "whatsapp_commerce/business_inbox.html" %}
+    {% endif %}
+    {% include "whatsapp_commerce/agent_activation.html" %}
+    {% if entitlements.can_use_crm and connection.status != "active" %}
+      {% include "whatsapp_commerce/business_inbox.html" %}
+    {% endif %}
+
+    {% if entitlements.can_use_crm %}
+      <section id="whatsapp-operations" class="wa-agent-dashboard__operations" aria-labelledby="whatsapp-operations-title">
+        <h2 id="whatsapp-operations-title">Catalogue, commandes et rendez-vous</h2>
+        <div class="wa-campaigns-grid">
+          {% if entitlements.can_sync_catalog %}
+            <article class="wa-campaigns-card">
+              <h3>Catalogue Meta</h3>
+              <p>{{ catalog_item_count }} article{{ catalog_item_count|pluralize }} sur la fiche E-Shelle. Chaque article à synchroniser doit avoir une image HTTPS et un prix en XAF.</p>
+              {% if connection.status == "active" %}
+                <form method="post" action="{% url 'whatsapp_commerce:business_catalog_sync' business.pk %}">
+                  {% csrf_token %}
+                  <button class="wa-campaigns-button wa-campaigns-button-outline" type="submit">Synchroniser le catalogue</button>
+                </form>
+              {% endif %}
+              {% if catalog_syncs %}
+                <ul class="wa-agent-dashboard__items">
+                  {% for sync in catalog_syncs %}
+                    <li>{{ sync.business_catalog_item.title }} · {{ sync.get_sync_status_display }}{% if sync.last_error %}<small>{{ sync.last_error }}</small>{% endif %}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </article>
+          {% endif %}
+
+          <article class="wa-campaigns-card">
+            <h3>Commandes WhatsApp</h3>
+            {% for draft in draft_orders %}
+              <div class="wa-agent-dashboard__order">
+                <strong>{{ draft.catalog_item.title }} × {{ draft.quantity }}</strong>
+                <p>{{ draft.total_price }} FCFA · {{ draft.contact.display_name|default:draft.contact.phone }}</p>
+                <small>{{ draft.get_status_display }}{% if draft.boutique_order %} · Commande {{ draft.boutique_order.reference }} · {{ draft.payment_display }}{% endif %}</small>
+                {% if draft.status == "awaiting_confirmation" %}
+                  <div class="wa-agent-dashboard__actions">
+                    <form method="post" action="{% url 'whatsapp_commerce:draft_order_update' business.pk draft.pk %}">
+                      {% csrf_token %}<input type="hidden" name="action" value="confirm">
+                      <button type="submit" class="wa-campaigns-button">Confirmer après l’accord du client</button>
+                    </form>
+                    <form method="post" action="{% url 'whatsapp_commerce:draft_order_update' business.pk draft.pk %}">
+                      {% csrf_token %}<input type="hidden" name="action" value="cancel">
+                      <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">Annuler</button>
+                    </form>
+                  </div>
+                {% endif %}
+              </div>
+            {% empty %}
+              <p>Aucune demande de commande WhatsApp.</p>
+            {% endfor %}
+          </article>
+
+          {% if upcoming_bookings %}
+            <article class="wa-campaigns-card wa-agent-dashboard__bookings">
+              <h3>Rendez-vous WhatsApp à venir</h3>
+              <ul class="wa-agent-dashboard__items">
+                {% for booking in upcoming_bookings %}
+                  <li>
+                    <strong>{{ booking.appointment.date|date:"d/m/Y" }} à {{ booking.appointment.time|time:"H:i" }}</strong> · {% if booking.property_visit %}{{ booking.property_visit.bien.titre }}{% else %}{{ booking.appointment.service.name }}{% endif %}
+                    <a href="?contact={{ booking.contact_id }}#conversation">{{ booking.contact.display_name|default:booking.contact.phone }}</a>
+                    {% if booking.presence_confirmed_at %}<small>Présence confirmée</small>{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            </article>
+          {% endif %}
+        </div>
+      </section>
+    {% else %}
+      <p class="wa-agent-dashboard__notice">Le CRM WhatsApp et les campagnes sont disponibles avec une formule Business ou Premium active.</p>
+    {% endif %}
+    <p class="wa-agent-dashboard__billing">Meta facture les frais de messagerie WhatsApp directement à votre entreprise.</p>
   </div>
-</section>
+</div>
 <script>
 (function () {
   var messages = document.querySelector(".wa-inbox__messages");

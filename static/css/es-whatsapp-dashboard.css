@@ -1,0 +1,95 @@
+.wa-agent-dashboard :is(#whatsapp-connection, #whatsapp-connection-action, #agent-settings-title, #agent-test-title, #whatsapp-operations) {
+  scroll-margin-top: 7rem;
+}
+.wa-agent-dashboard__actions,
+.wa-agent-dashboard__inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .6rem;
+}
+.wa-agent-dashboard__connection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: center;
+  gap: 1rem;
+}
+.wa-agent-dashboard__connection-grid h2 { font-size: 1rem; margin: 0 0 .4rem; }
+.wa-agent-dashboard__connection-grid p { margin: 0; overflow-wrap: anywhere; }
+.wa-agent-dashboard .wa-agent-dashboard__connected { color: var(--wa-link); font-weight: 700; }
+.wa-agent-dashboard .wa-agent-dashboard__notice {
+  padding: .8rem 1rem;
+  margin-block: .8rem;
+  border: 1px solid var(--wa-line);
+  border-radius: .65rem;
+  background: var(--wa-raised);
+}
+.wa-agent-dashboard__inline-form { margin-top: .7rem; }
+.wa-agent-dashboard__stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin-top: .9rem;
+}
+.wa-agent-dashboard__stats > div { display: flex; flex-direction: column; }
+.wa-agent-dashboard__stats dd { margin-top: auto; padding-top: .25rem; }
+.wa-agent-dashboard__operations > h2 { margin-top: 1.5rem; }
+.wa-agent-dashboard__operations .wa-campaigns-grid { align-items: start; }
+.wa-agent-dashboard__operations h3 { margin-top: 0; }
+.wa-agent-dashboard__bookings { grid-column: 1 / -1; }
+.wa-agent-dashboard__items { padding-inline-start: 1.1rem; margin: .85rem 0 0; }
+.wa-agent-dashboard__items li { overflow-wrap: anywhere; }
+.wa-agent-dashboard__items li + li { margin-top: .55rem; }
+.wa-agent-dashboard :is(.wa-agent-dashboard__items, .wa-agent-dashboard__order) small { display: block; color: var(--wa-muted); }
+.wa-agent-dashboard__order + .wa-agent-dashboard__order { padding-top: .9rem; margin-top: .9rem; border-top: 1px solid var(--wa-line); }
+.wa-agent-dashboard__order p { margin-block: .35rem; }
+.wa-agent-dashboard__order .wa-agent-dashboard__actions { margin-top: .55rem; }
+.wa-agent-dashboard .wa-agent-dashboard__billing { font-size: .85rem; }
+
+.wa-agent-dashboard .es-wa-setup {
+  --wa-panel: #193428;
+  --wa-line: #315344;
+  --wa-text: #f1f8f3;
+  --wa-muted: #bcd0c4;
+  background: #12261e;
+  border-color: var(--wa-line);
+}
+.wa-agent-dashboard .es-wa-setup__card:first-child {
+  grid-column: auto;
+  justify-items: stretch;
+  background: var(--wa-panel);
+}
+.wa-agent-dashboard .es-wa-setup__card.es-wa-setup__card--connection { grid-column: 1 / -1; }
+.wa-agent-dashboard .es-wa-setup__card :is(textarea, input[type=tel], select),
+.wa-agent-dashboard .es-wa-setup__result {
+  background: #0c1a15;
+  border-color: #587367;
+}
+.wa-agent-dashboard .es-wa-setup__button { min-height: 44px; }
+.wa-agent-dashboard .es-wa-setup__button--secondary {
+  background: transparent;
+  color: #99efba;
+  border-color: #587e69;
+}
+.wa-agent-dashboard .es-wa-setup__button--secondary:hover { background: #294737; }
+.wa-agent-dashboard .es-wa-setup__result dd { margin-bottom: .4rem; }
+.wa-agent-dashboard .wa-inbox {
+  --inbox-panel: #12261e;
+  --inbox-field: #0c1a15;
+  --inbox-line: #315344;
+  --inbox-muted: #bcd0c4;
+  --inbox-action: #99efba;
+  margin-top: 1.25rem;
+}
+.wa-agent-dashboard .wa-inbox__contact:hover,
+.wa-agent-dashboard .wa-inbox__button--secondary { background: #223d31; }
+
+@media (max-width: 600px) {
+  .wa-agent-dashboard .wa-workspace-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem .75rem;
+  }
+  .wa-agent-dashboard .wa-workspace-nav a { font-size: .85rem; }
+}
+@media (max-width: 420px) {
+  .wa-agent-dashboard__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

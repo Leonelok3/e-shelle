@@ -1416,8 +1416,15 @@ class BusinessWhatsAppTests(TestCase):
 			{"contact": contact.pk},
 		)
 		self.assertEqual(response.status_code, 200)
-		self.assertContains(response, "Charger les modèles approuvés de mon WABA")
+		self.assertContains(response, 'id="load-wa-templates"')
 		self.assertContains(response, "Planifier la relance")
+		contact.marketing_opt_in = False
+		contact.save(update_fields=["marketing_opt_in"])
+		response = self.client.get(
+			reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk]),
+			{"contact": contact.pk},
+		)
+		self.assertNotContains(response, 'id="load-wa-templates"')
 
 	def test_signup_completion_rejects_invalid_session_state(self):
 		self.create_verified_provider_payment(self.business)
