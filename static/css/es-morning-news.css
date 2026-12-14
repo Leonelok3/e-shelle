@@ -1,16 +1,16 @@
 .es-morning-news-page #main-content { width: 100%; max-width: none; padding-inline: 0; }
 .es-morning-news {
-  --news-ink: #1b2740;
-  --news-muted: #526078;
-  --news-border: #dde3ed;
-  --news-link: #304e9c;
-  background: #f5f7fb;
+  --news-ink: var(--es-text);
+  --news-muted: var(--es-muted);
+  --news-border: var(--es-line);
+  --news-link: var(--es-link);
+  background: var(--es-canvas);
   color: var(--news-ink);
 }
 .es-morning-news__wrap { width: min(70rem, calc(100% - 2rem)); margin-inline: auto; }
 .es-morning-news__hero {
   padding-block: clamp(2rem, 7vw, 4.75rem);
-  background: radial-gradient(ellipse at 85% 12%, #313b68, transparent 62%), #121b2e;
+  background: radial-gradient(ellipse at 85% 12%, #313b68, transparent 62%), var(--es-nav);
   color: #f7f9ff;
 }
 .es-morning-news__hero .es-morning-news__back { color: #d4e1ff; font-weight: 650; }
@@ -27,19 +27,19 @@
   padding: .4rem .85rem;
   border: 1px solid var(--news-border);
   border-radius: 2rem;
-  background: #fff;
+  background: var(--es-surface);
   color: var(--news-ink);
   font-size: .9rem;
   font-weight: 650;
 }
-.es-morning-news__filters a:hover { border-color: #a9b9df; background: #edf2fd; color: var(--news-link); }
+.es-morning-news__filters a:hover { border-color: #a9b9df; background: var(--es-raised); color: var(--news-link); }
 .es-morning-news__filters a[aria-current="page"] { border-color: #253b73; background: #253b73; color: #fff; }
 .es-morning-news__body a:focus-visible { outline: 2px solid var(--news-link); outline-offset: 3px; }
 .es-morning-news__edition + .es-morning-news__edition, .es-morning-news__references { margin-top: 2rem; }
 .es-morning-news h2, .es-morning-news h3 { color: inherit; line-height: 1.2; }
 .es-morning-news h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3.5vw, 2rem); }
 .es-morning-news__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
-.es-morning-news__card, .es-morning-news__empty, .es-morning-news__references { padding: clamp(1rem, 2.5vw, 1.6rem); border: 1px solid var(--news-border); border-radius: 1rem; background: #fff; }
+.es-morning-news__card, .es-morning-news__empty, .es-morning-news__references { padding: clamp(1rem, 2.5vw, 1.6rem); border: 1px solid var(--news-border); border-radius: 1rem; background: var(--es-surface); }
 .es-morning-news__card { display: flex; flex-direction: column; align-items: flex-start; }
 .es-morning-news__card h3 { margin: 0 0 .6rem; font-size: clamp(1.15rem, 2vw, 1.45rem); }
 .es-morning-news__card h3 a { color: var(--news-ink); text-decoration: none; }
@@ -50,8 +50,8 @@
   margin: 0 0 .75rem;
   padding: .25rem .55rem;
   border-radius: .4rem;
-  background: var(--news-topic-bg, #edf2fc);
-  color: var(--news-topic-ink, #2e4a88);
+  background: var(--news-topic-bg, var(--es-raised));
+  color: var(--news-topic-ink, var(--es-link));
   font-size: .8rem;
   font-weight: 750;
 }
@@ -59,13 +59,13 @@
 .es-morning-news__topic[data-topic="automation"] { --news-topic-bg: #e8f2fb; --news-topic-ink: #22557d; }
 .es-morning-news__topic[data-topic="commerce"] { --news-topic-bg: #fbf0de; --news-topic-ink: #774b1b; }
 .es-morning-news__topic[data-topic="sales"] { --news-topic-bg: #faeaf0; --news-topic-ink: #863851; }
-.es-morning-news__card .es-morning-news__action { width: 100%; margin: .6rem 0 0; padding: .65rem .8rem; border-radius: .6rem; background: #edf1fd; color: #273b72; font-size: .91rem; }
+.es-morning-news__card .es-morning-news__action { width: 100%; margin: .6rem 0 0; padding: .65rem .8rem; border-radius: .6rem; background: var(--es-raised); color: var(--es-link); font-size: .91rem; }
 .es-morning-news__action strong { display: block; margin-bottom: .18rem; }
 .es-morning-news__card .es-morning-news__source { margin: auto 0 0; padding-top: .7rem; color: var(--news-muted); font-size: .87rem; }
 .es-morning-news__references ul { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; margin: 0; padding: 0; list-style: none; }
 
 .es-morning-news-page .footer-premium {
-  background: #121b2e;
+  background: var(--es-nav);
   border-top-color: #2e3d59;
   box-shadow: none;
 }

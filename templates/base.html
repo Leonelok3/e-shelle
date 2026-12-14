@@ -63,7 +63,7 @@
   {% block vendors_css %}{% endblock %}
 
   {# Design System E-Shelle — écrase les vendors #}
-  <link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=1">
+  <link rel="stylesheet" href="{% versioned_static 'css/es-brand-accent.css' %}">
   <link rel="stylesheet" href="{% versioned_static 'css/eshelle.css' %}">
   {# Premium layer — micro-interactions, spotlight, glassmorphism #}
   {% block premium_styles %}
@@ -75,9 +75,9 @@
   {% endblock %}
 
   {# CSS spécifique à l'app — écrase le design system #}
-  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=laterite">
+  <link rel="stylesheet" href="{% static 'css/es-page-demo.css' %}?v=charte-20261214">
   {% block extra_css %}{% endblock %}
-  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=canada-footer-brand"><link rel="stylesheet" href="{% static 'css/eshelle-canada.css' %}?v=20260921-logo-navy">{% endif %}
+  {% if canada_menu.enabled %}<link rel="stylesheet" href="{% static 'css/canada-navigation.css' %}?v=canada-footer-brand"><link rel="stylesheet" href="{% versioned_static 'css/eshelle-canada.css' %}">{% endif %}
 
   {% if "/allemand/" in request.path or "/allemagne/" in request.path or "/lebenslauf/" in request.path %}
   <style>
@@ -97,9 +97,8 @@
 
     /* ── 1. BACKGROUND & LAYOUT ── */
     body, html {
-      background-color: #07090e !important;
-      background-image: radial-gradient(circle at 50% 0%, rgba(227, 0, 15, 0.16) 0%, #07090e 85%) !important;
-      color: #e5e7eb !important;
+      background: var(--es-page-bg) !important;
+      color: var(--es-text) !important;
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
     }
 
@@ -108,8 +107,8 @@
     }
 
     .navbar {
-      background: rgba(7, 9, 14, 0.96) !important;
-      border-bottom: 1px solid rgba(227, 0, 15, 0.35) !important;
+      background: var(--es-nav) !important;
+      border-bottom: 1px solid var(--es-line) !important;
       backdrop-filter: blur(12px) !important;
     }
 
@@ -117,8 +116,8 @@
     .card, .ep-card, .lesson-card, .level-card, .profile-card, .auth-card, .settings-card, .dashboard-card,
     .ep-q-item, .ep-consigne-box, .ep-session-row, .ep-resource-item, .ep-eo-block, .ep-ee-block,
     .ep-footer-info {
-      background: rgba(17, 24, 39, 0.7) !important;
-      border: 1px solid rgba(227, 0, 15, 0.28) !important;
+      background: var(--es-surface) !important;
+      border: 1px solid var(--es-line) !important;
       border-radius: 16px !important;
       box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45) !important;
       backdrop-filter: blur(10px) !important;
@@ -594,7 +593,7 @@
     #main-navbar.es-main-navbar {
       overflow: visible;
       padding: 0 !important;
-      background: #0b1625 !important;
+      background: var(--es-nav) !important;
       border-bottom: 1px solid #8da9a02b !important;
     }
     .es-main-navbar .navbar-inner { min-height: 72px; }
@@ -604,6 +603,8 @@
     .es-main-navbar .navbar-logo img { width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
     .es-main-navbar .navbar-logo span { color: #f0f7f5; font-weight: 800; letter-spacing: -.035em; }
     .es-main-navbar .es-agents-nav { color: var(--es-laterite-highlight); font-weight: 750; }
+    .es-main-navbar .navbar-actions .btn-accent { background: #101e30; color: var(--es-text); border-color: #344854; }
+    .es-main-navbar .navbar-actions .btn-accent:hover { color: var(--es-link); border-color: var(--es-line-strong); }
     .es-main-navbar .navbar-mobile .es-navbar-profiles { color: var(--es-laterite-highlight); font-weight: 800; }
     .es-main-navbar .nav-link[aria-current="page"] {
       color: var(--es-laterite-highlight);
@@ -897,14 +898,14 @@
   </style>
 </head>
 
-<body class="{% if canada_menu.enabled %}canada-space {% endif %}{% block body_class %}{% endblock %}"
+<body class="es-brand{% if canada_menu.enabled %} canada-space{% endif %} {% block body_class %}{% endblock %}"
   data-close-label="{% translate "Fermer" %}"
   data-generation-error="{% translate "Erreur de génération. Réessaie." %}">
 
   <div id="site-scroll-progress" aria-hidden="true"><span></span></div>
   <style>
     #site-scroll-progress{position:fixed;inset:0 0 auto;z-index:10000;height:4px;pointer-events:none;background:transparent}
-    #site-scroll-progress span{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left center;background:#0E7A4F;will-change:transform}
+    #site-scroll-progress span{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left center;background:var(--es-action);will-change:transform}
   </style>
 
   {# ── Messages Django → Toasts automatiques ─────────────────── #}

@@ -1,19 +1,20 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Inscrire mon dépôt &mdash; E-Shelle Gaz</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{flame:{'50':'#fff7ed','100':'#ffedd5','400':'#fb923c','500':'#f97316','600':'#FF6B00','700':'#c2410c','900':'#7c2d12'}}}}}</script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{flame:{'50':'#fff7ed','100':'#ffedd5','400':'#fb923c','500':'#f97316','600':'var(--es-action)','700':'#c2410c','900':'#7c2d12'}}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body { font-family: 'Inter', sans-serif; background: #030712; color: #fff; }
+    body { font-family: 'Inter', sans-serif; background: var(--es-field); color: #fff; }
     .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
     .custom-input { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
-    .custom-input:focus { border-color: #FF6B00; box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.2); outline: none; }
+    .custom-input:focus { border-color: var(--es-action); box-shadow: 0 0 0 2px rgb(106 232 165 / 0.2); outline: none; }
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen pb-16">
 
@@ -22,8 +23,8 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
     <a href="{% url 'gaz:accueil' %}" class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm"
-           style="background:linear-gradient(135deg,#FF6B00,#FFD700)">G</div>
-      <span class="font-black text-white">E-Shelle <span style="color:#FF6B00">Gaz</span></span>
+           style="background:var(--es-action);color:var(--es-action-ink)">G</div>
+      <span class="font-black text-white">E-Shelle <span style="color:var(--es-action)">Gaz</span></span>
     </a>
     <a href="{% url 'gaz:accueil' %}" class="text-sm font-semibold text-white/60 hover:text-white transition">&larr; Retour</a>
   </div>
@@ -227,7 +228,7 @@
       </a>
       <button type="submit"
               class="px-8 py-3.5 rounded-xl font-black text-white text-sm shadow-xl transition hover:opacity-90 cursor-pointer"
-              style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+              style="background:var(--es-action);color:var(--es-action-ink)">
         Créer et publier mon dépôt
       </button>
     </div>

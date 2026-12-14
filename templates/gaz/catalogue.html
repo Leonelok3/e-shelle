@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -9,9 +9,9 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body { font-family: 'Inter', sans-serif; background: #030712; color: #fff; }
+    body { font-family: 'Inter', sans-serif; background: var(--es-field); color: #fff; }
     .depot-card { transition: transform .2s, box-shadow .2s; }
-    .depot-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(255,107,0,.15); }
+    .depot-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgb(106 232 165 / .15); }
     @keyframes pulse-ring {
       0%   { transform: scale(.9); opacity: .7; }
       100% { transform: scale(1.6); opacity: 0; }
@@ -25,10 +25,11 @@
       animation: pulse-ring 1.5s ease-out infinite;
     }
     .filter-pill { transition: all .15s; }
-    .filter-pill:hover, .filter-pill.active { background: linear-gradient(135deg,#FF6B00,#FFD700); color: #fff; border-color: transparent; }
+    .filter-pill:hover, .filter-pill.active { background:var(--es-action);color:var(--es-action-ink); border-color: transparent; }
     .verified-glow { box-shadow: 0 0 0 1px rgba(34,197,94,.3), 0 4px 20px rgba(34,197,94,.08); }
-    .featured-glow { box-shadow: 0 0 0 1px rgba(255,107,0,.4), 0 4px 20px rgba(255,107,0,.1); }
+    .featured-glow { box-shadow: 0 0 0 1px rgb(106 232 165 / .4), 0 4px 20px rgb(106 232 165 / .1); }
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -37,8 +38,8 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
     <a href="{% url 'gaz:accueil' %}" class="flex items-center gap-2.5 flex-shrink-0">
       <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm"
-           style="background:linear-gradient(135deg,#FF6B00,#FFD700)">G</div>
-      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:#FF6B00">Gaz</span></span>
+           style="background:var(--es-action);color:var(--es-action-ink)">G</div>
+      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:var(--es-action)">Gaz</span></span>
     </a>
     <div class="ml-auto flex items-center gap-3">
       <a href="{% url 'gaz:creer_depot' %}"
@@ -57,7 +58,7 @@
 
 <!-- Header page -->
 <div class="px-4 py-10 text-center relative overflow-hidden">
-  <div class="absolute inset-0" style="background:radial-gradient(ellipse 60% 80% at 50% 0%,rgba(255,107,0,.12),transparent)"></div>
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 60% 80% at 50% 0%,rgb(106 232 165 / .12),transparent)"></div>
   <div class="relative">
     <div class="text-4xl mb-3">&#128293;</div>
     <h1 class="text-2xl sm:text-3xl font-black text-white mb-2">
@@ -86,7 +87,7 @@
       <input type="search" name="q" value="{{ q }}"
              placeholder="Rechercher par nom, quartier, zone de livraison..."
              class="w-full px-5 py-3.5 rounded-2xl text-sm text-white placeholder-white/30 outline-none focus:ring-2 transition"
-             style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);focus:ring-color:rgba(255,107,0,.5)"/>
+             style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);focus:ring-color:rgb(106 232 165 / .5)"/>
       <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-orange-400 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -176,7 +177,7 @@
 
       <!-- Thumbnail -->
       <div class="relative h-40 flex items-center justify-center overflow-hidden"
-           style="background:linear-gradient(135deg,rgba(255,107,0,.1),rgba(255,200,0,.06))">
+           style="background:linear-gradient(135deg,rgb(106 232 165 / .1),rgb(160 243 196 / .06))">
         {% if depot.photo %}
         <img src="{{ depot.photo.url }}" alt="{{ depot.nom }}"
              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
@@ -187,7 +188,7 @@
         <!-- Badges top -->
         <div class="absolute top-3 left-3 flex gap-1.5 flex-wrap">
           {% if depot.is_featured %}
-          <span class="text-xs font-black px-2 py-1 rounded-full text-white" style="background:linear-gradient(135deg,#FF6B00,#FFD700)">&#11088; Vedette</span>
+          <span class="text-xs font-black px-2 py-1 rounded-full text-white" style="background:var(--es-action);color:var(--es-action-ink)">&#11088; Vedette</span>
           {% endif %}
           {% if depot.is_verified %}
           <span class="text-xs font-black px-2 py-1 rounded-full bg-green-500/90 text-white">&#10003; Verifie</span>
@@ -235,7 +236,7 @@
         <div class="flex flex-wrap gap-1 mb-3">
           {% for t in depot.tailles_display %}
           <span class="text-xs px-2 py-0.5 rounded-full font-semibold text-orange-300"
-                style="background:rgba(255,107,0,.12);border:1px solid rgba(255,107,0,.2)">
+                style="background:rgb(106 232 165 / .12);border:1px solid rgb(106 232 165 / .2)">
             {{ t }}
           </span>
           {% endfor %}
@@ -289,7 +290,7 @@
     </p>
     <a href="{% url 'gaz:catalogue' %}"
        class="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-white transition hover:opacity-90"
-       style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+       style="background:var(--es-action);color:var(--es-action-ink)">
       Voir tous les depots
     </a>
   </div>
@@ -298,15 +299,15 @@
 </div>
 
 {% load business_sectors %}{% sector_profiles %}
-<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:#030712">
-  <a href="/" class="font-black hover:text-white transition" style="color:#FF6B00">E-Shelle</a>
+<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
+  <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a>
   &mdash; Livraison de gaz
 </footer>
 
 
 {% if user.is_authenticated %}
 <a href="{% url 'dashboard:index' %}"
-   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:linear-gradient(135deg,#2E7D32,#F57C00);color:#fff;font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;white-space:nowrap;transition:transform .2s"
+   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:var(--es-action);color:var(--es-action-ink);font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;white-space:nowrap;transition:transform .2s"
    onmouseover="this.style.transform='translateY(-2px)'"
    onmouseout="this.style.transform=''">
   🏠 Mon espace

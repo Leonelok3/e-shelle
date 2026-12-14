@@ -1,8 +1,130 @@
 :root {
+  --es-canvas: #0c1a15;
+  --es-field: #0d1c16;
+  --es-surface: #12261e;
+  --es-raised: #193428;
+  --es-line: #315344;
+  --es-line-strong: #587e69;
+  --es-text: #f1f8f3;
+  --es-muted: #bcd0c4;
+  --es-subtle: #9db6a8;
+  --es-action: #6ae8a5;
+  --es-action-hover: #a0f3c4;
+  --es-action-ink: #102a1d;
+  --es-link: #99efba;
+  --es-nav: #0b1625;
+  --es-radius: 1rem;
+  --es-radius-control: .65rem;
+  --es-page-bg: radial-gradient(ellipse at 90% 0, #1b382a, transparent 48%), var(--es-canvas);
+  --es-hero-bg: linear-gradient(120deg, var(--es-surface), #1b3b2b);
+  --es-success-bg: #234839;
+  --es-success-text: #b7f8d3;
+  --es-warning-bg: #3a3021;
+  --es-warning-text: #ffe1a1;
+  --es-danger-bg: #3b251f;
+  --es-danger-text: #ffc8bb;
   --es-laterite: #d9730d;
   --es-laterite-hover: #f09a45;
   --es-laterite-highlight: #ffb36b;
   --es-laterite-soft: #f7e9d7;
   --es-laterite-border: #d6ab80;
   --es-laterite-ink: #211409;
+}
+
+/* The autonomous applications keep their layouts and share the site's screen palette. */
+@media screen {
+  html[data-es-shell] {
+    color-scheme: dark;
+    background-color: var(--es-canvas);
+  }
+
+  [data-es-shell] body {
+    background: var(--es-page-bg);
+    color: var(--es-text);
+    --bs-body-bg: var(--es-canvas);
+    --bs-body-color: var(--es-text);
+    --bs-emphasis-color: var(--es-text);
+    --bs-secondary-color: var(--es-muted);
+    --bs-secondary-bg: var(--es-raised);
+    --bs-tertiary-bg: var(--es-field);
+    --bs-border-color: var(--es-line);
+    --bs-link-color: var(--es-link);
+    --bs-link-hover-color: var(--es-action-hover);
+  }
+
+  [data-es-shell] :is(.bg-white, .bg-light) {
+    background-color: var(--es-surface) !important;
+  }
+
+  [data-es-shell] :is(.bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100, .bg-neutral-50) {
+    background-color: var(--es-field);
+  }
+
+  [data-es-shell] :is(.text-dark, .text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800) {
+    color: var(--es-text) !important;
+  }
+
+  [data-es-shell] :is(.text-muted, .text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700,
+    .text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700) {
+    color: var(--es-muted) !important;
+  }
+
+  [data-es-shell] :is(.border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200) {
+    border-color: var(--es-line);
+  }
+
+  [data-es-shell] :is(.card, .modal-content, .dropdown-menu) {
+    --bs-card-bg: var(--es-surface);
+    --bs-card-color: var(--es-text);
+    --bs-card-border-color: var(--es-line);
+    --bs-modal-bg: var(--es-surface);
+    --bs-dropdown-bg: var(--es-surface);
+    --bs-dropdown-link-color: var(--es-text);
+    --bs-dropdown-link-hover-bg: var(--es-raised);
+    --bs-dropdown-link-hover-color: var(--es-text);
+    background-color: var(--es-surface);
+    color: var(--es-text);
+    border-color: var(--es-line);
+  }
+
+  [data-es-shell] .navbar {
+    --bs-navbar-color: var(--es-text);
+    --bs-navbar-active-color: var(--es-link);
+    --bs-navbar-hover-color: var(--es-link);
+    --bs-navbar-brand-color: var(--es-text);
+    background-color: var(--es-nav) !important;
+  }
+
+  [data-es-shell] :is(.btn-primary, .btn-success) {
+    --bs-btn-color: var(--es-action-ink);
+    --bs-btn-bg: var(--es-action);
+    --bs-btn-border-color: var(--es-action);
+    --bs-btn-hover-color: var(--es-action-ink);
+    --bs-btn-hover-bg: var(--es-action-hover);
+    --bs-btn-hover-border-color: var(--es-action-hover);
+    --bs-btn-active-color: var(--es-action-ink);
+    --bs-btn-active-bg: var(--es-action-hover);
+    --bs-btn-active-border-color: var(--es-action-hover);
+    --bs-btn-disabled-color: var(--es-muted);
+    --bs-btn-disabled-bg: var(--es-raised);
+    --bs-btn-disabled-border-color: var(--es-line);
+  }
+
+  [data-es-shell] :is(.form-control, .form-select) {
+    background-color: var(--es-field);
+    color: var(--es-text);
+    border-color: var(--es-line-strong);
+  }
+
+  [data-es-shell] :is(.form-control, .form-select):focus {
+    background-color: var(--es-field);
+    color: var(--es-text);
+    border-color: var(--es-action);
+  }
+
+  [data-es-shell] :is(.form-control, .form-select)::placeholder { color: var(--es-subtle); }
+  [data-es-shell] :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--es-action);
+    outline-offset: 3px;
+  }
 }

@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -9,7 +9,7 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body { font-family: 'Inter', sans-serif; background: #030712; color: #fff; }
+    body { font-family: 'Inter', sans-serif; background: var(--es-field); color: #fff; }
     @keyframes pulse-ring {
       0%   { transform: scale(.9); opacity: .7; }
       100% { transform: scale(1.6); opacity: 0; }
@@ -25,12 +25,13 @@
     }
     .flame-float { animation: float 3s ease-in-out infinite; }
     .wa-btn { animation: glow-btn 2.5s ease-in-out infinite; }
-    .star-filled { color: #FF6B00; }
+    .star-filled { color: var(--es-action); }
     .star-empty  { color: rgba(255,255,255,.2); }
-    input[type="radio"]:checked + label { border-color:#FF6B00; background:rgba(255,107,0,.15); color:#FF6B00; }
+    input[type="radio"]:checked + label { border-color:var(--es-action); background:rgb(106 232 165 / .15); color:var(--es-action); }
     .card-sim { transition: transform .2s, box-shadow .2s; }
-    .card-sim:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(255,107,0,.12); }
+    .card-sim:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgb(106 232 165 / .12); }
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -39,8 +40,8 @@
   <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
     <a href="{% url 'gaz:accueil' %}" class="flex items-center gap-2.5 flex-shrink-0">
       <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm"
-           style="background:linear-gradient(135deg,#FF6B00,#FFD700)">G</div>
-      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:#FF6B00">Gaz</span></span>
+           style="background:var(--es-action);color:var(--es-action-ink)">G</div>
+      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:var(--es-action)">Gaz</span></span>
     </a>
     <a href="{% url 'gaz:catalogue' %}{% if depot.ville %}?ville={{ depot.ville.slug }}{% endif %}"
        class="text-sm font-medium text-white/50 hover:text-white transition ml-2">
@@ -59,7 +60,7 @@
 <div class="relative overflow-hidden">
   <!-- Background -->
   <div class="absolute inset-0"
-       style="background:linear-gradient(180deg,rgba(255,107,0,.12) 0%,transparent 60%),#030712"></div>
+       style="background:linear-gradient(180deg,rgb(106 232 165 / .12) 0%,transparent 60%),var(--es-field)"></div>
 
   {% if depot.photo %}
   <div class="absolute inset-0 opacity-15">
@@ -83,12 +84,12 @@
           </span>
           {% endif %}
           {% if depot.is_featured %}
-          <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+          <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:var(--es-action);color:var(--es-action-ink)">
             &#11088; Depot vedette
           </span>
           {% endif %}
           {% if depot.livraison_rapide %}
-          <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:rgba(255,107,0,.3);border:1px solid rgba(255,107,0,.4)">
+          <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:rgb(106 232 165 / .3);border:1px solid rgb(106 232 165 / .4)">
             &#9889; Livraison express {{ depot.delai_livraison }}
           </span>
           {% endif %}
@@ -206,19 +207,19 @@
               <div class="text-xs font-black text-white/50 uppercase tracking-wider mb-3">Bouteilles disponibles</div>
               <div class="space-y-2">
                 {% if depot.prix_6kg and '6kg' in depot.tailles %}
-                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.15)">
+                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgb(106 232 165 / .08);border:1px solid rgb(106 232 165 / .15)">
                   <span class="text-sm font-bold text-white">Bouteille 6 kg</span>
                   <span class="text-sm font-black text-orange-400">{{ depot.prix_6kg }} FCFA</span>
                 </div>
                 {% endif %}
                 {% if depot.prix_12kg and '12kg' in depot.tailles %}
-                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.15)">
+                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgb(106 232 165 / .08);border:1px solid rgb(106 232 165 / .15)">
                   <span class="text-sm font-bold text-white">Bouteille 12 kg</span>
                   <span class="text-sm font-black text-orange-400">{{ depot.prix_12kg }} FCFA</span>
                 </div>
                 {% endif %}
                 {% if depot.prix_15kg and '15kg' in depot.tailles %}
-                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.15)">
+                <div class="flex items-center justify-between py-2 px-3 rounded-xl" style="background:rgb(106 232 165 / .08);border:1px solid rgb(106 232 165 / .15)">
                   <span class="text-sm font-bold text-white">Bouteille 15 kg</span>
                   <span class="text-sm font-black text-orange-400">{{ depot.prix_15kg }} FCFA</span>
                 </div>
@@ -276,7 +277,7 @@
         <div class="rounded-2xl p-4" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-full flex items-center justify-center font-black flex-shrink-0 text-sm"
-                 style="background:rgba(255,107,0,.2);color:#FF6B00">
+                 style="background:rgb(106 232 165 / .2);color:var(--es-action)">
               {{ a.auteur.username|first|upper }}
             </div>
             <div class="flex-1">
@@ -342,7 +343,7 @@
         </div>
         <button type="submit"
                 class="w-full py-3.5 rounded-xl font-black text-white text-sm transition hover:opacity-90 active:scale-95"
-                style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+                style="background:var(--es-action);color:var(--es-action-ink)">
           {% if mon_avis %}Modifier mon avis{% else %}Publier mon avis{% endif %}
         </button>
       </form>
@@ -354,7 +355,7 @@
       <p class="text-sm text-white/40 mb-5">Connectez-vous pour laisser un avis sur ce depot.</p>
       <a href="{% url 'accounts:login' %}"
          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white text-sm transition hover:opacity-90"
-         style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+         style="background:var(--es-action);color:var(--es-action-ink)">
         Se connecter
       </a>
     </div>
@@ -373,7 +374,7 @@
        class="card-sim flex gap-3 p-4 rounded-2xl border border-white/5 hover:border-orange-500/20 transition"
        style="background:rgba(255,255,255,.03)">
       <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-           style="background:rgba(255,107,0,.1)">&#128293;</div>
+           style="background:rgb(106 232 165 / .1)">&#128293;</div>
       <div class="min-w-0">
         <div class="font-bold text-white text-sm leading-snug mb-0.5 truncate">{{ s.nom }}</div>
         <div class="text-xs text-white/40">{{ s.quartier.nom|default:s.ville.nom }}</div>
@@ -387,8 +388,8 @@
 </div>
 {% endif %}
 
-<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:#030712">
-  <a href="/" class="font-black hover:text-white transition" style="color:#FF6B00">E-Shelle</a>
+<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
+  <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a>
   &mdash; Livraison de gaz
 </footer>
 

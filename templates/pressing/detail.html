@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -9,16 +9,17 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body{font-family:'Inter',sans-serif;background:#060B12;color:#fff}
-    @keyframes glow-pulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.5)}50%{box-shadow:0 0 0 14px rgba(99,102,241,0)}}
+    body{font-family:'Inter',sans-serif;background:var(--es-canvas);color:#fff}
+    @keyframes glow-pulse{0%,100%{box-shadow:0 0 0 0 rgb(106 232 165 / .5)}50%{box-shadow:0 0 0 14px rgb(106 232 165 / 0)}}
     .cta-btn{animation:glow-pulse 2.5s ease-in-out infinite}
     .card-hover{transition:transform .2s,box-shadow .2s}
-    .card-hover:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(99,102,241,.12)}
+    .card-hover:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgb(106 232 165 / .12)}
     .star{cursor:pointer;font-size:1.5rem;color:#374151;transition:color .15s}
-    .star.active,.star:hover{color:#6366F1}
+    .star.active,.star:hover{color:var(--es-action)}
     @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .shimmer-bar{background:linear-gradient(90deg,#6366F1,#818CF8,#6366F1);background-size:200% 100%;animation:shimmer 2s linear infinite}
+    .shimmer-bar{background:linear-gradient(90deg,var(--es-action),var(--es-link),var(--es-action));background-size:200% 100%;animation:shimmer 2s linear infinite}
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -26,8 +27,8 @@
 <nav class="sticky top-0 z-40 border-b" style="background:rgba(6,11,18,.92);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.06)">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
     <a href="{% url 'pressing:accueil' %}" class="flex items-center gap-2.5 flex-shrink-0">
-      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-base" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">👔</div>
-      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:#818CF8">Pressing</span></span>
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-base" style="background:var(--es-action);color:var(--es-action-ink)">👔</div>
+      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:var(--es-link)">Pressing</span></span>
     </a>
     <nav class="flex items-center gap-2 ml-4 text-xs text-white/30">
       <a href="{% url 'pressing:catalogue' %}" class="hover:text-white transition">Pressings</a>
@@ -43,16 +44,16 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
 
   <!-- Hero pressing -->
-  <div class="rounded-3xl overflow-hidden border mb-8" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.2)">
+  <div class="rounded-3xl overflow-hidden border mb-8" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .2)">
     <div class="h-1.5 shimmer-bar"></div>
-    <div class="h-52 relative flex items-center justify-center" style="background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(79,70,229,.08))">
+    <div class="h-52 relative flex items-center justify-center" style="background:linear-gradient(135deg,rgb(106 232 165 / .12),rgb(88 126 105 / .08))">
       {% if pressing.photo %}<img src="{{ pressing.photo.url }}" alt="{{ pressing.nom }}" class="w-full h-full object-cover absolute inset-0"/>
       <div class="absolute inset-0" style="background:linear-gradient(to top,rgba(6,11,18,.8),transparent)"></div>
-      {% else %}<div class="text-7xl" style="filter:drop-shadow(0 0 30px rgba(99,102,241,.5))">👔</div>{% endif %}
+      {% else %}<div class="text-7xl" style="filter:drop-shadow(0 0 30px rgb(106 232 165 / .5))">👔</div>{% endif %}
       <div class="absolute top-4 left-4 flex flex-wrap gap-2">
-        {% if pressing.is_featured %}<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">⭐ Vedette</span>{% endif %}
+        {% if pressing.is_featured %}<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background:var(--es-action);color:var(--es-action-ink)">⭐ Vedette</span>{% endif %}
         {% if pressing.is_verified %}<span class="text-xs font-black px-3 py-1 rounded-full bg-green-500/90 text-white">✓ Vérifié</span>{% endif %}
-        {% if pressing.express %}<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background:rgba(99,102,241,.85)">⚡ Express</span>{% endif %}
+        {% if pressing.express %}<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background:rgb(106 232 165 / .85)">⚡ Express</span>{% endif %}
       </div>
     </div>
     <div class="p-6 sm:p-8">
@@ -66,22 +67,22 @@
           </div>
           {% if pressing.description %}<p class="text-white/50 text-sm leading-relaxed mb-4">{{ pressing.description }}</p>{% endif %}
           <div class="flex flex-wrap gap-2">
-            {% if pressing.collecte_domicile %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(99,102,241,.1);color:#a5b4fc;border:1px solid rgba(99,102,241,.2)">🚗 Collecte à domicile{% if pressing.delai_livraison %} · {{ pressing.delai_livraison }}{% endif %}</span>{% endif %}
-            {% if pressing.livraison_domicile %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(99,102,241,.1);color:#a5b4fc;border:1px solid rgba(99,102,241,.2)">🛵 Livraison à domicile</span>{% endif %}
-            {% if pressing.zone_livraison %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(99,102,241,.06);color:#818CF8;border:1px solid rgba(99,102,241,.15)">📍 {{ pressing.zone_livraison|truncatechars:50 }}</span>{% endif %}
-            {% if pressing.nb_avis > 0 %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(99,102,241,.08);color:#a5b4fc;border:1px solid rgba(99,102,241,.15)">{% for i in "12345" %}{% if forloop.counter <= pressing.etoiles %}★{% else %}☆{% endif %}{% endfor %} {{ pressing.nb_avis }} avis</span>{% endif %}
+            {% if pressing.collecte_domicile %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgb(106 232 165 / .1);color:var(--es-muted);border:1px solid rgb(106 232 165 / .2)">🚗 Collecte à domicile{% if pressing.delai_livraison %} · {{ pressing.delai_livraison }}{% endif %}</span>{% endif %}
+            {% if pressing.livraison_domicile %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgb(106 232 165 / .1);color:var(--es-muted);border:1px solid rgb(106 232 165 / .2)">🛵 Livraison à domicile</span>{% endif %}
+            {% if pressing.zone_livraison %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgb(106 232 165 / .06);color:var(--es-link);border:1px solid rgb(106 232 165 / .15)">📍 {{ pressing.zone_livraison|truncatechars:50 }}</span>{% endif %}
+            {% if pressing.nb_avis > 0 %}<span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgb(106 232 165 / .08);color:var(--es-muted);border:1px solid rgb(106 232 165 / .15)">{% for i in "12345" %}{% if forloop.counter <= pressing.etoiles %}★{% else %}☆{% endif %}{% endfor %} {{ pressing.nb_avis }} avis</span>{% endif %}
           </div>
         </div>
         <div class="flex flex-col gap-3 sm:w-52 flex-shrink-0">
           <a href="{% url 'pressing:commander' pressing.slug %}"
              class="cta-btn w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-white text-sm"
-             style="background:linear-gradient(135deg,#6366F1,#4F46E5)">🧺 Passer une commande</a>
+             style="background:var(--es-action);color:var(--es-action-ink)">🧺 Passer une commande</a>
           <a href="{{ pressing.whatsapp_url }}" target="_blank" rel="noopener"
              class="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold text-white text-sm hover:opacity-90"
              style="background:#25D366">📱 WhatsApp</a>
           <a href="{{ pressing.tel_url }}"
              class="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold text-sm border transition hover:opacity-80"
-             style="border-color:rgba(99,102,241,.3);color:#a5b4fc;background:rgba(99,102,241,.07)">📞 {{ pressing.telephone }}</a>
+             style="border-color:rgb(106 232 165 / .3);color:var(--es-muted);background:rgb(106 232 165 / .07)">📞 {{ pressing.telephone }}</a>
         </div>
       </div>
     </div>
@@ -100,7 +101,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {% for svc in svcs %}
         <div class="flex items-center justify-between p-3.5 rounded-2xl border"
-             style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.1)">
+             style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .1)">
           <div class="flex items-center gap-2.5">
             <span class="text-lg">{{ svc.icone }}</span>
             <div>
@@ -108,7 +109,7 @@
               <div class="text-xs text-white/30">{{ svc.get_unite_display }}</div>
             </div>
           </div>
-          <div class="text-sm font-black" style="color:#6366F1">{{ svc.prix }} FCFA</div>
+          <div class="text-sm font-black" style="color:var(--es-action)">{{ svc.prix }} FCFA</div>
         </div>
         {% endfor %}
       </div>
@@ -121,7 +122,7 @@
   <div class="mb-12">
     <h2 class="font-black text-white text-lg mb-6">Avis clients {% if pressing.nb_avis > 0 %}<span class="text-sm font-normal text-white/30 ml-2">{{ pressing.nb_avis }} avis · {% for i in "12345" %}{% if forloop.counter <= pressing.etoiles %}★{% else %}☆{% endif %}{% endfor %}</span>{% endif %}</h2>
     {% if user.is_authenticated %}
-    <div class="p-5 rounded-2xl border mb-6" style="background:rgba(99,102,241,.04);border-color:rgba(99,102,241,.15)">
+    <div class="p-5 rounded-2xl border mb-6" style="background:rgb(106 232 165 / .04);border-color:rgb(106 232 165 / .15)">
       <h3 class="font-bold text-white text-sm mb-4">{% if user_avis %}Modifier votre avis{% else %}Laisser un avis{% endif %}</h3>
       {% if avis_error %}<p class="text-red-400 text-xs mb-3">{{ avis_error }}</p>{% endif %}
       <form method="post">{% csrf_token %}
@@ -133,25 +134,25 @@
         <input type="hidden" name="note" id="note-input" value="{{ user_avis.note|default:'' }}">
         <textarea name="commentaire" rows="3" placeholder="Votre expérience avec ce pressing..."
                   class="w-full px-4 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none resize-none mb-3"
-                  style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)">{{ user_avis.commentaire|default:'' }}</textarea>
-        <button type="submit" class="px-6 py-2.5 rounded-xl font-bold text-sm text-white hover:opacity-90" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">
+                  style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)">{{ user_avis.commentaire|default:'' }}</textarea>
+        <button type="submit" class="px-6 py-2.5 rounded-xl font-bold text-sm text-white hover:opacity-90" style="background:var(--es-action);color:var(--es-action-ink)">
           {% if user_avis %}Mettre à jour{% else %}Publier{% endif %}
         </button>
       </form>
     </div>
     {% else %}
-    <div class="p-4 rounded-2xl border text-center mb-6" style="border-color:rgba(99,102,241,.1);background:rgba(99,102,241,.04)">
-      <p class="text-white/40 text-sm"><a href="{% url 'accounts:login' %}" class="font-bold underline" style="color:#6366F1">Connectez-vous</a> pour laisser un avis.</p>
+    <div class="p-4 rounded-2xl border text-center mb-6" style="border-color:rgb(106 232 165 / .1);background:rgb(106 232 165 / .04)">
+      <p class="text-white/40 text-sm"><a href="{% url 'accounts:login' %}" class="font-bold underline" style="color:var(--es-action)">Connectez-vous</a> pour laisser un avis.</p>
     </div>
     {% endif %}
     {% for avis in avis_list %}
     <div class="p-4 rounded-2xl border mb-3" style="background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.06)">
       <div class="flex items-start justify-between gap-3 mb-2">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black text-white" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">{{ avis.auteur.username|slice:":2"|upper }}</div>
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black text-white" style="background:var(--es-action);color:var(--es-action-ink)">{{ avis.auteur.username|slice:":2"|upper }}</div>
           <div><div class="font-bold text-white text-xs">{{ avis.auteur.username }}</div><div class="text-xs text-white/30">{{ avis.created_at|date:"d M Y" }}</div></div>
         </div>
-        <span style="color:#6366F1" class="text-sm">{% for i in "12345" %}{% if forloop.counter <= avis.note %}★{% else %}☆{% endif %}{% endfor %}</span>
+        <span style="color:var(--es-action)" class="text-sm">{% for i in "12345" %}{% if forloop.counter <= avis.note %}★{% else %}☆{% endif %}{% endfor %}</span>
       </div>
       {% if avis.commentaire %}<p class="text-white/60 text-sm">{{ avis.commentaire }}</p>{% endif %}
     </div>
@@ -165,7 +166,7 @@
     <h3 class="font-black text-white text-base mb-4">Autres pressings à {{ pressing.ville.nom }}</h3>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {% for p in similaires %}
-      <a href="{% url 'pressing:detail' p.slug %}" class="card-hover p-4 rounded-2xl border text-center" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.1)">
+      <a href="{% url 'pressing:detail' p.slug %}" class="card-hover p-4 rounded-2xl border text-center" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .1)">
         <div class="text-2xl mb-2">👔</div>
         <div class="font-bold text-white text-xs leading-snug mb-1">{{ p.nom }}</div>
         <div class="text-xs text-white/30">{{ p.quartier.nom|default:p.ville.nom }}</div>
@@ -176,8 +177,8 @@
   {% endif %}
 </div>
 
-<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:#030712">
-  <a href="/" class="font-black hover:text-white transition" style="color:#6366F1">E-Shelle</a> &mdash; Pressing digital
+<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
+  <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a> &mdash; Pressing digital
 </footer>
 <script>function setNote(val){document.getElementById('note-input').value=val;document.querySelectorAll('.star').forEach(s=>s.classList.toggle('active',parseInt(s.dataset.val)<=val));}</script>
 </body>

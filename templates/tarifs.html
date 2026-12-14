@@ -14,12 +14,12 @@
 {{ block.super }}
 <style>
   .tarifs-page {
-    --tarifs-ink: #142b25;
-    --tarifs-muted: #41584e;
-    --tarifs-link: #15523c;
-    --tarifs-line: #d6e2d6;
+    --tarifs-ink: var(--es-text);
+    --tarifs-muted: var(--es-muted);
+    --tarifs-link: var(--es-link);
+    --tarifs-line: var(--es-line);
     padding: calc(72px + clamp(1.25rem, 4vw, 3rem)) 0 clamp(3rem, 8vw, 6rem);
-    background: #f8faf5;
+    background: var(--es-canvas);
     color: var(--tarifs-ink);
     font: 1rem/1.6 Inter, system-ui, sans-serif;
   }
@@ -38,12 +38,12 @@
   .tarifs-section-subtitle { max-width: 70ch; margin: 0 0 1.35rem; color: var(--tarifs-muted); }
   #merchant-plans-title, #partner-section-title { scroll-margin-top: 6rem; }
   .plans-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-  .plan-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 1.6vw, 1.4rem); border: 1px solid var(--tarifs-line); border-top: 4px solid #7b8d84; border-radius: .95rem; background: #fff; }
-  .plan-card.featured { border-color: #81b299; border-top-color: #24724c; background: #edf7ef; }
-  .plan-card--premium { border-top-color: #a86436; background: #fbf3e9; }
+  .plan-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 1.6vw, 1.4rem); border: 1px solid var(--tarifs-line); border-top: 4px solid var(--es-line); border-radius: .95rem; background: var(--es-surface); }
+  .plan-card.featured { border-color: var(--es-line); border-top-color: #24724c; background: var(--es-raised); }
+  .plan-card--premium { border-top-color: #a86436; background: var(--es-surface); }
   .plan-card h3 { margin: .65rem 0 .6rem; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.25; }
-  .plan-badge { align-self: flex-start; border-radius: .4rem; padding: .18rem .5rem; background: #eaf0eb; color: #394b42; font-size: .78rem; font-weight: 700; }
-  .plan-badge-business { background: #d9eddd; color: #23543b; }
+  .plan-badge { align-self: flex-start; border-radius: .4rem; padding: .18rem .5rem; background: var(--es-raised); color: var(--es-muted); font-size: .78rem; font-weight: 700; }
+  .plan-badge-business { background: var(--es-success-bg); color: var(--es-success-text); }
   .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .16rem .45rem; margin-bottom: .8rem; }
   .plan-price strong, .bk-price-badge strong { font: 800 clamp(1.65rem, 2.5vw, 2rem)/1.1 "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.035em; }
   .plan-price span { color: var(--tarifs-muted); font-size: .81rem; font-weight: 650; }
@@ -51,15 +51,15 @@
   .plan-features, .bk-features-list { display: grid; gap: .6rem; margin: .2rem 0 1.2rem; padding: 0; list-style: none; font-size: .9rem; }
   .plan-features li, .bk-features-list li { position: relative; padding-inline-start: 1.5rem; }
   .plan-features svg, .bk-features-list svg { position: absolute; inset: .2rem auto auto 0; width: 1rem; height: 1rem; color: var(--tarifs-link); }
-  .btn-plan, .btn-bk { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem .8rem; border: 1px solid #196144; border-radius: .65rem; background: #196144; color: #fff; font-size: .89rem; font-weight: 750; text-align: center; text-decoration: none; }
+  .btn-plan, .btn-bk { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem .8rem; border: 1px solid #196144; border-radius: .65rem; background: var(--es-action); color: var(--es-action-ink); font-size: .89rem; font-weight: 750; text-align: center; text-decoration: none; }
   .btn-plan { margin-top: auto; }
-  .btn-plan:hover, .btn-bk:hover { background: #104730; color: #fff; }
+  .btn-plan:hover, .btn-bk:hover { background: var(--es-action-hover); color: var(--es-action-ink); }
   .plan-card-actions { display: grid; gap: .65rem; margin-top: auto; }
   .plan-card-actions .btn-plan { margin-top: 0; }
-  .btn-plan-create { background: var(--es-laterite); border-color: var(--es-laterite); color: var(--es-laterite-ink); font-weight: 850; }
-  .btn-plan-create:hover { background: var(--es-laterite-hover); color: var(--es-laterite-ink); }
+  .btn-plan-create { background: var(--es-action); border-color: var(--es-action); color: var(--es-action-ink); font-weight: 850; }
+  .btn-plan-create:hover { background: var(--es-action-hover); color: var(--es-action-ink); }
   .tarifs-note { margin-top: 1.15rem; max-width: 100ch; color: var(--tarifs-muted); font-size: .89rem; }
-  .bk-section { margin-top: clamp(2.6rem, 7vw, 5rem); padding: clamp(1.2rem, 4vw, 2.6rem); border: 1px solid #c9dccc; border-radius: 1.25rem; background: #edf4ed; }
+  .bk-section { margin-top: clamp(2.6rem, 7vw, 5rem); padding: clamp(1.2rem, 4vw, 2.6rem); border: 1px solid var(--es-line); border-radius: 1.25rem; background: var(--es-raised); }
   .bk-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr); align-items: start; gap: clamp(1rem, 4vw, 3rem); }
   .bk-info .pres-pill { color: var(--tarifs-link); }
   .bk-info h2 { margin: .45rem 0 .85rem; font-size: clamp(1.55rem, 3vw, 2.5rem); }
@@ -67,7 +67,7 @@
   .bk-price-badge { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; margin: 1rem 0; color: var(--tarifs-link); }
   .bk-features-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .btn-bk { display: inline-flex; }
-  .bk-stats-card { border: 1px solid var(--tarifs-line); border-radius: 1rem; padding: .45rem 1.15rem; background: #fff; }
+  .bk-stats-card { border: 1px solid var(--tarifs-line); border-radius: 1rem; padding: .45rem 1.15rem; background: var(--es-surface); }
   .bk-stat-item { padding: .85rem 0; }
   .bk-stat-item + .bk-stat-item { border-top: 1px solid var(--tarifs-line); }
   .bk-stat-item strong { color: var(--tarifs-link); font-size: 1.45rem; font-weight: 800; margin-right: .4rem; }

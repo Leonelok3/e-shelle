@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -9,14 +9,15 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body{font-family:'Inter',sans-serif;background:#060B12;color:#fff}
+    body{font-family:'Inter',sans-serif;background:var(--es-canvas);color:#fff}
     .item-card{transition:border-color .15s,background .15s}
-    .item-card.selected{border-color:rgba(99,102,241,.6)!important;background:rgba(99,102,241,.08)!important}
+    .item-card.selected{border-color:rgb(106 232 165 / .6)!important;background:rgb(106 232 165 / .08)!important}
     input[type=number]{-moz-appearance:textfield}
     input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:1}
     @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .shimmer-bar{background:linear-gradient(90deg,#6366F1,#818CF8,#6366F1);background-size:200% 100%;animation:shimmer 2s linear infinite}
+    .shimmer-bar{background:linear-gradient(90deg,var(--es-action),var(--es-link),var(--es-action));background-size:200% 100%;animation:shimmer 2s linear infinite}
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -34,7 +35,7 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
   <div class="h-1 shimmer-bar rounded-full mb-8"></div>
 
-  <h1 class="text-2xl font-black text-white mb-2">Commander chez <span style="color:#818CF8">{{ pressing.nom }}</span></h1>
+  <h1 class="text-2xl font-black text-white mb-2">Commander chez <span style="color:var(--es-link)">{{ pressing.nom }}</span></h1>
   <p class="text-white/40 text-sm mb-8">Sélectionnez vos articles, indiquez votre mode de récupération et validez.</p>
 
   <form method="post" id="order-form">
@@ -54,7 +55,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {% for svc in svcs %}
             <div class="item-card flex items-center justify-between p-3.5 rounded-2xl border cursor-pointer"
-                 style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.1)"
+                 style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .1)"
                  data-id="{{ svc.pk }}" data-nom="{{ svc.nom }}" data-prix="{{ svc.prix }}" data-icone="{{ svc.icone }}"
                  onclick="toggleItem(this)">
               <div class="flex items-center gap-2.5 flex-1 pointer-events-none">
@@ -65,15 +66,15 @@
                 </div>
               </div>
               <div class="flex items-center gap-2 flex-shrink-0">
-                <span class="text-sm font-black" style="color:#6366F1">{{ svc.prix }} F</span>
+                <span class="text-sm font-black" style="color:var(--es-action)">{{ svc.prix }} F</span>
                 <div class="qte-ctrl hidden items-center gap-1 ml-2" onclick="event.stopPropagation()">
                   <button type="button" onclick="changeQte({{ svc.pk }}, -1)"
                           class="w-6 h-6 rounded-lg text-white font-black text-sm hover:opacity-80"
-                          style="background:rgba(99,102,241,.3)">−</button>
+                          style="background:rgb(106 232 165 / .3)">−</button>
                   <span class="qte-val text-white font-black text-sm min-w-5 text-center" id="qte-{{ svc.pk }}">1</span>
                   <button type="button" onclick="changeQte({{ svc.pk }}, 1)"
                           class="w-6 h-6 rounded-lg text-white font-black text-sm hover:opacity-80"
-                          style="background:rgba(99,102,241,.3)">+</button>
+                          style="background:rgb(106 232 165 / .3)">+</button>
                 </div>
                 <div class="check-icon hidden text-green-400 text-lg ml-1">✓</div>
               </div>
@@ -90,7 +91,7 @@
       <div class="space-y-5">
 
         <!-- Récap panier -->
-        <div class="p-5 rounded-2xl border sticky top-20" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.15)">
+        <div class="p-5 rounded-2xl border sticky top-20" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .15)">
           <h3 class="font-black text-white text-sm mb-4">🧺 Ma commande</h3>
           <div id="recap-list" class="space-y-2 mb-4 min-h-12">
             <p class="text-white/30 text-xs text-center py-4" id="empty-msg">Sélectionnez des articles</p>
@@ -98,7 +99,7 @@
           <div class="border-t pt-3 mb-4" style="border-color:rgba(255,255,255,.08)">
             <div class="flex justify-between items-center">
               <span class="font-bold text-white text-sm">Total estimé</span>
-              <span class="font-black text-lg" style="color:#6366F1" id="total-display">0 FCFA</span>
+              <span class="font-black text-lg" style="color:var(--es-action)" id="total-display">0 FCFA</span>
             </div>
           </div>
 
@@ -108,20 +109,20 @@
               <label class="text-xs font-bold text-white/60 mb-1 block">Votre nom</label>
               <input type="text" name="nom_client" value="{{ user.get_full_name|default:'' }}" placeholder="Nom complet"
                      class="w-full px-3 py-2 rounded-xl text-sm text-white placeholder-white/30 outline-none"
-                     style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)"/>
+                     style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)"/>
             </div>
             <div>
               <label class="text-xs font-bold text-white/60 mb-1 block">Téléphone <span class="text-red-400">*</span></label>
               <input type="tel" name="tel_client" placeholder="+237 6XX XX XX XX" required
                      class="w-full px-3 py-2 rounded-xl text-sm text-white placeholder-white/30 outline-none"
-                     style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)"/>
+                     style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)"/>
             </div>
 
             <div>
               <label class="text-xs font-bold text-white/60 mb-1 block">Mode de récupération</label>
               <select name="mode" id="mode-select" onchange="toggleAdresse()"
                       class="w-full px-3 py-2 rounded-xl text-sm text-white outline-none"
-                      style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)">
+                      style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)">
                 <option value="depot">Je dépose au pressing</option>
                 {% if pressing.collecte_domicile %}<option value="collecte">Collecte à domicile</option>{% endif %}
               </select>
@@ -131,27 +132,27 @@
               <label class="text-xs font-bold text-white/60 mb-1 block">Adresse de collecte/livraison</label>
               <textarea name="adresse_collecte" rows="2" placeholder="Quartier, rue, repère..."
                         class="w-full px-3 py-2 rounded-xl text-sm text-white placeholder-white/30 outline-none resize-none"
-                        style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)"></textarea>
+                        style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)"></textarea>
             </div>
 
             <div>
               <label class="text-xs font-bold text-white/60 mb-1 block">Date souhaitée</label>
               <input type="date" name="date_collecte"
                      class="w-full px-3 py-2 rounded-xl text-sm text-white outline-none"
-                     style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15);color-scheme:dark"/>
+                     style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15);color-scheme:dark"/>
             </div>
 
             <div>
               <label class="text-xs font-bold text-white/60 mb-1 block">Notes / Instructions</label>
               <textarea name="notes" rows="2" placeholder="Taches particulières, couleurs délicates..."
                         class="w-full px-3 py-2 rounded-xl text-sm text-white placeholder-white/30 outline-none resize-none"
-                        style="background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.15)"></textarea>
+                        style="background:rgba(255,255,255,.06);border:1px solid rgb(106 232 165 / .15)"></textarea>
             </div>
           </div>
 
           <button type="submit" id="submit-btn" disabled
                   class="w-full py-3.5 rounded-2xl font-black text-sm text-white transition disabled:opacity-40"
-                  style="background:linear-gradient(135deg,#6366F1,#4F46E5)">
+                  style="background:var(--es-action);color:var(--es-action-ink)">
             Valider la commande →
           </button>
           <p class="text-xs text-white/30 text-center mt-2">Le pressing vous confirmera par WhatsApp</p>
@@ -161,8 +162,8 @@
   </form>
 </div>
 
-<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:#030712">
-  <a href="/" class="font-black hover:text-white transition" style="color:#6366F1">E-Shelle</a> &mdash; Pressing digital
+<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
+  <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a> &mdash; Pressing digital
 </footer>
 
 <script>
@@ -210,7 +211,7 @@ function updateRecap() {
     submitBtn.disabled = true;
   } else {
     list.innerHTML = articles.map(a =>
-      `<div class="flex justify-between text-xs"><span class="text-white/70">${a.icone} ${a.nom} ×${a.qte}</span><span style="color:#818CF8">${(a.prix_unit*a.qte).toLocaleString()} F</span></div>`
+      `<div class="flex justify-between text-xs"><span class="text-white/70">${a.icone} ${a.nom} ×${a.qte}</span><span style="color:var(--es-link)">${(a.prix_unit*a.qte).toLocaleString()} F</span></div>`
     ).join('');
     const total = articles.reduce((s, a) => s + a.prix_unit * a.qte, 0);
     totalEl.textContent = total.toLocaleString() + ' FCFA';

@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -9,11 +9,12 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
-    body{font-family:'Inter',sans-serif;background:#060B12;color:#fff}
+    body{font-family:'Inter',sans-serif;background:var(--es-canvas);color:#fff}
     @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .shimmer-bar{background:linear-gradient(90deg,#6366F1,#818CF8,#6366F1);background-size:200% 100%;animation:shimmer 2s linear infinite}
-    .tab-btn.active{background:linear-gradient(135deg,#6366F1,#4F46E5);color:#fff;border-color:transparent}
+    .shimmer-bar{background:linear-gradient(90deg,var(--es-action),var(--es-link),var(--es-action));background-size:200% 100%;animation:shimmer 2s linear infinite}
+    .tab-btn.active{background:var(--es-action);color:var(--es-action-ink);border-color:transparent}
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -21,8 +22,8 @@
 <nav class="sticky top-0 z-40 border-b" style="background:rgba(6,11,18,.92);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.06)">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
     <a href="{% url 'pressing:accueil' %}" class="flex items-center gap-2.5 flex-shrink-0">
-      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-base" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">👔</div>
-      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:#818CF8">Pressing</span></span>
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-base" style="background:var(--es-action);color:var(--es-action-ink)">👔</div>
+      <span class="font-black text-white hidden sm:block">E-Shelle <span style="color:var(--es-link)">Pressing</span></span>
     </a>
     <span class="text-white/30 text-sm hidden sm:block">/ Dashboard</span>
     <div class="ml-auto flex items-center gap-3">
@@ -44,7 +45,7 @@
       </div>
       <div class="flex items-center gap-3">
         {% if pressing.abonnement_actif %}
-        <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:linear-gradient(135deg,#6366F1,#4F46E5)">
+        <span class="text-xs font-black px-3 py-1.5 rounded-full text-white" style="background:var(--es-action);color:var(--es-action-ink)">
           ✦ {{ pressing.get_plan_actif_display }} · actif jusqu'au {{ pressing.abonnement_expire_le|date:"d/m/Y" }}
         </span>
         {% else %}
@@ -58,7 +59,7 @@
 
   <!-- Stats -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.15)">
+    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .15)">
       <div class="text-2xl font-black text-white mb-1">{{ stats.total }}</div>
       <div class="text-xs text-white/40">Total commandes</div>
     </div>
@@ -70,7 +71,7 @@
       <div class="text-2xl font-black text-white mb-1">{{ stats.en_cours }}</div>
       <div class="text-xs text-white/40">En cours</div>
     </div>
-    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.15)">
+    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .15)">
       <div class="text-2xl font-black text-white mb-1">{{ stats.ca|floatformat:0 }} F</div>
       <div class="text-xs text-white/40">CA estimé</div>
     </div>
@@ -85,14 +86,14 @@
   {% if commandes %}
   <div class="space-y-4">
     {% for cmd in commandes %}
-    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgba(99,102,241,.12)">
+    <div class="p-5 rounded-2xl border" style="background:rgba(255,255,255,.03);border-color:rgb(106 232 165 / .12)">
       <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
 
         <!-- Infos client -->
         <div class="flex-1">
           <div class="flex items-center gap-3 mb-3">
             <div class="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black text-white flex-shrink-0"
-                 style="background:linear-gradient(135deg,#6366F1,#4F46E5)">
+                 style="background:var(--es-action);color:var(--es-action-ink)">
               {{ cmd.nom_client|default:cmd.tel_client|slice:":1"|upper }}
             </div>
             <div>
@@ -104,7 +105,7 @@
           <!-- Articles -->
           <div class="flex flex-wrap gap-1.5 mb-3">
             {% for art in cmd.articles %}
-            <span class="text-xs px-2.5 py-1 rounded-full font-bold" style="background:rgba(99,102,241,.1);color:#a5b4fc;border:1px solid rgba(99,102,241,.15)">
+            <span class="text-xs px-2.5 py-1 rounded-full font-bold" style="background:rgb(106 232 165 / .1);color:var(--es-muted);border:1px solid rgb(106 232 165 / .15)">
               {{ art.icone }} {{ art.nom }} ×{{ art.qte }}
             </span>
             {% endfor %}
@@ -120,13 +121,13 @@
 
         <!-- Droite : total + statut + actions -->
         <div class="flex flex-col gap-3 sm:items-end flex-shrink-0">
-          <div class="text-lg font-black" style="color:#6366F1">{{ cmd.montant_total|floatformat:0 }} FCFA</div>
+          <div class="text-lg font-black" style="color:var(--es-action)">{{ cmd.montant_total|floatformat:0 }} FCFA</div>
 
           <!-- Statut badge -->
           {% if cmd.statut == 'attente' %}
           <span class="text-xs font-black px-2.5 py-1 rounded-full" style="background:rgba(251,191,36,.15);color:#FCD34D;border:1px solid rgba(251,191,36,.2)">⏳ En attente</span>
           {% elif cmd.statut == 'confirme' %}
-          <span class="text-xs font-black px-2.5 py-1 rounded-full" style="background:rgba(99,102,241,.15);color:#a5b4fc;border:1px solid rgba(99,102,241,.2)">✓ Confirmée</span>
+          <span class="text-xs font-black px-2.5 py-1 rounded-full" style="background:rgb(106 232 165 / .15);color:var(--es-muted);border:1px solid rgb(106 232 165 / .2)">✓ Confirmée</span>
           {% elif cmd.statut == 'en_cours' %}
           <span class="text-xs font-black px-2.5 py-1 rounded-full" style="background:rgba(59,130,246,.15);color:#93C5FD;border:1px solid rgba(59,130,246,.2)">⚡ En cours</span>
           {% elif cmd.statut == 'pret' %}
@@ -146,11 +147,11 @@
             <!-- Changer statut -->
             <div class="relative group">
               <button class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border hover:opacity-80"
-                      style="border-color:rgba(99,102,241,.3);color:#a5b4fc;background:rgba(99,102,241,.08)">
+                      style="border-color:rgb(106 232 165 / .3);color:var(--es-muted);background:rgb(106 232 165 / .08)">
                 Statut ▾
               </button>
               <div class="absolute right-0 top-8 hidden group-hover:block z-10 rounded-xl border overflow-hidden shadow-xl"
-                   style="background:var(--bg-elevated);border-color:rgba(99,102,241,.2);min-width:150px">
+                   style="background:var(--bg-elevated);border-color:rgb(106 232 165 / .2);min-width:150px">
                 {% for val, label in statut_choices %}
                 {% if val != cmd.statut %}
                 <form method="post" action="{% url 'pressing:update_statut' cmd.pk %}">
@@ -172,20 +173,20 @@
   </div>
 
   {% else %}
-  <div class="text-center py-24 rounded-3xl border" style="background:rgba(255,255,255,.02);border-color:rgba(99,102,241,.1)">
+  <div class="text-center py-24 rounded-3xl border" style="background:rgba(255,255,255,.02);border-color:rgb(106 232 165 / .1)">
     <div class="text-5xl mb-4">📭</div>
     <h3 class="font-black text-white text-lg mb-2">Aucune commande pour l'instant</h3>
     <p class="text-white/40 text-sm mb-6">Partagez votre page pour recevoir vos premières commandes.</p>
     <a href="{% url 'pressing:detail' pressing.slug %}"
        class="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-white hover:opacity-90"
-       style="background:linear-gradient(135deg,#6366F1,#4F46E5)">Voir ma page publique →</a>
+       style="background:var(--es-action);color:var(--es-action-ink)">Voir ma page publique →</a>
   </div>
   {% endif %}
 
 </div>
 
-<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:#030712">
-  <a href="/" class="font-black hover:text-white transition" style="color:#6366F1">E-Shelle</a> &mdash; Pressing digital
+<footer class="border-t py-6 px-4 text-center text-sm text-white/20" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
+  <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a> &mdash; Pressing digital
 </footer>
 
 </body>

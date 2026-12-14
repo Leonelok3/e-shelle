@@ -1,12 +1,12 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html data-es-shell lang="fr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>E-Shelle Gaz &mdash; Livraison de gaz a domicile au Cameroun</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{flame:{'50':'#fff7ed','100':'#ffedd5','400':'#fb923c','500':'#f97316','600':'#FF6B00','700':'#c2410c','900':'#7c2d12'}}}}}</script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{flame:{'50':'#fff7ed','100':'#ffedd5','400':'#fb923c','500':'#f97316','600':'var(--es-action)','700':'#c2410c','900':'#7c2d12'}}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -19,8 +19,8 @@
       75%      { transform: scaleY(1.03) rotate(1.5deg); opacity: .95; }
     }
     @keyframes glow {
-      0%,100% { box-shadow: 0 0 30px 8px rgba(255,107,0,.35); }
-      50%      { box-shadow: 0 0 60px 20px rgba(255,200,0,.4); }
+      0%,100% { box-shadow: 0 0 30px 8px rgb(106 232 165 / .35); }
+      50%      { box-shadow: 0 0 60px 20px rgb(160 243 196 / .4); }
     }
     @keyframes float {
       0%,100% { transform: translateY(0); }
@@ -56,16 +56,16 @@
     .delay-3 { animation-delay: .3s; }
 
     .depot-card { transition: transform .2s, box-shadow .2s; }
-    .depot-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(255,107,0,.15); }
+    .depot-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgb(106 232 165 / .15); }
 
     .ville-btn { transition: all .2s; }
-    .ville-btn:hover { background: linear-gradient(135deg,#FF6B00,#FFD700); color:#fff; transform:scale(1.03); }
+    .ville-btn:hover { background:var(--es-action);color:var(--es-action-ink); transform:scale(1.03); }
 
     /* Particules de feu */
     .particle {
       position: absolute;
       border-radius: 50%;
-      background: radial-gradient(circle, #FFD700, #FF6B00, transparent);
+      background: radial-gradient(circle, var(--es-action-hover), var(--es-action), transparent);
       animation: rise linear infinite;
       pointer-events: none;
     }
@@ -74,6 +74,7 @@
       100% { transform: translateY(-120px) scale(0); opacity: 0; }
     }
   </style>
+  {% load static %}<link rel="stylesheet" href="{% static 'css/es-brand-accent.css' %}?v=e-shelle-green">
 </head>
 <body class="bg-gray-950 text-white antialiased">
 
@@ -82,11 +83,11 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
     <a href="/" class="flex items-center gap-2.5 flex-shrink-0">
       <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base shadow-lg"
-           style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+           style="background:var(--es-action);color:var(--es-action-ink)">
         <span style="text-shadow:0 1px 3px rgba(0,0,0,.4)">G</span>
       </div>
       <span class="font-black text-white text-lg hidden sm:block">
-        E<span style="color:#FF6B00">-Shelle</span> <span class="text-orange-400">Gaz</span>
+        E<span style="color:var(--es-action)">-Shelle</span> <span class="text-orange-400">Gaz</span>
       </span>
     </a>
     <div class="hidden md:flex items-center gap-1 ml-4">
@@ -111,7 +112,7 @@
       <a href="{% url 'accounts:login' %}" class="text-sm font-medium text-white/70 hover:text-white transition">Connexion</a>
       <a href="{% url 'accounts:register' %}"
          class="text-sm font-bold px-4 py-2 rounded-xl text-white shadow-lg transition hover:opacity-90"
-         style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+         style="background:var(--es-action);color:var(--es-action-ink)">
         S'inscrire
       </a>
       {% endif %}
@@ -123,7 +124,7 @@
 <section class="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
 
   <!-- Background gradient -->
-  <div class="absolute inset-0" style="background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(255,107,0,.18) 0%,transparent 70%),radial-gradient(ellipse 40% 40% at 80% 60%,rgba(255,200,0,.1) 0%,transparent 60%),#030712"></div>
+  <div class="absolute inset-0" style="background:radial-gradient(ellipse 80% 60% at 50% 0%,rgb(106 232 165 / .18) 0%,transparent 70%),radial-gradient(ellipse 40% 40% at 80% 60%,rgb(160 243 196 / .1) 0%,transparent 60%),var(--es-field)"></div>
 
   <!-- Particules de feu (CSS) -->
   <div class="absolute inset-0 overflow-hidden pointer-events-none" id="particles"></div>
@@ -136,7 +137,7 @@
 
     <!-- Badge -->
     <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8 animate-up"
-         style="background:rgba(255,107,0,.15);border:1px solid rgba(255,107,0,.3)">
+         style="background:rgb(106 232 165 / .15);border:1px solid rgb(106 232 165 / .3)">
       <span class="relative flex h-2 w-2">
         <span class="pulse-dot relative inline-flex rounded-full h-2 w-2 bg-green-400"></span>
       </span>
@@ -149,7 +150,7 @@
     <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black mb-6 leading-tight animate-up delay-1">
       <span class="flame-emoji text-5xl sm:text-7xl block mb-2">&#128293;</span>
       Du gaz chez vous<br>
-      <span class="bg-clip-text text-transparent" style="background-image:linear-gradient(135deg,#FF6B00,#FFD700,#FF6B00)">
+      <span class="bg-clip-text text-transparent" style="background-image:linear-gradient(135deg,var(--es-action),var(--es-action-hover),var(--es-action))">
         en 30 minutes
       </span>
     </h1>
@@ -163,7 +164,7 @@
     <div class="flex flex-col sm:flex-row gap-4 justify-center animate-up delay-3">
       <a href="{% url 'gaz:catalogue' %}"
          class="hero-glow group relative inline-flex items-center gap-3 px-8 py-4 rounded-2xl font-black text-white text-base shadow-2xl transition hover:scale-105"
-         style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+         style="background:var(--es-action);color:var(--es-action-ink)">
         <span class="text-xl">&#128293;</span>
         Trouver un depot pres de moi
         <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
@@ -204,11 +205,11 @@
 
 <!-- ═══ COMMENT CA MARCHE ════════════════════════════════════════════════════ -->
 <section id="comment-ca-marche" class="py-20 px-4 relative">
-  <div class="absolute inset-0" style="background:linear-gradient(180deg,#030712,#0d0d0d,#030712)"></div>
+  <div class="absolute inset-0" style="background:linear-gradient(180deg,var(--es-field),var(--es-surface),var(--es-field))"></div>
   <div class="relative max-w-5xl mx-auto">
     <div class="text-center mb-14">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold text-orange-400 mb-4"
-           style="background:rgba(255,107,0,.1);border:1px solid rgba(255,107,0,.2)">
+           style="background:rgb(106 232 165 / .1);border:1px solid rgb(106 232 165 / .2)">
         Simple comme bonjour
       </div>
       <h2 class="text-3xl sm:text-4xl font-black">Comment ca marche ?</h2>
@@ -220,7 +221,7 @@
       <!-- Step 1 -->
       <div class="float-card relative bg-white/3 backdrop-blur rounded-3xl p-6 border border-white/5 text-center" style="animation-delay:0s">
         <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4"
-             style="background:linear-gradient(135deg,rgba(255,107,0,.2),rgba(255,200,0,.2));border:1px solid rgba(255,107,0,.3)">
+             style="background:linear-gradient(135deg,rgb(106 232 165 / .2),rgb(160 243 196 / .2));border:1px solid rgb(106 232 165 / .3)">
           &#128270;
         </div>
         <div class="text-xs font-black text-orange-400 mb-2">ETAPE 1</div>
@@ -288,7 +289,7 @@
 <!-- ═══ DEPOTS VEDETTES ══════════════════════════════════════════════════════ -->
 {% if featured %}
 <section class="py-16 px-4 relative">
-  <div class="absolute inset-0 opacity-30" style="background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(255,107,0,.08),transparent)"></div>
+  <div class="absolute inset-0 opacity-30" style="background:radial-gradient(ellipse 60% 50% at 50% 50%,rgb(106 232 165 / .08),transparent)"></div>
   <div class="relative max-w-6xl mx-auto">
     <div class="flex items-center justify-between mb-8">
       <div>
@@ -306,7 +307,7 @@
          class="depot-card group bg-white/3 backdrop-blur rounded-3xl border border-white/5 overflow-hidden flex flex-col">
         <!-- Header carte -->
         <div class="relative h-36 flex items-center justify-center overflow-hidden"
-             style="background:linear-gradient(135deg,rgba(255,107,0,.15),rgba(255,200,0,.1))">
+             style="background:linear-gradient(135deg,rgb(106 232 165 / .15),rgb(160 243 196 / .1))">
           {% if depot.photo %}
           <img src="{{ depot.photo.url }}" alt="{{ depot.nom }}"
                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
@@ -320,7 +321,7 @@
             {% endif %}
             {% if depot.livraison_rapide %}
             <span class="text-xs font-black px-2.5 py-1 rounded-full text-white backdrop-blur"
-                  style="background:rgba(255,107,0,.9)">&#9889; Express</span>
+                  style="background:rgb(106 232 165 / .9)">&#9889; Express</span>
             {% endif %}
           </div>
         </div>
@@ -342,7 +343,7 @@
           <div class="flex flex-wrap gap-1.5 mb-4">
             {% for t in depot.tailles_display %}
             <span class="text-xs px-2 py-0.5 rounded-full font-semibold text-orange-300"
-                  style="background:rgba(255,107,0,.15);border:1px solid rgba(255,107,0,.2)">
+                  style="background:rgb(106 232 165 / .15);border:1px solid rgb(106 232 165 / .2)">
               {{ t }}
             </span>
             {% endfor %}
@@ -394,7 +395,7 @@
          class="depot-card group bg-white/3 backdrop-blur rounded-3xl border border-white/5 overflow-hidden flex flex-col">
         <!-- Header carte -->
         <div class="relative h-36 flex items-center justify-center overflow-hidden"
-             style="background:linear-gradient(135deg,rgba(255,107,0,.15),rgba(255,200,0,.1))">
+             style="background:linear-gradient(135deg,rgb(106 232 165 / .15),rgb(160 243 196 / .1))">
           {% if depot.photo %}
           <img src="{{ depot.photo.url }}" alt="{{ depot.nom }}"
                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
@@ -408,7 +409,7 @@
             {% endif %}
             {% if depot.livraison_rapide %}
             <span class="text-xs font-black px-2.5 py-1 rounded-full text-white backdrop-blur"
-                  style="background:rgba(255,107,0,.9)">&#9889; Express</span>
+                  style="background:rgb(106 232 165 / .9)">&#9889; Express</span>
             {% endif %}
           </div>
         </div>
@@ -439,7 +440,7 @@
           <div class="flex flex-wrap gap-1.5 mb-4">
             {% for t in depot.tailles_display %}
             <span class="text-xs px-2 py-0.5 rounded-full font-semibold text-orange-300"
-                  style="background:rgba(255,107,0,.15);border:1px solid rgba(255,107,0,.2)">
+                  style="background:rgb(106 232 165 / .15);border:1px solid rgb(106 232 165 / .2)">
               {{ t }}
             </span>
             {% endfor %}
@@ -468,7 +469,7 @@
 {% endif %}
 
 <!-- ═══ AVANTAGES ════════════════════════════════════════════════════════════ -->
-<section class="py-20 px-4" style="background:linear-gradient(180deg,transparent,rgba(255,107,0,.04),transparent)">
+<section class="py-20 px-4" style="background:linear-gradient(180deg,transparent,rgb(106 232 165 / .04),transparent)">
   <div class="max-w-4xl mx-auto">
     <div class="text-center mb-14">
       <h2 class="text-3xl font-black text-white">Pourquoi E-Shelle Gaz ?</h2>
@@ -499,7 +500,7 @@
     <div class="relative inline-block mb-8">
       <div class="flame-emoji text-7xl">&#128293;</div>
       <div class="absolute inset-0 rounded-full opacity-30 animate-ping"
-           style="background:radial-gradient(circle,#FF6B00,transparent);width:80px;height:80px;margin:auto"></div>
+           style="background:radial-gradient(circle,var(--es-action),transparent);width:80px;height:80px;margin:auto"></div>
     </div>
     <h2 class="text-3xl sm:text-4xl font-black text-white mb-4">
       Plus de panne de gaz au mauvais moment
@@ -509,7 +510,7 @@
     </p>
     <a href="{% url 'gaz:catalogue' %}"
        class="hero-glow inline-flex items-center gap-3 px-10 py-4 rounded-2xl font-black text-white text-base shadow-2xl transition hover:scale-105"
-       style="background:linear-gradient(135deg,#FF6B00,#FFD700)">
+       style="background:var(--es-action);color:var(--es-action-ink)">
       <span>&#128293;</span>
       Trouver mon depot maintenant
       <span>&rarr;</span>
@@ -518,9 +519,9 @@
 </section>
 
 {% load business_sectors %}{% sector_profiles %}
-<footer class="border-t py-8 px-4 text-center" style="border-color:rgba(255,255,255,.05);background:#030712">
+<footer class="border-t py-8 px-4 text-center" style="border-color:rgba(255,255,255,.05);background:var(--es-field)">
   <div class="flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-white/30">
-    <a href="/" class="font-black hover:text-white transition" style="color:#FF6B00">E-Shelle</a>
+    <a href="/" class="font-black hover:text-white transition" style="color:var(--es-action)">E-Shelle</a>
     <span>&bull;</span>
     <span>Livraison de gaz au Cameroun</span>
     <span>&bull;</span>
@@ -555,7 +556,7 @@ createParticles();
 {# ── Bouton flottant dashboard ── #}
 {% if user.is_authenticated %}
 <a href="{% url 'dashboard:index' %}"
-   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:linear-gradient(135deg,#2E7D32,#F57C00);color:#fff;font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;transition:transform .2s,box-shadow .2s"
+   style="position:fixed;bottom:5rem;right:1.5rem;z-index:999;display:flex;align-items:center;gap:.5rem;background:var(--es-action);color:var(--es-action-ink);font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:999px;box-shadow:0 4px 20px rgba(46,125,50,0.5);text-decoration:none;transition:transform .2s,box-shadow .2s"
    onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 28px rgba(46,125,50,0.7)'"
    onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(46,125,50,0.5)'">
   🏠 Mon espace
