@@ -23,7 +23,7 @@
           {% for contact in campaign_contacts %}
             <tr data-name="{{ contact.display_name }}" data-phone="{{ contact.phone }}">
               <td>
-                {% if contact.campaign_eligible %}
+                {% if contact.campaign_eligible and entitlements.can_use_crm %}
                   <label class="wa-campaigns-check">
                     <input type="checkbox" value="{{ contact.pk }}" name="contact_ids" form="wa-campaign-form">
                     <span>{% if contact.display_name %}<strong>{{ contact.display_name }}</strong><br>{% endif %}{{ contact.phone }}</span>
@@ -59,7 +59,7 @@
     </div>
 
     <div class="wa-campaigns-contact-review">
-      {% if eligible_contacts %}
+      {% if eligible_contacts and entitlements.can_use_crm %}
         <p class="wa-campaigns-contact-count" hidden>
           <span role="status">{% translate "Destinataires sélectionnés" %} <strong id="campaign-contact-count">0</strong></span>
         </p>
@@ -74,7 +74,7 @@
         <button type="submit" class="wa-campaigns-button" form="wa-campaign-form"{% if not templates %} disabled{% endif %}>
           {% translate "Préparer la campagne" %}
         </button>
-      {% else %}
+      {% elif not eligible_contacts %}
         <p>{% translate "Dès qu’un client donne son accord pour recevoir vos offres, enregistrez-le pour pouvoir sélectionner son numéro." %}</p>
       {% endif %}
     </div>

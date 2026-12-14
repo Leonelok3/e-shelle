@@ -66,7 +66,6 @@
   box-shadow: 0 8px 24px #1435260b;
 }
 .wa-campaigns-card-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem .75rem; }
-.wa-campaigns-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
 .wa-campaigns-business { display: flex; align-items: flex-start; flex-direction: column; }
 .wa-campaigns-business .wa-campaigns-card-heading { width: 100%; }
 .wa-campaigns-business-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem; width: 100%; margin: 1rem 0; }
@@ -175,6 +174,120 @@
 .wa-campaigns-contact-review { display: grid; justify-items: start; gap: .7rem; margin-top: 1rem; }
 .wa-campaigns .wa-campaigns-contact-count { margin: 0; color: var(--wa-green); font-weight: 750; }
 #prepare-campaign { scroll-margin-top: 8rem; }
+
+.wa-campaign-workspace {
+  --wa-ink: #f1f8f3;
+  --wa-muted: #bcd0c4;
+  --wa-green: #6ae8a5;
+  --wa-line: #315344;
+  --wa-panel: #12261e;
+  --wa-raised: #193428;
+  --wa-link: #99efba;
+  padding-top: max(5.2rem, 4vw);
+  background: radial-gradient(ellipse at 90% 0, #1b382a, transparent 48%), #0c1a15;
+  color-scheme: dark;
+}
+.wa-campaign-workspace a { color: var(--wa-link); }
+.wa-campaign-workspace :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--wa-green); }
+.wa-campaign-workspace :is(#campaign-list, #import-contacts) { scroll-margin-top: 8rem; }
+.wa-campaign-workspace .wa-campaigns-card { background: var(--wa-panel); box-shadow: none; }
+.wa-workspace-header {
+  margin-bottom: 1rem;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid var(--wa-line);
+  border-radius: 1rem;
+  background: linear-gradient(120deg, #12271e, #1b3b2b);
+}
+.wa-workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1.5rem;
+  margin-top: .9rem;
+}
+.wa-workspace-heading h1 {
+  margin: 0;
+  color: var(--wa-ink);
+  font-size: clamp(1.8rem, 4.2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.wa-workspace-heading p { margin: .45rem 0 0; }
+.wa-workspace-back { font-size: .88rem; font-weight: 700; }
+.wa-workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.15rem;
+  margin-top: 1.25rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--wa-line);
+}
+.wa-workspace-nav a { padding: .42rem 0; font-size: .9rem; font-weight: 720; }
+.wa-workspace-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem 1.4rem;
+  margin-bottom: .9rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--wa-line);
+  border-radius: .8rem;
+  background: var(--wa-raised);
+}
+.wa-workspace-account > div { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .7rem; }
+.wa-workspace-account > a { font-size: .9rem; font-weight: 750; }
+.wa-campaign-workspace .wa-campaigns-stats > div { background: var(--wa-panel); }
+.wa-workspace-metrics dd { font-size: clamp(1.35rem, 3.8vw, 2.05rem); }
+.wa-workspace-metrics small, .wa-workspace-campaign-table small { display: block; color: var(--wa-muted); font-size: .8rem; }
+.wa-workspace-list-header { display: grid; gap: .6rem; margin-bottom: .8rem; }
+.wa-workspace-list-header h2 { margin-bottom: 0; }
+.wa-workspace-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .55rem .7rem;
+  font-size: .86rem;
+}
+.wa-workspace-filters a { align-self: center; margin-top: .7rem; }
+.wa-workspace-filters label:first-child { flex: 1 1 12rem; max-width: 20rem; }
+.wa-workspace-filters label { font-weight: 650; }
+.wa-workspace-empty { padding: .8rem 0; }
+.wa-campaign-workspace .wa-campaigns-table thead th { background: var(--wa-raised); color: var(--wa-muted); }
+.wa-campaign-workspace .wa-campaigns-table tbody th { background: transparent; color: var(--wa-ink); }
+.wa-campaign-workspace .wa-campaigns-table tbody tr:nth-child(even) { background: #172d23; }
+.wa-workspace-campaign-table th[scope="row"] { min-width: 10rem; }
+.wa-workspace-campaign-table th[scope="row"] small { margin-top: .3rem; font-weight: 500; }
+.wa-workspace-campaign-table td .wa-campaigns-button { font-size: .84rem; padding-inline: .65rem; }
+.wa-workspace-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.wa-workspace-tools { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+.wa-workspace-detail-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.wa-workspace-message-preview {
+  padding: .75rem 1rem;
+  border: 1px solid var(--wa-line);
+  border-radius: .7rem;
+  background: var(--wa-raised);
+  overflow-wrap: anywhere;
+}
+.wa-campaign-workspace .wa-campaigns-field :is(input, select, textarea) {
+  border-color: #587367;
+  background: #0c1a15;
+  color: var(--wa-ink);
+}
+.wa-campaign-workspace .wa-campaigns-field :is(input, textarea)::placeholder { color: #a9c0b3; }
+.wa-campaign-workspace .wa-campaigns-button { color: #102a1d; }
+.wa-campaign-workspace .wa-campaigns-button:hover { background: #a0f3c4; }
+.wa-campaign-workspace .wa-campaigns-button-outline { background: transparent; color: var(--wa-link); border-color: #587e69; }
+.wa-campaign-workspace .wa-campaigns-button-outline:hover { background: var(--wa-raised); }
+.wa-campaign-workspace .wa-campaigns-button-danger { background: #f8c4ba; color: #441411; }
+.wa-campaign-workspace .wa-campaigns-button-danger:hover { background: #ffe1d9; }
+.wa-campaign-workspace .wa-campaigns-launch { background: #302619; border-color: #856837; }
+.wa-campaign-workspace .wa-campaigns-button:disabled { color: #a9b9ae; background: #243a30; border-color: #4e6458; }
+.wa-campaign-workspace .wa-campaigns-notice a { color: #15513b; }
+.wa-campaign-workspace summary { cursor: pointer; font-weight: 700; }
+
 @media (max-width: 740px) {
   .wa-campaigns-grid { grid-template-columns: 1fr; }
   .wa-campaigns-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

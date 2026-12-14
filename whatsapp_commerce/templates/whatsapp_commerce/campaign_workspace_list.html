@@ -1,0 +1,101 @@
+{% load i18n %}
+
+<div class="wa-workspace-account">
+  <div>
+    <strong>WhatsApp Business</strong>
+    {% if connection %}
+      <span class="wa-campaigns-status wa-campaigns-status-success">{% translate "Connecté" %}</span>
+      {% if connection.display_phone_number %}<span>{{ connection.display_phone_number }}</span>{% endif %}
+    {% else %}
+      <span class="wa-campaigns-status wa-campaigns-status-waiting">{% translate "À connecter" %}</span>
+    {% endif %}
+  </div>
+  {% if connection %}
+    <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}">{% translate "Ouvrir la boîte de réception" %} <span aria-hidden="true">→</span></a>
+  {% elif entitlements.can_use_crm %}
+    <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">{% translate "Connecter WhatsApp" %} <span aria-hidden="true">→</span></a>
+  {% endif %}
+</div>
+
+<dl class="wa-campaigns-stats wa-workspace-metrics" aria-label="{% translate 'Résultats des campagnes' %}">
+  <div><dt>{% translate "Campagnes" %}</dt><dd>{{ campaign_stats.count }}</dd></div>
+  <div><dt>{% translate "Contacts consentants" %}</dt><dd>{{ eligible_contacts }}</dd><small>{% blocktranslate count total=total_contacts %}sur {{ total }} contact{% plural %}sur {{ total }} contacts{% endblocktranslate %}</small></div>
+  <div><dt>{% translate "Messages envoyés" %}</dt><dd>{{ campaign_stats.sent }}</dd></div>
+  <div><dt>{% translate "Taux de livraison" %}</dt><dd>{% if delivery_rate is not None %}{{ delivery_rate|floatformat:"-1" }} %{% else %}—{% endif %}</dd></div>
+</dl>
+
+<section class="wa-campaigns-card wa-workspace-list" id="campaign-list" aria-labelledby="wa-history-title">
+  <div class="wa-workspace-list-header">
+    <h2 id="wa-history-title">{% translate "Mes campagnes" %}</h2>
+    {% if campaign_stats.count %}
+      <form class="wa-workspace-filters" method="get" action="{% url 'whatsapp_commerce:business_campaigns' business.pk %}#campaign-list">
+        <label class="wa-campaigns-field">
+          {% translate "Rechercher par nom" %}
+          <input type="search" name="q" value="{{ campaign_search }}" maxlength="200">
+        </label>
+        <label class="wa-campaigns-field">
+          {% translate "Statut" %}
+          <select name="statut">
+            <option value="">{% translate "Tous les statuts" %}</option>
+            {% for value, label in campaign_status_choices %}
+              <option value="{{ value }}"{% if value == campaign_status %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">{% translate "Filtrer" %}</button>
+        {% if campaign_search or campaign_status %}
+          <a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}#campaign-list">{% translate "Effacer les filtres" %}</a>
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+  {% if campaign_page.object_list %}
+    <div class="wa-campaigns-table-scroll" role="region" tabindex="0" aria-labelledby="wa-history-title">
+      <table class="wa-campaigns-table wa-workspace-campaign-table">
+        <thead><tr>
+          <th scope="col">{% translate "Campagne" %}</th>
+          <th scope="col">{% translate "Statut" %}</th>
+          <th scope="col">{% translate "Envoyés / cible" %}</th>
+          <th scope="col">{% translate "Livrés" %}</th>
+          <th scope="col">{% translate "Action" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for campaign in campaign_page %}
+            <tr>
+              <th scope="row">
+                <a href="{% url 'whatsapp_commerce:business_campaign_detail' business.pk campaign.pk %}">{{ campaign.nom }}</a>
+                <small><time datetime="{{ campaign.cree_le|date:'c' }}">{{ campaign.cree_le|date:"SHORT_DATE_FORMAT" }}</time>{% if campaign.template_meta_name %} · {{ campaign.template_meta_name }}{% endif %}</small>
+              </th>
+              <td>{% include "whatsapp_commerce/campaign_status.html" with campaign=campaign only %}</td>
+              <td>{{ campaign.total_envoyes }} / {{ campaign.total_destinataires }}</td>
+              <td>{{ campaign.total_livres }}</td>
+              <td>
+                {% if campaign.statut == "brouillon" and entitlements.can_use_crm and not campaign.lance_le %}
+                  <a class="wa-campaigns-button wa-campaigns-button-outline" href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}?brouillon={{ campaign.pk }}#prepare-campaign">{% translate "Modifier le brouillon" %}</a>
+                {% else %}
+                  <a class="wa-campaigns-button wa-campaigns-button-outline" href="{% url 'whatsapp_commerce:business_campaign_detail' business.pk campaign.pk %}">
+                    {% if campaign.statut == "validee" %}{% translate "Vérifier" %}{% else %}{% translate "Voir le suivi" %}{% endif %}
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if campaign_page.has_other_pages %}
+      <nav class="wa-campaigns-pagination" aria-label="{% translate 'Pages des campagnes' %}">
+        {% if campaign_page.has_previous %}<a href="{% querystring page=campaign_page.previous_page_number %}#campaign-list">{% translate "Précédent" %}</a>{% endif %}
+        <span>{% blocktranslate with current=campaign_page.number total=campaign_page.paginator.num_pages %}Page {{ current }} sur {{ total }}{% endblocktranslate %}</span>
+        {% if campaign_page.has_next %}<a href="{% querystring page=campaign_page.next_page_number %}#campaign-list">{% translate "Suivant" %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% elif campaign_search or campaign_status %}
+    <p>{% translate "Aucune campagne ne correspond à ces filtres." %}</p>
+  {% else %}
+    <div class="wa-workspace-empty">
+      <p>{% translate "Aucune campagne pour cette entreprise." %}</p>
+      <a href="#prepare-campaign">{% translate "Créer ma première campagne" %} <span aria-hidden="true">→</span></a>
+    </div>
+  {% endif %}
+</section>

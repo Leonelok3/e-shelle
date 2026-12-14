@@ -7,8 +7,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import get_language
@@ -36,6 +38,7 @@ from .order_operations import orders_for_business, paid_orders
 from .services import normalize_phone
 
 MAX_CAMPAIGN_RECIPIENTS = 250
+CAMPAIGNS_PER_PAGE = 12
 MAX_IMPORT_BYTES = 2 * 1024 * 1024
 MAX_IMPORT_ROWS = 5000
 
@@ -53,9 +56,31 @@ def _active_connection(business):
     ).first()
 
 
+def _editable_drafts(business):
+    return Campagne.objects.filter(
+        business=business, statut=Campagne.STATUT_BROUILLON, lance_le__isnull=True,
+    )
+
+
+def _get_campaign_draft(business, identifier):
+    if not identifier.isascii() or not identifier.isdecimal() or len(identifier) > 19:
+        raise Http404
+    pk = int(identifier)
+    if pk <= 0 or pk > 2**63 - 1:
+        raise Http404
+    return get_object_or_404(_editable_drafts(business), pk=pk)
+
+
+def _campaign_editor_url(business, draft=None):
+    url = reverse("whatsapp_commerce:business_campaigns", args=[business.pk])
+    if draft:
+        url += "?" + urlencode({"brouillon": draft.pk})
+    return url + "#prepare-campaign"
+
+
 def prepare_campaign(
     *, business, user, name, description, selection, eligible,
-    recipient_limit=MAX_CAMPAIGN_RECIPIENTS, expected_count=None,
+    recipient_limit=MAX_CAMPAIGN_RECIPIENTS, expected_count=None, draft=None,
 ):
     selected = selection["selected"]
     params = selection.get("meta_params") or []
@@ -63,20 +88,27 @@ def prepare_campaign(
     if not recipients or (expected_count is not None and len(recipients) != expected_count):
         return None
 
+    campaign_values = {
+        "nom": name,
+        "description": description,
+        "message_template": selected["body"],
+        "consent_type": Campagne.CONSENT_MARKETING,
+        "template_meta_name": selected["name"],
+        "template_meta_language": selected["language"],
+        "template_meta_params": params,
+        "template_meta_preview": selected["body"],
+        "statut": Campagne.STATUT_VALIDEE,
+    }
     with transaction.atomic():
-        campaign = Campagne.objects.create(
-            nom=name,
-            description=description,
-            business=business,
-            message_template=selected["body"],
-            consent_type=Campagne.CONSENT_MARKETING,
-            template_meta_name=selected["name"],
-            template_meta_language=selected["language"],
-            template_meta_params=params,
-            template_meta_preview=selected["body"],
-            statut=Campagne.STATUT_VALIDEE,
-            cree_par=user,
-        )
+        if draft is None:
+            campaign = Campagne.objects.create(business=business, cree_par=user, **campaign_values)
+        else:
+            pending_draft = _editable_drafts(business).filter(pk=draft.pk).exclude(
+                Exists(MessageEnvoi.objects.filter(campagne_id=OuterRef("pk"))),
+            )
+            if not pending_draft.update(**campaign_values):
+                return None
+            campaign = draft
         batch = []
         for contact in recipients:
             first_name = (contact.display_name.strip() or "Client").split()[0]
@@ -99,24 +131,9 @@ def prepare_campaign(
 
 
 def _campaign_context(business, connection):
-    campaigns = Campagne.objects.filter(business=business).order_by("-cree_le")
-    contacts = BusinessWhatsAppContact.objects.filter(business=business)
-    audience = get_audience_for_campaign(business)
     context = {
         "business": business,
         "connection": connection,
-        "campaigns": campaigns,
-        "eligible_contacts": audience.count(),
-        "total_contacts": contacts.count(),
-        "campaign_contacts": (
-            contacts.annotate(campaign_eligible=Exists(audience.filter(pk=OuterRef("pk"))))
-            .filter(Q(last_inbound_at__isnull=False) | Q(campaign_eligible=True))
-            .only("phone", "display_name", "last_inbound_at", "opted_out_at")
-            .order_by(F("last_inbound_at").desc(nulls_last=True), "-pk")
-        ),
-        "campaign_limit": MAX_CAMPAIGN_RECIPIENTS,
-        "campaign_countries": country_choices("en" if (get_language() or "").startswith("en") else "fr"),
-        "campaign_languages": LANGUAGES,
         "entitlements": whatsapp_entitlements(business),
         "whatsapp_enabled": bool(getattr(settings, "WHATSAPP_COMMERCE_ENABLED", False)),
         "templates": [],
@@ -155,11 +172,49 @@ def campaigns_home(request):
 @require_GET
 def business_campaigns(request, business_id):
     business = _owned_business(request, business_id)
-    connection = _active_connection(business)
-    context = _campaign_context(business, connection)
-    context["market_country"] = request.GET.get("market_country", "")
-    context["market_language"] = request.GET.get("market_language", "")
-    return render(request, "whatsapp_commerce/business_campaigns.html", context)
+    campaigns = Campagne.objects.filter(business=business).order_by("-cree_le", "-pk")
+    stats = campaigns.aggregate(
+        count=Count("pk"),
+        sent=Sum("total_envoyes", default=0),
+        delivered=Sum("total_livres", default=0),
+    )
+    search = request.GET.get("q", "").strip()[:200]
+    status = request.GET.get("statut", "")
+    if status in dict(Campagne.STATUTS):
+        campaigns = campaigns.filter(statut=status)
+    else:
+        status = ""
+    if search:
+        campaigns = campaigns.filter(nom__icontains=search)
+
+    draft_id = request.GET.get("brouillon")
+    draft = _get_campaign_draft(business, draft_id) if draft_id else None
+    contacts = BusinessWhatsAppContact.objects.filter(business=business)
+    audience = get_audience_for_campaign(business)
+    language = "en" if (get_language() or "").startswith("en") else "fr"
+    return render(request, "whatsapp_commerce/business_campaigns.html", {
+        **_campaign_context(business, _active_connection(business)),
+        "campaign_page": Paginator(campaigns, CAMPAIGNS_PER_PAGE).get_page(request.GET.get("page")),
+        "campaign_status": status,
+        "campaign_status_choices": Campagne.STATUTS,
+        "campaign_search": search,
+        "campaign_stats": stats,
+        "delivery_rate": round(100 * stats["delivered"] / stats["sent"], 1) if stats["sent"] else None,
+        "draft": draft,
+        "eligible_contacts": audience.count(),
+        "total_contacts": contacts.count(),
+        "campaign_contacts": (
+            contacts.annotate(campaign_eligible=Exists(audience.filter(pk=OuterRef("pk"))))
+            .filter(Q(last_inbound_at__isnull=False) | Q(campaign_eligible=True))
+            .only("phone", "display_name", "last_inbound_at", "opted_out_at")
+            .order_by(F("last_inbound_at").desc(nulls_last=True), "-pk")
+        ),
+        "campaign_limit": MAX_CAMPAIGN_RECIPIENTS,
+        "campaign_countries": country_choices(language),
+        "campaign_languages": LANGUAGES,
+        "market_country": request.GET.get("market_country", ""),
+        "market_language": request.GET.get("market_language", ""),
+    })
 
 
 def _import_contacts(business, user, uploaded_file, consent_source):
@@ -278,34 +333,47 @@ def import_business_campaign_contacts(request, business_id):
 def create_business_campaign(request, business_id):
     business = _owned_business(request, business_id)
     if not whatsapp_entitlements(business)["can_use_crm"]:
-        messages.error(request, _("Les campagnes nécessitent un abonnement Pro, Business ou Premium actif."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
-    if not getattr(settings, "WHATSAPP_COMMERCE_ENABLED", False) or not _active_connection(business):
-        messages.error(request, _("Reliez d’abord un WABA actif et vérifiez que le service WhatsApp est activé."))
+        messages.error(request, _("Les campagnes nécessitent un abonnement Business ou Premium actif."))
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
 
-    selection = TemplateSelectionForm(request.POST, business=business)
+    draft_id = request.POST.get("draft_id")
+    draft = _get_campaign_draft(business, draft_id) if draft_id else None
+    editor_url = _campaign_editor_url(business, draft)
     name = request.POST.get("nom", "").strip()
-    consent_acknowledged = request.POST.get("consent_attestation") == "on"
+    description = request.POST.get("description", "").strip()[:2000]
     if not name or len(name) > 200:
         messages.error(request, _("Le nom de la campagne est obligatoire (200 caractères maximum)."))
+        return redirect(editor_url)
+    if request.POST.get("intent") == "save_draft":
+        if draft is None:
+            Campagne.objects.create(business=business, cree_par=request.user, nom=name, description=description)
+            messages.success(request, _("Brouillon enregistré. Retrouvez-le dans Mes campagnes."))
+        elif _editable_drafts(business).filter(pk=draft.pk).update(nom=name, description=description):
+            messages.success(request, _("Brouillon mis à jour."))
+        else:
+            messages.error(request, _("Ce brouillon a déjà été préparé."))
         return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
-    if not consent_acknowledged:
+    if not getattr(settings, "WHATSAPP_COMMERCE_ENABLED", False) or not _active_connection(business):
+        messages.error(request, _("Reliez d’abord un compte WhatsApp Business actif pour préparer l’envoi."))
+        return redirect(editor_url)
+
+    if request.POST.get("consent_attestation") != "on":
         messages.error(request, _("Confirmez que les destinataires ont accepté de recevoir vos offres sur WhatsApp."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
     raw_ids = request.POST.getlist("contact_ids")
     if not raw_ids or len(raw_ids) > MAX_CAMPAIGN_RECIPIENTS:
         messages.error(request, _("Sélectionnez entre 1 et %(limit)s destinataires en bas de la page.") % {
             "limit": MAX_CAMPAIGN_RECIPIENTS,
         })
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
     if any(not value.isascii() or not value.isdecimal() or len(value) > 19 for value in raw_ids):
         messages.error(request, _("La sélection contient un identifiant de contact invalide."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
     recipient_ids = {int(value) for value in raw_ids}
     if any(pk <= 0 or pk > 2**63 - 1 for pk in recipient_ids):
         messages.error(request, _("La sélection contient un identifiant de contact invalide."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
+    selection = TemplateSelectionForm(request.POST, business=business)
     if not selection.is_valid() or not selection.cleaned_data.get("selected"):
         errors = " ".join(
             str(error)
@@ -313,14 +381,14 @@ def create_business_campaign(request, business_id):
             for error in field_errors
         )
         messages.error(request, errors or _("Sélectionnez un modèle MARKETING approuvé par Meta."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
 
     market = request.POST.get("market_country", "")
     language = request.POST.get("market_language", "")
     if market or language:
         if market not in COUNTRY_CODES or language not in LANGUAGE_CODES:
             messages.error(request, _("Sélectionnez un pays et une langue valides pour cibler un marché."))
-            return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+            return redirect(editor_url)
         eligible = audience_for_market(business, market, language)
     else:
         eligible = get_audience_for_campaign(business)
@@ -328,19 +396,23 @@ def create_business_campaign(request, business_id):
     selected = selection.cleaned_data["selected"]
     if language and not template_matches_language(selected, language):
         messages.error(request, _("Choisissez un modèle Meta approuvé dans la langue du marché."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
     campaign = prepare_campaign(
         name=name,
-        description=request.POST.get("description", "").strip()[:2000],
+        description=description,
         business=business,
         user=request.user,
         selection=selection.cleaned_data,
         eligible=eligible.filter(pk__in=recipient_ids),
         expected_count=len(recipient_ids),
+        draft=draft,
     )
     if campaign is None:
+        if draft is not None and not _editable_drafts(business).filter(pk=draft.pk).exists():
+            messages.error(request, _("Ce brouillon a déjà été préparé."))
+            return redirect("whatsapp_commerce:business_campaign_detail", business_id=business.pk, campaign_id=draft.pk)
         messages.error(request, _("Au moins un destinataire sélectionné est indisponible. Vérifiez son consentement et, si un marché est choisi, son pays et sa langue."))
-        return redirect("whatsapp_commerce:business_campaigns", business_id=business.pk)
+        return redirect(editor_url)
     messages.success(request, _("Campagne prête. Vérifiez le modèle et les destinataires avant le lancement."))
     return redirect("whatsapp_commerce:business_campaign_detail", business_id=business.pk, campaign_id=campaign.pk)
 
@@ -400,7 +472,12 @@ def business_campaign_detail(request, business_id, campaign_id):
             **context,
             "campaign_detail": campaign,
             "page_obj": page_obj,
-            "campaign_limit": MAX_CAMPAIGN_RECIPIENTS,
+            "campaign_can_launch": (
+                campaign.statut == Campagne.STATUT_VALIDEE
+                and campaign.messages.filter(statut=MessageEnvoi.STATUT_EN_ATTENTE).exists()
+                and connection and context["entitlements"]["can_use_crm"] and context["whatsapp_enabled"]
+                and not context["template_error"] and not template_unavailable
+            ),
             "tracked_offers": offers,
             "campaign_offer_link": campaign_link,
             "campaign_copy": campaign_copy,

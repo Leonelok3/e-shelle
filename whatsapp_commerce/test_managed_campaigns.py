@@ -231,3 +231,75 @@ class ManagedCampaignTests(TestCase):
                 with self.subTest(selected=selected):
                     self.assertEqual(self.client.post(url, {**data, "contact_ids": selected}).status_code, 302)
                     self.assertFalse(Campagne.objects.exists())
+
+    def test_campaign_list_filters_this_business_and_preserves_the_account_totals(self):
+        for name, status, sent, delivered in (
+            ("Offre de juin", Campagne.STATUT_TERMINEE, 10, 8),
+            ("Offre de juillet", Campagne.STATUT_BROUILLON, 0, 0),
+            ("Annonce", Campagne.STATUT_TERMINEE, 2, 1),
+        ):
+            Campagne.objects.create(
+                business=self.business, nom=name, statut=status, total_envoyes=sent, total_livres=delivered,
+            )
+        Campagne.objects.create(
+            business=self.other_business, nom="Offre privée", statut=Campagne.STATUT_TERMINEE, total_envoyes=100,
+        )
+        url = reverse("whatsapp_commerce:business_campaigns", args=[self.business.pk])
+        response = self.client.get(url, {"q": "offre", "statut": Campagne.STATUT_TERMINEE})
+        self.assertContains(response, "Offre de juin")
+        self.assertNotContains(response, "Offre de juillet")
+        self.assertNotContains(response, "Offre privée")
+        self.assertEqual(response.context["campaign_stats"], {"count": 3, "sent": 12, "delivered": 9})
+        self.assertEqual(response.context["delivery_rate"], 75.0)
+
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    def test_owner_can_save_a_draft_without_meta_and_prepare_that_same_campaign_later(self):
+        url = reverse("whatsapp_commerce:business_campaigns", args=[self.business.pk])
+        create = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_commerce.business_campaigns.lancer_campagne_task.delay") as launch,
+        ):
+            response = self.client.post(create, {"intent": "save_draft", "nom": "Nouveautés", "description": "Juin"})
+            self.assertRedirects(response, url)
+            draft = Campagne.objects.get(business=self.business)
+            self.assertEqual(draft.statut, Campagne.STATUT_BROUILLON)
+            self.assertFalse(draft.messages.exists())
+            self.assertContains(self.client.get(url, {"brouillon": draft.pk}), 'value="Nouveautés"')
+            self.assertEqual(self.client.post(create, {
+                "intent": "save_draft", "draft_id": draft.pk, "nom": "Nouveautés de juin",
+            }).status_code, 302)
+            draft.refresh_from_db()
+            self.assertEqual(draft.nom, "Nouveautés de juin")
+
+            other = Campagne.objects.create(business=self.other_business, nom="Privée")
+            self.assertEqual(self.client.get(url, {"brouillon": other.pk}).status_code, 404)
+            self.assertEqual(self.client.post(create, {
+                "intent": "save_draft", "draft_id": other.pk, "nom": "Modifiée",
+            }).status_code, 404)
+
+            connection = self.connect()
+            contact = self.contact("+14165550100")
+            data = {
+                "draft_id": draft.pk, "nom": draft.nom, "consent_attestation": "on",
+                "meta_template": "promo|fr", "contact_ids": [contact.pk],
+            }
+            with patch("whatsapp_agent.forms.validate_business_campaign_template", return_value=(
+                connection, {"name": "promo", "body": "Offre", "language": "fr"},
+            )):
+                response = self.client.post(create, data)
+                detail_url = reverse("whatsapp_commerce:business_campaign_detail", args=[self.business.pk, draft.pk])
+                self.assertRedirects(response, detail_url, fetch_redirect_response=False)
+                self.assertEqual(self.client.post(create, data).status_code, 404)
+            with patch("whatsapp_commerce.business_campaigns.business_campaign_template_catalog", return_value=[
+                {"name": "promo", "language": "fr", "supported": True},
+            ]):
+                detail = self.client.get(detail_url)
+            self.assertContains(detail, "Aperçu du modèle de message")
+            self.assertContains(detail, "<p>Offre</p>", html=True)
+            self.assertContains(detail, "Lancer la campagne")
+            launch.assert_not_called()
+        draft.refresh_from_db()
+        self.assertEqual(draft.statut, Campagne.STATUT_VALIDEE)
+        self.assertEqual(list(draft.messages.values_list("business_contact_id", flat=True)), [contact.pk])
+        self.assertEqual(Campagne.objects.filter(business=self.business).count(), 1)

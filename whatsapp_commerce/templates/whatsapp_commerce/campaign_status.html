@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if campaign.statut == "validee" %}
+  <span class="wa-campaigns-status wa-campaigns-status-waiting">{% translate "Prête à lancer" %}</span>
+{% elif campaign.statut == "terminee" %}
+  <span class="wa-campaigns-status wa-campaigns-status-success">{% translate "Terminée" %}</span>
+{% elif campaign.statut == "annulee" %}
+  <span class="wa-campaigns-status">{% translate "Annulée" %}</span>
+{% else %}
+  <span class="wa-campaigns-status">{{ campaign.get_statut_display }}</span>
+{% endif %}
