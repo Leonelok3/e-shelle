@@ -199,3 +199,18 @@ class WorkflowTests(TestCase):
         pending.refresh_from_db()
         self.assertEqual(pending.status, Status.SCHEDULED)
         self.assertTrue(self.deliver(pending)[0])
+
+    def test_workflow_settings_keep_the_configured_rule_open_after_pause(self):
+        rule = self.rule(Kind.BOOKING, hours=24)
+        self.client.force_login(self.owner)
+        url = reverse("whatsapp_commerce:business_workflows", args=[self.business.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.context["active_rules"], 1)
+        self.assertEqual(response.context["unconfigured_rules"], len(Kind.values) - 1)
+        self.assertContains(response, 'name="action" value="pause"')
+        paused = self.client.post(url, {"kind": rule.kind, "action": "pause"}, follow=True)
+        rule.refresh_from_db()
+        self.assertFalse(rule.enabled)
+        self.assertEqual(paused.context["paused_rules"], 1)
+        self.assertContains(paused, '<details class="wa-operation-settings" open>', html=False)
+        self.assertContains(paused, f'value="{rule.template_name}"')

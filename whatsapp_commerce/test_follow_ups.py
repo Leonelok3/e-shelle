@@ -73,7 +73,9 @@ class FollowUpTests(TestCase):
         self.assertEqual(job.status, BusinessWhatsAppReplyJob.Status.REVIEW)
         [case] = self.cases("conversations")
         self.assertEqual(case.follow_up_property, listing)
-        self.assertContains(self.client.get(self.list_url()), f"?contact={case.message.contact_id}#conversation")
+        response = self.client.get(self.list_url())
+        self.assertContains(response, 'href="?type=conversations" aria-current="page"')
+        self.assertContains(response, f"?contact={case.message.contact_id}#conversation")
         close_url = reverse("whatsapp_commerce:follow_up_close", args=[self.business.pk, "conversations", job.pk])
         other = self.create_business("Autre entreprise", BusinessProfile.Module.SERVICES)
         wrong_url = reverse("whatsapp_commerce:follow_up_close", args=[other.pk, "conversations", job.pk])
@@ -82,6 +84,7 @@ class FollowUpTests(TestCase):
         self.assertEqual(self.client.post(close_url).status_code, 302)
         self.assertEqual(self.client.post(close_url).status_code, 302)
         self.assertEqual(self.cases("conversations"), [])
+        self.assertContains(self.client.get(self.list_url(), {"type": "conversations"}), "Aucun dossier à reprendre")
         self.assertTrue(BusinessWhatsAppContact.objects.get(pk=case.message.contact_id).agent_paused)
 
     def test_no_slots_creates_one_case_per_listing_and_confirmation_closes_the_correct_case(self):

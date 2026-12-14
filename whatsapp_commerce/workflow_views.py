@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -69,8 +70,14 @@ def business_workflows(request, business_id):
         return redirect("tarifs")
     if request.method == "POST":
         _save_rule(request, business)
-        return redirect("whatsapp_commerce:business_workflows", business_id=business.pk)
+        url = reverse("whatsapp_commerce:business_workflows", args=[business.pk])
+        return redirect(f"{url}?regle={request.POST['kind']}#regles")
     rules = {rule.kind: rule for rule in BusinessWhatsAppWorkflow.objects.filter(business=business)}
+    active_rules = sum(rule.enabled for rule in rules.values())
+    paused_rules = sum(not rule.enabled and bool(rule.template_name) for rule in rules.values())
+    connection = BusinessWhatsAppConnection.objects.filter(business=business).only("status", "automations_enabled").first()
+    connected = bool(connection and connection.status == BusinessWhatsAppConnection.Status.ACTIVE)
+    automations_enabled = getattr(settings, "WHATSAPP_BUSINESS_AUTOMATIONS_ENABLED", False)
     now = timezone.now()
     bookings = _bookings(business).filter(
         appointment__status=Appointment.Status.CONFIRMED,
@@ -84,12 +91,17 @@ def business_workflows(request, business_id):
     return render(request, "whatsapp_commerce/workflows.html", {
         "business": business,
         "rules": [(kind, label, rules.get(kind), PARAMETERS[kind], [button for _, button in BUTTONS[kind]]) for kind, label in Kind.choices],
+        "editing_kind": request.GET.get("regle", ""),
+        "active_rules": active_rules,
+        "paused_rules": paused_rules,
+        "unconfigured_rules": len(Kind.values) - active_rules - paused_rules,
         "history": ScheduledBusinessWhatsAppMessage.objects.filter(
             workflow__business=business, connection__business=business, contact__business=business,
         ).select_related("workflow", "contact", "workflow_booking__appointment", "workflow_order__boutique_order").order_by("-created_at")[:50],
-        "ready": getattr(settings, "WHATSAPP_BUSINESS_AUTOMATIONS_ENABLED", False) and BusinessWhatsAppConnection.objects.filter(
-            business=business, status=BusinessWhatsAppConnection.Status.ACTIVE, automations_enabled=True,
-        ).exists(),
+        "ready": bool(connected and automations_enabled and connection.automations_enabled),
+        "connected": connected,
+        "automations_enabled": automations_enabled,
+        "business_automations_enabled": bool(connection and connection.automations_enabled),
         "completed_candidates": completed[:10],
         "delivery_candidates": _eligible_deliveries(business).order_by("-confirmed_at")[:10],
     })
