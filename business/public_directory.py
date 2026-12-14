@@ -38,6 +38,16 @@ def discoverable_providers():
     return published_providers().filter(market_country_filter())
 
 
+def provider_card(profile):
+    image = profile.promo_image or profile.logo
+    return {
+        "name": profile.display_name, "url": profile.get_absolute_url(),
+        "description": profile.display_description, "module": profile.display_module,
+        "location": profile.display_location, "image_url": image.url if image else "",
+        "french_only_description": profile.french_only_description,
+    }
+
+
 def published_catalogue_items():
     return BusinessCatalogItem.objects.filter(is_active=True, business__in=published_providers())
 
@@ -103,12 +113,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
                 "french_only_title": row.french_only_title, "french_only_description": row.french_only_description,
             })
         else:
-            image = row.promo_image or row.logo
-            entries.append({
-                "name": row.display_name, "url": row.get_absolute_url(), "description": row.display_description,
-                "module": row.display_module, "location": row.display_location, "image_url": image.url if image else "",
-                "french_only_description": row.french_only_description,
-            })
+            entries.append(provider_card(row))
     context = {
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
         "previous": path_for(listing.previous_page_number()) if listing.has_previous() else "",

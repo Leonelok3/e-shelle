@@ -1,0 +1,24 @@
+<article class="provider-directory__card">
+  <div class="provider-directory__media" aria-hidden="true">
+    {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="" loading="lazy" decoding="async" width="480" height="240">
+    {% else %}<span>{{ entry.name|first|upper }}</span>{% endif %}
+  </div>
+  <div class="provider-directory__card-body">
+    <p class="provider-directory__module">{{ entry.module }}</p>
+    {% if compact %}
+      <h3>{{ entry.name }}</h3>
+    {% else %}
+      <h3><a href="{{ entry.url }}">{{ entry.name }}</a></h3>
+    {% endif %}
+    {% if entry.location %}<p class="provider-directory__location">{{ entry.location }}</p>{% endif %}
+    {% if compact %}
+      <a class="es-home-btn es-home-btn-outline es-home-listing-action" href="{{ entry.url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}View profile: {{ entry.name }}{% else %}Voir la fiche de {{ entry.name }}{% endif %}">{% if LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %}</a>
+    {% else %}
+      {% if entry.description %}
+        {% if LANGUAGE_CODE == 'en' and entry.french_only_description %}{% include "partials/french_only.html" %}{% endif %}
+        <p class="provider-directory__description"{% if LANGUAGE_CODE == 'en' and entry.french_only_description %} lang="fr"{% endif %}>{{ entry.description|striptags|truncatewords:23 }}</p>
+      {% endif %}
+      <span class="provider-directory__card-action" aria-hidden="true">{% if LANGUAGE_CODE == 'en' %}View profile{% else %}Voir la fiche{% endif %} →</span>
+    {% endif %}
+  </div>
+</article>

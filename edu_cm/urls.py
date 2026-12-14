@@ -153,7 +153,7 @@ def formation_view(request):
 
 def home_view(request):
     from django.templatetags.static import static
-    from business.home_showcase import home_country_directories, home_listing_example
+    from business.home_showcase import home_country_directories, home_listing_example, home_recent_listings
     from business.models import BusinessProfile
     from core.whatsapp import whatsapp_url
 
@@ -181,6 +181,10 @@ def home_view(request):
         ctx["home_listing_example"] = home_listing_example()
     except DatabaseError:
         ctx["home_listing_example"] = None
+    try:
+        ctx["home_recent_listings"] = home_recent_listings()
+    except DatabaseError:
+        ctx["home_recent_listings"] = []
     try:
         ctx["home_country_directories"] = home_country_directories()
     except DatabaseError:

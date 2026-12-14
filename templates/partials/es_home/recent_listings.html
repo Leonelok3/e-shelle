@@ -1,0 +1,20 @@
+{% if home_recent_listings %}
+  <section class="es-home-wrap es-home-recent-listings provider-directory" aria-labelledby="recent-listings-title" data-listings-carousel>
+    <div class="es-home-listings-heading">
+      <h2 id="recent-listings-title">{% if LANGUAGE_CODE == 'en' %}Latest business listings{% else %}Les dernières fiches publiées{% endif %}</h2>
+      <div class="es-home-listings-controls" data-listings-controls hidden>
+        <button type="button" class="es-home-demo-arrow" data-listings-prev aria-controls="recent-listings-track" aria-label="{% if LANGUAGE_CODE == 'en' %}Previous listing{% else %}Fiche précédente{% endif %}">←</button>
+        <button type="button" class="es-home-demo-arrow" data-listings-next aria-controls="recent-listings-track" aria-label="{% if LANGUAGE_CODE == 'en' %}Next listing{% else %}Fiche suivante{% endif %}">→</button>
+        <button type="button" class="es-home-listings-motion" data-listings-motion
+                data-pause-label="{% if LANGUAGE_CODE == 'en' %}Pause scrolling{% else %}Mettre en pause{% endif %}"
+                data-play-label="{% if LANGUAGE_CODE == 'en' %}Resume scrolling{% else %}Reprendre le défilement{% endif %}"
+                aria-controls="recent-listings-track">{% if LANGUAGE_CODE == 'en' %}Pause scrolling{% else %}Mettre en pause{% endif %}</button>
+      </div>
+    </div>
+    <ul class="es-home-listings-track" id="recent-listings-track" aria-labelledby="recent-listings-title" tabindex="0">
+      {% for entry in home_recent_listings %}
+        <li>{% include "business/partials/provider_card.html" with compact=True %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

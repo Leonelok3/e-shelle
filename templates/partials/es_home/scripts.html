@@ -28,6 +28,57 @@
   })();
 
   (() => {
+    const carousel = document.querySelector('[data-listings-carousel]');
+    if (!carousel) return;
+
+    const track = carousel.querySelector('#recent-listings-track');
+    const controls = carousel.querySelector('[data-listings-controls]');
+    const motionButton = carousel.querySelector('[data-listings-motion]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const hoverAvailable = window.matchMedia('(hover: hover)');
+    let visible = !('IntersectionObserver' in window);
+    let paused = false;
+
+    const updateControls = () => {
+      controls.hidden = track.scrollWidth <= track.clientWidth + 2;
+      motionButton.hidden = reducedMotion.matches;
+    };
+
+    const move = (direction) => {
+      const [first, second] = track.children;
+      if (!second) return;
+      const position = track.scrollLeft;
+      const end = track.scrollWidth - track.clientWidth;
+      const step = second.offsetLeft - first.offsetLeft;
+      let target = position + direction * step;
+      if (direction > 0 && position >= end - 2) target = 0;
+      if (direction < 0 && position <= 2) target = end;
+      track.scrollTo({ left: target, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    };
+
+    carousel.querySelector('[data-listings-prev]').addEventListener('click', () => move(-1));
+    carousel.querySelector('[data-listings-next]').addEventListener('click', () => move(1));
+    motionButton.addEventListener('click', () => {
+      paused = !paused;
+      motionButton.textContent = paused ? motionButton.dataset.playLabel : motionButton.dataset.pauseLabel;
+    });
+    window.addEventListener('resize', updateControls);
+    reducedMotion.addEventListener('change', updateControls);
+    updateControls();
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: .25 });
+      observer.observe(track);
+    }
+
+    window.setInterval(() => {
+      if (controls.hidden || paused || !visible || document.hidden || reducedMotion.matches ||
+          (hoverAvailable.matches && carousel.matches(':hover')) || carousel.matches(':focus-within')) return;
+      move(1);
+    }, 5000);
+  })();
+
+  (() => {
     const carousel = document.querySelector('[data-demo-carousel]');
     if (!carousel) return;
     const track = carousel.querySelector('[data-demo-track]');

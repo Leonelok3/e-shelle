@@ -53,6 +53,27 @@ class HomeListingTests(TestCase):
         self.assertContains(response, 'rel="canonical" href="https://e-shelle.com/"')
         self.assertEqual(self.client.get(self.oasis.get_absolute_url()).status_code, 200)
 
+    def test_recent_carousel_lists_newest_public_profiles_with_direct_links(self):
+        newest = BusinessProfile.objects.create(
+            owner=self.owner, name="Atelier test récent", public_slug="atelier-test-recent",
+            module="services", country="Cameroun", city="Douala",
+        )
+        draft = BusinessProfile.objects.create(
+            owner=self.owner, name="Fiche test invisible", public_slug="fiche-test-invisible",
+            module="services", country="Cameroun", is_active=False,
+        )
+
+        home = self.client.get(reverse("home"))
+        self.assertEqual(home.status_code, 200)
+        html = home.content.decode()
+        start = html.index('aria-labelledby="recent-listings-title"')
+        section = html[start:html.index("</section>", start)]
+        self.assertLess(start, html.index('id="steps-title"'))
+        self.assertLess(section.index(newest.name), section.index(self.oasis.name))
+        self.assertIn(f'href="{newest.get_absolute_url()}" aria-label="Voir la fiche de {newest.name}"', section)
+        self.assertNotIn(draft.name, section)
+        self.assertNotIn(draft.get_absolute_url(), section)
+
     def test_switch_language_and_search_across_countries(self):
         self.client.post(reverse("set_language"), {"next": reverse("home"), "language": "en"})
         response = self.client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="fr-CA")

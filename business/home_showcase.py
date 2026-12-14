@@ -8,7 +8,12 @@ from .locations import country_code, country_label, location_key
 from .models import BusinessCatalogItem
 from .oasis_showcase import OASIS_SLUG
 from .product_seo import offer_path
-from .public_directory import DIRECTORY_COUNTRY_CODES, country_directory_path, discoverable_providers
+from .public_directory import DIRECTORY_COUNTRY_CODES, country_directory_path, discoverable_providers, provider_card
+
+
+def home_recent_listings():
+    profiles = discoverable_providers().order_by("-created_at", "-pk")[:8]
+    return [provider_card(profile) for profile in profiles]
 
 
 def home_country_directories():

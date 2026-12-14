@@ -77,6 +77,50 @@
 .es-home-redesign .es-home-hero-media .es-home-text-link { color: #def6e1; }
 
 .es-redesign-journey { background: var(--es-canvas); }
+.es-home-recent-listings.provider-directory { padding: 0 0 .75rem; }
+.es-home-listings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .85rem;
+}
+.es-home-listings-heading h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.es-home-listings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.es-home-listings-controls[hidden] { display: none; }
+.es-home-listings-motion {
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 0;
+  background: transparent;
+  color: var(--es-link);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.es-home-listings-motion:hover { text-decoration: underline; }
+.es-home-listings-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 88%;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0 .65rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--es-line-strong) transparent;
+  list-style: none;
+}
+.es-home-listings-track > li { min-width: 0; scroll-snap-align: start; }
+.es-home-listings-track .es-home-listing-action { align-self: flex-start; margin-top: auto; }
+@media (min-width: 36rem) {
+  .es-home-listings-track { grid-auto-columns: calc((100% - 1rem) / 2); }
+}
+@media (min-width: 56rem) {
+  .es-home-listings-track { grid-auto-columns: calc((100% - 2rem) / 3); }
+}
+
 .es-redesign-sector-section { background: var(--es-raised); }
 .es-redesign-journey h2, .es-redesign-sector-section h2 {
   max-width: 26ch;

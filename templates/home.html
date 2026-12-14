@@ -27,6 +27,7 @@
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/es-home.css' %}?v=charte-20261214">
   <link rel="stylesheet" href="{% versioned_static 'css/es-home-redesign.css' %}">
+  {% if home_recent_listings %}<link rel="stylesheet" href="{% versioned_static 'css/es-provider-directory.css' %}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/es-restaurant-directory.css' %}?v=charte-20261214" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="{% static 'css/es-restaurant-offer.css' %}?v=demo-presentation" media="print" onload="this.media='all'">
   <noscript>
@@ -91,6 +92,7 @@
     </div>
   </section>
 
+  {% include "partials/es_home/recent_listings.html" %}
   {% include "partials/es_home/journey.html" %}
   {% include "partials/es_home/sectors.html" %}
   {% include "partials/es_home/campaigns.html" %}
