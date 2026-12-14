@@ -3,7 +3,8 @@ set -Eeuo pipefail
 
 release=${1:?Indiquez le commit source ? 40 caract?res.}
 [[ $EUID == 0 && $release =~ ^[0-9a-f]{40}$ ]]
-previous_release=36dd65e972f38a88dfa32f7d206d6a9c06ec8f32
+launch_release=36dd65e972f38a88dfa32f7d206d6a9c06ec8f32
+previous_release=25c06db8ba32f9ba226d163d6d4e05dfb740af44
 service=eshelle.service
 expected_base=49a16d895a19dafbe6f70e56d9579f3b5c730362
 lock=/run/lock/eshelle-business-deploy.lock
@@ -86,9 +87,11 @@ if has_release "$release"; then
     exit 0
 elif has_release "$previous_release"; then
     changes=("$release")
+elif has_release "$launch_release"; then
+    changes=("$previous_release" "$release")
 elif [[ $base == "$expected_base" ]]; then
     initial_deploy=1
-    changes=(884a4d42 a9c7ba54 3504b59e ff43cbfa e6ee8553 "$previous_release" "$release")
+    changes=(884a4d42 a9c7ba54 3504b59e ff43cbfa e6ee8553 "$launch_release" "$previous_release" "$release")
 else
     printf 'Version VPS inconnue %s. Déploiement arrêté.\n' "$base" >&2
     exit 1
@@ -127,7 +130,7 @@ printf 'Contrôle de la version candidate %s\n' "$candidate"
 
 static_root=$(app_python manage.py shell --verbosity 0 -c 'from django.conf import settings; print(settings.STATIC_ROOT)')
 [[ $static_root == /* && -d $static_root ]]
-assets=(css/whatsapp-opt-in.css js/eshelle.js)
+assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js)
 if (( initial_deploy )); then
     assets+=(
         css/es-adgen.css
@@ -135,7 +138,6 @@ if (( initial_deploy )); then
         css/es-brand-accent.css
         css/es-digital.css
         css/es-estate-sales.css
-        css/es-home-redesign.css
         css/es-home.css
         css/es-hospitality.css
         css/es-morning-news.css
@@ -215,13 +217,13 @@ if grep -Fq 'name="language" value="en"' "$work/home.html"; then
     echo 'Le sélecteur anglais est encore affiché.' >&2
     exit 1
 fi
-for marker in 'E-Shelle est certifiée Meta Tech Provider' 'data-wa-opt-in-popup' 'Hôtels et meublés</a>' 'Pharmacie</a>'; do
+for marker in 'E-Shelle, entreprise certifiée Meta Tech Provider' '1841260056892991' 'data-wa-opt-in-popup' 'Hôtels et meublés</a>' 'Pharmacie</a>'; do
     if ! grep -Fq "$marker" "$work/home.html"; then
         printf 'Élément attendu absent de la page d’accueil %s\n' "$marker" >&2
         exit 1
     fi
 done
-for asset in css/whatsapp-opt-in.css js/eshelle.js; do
+for asset in css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js; do
     digest=$(sha256sum "static/$asset")
     curl "${curl_options[@]}" "https://e-shelle.com/static/$asset?v=${digest:0:12}" -o "$work/smoke-asset"
     cmp -- "$work/smoke-asset" "static/$asset"
