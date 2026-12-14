@@ -1,19 +1,16 @@
-from business.locations import COUNTRIES
+from business.locations import PROFILE_COUNTRY_CODES, market_country_choices
 from business.services import get_audience_for_campaign
 
 from .models import ManagedCampaignRequest
 
 
-COUNTRY_CODES = frozenset(country["code"] for country in COUNTRIES)
+COUNTRY_CODES = PROFILE_COUNTRY_CODES
 LANGUAGES = ManagedCampaignRequest.Language.choices
 LANGUAGE_CODES = frozenset(ManagedCampaignRequest.Language.values)
 
 
 def country_choices(locale):
-    return sorted(
-        ((country["code"], country[locale]) for country in COUNTRIES),
-        key=lambda choice: choice[1].casefold(),
-    )
+    return market_country_choices(english=locale == "en")
 
 
 def audience_for_market(business, country, language):

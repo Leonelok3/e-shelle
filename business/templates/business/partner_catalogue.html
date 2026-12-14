@@ -49,12 +49,14 @@
         <p>{% if LANGUAGE_CODE == 'en' %}{% if draft.status == 'published' %}Published{% elif draft.status == 'rejected' %}Rejected{% else %}Awaiting review{% endif %}{% else %}{{ draft.get_status_display }}{% endif %} · {{ draft.updated_at|date:"d/m/Y H:i" }}</p>
         {% if draft.price_label %}<p>{{ draft.price_label }}</p>{% endif %}
         {% if draft.description %}{{ draft.description|linebreaks }}{% endif %}
+        {% if LANGUAGES|length > 1 %}
         {% if draft.title_en or draft.description_en or draft.price_label_en %}
           <div lang="en">
             {% if draft.title_en %}<p><strong>{{ draft.title_en }}</strong></p>{% endif %}
             {% if draft.price_label_en %}<p>{{ draft.price_label_en }}</p>{% endif %}
             {% if draft.description_en %}{{ draft.description_en|linebreaks }}{% endif %}
           </div>
+        {% endif %}
         {% endif %}
         {% if draft.status == 'pending' %}
           {% if owner_mode %}

@@ -1,5 +1,6 @@
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from django.conf import settings
 from django.middleware.locale import LocaleMiddleware
 from django.urls import Resolver404, resolve
 from django.utils.cache import patch_vary_headers
@@ -16,6 +17,8 @@ class SiteLocaleMiddleware(LocaleMiddleware):
 
 def switch_language(request):
     response = set_language(request)
+    if request.POST.get("language") not in dict(settings.LANGUAGES):
+        response.cookies.pop(settings.LANGUAGE_COOKIE_NAME, None)
     if not response.cookies or not response.has_header("Location"):
         return response
     destination = urlsplit(response["Location"])

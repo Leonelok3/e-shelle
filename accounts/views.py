@@ -9,7 +9,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from .forms import LoginForm
+from .forms import LoginForm, ProfileCountryForm
 from .models import (
     Role, CustomUser, UserProfile, EmailVerification,
     AppPlan, AppSubscription, PaymentHistory, GlobalAccessCode,
@@ -242,8 +242,12 @@ def resend_code(request):
 def profil(request):
     """Page de profil utilisateur."""
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    country_form = ProfileCountryForm(
+        request.POST if request.method == "POST" else None, current=profile.pays,
+        css_class="form-control", english=request.LANGUAGE_CODE == "en",
+    )
 
-    if request.method == "POST":
+    if request.method == "POST" and country_form.is_valid():
         user = request.user
         user.first_name = request.POST.get("first_name", user.first_name)
         user.last_name  = request.POST.get("last_name",  user.last_name)
@@ -253,7 +257,7 @@ def profil(request):
         profile.bio       = request.POST.get("bio",       profile.bio)
         profile.telephone = request.POST.get("telephone", profile.telephone)
         profile.ville     = request.POST.get("ville",     profile.ville)
-        profile.pays      = request.POST.get("pays",      profile.pays)
+        profile.pays      = country_form.cleaned_data["pays"] if "pays" in request.POST else profile.pays
         profile.site_web  = request.POST.get("site_web",  profile.site_web)
         if "avatar" in request.FILES:
             profile.avatar = request.FILES["avatar"]
@@ -262,7 +266,7 @@ def profil(request):
         messages.success(request, "Profil mis à jour avec succès.")
         return redirect("accounts:profil")
 
-    return render(request, "accounts/profil.html", {"profile": profile})
+    return render(request, "accounts/profil.html", {"profile": profile, "country_form": country_form})
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -347,7 +351,12 @@ def mon_compte(request):
         stats["cad_spent"] = paid_passes(user).aggregate(total=Sum("montant", default=0))["total"]
 
     # Édition profil (POST)
-    if request.method == "POST" and "save_profile" in request.POST:
+    save_profile = request.method == "POST" and "save_profile" in request.POST
+    country_form = ProfileCountryForm(
+        request.POST if save_profile else None, current=profile.pays,
+        css_class="form-field", english=request.LANGUAGE_CODE == "en",
+    )
+    if save_profile and country_form.is_valid():
         user.first_name = request.POST.get("first_name", user.first_name).strip()
         user.last_name  = request.POST.get("last_name",  user.last_name).strip()
         user.email      = request.POST.get("email",      user.email).strip()
@@ -356,7 +365,7 @@ def mon_compte(request):
         profile.bio       = request.POST.get("bio",       profile.bio)
         profile.telephone = request.POST.get("telephone", profile.telephone)
         profile.ville     = request.POST.get("ville",     profile.ville)
-        profile.pays      = request.POST.get("pays",      profile.pays)
+        profile.pays      = country_form.cleaned_data["pays"] if "pays" in request.POST else profile.pays
         if "avatar" in request.FILES:
             profile.avatar = request.FILES["avatar"]
         profile.save()
@@ -366,6 +375,7 @@ def mon_compte(request):
 
     context = {
         "profile":     profile,
+        "country_form": country_form,
         "active_subs": active_subs,
         "all_subs":    all_subs[:20],
         "payments":    payments,

@@ -20,8 +20,9 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="biz-field"><label for="edit-business-name">{% if LANGUAGE_CODE == 'en' %}Business name *{% else %}Nom du business *{% endif %}</label>
             <input id="edit-business-name" name="name" value="{{ profile_data.name }}" required>
-            <label for="business-name-en">{% if LANGUAGE_CODE == 'en' %}Business name in English (optional){% else %}Nom en anglais (facultatif){% endif %}</label>
+            {% if LANGUAGES|length > 1 %}<label for="business-name-en">{% if LANGUAGE_CODE == 'en' %}Business name in English (optional){% else %}Nom en anglais (facultatif){% endif %}</label>
             <input id="business-name-en" name="name_en" value="{{ profile_data.name_en }}">
+            {% endif %}
           </div>
           <label class="biz-field">{% if LANGUAGE_CODE == 'en' %}Activity type{% else %}Type d’activité{% endif %}
             <select name="module">
@@ -48,23 +49,26 @@
           <div class="biz-field">
             <label for="edit-promo-headline">{% if LANGUAGE_CODE == 'en' %}Short headline{% else %}Phrase d’accroche{% endif %}</label>
             <input id="edit-promo-headline" name="promo_headline" value="{{ profile_data.promo_headline }}">
-            <label for="promo-headline-en">{% if LANGUAGE_CODE == 'en' %}Headline in English (optional){% else %}Accroche en anglais (facultatif){% endif %}</label>
+            {% if LANGUAGES|length > 1 %}<label for="promo-headline-en">{% if LANGUAGE_CODE == 'en' %}Headline in English (optional){% else %}Accroche en anglais (facultatif){% endif %}</label>
             <input id="promo-headline-en" name="promo_headline_en" value="{{ profile_data.promo_headline_en }}">
+            {% endif %}
           </div>
           <div class="biz-field">
             <label for="edit-promo-offer">{% if LANGUAGE_CODE == 'en' %}Offer or speciality{% else %}Offre ou spécialité{% endif %}</label>
             <input id="edit-promo-offer" name="promo_offer" value="{{ profile_data.promo_offer }}">
-            <label for="promo-offer-en">{% if LANGUAGE_CODE == 'en' %}Offer in English (optional){% else %}Offre en anglais (facultatif){% endif %}</label>
+            {% if LANGUAGES|length > 1 %}<label for="promo-offer-en">{% if LANGUAGE_CODE == 'en' %}Offer in English (optional){% else %}Offre en anglais (facultatif){% endif %}</label>
             <input id="promo-offer-en" name="promo_offer_en" value="{{ profile_data.promo_offer_en }}">
+            {% endif %}
           </div>
         </div>
 
         <div class="biz-field" style="margin-top:1rem">
           <label for="edit-business-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
           <textarea id="edit-business-description" name="description" rows="4">{{ profile_data.description }}</textarea>
-          <label for="business-description-en">{% if LANGUAGE_CODE == 'en' %}Description in English (optional){% else %}Description en anglais (facultatif){% endif %}</label>
+          {% if LANGUAGES|length > 1 %}<label for="business-description-en">{% if LANGUAGE_CODE == 'en' %}Description in English (optional){% else %}Description en anglais (facultatif){% endif %}</label>
           <textarea id="business-description-en" name="description_en" rows="4">{{ profile_data.description_en }}</textarea>
           {% include "business/profile_translation.html" %}
+          {% endif %}
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1.5rem">

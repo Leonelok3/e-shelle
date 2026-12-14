@@ -44,7 +44,7 @@ class GermanyTravelProjectTests(TestCase):
         self.assertEqual(self.client.get(self.url).context["completed"], {"job"})
 
         self.client.post(self.url, {"objectif": "emploi", "residence": "CM", "etapes": ["job"]})
-        self.client.post(self.url, {"objectif": "famille", "residence": "FR", "etapes": ["family"]})
+        self.client.post(self.url, {"objectif": "famille", "residence": "SN", "etapes": ["family"]})
         self.client.post(self.url, {"objectif": "emploi", "residence": "CM"})
         self.assertEqual(GermanyTravelPlan.objects.get(user=owner, goal="emploi").completed_steps, [])
         self.assertEqual(GermanyTravelPlan.objects.get(user=owner, goal="famille").completed_steps, ["family"])
@@ -57,7 +57,7 @@ class GermanyTravelProjectTests(TestCase):
     def test_invalid_form_does_not_save(self):
         response = self.client.post(self.url, {"objectif": "unknown", "residence": "CM"})
         self.assertEqual(response.status_code, 400)
-        response = self.client.post(self.url, {"objectif": "visite", "residence": "unknown"})
+        response = self.client.post(self.url, {"objectif": "visite", "residence": "FR"})
         self.assertTrue(response.context["residence_form"].errors)
         self.assertNotIn(SESSION_KEY, self.client.session)
 

@@ -140,6 +140,7 @@ def get_profils_compatibles(profil, limit=20, exclude_ids=None, filters=None):
     from django.db.models import Q
     from django.db.models import Case, When, F
     from django.db.models.functions import Trim
+    from business.locations import country_filter
     from rencontres.utils.geography import AFRICA, EUROPE
     from django.utils import timezone
     if not profil.est_actif or profil.age() < 18:
@@ -175,7 +176,7 @@ def get_profils_compatibles(profil, limit=20, exclude_ids=None, filters=None):
     elif horizon == 'canada':
         qs = qs.filter(current_country__iexact='Canada')
     if filters.get('pays'):
-        qs = qs.filter(current_country__iexact=filters['pays'])
+        qs = qs.filter(country_filter(filters['pays'], field="current_country"))
     if filters.get('ville'):
         qs = qs.filter(current_city__iexact=filters['ville'].strip())
     if filters.get('religion'):

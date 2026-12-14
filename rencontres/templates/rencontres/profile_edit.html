@@ -59,6 +59,7 @@
                 <div class="col-6">
                     <label class="form-label" for="{{ form.pays.id_for_label }}">Pays actuel *</label>
                     {{ form.pays }}
+                    {% if form.pays.help_text %}<small>{{ form.pays.help_text }}</small>{% endif %}
                 </div>
                 <div class="col-6">
                     <label class="form-label">Ville *</label>
@@ -84,6 +85,7 @@
             <div id="pays-residence-field" class="mt-2" {% if not form.instance.est_diaspora %}style="display:none"{% endif %}>
                 <label class="form-label">Pays de résidence</label>
                 {{ form.pays_residence }}<p class="small mt-2" style="color:var(--love-muted)">Pour la diaspora, ce pays est utilisé dans la découverte. Indiquez la ville où vous vivez actuellement.</p>
+                {% if form.pays_residence.help_text %}<small>{{ form.pays_residence.help_text }}</small>{% endif %}
             </div>
         </div>
 

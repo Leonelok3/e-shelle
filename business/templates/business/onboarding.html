@@ -10,7 +10,7 @@
       {% if not plan %}<p>{% if LANGUAGE_CODE == 'en' %}Your 14 days of free visibility start when your first offer is published.{% else %}Tes 14 jours de visibilité gratuite commencent quand ta première offre est publiée.{% endif %}</p>{% endif %}
       <span class="onboarding-kicker">{% if LANGUAGE_CODE == 'en' %}YOUR E-SHELLE PROFILE{% else %}TA FICHE E-SHELLE{% endif %}</span>
       <h1 id="onboarding-page-title">{% if LANGUAGE_CODE == 'en' %}Present your menus, products and services{% else %}Présente tes menus, produits et services{% endif %}</h1>
-      <p>{% if LANGUAGE_CODE == 'en' %}Join businesses across Africa and the diaspora. Publish your offers in French and English so customers can find and contact you.{% else %}Rejoins les entreprises d’Afrique et de la diaspora. Publie tes offres en français et en anglais pour que tes clients puissent te trouver et te contacter.{% endif %}</p>
+      <p>Publie tes offres pour que tes clients puissent trouver ton entreprise et te contacter.</p>
       <div class="onboarding-points">
         <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Your activity and location{% else %}Ton activité et ta localisation{% endif %}</span>
         <span><b aria-hidden="true">✓</b> {% if LANGUAGE_CODE == 'en' %}Your contact details{% else %}Tes coordonnées{% endif %}</span>
@@ -45,10 +45,10 @@
             </select>
             <small id="business-module-help">{% if LANGUAGE_CODE == 'en' %}Your activity type determines where you manage your offers and where customers find your profile.{% else %}Ce choix détermine où tu ajoutes tes offres et dans quel annuaire les clients trouvent ta fiche.{% endif %}</small>
           </div>
-          <div class="onboarding-field">
+          {% if LANGUAGES|length > 1 %}<div class="onboarding-field">
             <label for="business-name-en">{% if LANGUAGE_CODE == 'en' %}Business name in English (optional){% else %}Nom en anglais (facultatif){% endif %}</label>
             <input id="business-name-en" name="name_en" value="{{ profile_data.name_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English name{% else %}Si tu utilises aussi un nom anglais{% endif %}">
-          </div>
+          </div>{% endif %}
         </div>
       </section>
 
@@ -91,25 +91,25 @@
             <label for="promo-offer">{% if LANGUAGE_CODE == 'en' %}Specialities or service area{% else %}Spécialités ou zone desservie{% endif %}</label>
             <input id="promo-offer" name="promo_offer" value="{{ profile_data.promo_offer }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Delivery across the city{% else %}Ex. : Livraison dans toute la ville{% endif %}">
           </div>
-          <div class="onboarding-field">
+          {% if LANGUAGES|length > 1 %}<div class="onboarding-field">
             <label for="promo-headline-en">{% if LANGUAGE_CODE == 'en' %}Headline in English (optional){% else %}Phrase d’accroche en anglais (facultatif){% endif %}</label>
             <input id="promo-headline-en" name="promo_headline_en" value="{{ profile_data.promo_headline_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Si tu communiques aussi en anglais{% endif %}">
           </div>
           <div class="onboarding-field">
             <label for="promo-offer-en">{% if LANGUAGE_CODE == 'en' %}Offer in English (optional){% else %}Offre en anglais (facultatif){% endif %}</label>
             <input id="promo-offer-en" name="promo_offer_en" value="{{ profile_data.promo_offer_en }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version{% else %}Version anglaise facultative{% endif %}">
-          </div>
+          </div>{% endif %}
           <div class="onboarding-field onboarding-field-wide">
             <label for="business-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
             <textarea id="business-description" name="description" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Describe your menu, products, services, opening hours or delivery area.{% else %}Décris tes menus, produits, services, horaires ou ta zone de livraison.{% endif %}">{{ profile_data.description }}</textarea>
           </div>
-          <div class="onboarding-field onboarding-field-wide">
+          {% if LANGUAGES|length > 1 %}<div class="onboarding-field onboarding-field-wide">
             <label for="business-description-en">{% if LANGUAGE_CODE == 'en' %}Description in English (optional){% else %}Description en anglais (facultatif){% endif %}</label>
             <textarea id="business-description-en" name="description_en" rows="3" placeholder="{% if LANGUAGE_CODE == 'en' %}Optional English version of your description.{% else %}Version anglaise facultative de ta description.{% endif %}">{{ profile_data.description_en }}</textarea>
           </div>
           <div class="onboarding-field onboarding-field-wide">
             {% include "business/profile_translation.html" %}
-          </div>
+          </div>{% endif %}
           <div class="onboarding-field onboarding-field-wide">
             <label for="business-logo">{% if LANGUAGE_CODE == 'en' %}Logo or business photo (optional){% else %}Logo ou photo de ton activité (facultatif){% endif %}</label>
             <input id="business-logo" type="file" name="logo" accept="image/png,image/jpeg,image/jpg">

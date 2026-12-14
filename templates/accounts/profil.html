@@ -95,8 +95,10 @@
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}</label>
-                  <input type="text" name="pays" class="form-control" value="{{ profile.pays }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Cameroon{% else %}Cameroun{% endif %}">
+                  <label class="form-label" for="{{ country_form.pays.id_for_label }}">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}</label>
+                  {{ country_form.pays }}
+                  {{ country_form.pays.errors }}
+                  {% if country_form.pays.help_text %}<small>{{ country_form.pays.help_text }}</small>{% endif %}
                 </div>
                 <div class="form-group" style="margin-bottom:0">
                   <label class="form-label">{% if LANGUAGE_CODE == 'en' %}Website{% else %}Site web{% endif %}</label>

@@ -1,5 +1,6 @@
 from django import forms
 from django.core.validators import FileExtensionValidator
+from business.locations import MarketCountryField
 from rencontres.models import ProfilRencontre, PhotoProfil
 
 INTERETS_CHOICES = [
@@ -65,6 +66,11 @@ class ProfilRencontreForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name, label in (("pays", "Pays"), ("pays_residence", "Pays de résidence")):
+            self.fields[name] = MarketCountryField(
+                current=getattr(self.instance, name) if self.instance.pk else "",
+                stored=True, required=self.fields[name].required, label=label,
+            )
         # Ajouter la classe Bootstrap à tous les champs
         for field_name, field in self.fields.items():
             if isinstance(field.widget, (forms.TextInput, forms.Select,

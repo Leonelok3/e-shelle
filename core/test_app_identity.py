@@ -2,7 +2,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(SECURE_SSL_REDIRECT=False, LANGUAGES=[("fr", "Français"), ("en", "English")])
 class AfricanAppIdentityTests(TestCase):
     def test_african_identity_is_visible_in_both_languages_on_application_pages(self):
         routes = (
@@ -12,7 +12,7 @@ class AfricanAppIdentityTests(TestCase):
             "agro:accueil", "sante:accueil", "transport:accueil", "jobs:accueil",
             "pharma:accueil", "formations:catalogue", "auto_ecole:home", "njangi:landing", "salons:home",
         )
-        for language, text in (("fr", "Afrique &amp; diaspora"), ("en", "Africa &amp; diaspora")):
+        for language, text in (("fr", "Afrique francophone"), ("en", "French-speaking Africa")):
             for route in routes:
                 with self.subTest(route=route, language=language):
                     response = self.client.get(reverse(route), HTTP_ACCEPT_LANGUAGE=language)

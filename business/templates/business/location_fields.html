@@ -12,6 +12,7 @@
     {% endif %}
     {{ field }}
     {{ field.errors }}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
     {% if field.name == 'city' %}
       <small id="business-city-help">{% if LANGUAGE_CODE == 'en' %}Select a country to see up to ten of its largest cities. You can also enter your city directly.{% else %}Choisis un pays pour voir jusqu’à dix de ses plus grandes villes. Tu peux aussi saisir directement ta ville.{% endif %} <a href="https://www.geonames.org/export/">{% if LANGUAGE_CODE == 'en' %}City data: GeoNames{% else %}Données des villes : GeoNames{% endif %}</a></small>
     {% elif field.name == 'district' %}

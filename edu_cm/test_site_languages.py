@@ -19,7 +19,7 @@ from whatsapp_agent.models import Campagne
 from whatsapp_commerce.models import BusinessWhatsAppConnection
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(SECURE_SSL_REDIRECT=False, LANGUAGES=[("fr", "Français"), ("en", "English")])
 class SiteLanguageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -49,15 +49,46 @@ class SiteLanguageTests(TestCase):
 
     def assert_language(self, response, language):
         self.assertEqual(response.headers["Content-Language"], language)
-        self.assertContains(response, f'<html lang="{language}"')
+        self.assertRegex(response.content.decode(response.charset), rf'<html\b[^>]*\blang="{language}"')
         self.assertTrue(has_vary_header(response, "Cookie"))
         self.assertTrue(has_vary_header(response, "Accept-Language"))
+
+    @override_settings(LANGUAGES=[("fr", "Français")])
+    def test_site_ignores_english_urls_headers_cookies_and_switches(self):
+        self.business.description_en = "English text retained in storage."
+        self.business.save(update_fields=["description_en"])
+        client = self.client
+        client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        home = client.get(reverse("home"), HTTP_ACCEPT_LANGUAGE="en-US,pt")
+        self.assert_language(home, "fr")
+        self.assertNotContains(home, 'name="language" value="en"')
+
+        path = self.business.get_absolute_url()
+        page = client.get(path, {"lang": "en"})
+        self.assert_language(page, "fr")
+        self.assertContains(page, self.business.description)
+        self.assertNotContains(page, self.business.description_en)
+        self.assertNotContains(page, 'hreflang="en"')
+        attempted_switch = client.post(reverse("set_language"), {"language": "en", "next": path})
+        self.assertRedirects(attempted_switch, path, fetch_redirect_response=False)
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, attempted_switch.cookies)
+
+        client.force_login(self.owner)
+        edit = reverse("business:business_edit", args=[self.business.pk])
+        self.assertNotContains(client.get(edit), 'name="description_en"')
+        response = client.post(edit, {
+            "name": self.business.name, "phone": self.business.whatsapp, "whatsapp": self.business.whatsapp,
+            "description": "Présentation française modifiée.",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.description_en, "English text retained in storage.")
 
     def test_public_pages_and_whatsapp_drafts_follow_the_real_selector(self):
         client = Client(enforce_csrf_checks=True)
         campaigns = reverse("message_campaigns_landing")
         screens = (
-            ("home", ("Créer ma fiche gratuite", "vends sur WhatsApp."), ("Create my free listing", "sell on WhatsApp.")),
+            ("home", ("Créer ma fiche gratuite", "Ton commerce en ligne"), ("Create my free listing", "Your business online")),
             ("message_campaigns_landing", ("Parler de ma campagne", "Aperçu SMS"), ("Talk about my campaign", "SMS preview")),
             ("shop_landing", ("Robe en wax", "Créer ma boutique gratuite"), ("Wax-print dress", "Create my free shop")),
             ("boutique:index", ("Explorer les ressources", "Appliquer les filtres"), ("Browse resources", "Apply filters")),
@@ -172,7 +203,7 @@ class SiteLanguageTests(TestCase):
         self.assert_language(self.client.get(seo_link), "en")
         self.assert_language(self.client.get(path), "fr")
 
-    @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True, LANGUAGES=[("fr", "Français")])
     def test_missing_approved_meta_language_variant_is_reported(self):
         self.client.force_login(self.owner)
         connection = BusinessWhatsAppConnection.objects.create(
@@ -181,18 +212,22 @@ class SiteLanguageTests(TestCase):
         )
         campaign = Campagne.objects.create(
             business=self.business, cree_par=self.owner, nom="Campagne test",
+            statut=Campagne.STATUT_VALIDEE,
             message_template="Original approuvé", template_meta_name="announcement",
             template_meta_language="fr", template_meta_preview="Original approuvé",
         )
         path = reverse("whatsapp_commerce:business_campaign_detail", args=[self.business.pk, campaign.pk])
         english_variant = {"key": "announcement|en_US", "name": "announcement", "language": "en_US", "supported": True}
-        with patch("whatsapp_commerce.business_campaigns.business_campaign_template_catalog", return_value=[english_variant]):
-            self.switch(self.client, "en", path)
-            response = self.client.get(path)
-        self.assertContains(response, "The approved Meta variant in the language selected for this campaign is unavailable.")
         french_variant = {"key": "announcement|fr", "name": "announcement", "language": "fr", "supported": True}
-        with patch("whatsapp_commerce.business_campaigns.business_campaign_template_catalog", return_value=[french_variant]):
-            self.assertNotContains(self.client.get(path), "The approved Meta variant in the language selected for this campaign is unavailable.")
+        warning = "La variante Meta approuvée dans la langue prévue pour cette campagne est indisponible."
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_commerce.business_campaigns.business_campaign_template_catalog") as catalog,
+        ):
+            catalog.return_value = [english_variant]
+            self.assertContains(self.client.get(path), warning)
+            catalog.return_value = [french_variant]
+            self.assertNotContains(self.client.get(path), warning)
         campaign.refresh_from_db()
         self.assertEqual(campaign.template_meta_language, "fr")
         self.assertEqual(campaign.template_meta_preview, "Original approuvé")
@@ -201,6 +236,8 @@ class SiteLanguageTests(TestCase):
 
 class SiteCatalogueChecks(SimpleTestCase):
     def test_literal_translation_tags_on_covered_templates_are_in_the_catalogue(self):
+        if "en" not in dict(settings.LANGUAGES):
+            self.skipTest("Le catalogue anglais est désactivé.")
         catalogue = polib.pofile(str(settings.BASE_DIR / "locale/en/LC_MESSAGES/django.po"))
         paths = (
             "templates/business/message_campaigns_landing.html", "templates/business/shop_landing.html",

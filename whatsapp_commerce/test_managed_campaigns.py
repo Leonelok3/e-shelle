@@ -14,6 +14,7 @@ from .business_campaigns import _import_contacts
 from .models import BusinessWhatsAppConnection, BusinessWhatsAppContact, ManagedCampaignRequest
 
 
+@override_settings(LANGUAGES=[("fr", "Français"), ("en", "English")])
 class ManagedCampaignTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -29,11 +30,11 @@ class ManagedCampaignTests(TestCase):
         self.client.force_login(self.owner)
         self.url = reverse("whatsapp_commerce:managed_campaigns", args=[self.business.pk])
         self.data = {
-            "catalogue_item": self.offer.pk, "country": "CA", "language": "fr",
-            "objective": "order", "daily_target": "2000", "submission_key": uuid4(), "brief": "Livraison Montréal",
+            "catalogue_item": self.offer.pk, "country": "CI", "language": "fr",
+            "objective": "order", "daily_target": "2000", "submission_key": uuid4(), "brief": "Livraison Abidjan",
         }
 
-    def contact(self, phone, *, business=None, country="CA", language="fr", opted_out=False, dated=True):
+    def contact(self, phone, *, business=None, country="CI", language="fr", opted_out=False, dated=True):
         return BusinessWhatsAppContact.objects.create(
             business=business or self.business, phone=phone, marketing_opt_in=True, consent_marketing=True,
             consented_at=timezone.now() if dated else None,
@@ -105,15 +106,15 @@ class ManagedCampaignTests(TestCase):
         blocked = self.contact("+14165550102", opted_out=True)
         csv = SimpleUploadedFile("contacts.csv", (
             "phone,name,country,language\n"
-            "+14165550101,Ada,Canada,fr\n"
+            "+14165550101,Ada,CI,fr\n"
             "+14165550102,Blocked,SN,en\n"
             "612345678,Local number,France,fr\n"
         ).encode())
         self.assertEqual(_import_contacts(self.business, self.owner, csv, "Consentement boutique"), (1, 1, 1))
         contact = BusinessWhatsAppContact.objects.get(phone="+14165550101")
-        self.assertEqual(contact.custom_fields, {"campaign_country": "CA", "campaign_language": "fr"})
+        self.assertEqual(contact.custom_fields, {"campaign_country": "CI", "campaign_language": "fr"})
         blocked.refresh_from_db()
-        self.assertEqual(blocked.custom_fields["campaign_country"], "CA")
+        self.assertEqual(blocked.custom_fields["campaign_country"], "CI")
         self.assertIsNotNone(blocked.opted_out_at)
 
     @override_settings(WHATSAPP_COMMERCE_ENABLED=True)
@@ -161,8 +162,8 @@ class ManagedCampaignTests(TestCase):
         self.contact("+14165550105", business=self.other_business)
         url = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
         data = {
-            "nom": "Montréal", "consent_attestation": "on", "meta_template": "promo|fr",
-            "market_country": "CA", "market_language": "fr", "contact_ids": [included.pk],
+            "nom": "Abidjan", "consent_attestation": "on", "meta_template": "promo|fr",
+            "market_country": "CI", "market_language": "fr", "contact_ids": [included.pk],
         }
         with (
             patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),

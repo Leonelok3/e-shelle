@@ -17,6 +17,7 @@ from artist_hub.casting.models import (
     CandidateGender,
 )
 from artist_hub.conf import hub_settings
+from business.locations import MarketCountryField
 
 
 class CandidateRegistrationForm(forms.Form):
@@ -68,13 +69,13 @@ class CandidateRegistrationForm(forms.Form):
     city = forms.CharField(
         label=_("Ville de résidence"),
         max_length=120,
-        widget=forms.TextInput(attrs={"placeholder": "Ex : Douala, Yaoundé, Paris...", "class": "hub-input"}),
+        widget=forms.TextInput(attrs={"placeholder": "Ex : Douala, Yaoundé, Dakar", "class": "hub-input"}),
     )
-    country = forms.CharField(
+    country = MarketCountryField(
         label=_("Pays de résidence"),
-        max_length=120,
         initial="Cameroun",
-        widget=forms.TextInput(attrs={"placeholder": "Ex : Cameroun", "class": "hub-input", "id": "id_country"}),
+        stored=True,
+        widget=forms.Select(attrs={"class": "hub-input", "id": "id_country"}),
     )
     phone = forms.CharField(
         label=_("Numéro WhatsApp officiel"),

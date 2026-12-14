@@ -55,8 +55,9 @@
           <div class="item-field">
             <label for="catalog-title">{% if LANGUAGE_CODE == 'en' %}Product/service name *{% else %}Nom du produit/service *{% endif %}</label>
             <input id="catalog-title" name="title" value="{{ item.title }}" maxlength="140" required placeholder="Ex: Ndole plantain, Poulet DG, Livraison Makepe">
-            <label for="catalog-title-en">Title (English)</label>
+            {% if LANGUAGES|length > 1 %}<label for="catalog-title-en">Title (English)</label>
             <input id="catalog-title-en" name="title_en" value="{{ item.title_en }}" maxlength="140" placeholder="Optional English version">
+            {% endif %}
           </div>
         </div>
 
@@ -70,17 +71,19 @@
           </label>
           <label class="item-field">{% if LANGUAGE_CODE == 'en' %}Price{% else %}Prix{% endif %}
             <input id="catalog-price" name="price_label" value="{{ item.price_label }}" maxlength="80" placeholder="{% if LANGUAGE_CODE == 'en' %}e.g. 2,500 XAF or On quote{% else %}Ex. 2 500 FCFA ou Sur devis{% endif %}">
-            <label for="catalog-price-en">Price note (English)</label>
+            {% if LANGUAGES|length > 1 %}<label for="catalog-price-en">Price note (English)</label>
             <input id="catalog-price-en" name="price_label_en" value="{{ item.price_label_en }}" maxlength="80" placeholder="Optional English price note">
+            {% endif %}
           </label>
         </div>
 
         <div class="item-field" style="margin-top:1rem">
           <label for="catalog-description">{% if LANGUAGE_CODE == 'en' %}Short description{% else %}Description courte{% endif %}</label>
           <textarea id="catalog-description" name="description" rows="4" placeholder="Ex: Plat chaud disponible aujourd'hui, livraison Makepe et Logpom.">{{ item.description }}</textarea>
-          <label for="catalog-description-en">Description (English)</label>
+          {% if LANGUAGES|length > 1 %}<label for="catalog-description-en">Description (English)</label>
           <textarea id="catalog-description-en" name="description_en" rows="4" placeholder="Optional English description.">{{ item.description_en }}</textarea>
           {% include "business/profile_translation.html" with catalogue_translation=True %}
+          {% endif %}
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 120px;gap:.8rem;margin-top:1rem">

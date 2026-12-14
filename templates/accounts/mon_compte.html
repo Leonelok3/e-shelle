@@ -517,9 +517,10 @@
                 </div>
               </div>
               <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-1.5">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}</label>
-                <input type="text" name="pays" class="form-field"
-                       value="{% if profile.pays %}{{ profile.pays }}{% elif LANGUAGE_CODE == 'en' %}Cameroon{% else %}Cameroun{% endif %}" placeholder="{% if LANGUAGE_CODE == 'en' %}Cameroon{% else %}Cameroun{% endif %}"/>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5" for="{{ country_form.pays.id_for_label }}">{% if LANGUAGE_CODE == 'en' %}Country{% else %}Pays{% endif %}</label>
+                {{ country_form.pays }}
+                {{ country_form.pays.errors }}
+                {% if country_form.pays.help_text %}<small>{{ country_form.pays.help_text }}</small>{% endif %}
               </div>
               <div class="mb-6">
                 <label class="block text-sm font-semibold text-gray-700 mb-1.5">Bio</label>

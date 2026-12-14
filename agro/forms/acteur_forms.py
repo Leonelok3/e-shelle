@@ -1,25 +1,18 @@
 from django import forms
 from django.utils.translation import get_language, gettext_lazy as _
 
-from business.locations import country_code, country_label, market_country_choices
+from business.locations import MarketCountryField
 from ..models import ActeurAgro, TypeActeur
 
 
 class ActeurCountryForm(forms.ModelForm):
-    pays = forms.ChoiceField(label=_("Pays"), widget=forms.Select(attrs={"class": "form-select"}))
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        choices = dict(market_country_choices(english=get_language() == "en", stored=True))
-        if self.instance.pk and self.instance.pays:
-            current = self.instance.pays
-            canonical = next((value for value in choices if country_code(value) == country_code(current)), current)
-            choices.setdefault(canonical, country_label(current))
-            self.initial["pays"] = canonical
-            if self.is_bound and self.data.get("pays") == current:
-                self.data = self.data.copy()
-                self.data["pays"] = canonical
-        self.fields["pays"].choices = [("", _("Choisir un pays")), *choices.items()]
+        self.fields["pays"] = MarketCountryField(
+            current=self.instance.pays if self.instance.pk else "", stored=True,
+            english=get_language() == "en", label=_("Pays"),
+            widget=forms.Select(attrs={"class": "form-select"}),
+        )
 
 
 class InscriptionActeurForm(ActeurCountryForm):

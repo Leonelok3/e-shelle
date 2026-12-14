@@ -253,7 +253,10 @@ def _import_contacts(business, user, uploaded_file, consent_source):
             raw_phone = (row.get(phone_column) or "").strip()
             market = country_code((row.get(country_column) or "").strip())
             language = (row.get(language_column) or "").strip().lower()
-            if market in COUNTRY_CODES and market != "CM" and not raw_phone.startswith(("+", "00")):
+            if market and market not in COUNTRY_CODES:
+                skipped_invalid += 1
+                continue
+            if market and market != "CM" and not raw_phone.startswith(("+", "00")):
                 skipped_invalid += 1
                 continue
             phone = normalize_phone(raw_phone)

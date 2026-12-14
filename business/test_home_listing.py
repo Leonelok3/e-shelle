@@ -14,7 +14,10 @@ from .models import BusinessProfile
 from .oasis_showcase import OASIS_SLUG
 
 
-@override_settings(SECURE_SSL_REDIRECT=False, SITE_URL="https://e-shelle.com")
+@override_settings(
+    SECURE_SSL_REDIRECT=False, SITE_URL="https://e-shelle.com",
+    LANGUAGES=[("fr", "Français"), ("en", "English")],
+)
 class HomeListingTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -67,7 +70,7 @@ class HomeListingTests(TestCase):
     def test_home_country_shortcuts_count_only_published_listings_and_open_the_directory(self):
         for country, slug, active in (
             ("Cameroon", "douala-workshop", True),
-            ("NG", "lagos-caterer", True),
+            ("TG", "lome-caterer", True),
             ("CA", "montreal-caterer", True),
             ("France", "private-paris-listing", False),
             (" France ", "legacy-france-location", True),
@@ -76,7 +79,7 @@ class HomeListingTests(TestCase):
                 owner=self.owner, name=slug, country=country, public_slug=slug, is_active=active,
             )
         cameroon_url = reverse("business:provider_country", args=["cm"])
-        nigeria_url = reverse("business:provider_country", args=["ng"])
+        togo_url = reverse("business:provider_country", args=["tg"])
         canada_url = reverse("business:provider_country", args=["ca"])
 
         for lang, cameroon, plural, singular in (
@@ -88,14 +91,14 @@ class HomeListingTests(TestCase):
                 home = self.client.get(reverse("home"), **headers)
                 self.assertEqual(home.context["home_country_directories"], [
                     {"label": cameroon, "url": cameroon_url, "count": 2},
-                    {"label": "Nigeria", "url": nigeria_url, "count": 1},
+                    {"label": "Togo", "url": togo_url, "count": 1},
                 ])
                 self.assertContains(home, plural)
                 self.assertContains(home, singular)
                 self.assertContains(home, 'href="#home-countries-title"')
                 self.assertNotContains(home, f'href="{canada_url}"')
                 self.assertEqual(self.client.get(canada_url, **headers).status_code, 404)
-                for url, count in ((cameroon_url, 2), (nigeria_url, 1)):
+                for url, count in ((cameroon_url, 2), (togo_url, 1)):
                     self.assertContains(home, f'href="{url}"')
                     directory = self.client.get(url, **headers)
                     self.assertEqual(directory.context["page"].paginator.count, count)

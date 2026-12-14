@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from business.locations import COUNTRIES, location_key
+from business.locations import MarketCountryField
 
 from .models import GermanyTravelPlan
 
@@ -19,9 +19,6 @@ CAMEROON_STUDY = "https://jaunde.diplo.de/cm-de/service/2770266-2770266"
 VISA_GUIDE = "https://www.make-it-in-germany.com/en/visa-recognition/visa-types"
 RECOGNITION = "https://www.anerkennung-in-deutschland.de/en/interest/finder/profession"
 SESSION_KEY = "germany_travel_projects"
-COUNTRY_CHOICES = [("", "Choisir mon pays de résidence")] + sorted(
-    ((country["code"], country["fr"]) for country in COUNTRIES), key=lambda choice: location_key(choice[1]),
-) + [("ZZ", "Autre pays de résidence")]
 
 
 @dataclass(frozen=True)
@@ -112,7 +109,13 @@ def journey_steps(goal, residence):
 
 
 class ResidenceForm(forms.Form):
-    residence = forms.ChoiceField(choices=COUNTRY_CHOICES, required=False, label="Pays de résidence")
+    residence = MarketCountryField(required=False, label="Pays de résidence")
+
+    def __init__(self, *args, residence="", **kwargs):
+        super().__init__(*args, initial={"residence": residence}, **kwargs)
+        self.fields["residence"] = MarketCountryField(
+            current=residence, required=False, label="Pays de résidence",
+        )
 
 
 def _steps_for(goal):
@@ -136,8 +139,9 @@ def travel_project(request):
 
     plan = projects.filter(goal=goal).first() if projects is not None else None
     progress = {"residence": plan.residence, "completed": plan.completed_steps} if plan else saved.get(goal, {})
+    residence = progress.get("residence", "")
+    form = ResidenceForm(request.POST if request.method == "POST" else None, residence=residence)
     if request.method == "POST":
-        form = ResidenceForm(request.POST)
         allowed_steps = _steps_for(goal)
         submitted = set(request.POST.getlist("etapes"))
         completed = [key for key in allowed_steps if key in submitted]
@@ -152,10 +156,6 @@ def travel_project(request):
                 saved[goal] = {"residence": residence, "completed": completed}
                 request.session[SESSION_KEY] = saved
             return redirect(reverse("allemagne_travel_project") + "?" + urlencode({"objectif": goal, "enregistre": 1}))
-    else:
-        form = ResidenceForm(initial={"residence": progress.get("residence", "")})
-
-    residence = progress.get("residence", "")
     steps = journey_steps(goal, residence)
     selected = completed if request.method == "POST" else progress.get("completed", ())
     done = set(selected) & {step.key for step in steps}

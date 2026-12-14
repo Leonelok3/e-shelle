@@ -10,13 +10,12 @@ from django.utils.translation import get_language
 COUNTRIES = json.loads(Path(__file__).with_name("locations.json").read_text(encoding="utf-8"))
 RANKED_CITIES = json.loads(Path(__file__).with_name("location_cities.json").read_text(encoding="utf-8"))["cities"]
 
-AFRICAN_ARAB_LEAGUE_MEMBERS = frozenset({"DJ", "DZ", "EG", "KM", "LY", "MA", "MR", "SD", "SO", "TN"})
-AFRICAN_NON_UN_MEMBER_CODES = frozenset({"EH", "IO", "RE", "SH", "YT"})
-PROFILE_COUNTRIES = tuple(
-    country for country in COUNTRIES
-    if country.get("africa") and country["code"] not in AFRICAN_ARAB_LEAGUE_MEMBERS | AFRICAN_NON_UN_MEMBER_CODES
-)
-PROFILE_COUNTRY_CODES = frozenset(country["code"] for country in PROFILE_COUNTRIES)
+# Markets where French is official, used institutionally or widely spoken.
+PROFILE_COUNTRY_CODES = frozenset({
+    "BF", "BI", "BJ", "CD", "CF", "CG", "CI", "CM", "DJ", "DZ", "GA", "GN", "GQ",
+    "KM", "MA", "MG", "ML", "MR", "MU", "NE", "RW", "SC", "SN", "TD", "TG", "TN",
+})
+PROFILE_COUNTRIES = tuple(country for country in COUNTRIES if country["code"] in PROFILE_COUNTRY_CODES)
 
 
 def location_key(value):
@@ -27,10 +26,21 @@ def stored_country(country):
     return country.get("stored", country["fr"])
 
 
+LEGACY_COUNTRY_NAMES = {
+    "CD": ("RDC", "République démocratique du Congo"),
+    "CG": ("Congo",),
+}
+
+
+def country_names(country):
+    code = country["code"]
+    return (code, country["fr"], country["en"], stored_country(country), *LEGACY_COUNTRY_NAMES.get(code, ()))
+
+
 COUNTRY_ALIASES = {
     location_key(value): country
     for country in COUNTRIES
-    for value in (country["code"], country["fr"], country["en"], stored_country(country))
+    for value in country_names(country)
 }
 LEGACY_CITIES = {
     stored_country(country): country["cities"] for country in COUNTRIES if country.get("cities")
@@ -56,29 +66,61 @@ def country_code(value):
     return country["code"] if country else value
 
 
-def country_filter(value):
+def country_filter(value, *, field="country"):
     country = COUNTRY_ALIASES.get(location_key(value))
     values = {value}
     if country:
-        values.update((country["code"], country["fr"], country["en"], stored_country(country)))
-    return Q.create([("country__iexact", name) for name in values], connector=Q.OR)
+        values.update(country_names(country))
+    return Q.create([(f"{field}__iexact", name) for name in values], connector=Q.OR)
 
 
 def market_country_choices(*, english=False, stored=False):
     language = "en" if english else "fr"
     return sorted(
         ((stored_country(row) if stored else row["code"], row[language]) for row in PROFILE_COUNTRIES),
-        key=lambda option: location_key(option[1]),
+        key=lambda option: unicodedata.normalize("NFKD", location_key(option[1])),
     )
+
+
+class MarketCountryField(forms.ChoiceField):
+    def __init__(self, *, current="", stored=False, english=False, **kwargs):
+        self.current = current
+        self.stored = stored
+        self.legacy = bool(current and country_code(current) not in PROFILE_COUNTRY_CODES)
+        placeholder = "Select a country" if english else "Choisir un pays"
+        kwargs["choices"] = [("", placeholder), *market_country_choices(english=english, stored=stored)]
+        if self.legacy:
+            kwargs["required"] = False
+            label = country_label(current)
+            kwargs["help_text"] = (
+                f"Current country: {label}. Select a country to change it." if english
+                else f"Pays actuel : {label}. Sélectionne un pays pour le modifier."
+            )
+        super().__init__(**kwargs)
+
+    def _market_value(self, value):
+        row = COUNTRY_ALIASES.get(location_key(value))
+        if row and row["code"] in PROFILE_COUNTRY_CODES:
+            return stored_country(row) if self.stored else row["code"]
+        return value
+
+    def prepare_value(self, value):
+        if self.legacy and value == self.current:
+            return ""
+        return self._market_value(value or "")
+
+    def clean(self, value):
+        value = value or ""
+        if self.legacy and (not value or country_code(value) == country_code(self.current)):
+            return self.current
+        return super().clean(self._market_value(value))
 
 
 def market_country_filter(field="country", code=""):
     if code and code not in PROFILE_COUNTRY_CODES:
         return Q(pk__in=[])
     rows = (row for row in PROFILE_COUNTRIES if not code or row["code"] == code)
-    values = {
-        value for row in rows for value in (row["code"], row["fr"], row["en"], stored_country(row))
-    }
+    values = {value for row in rows for value in country_names(row)}
     return Q.create([(f"{field}__iexact", value) for value in sorted(values)], connector=Q.OR)
 
 
@@ -133,7 +175,7 @@ def directory_countries(profiles, selected=""):
 
 
 class BusinessLocationForm(forms.Form):
-    country = forms.ChoiceField(widget=forms.Select(attrs={"autocomplete": "country-name"}))
+    country = MarketCountryField()
     city = forms.CharField(max_length=100, widget=forms.TextInput(attrs={
         "autocomplete": "address-level2", "aria-describedby": "business-city-help",
     }))
@@ -142,11 +184,10 @@ class BusinessLocationForm(forms.Form):
     }))
 
     def __init__(self, data=None, *, business=None, english=False):
-        language = "en" if english else "fr"
         self.district_submitted = data is not None and "district" in data
         self.original = {field: getattr(business, field, "") for field in self.base_fields}
         current_country = COUNTRY_ALIASES.get(location_key(self.original["country"]))
-        if current_country:
+        if current_country and current_country["code"] in PROFILE_COUNTRY_CODES:
             self.original["country"] = stored_country(current_country)
         initial = self.original.copy()
         if data is not None:
@@ -154,28 +195,26 @@ class BusinessLocationForm(forms.Form):
             for field, value in initial.items():
                 if business is not None and field not in data:
                     data[field] = value
-            country = COUNTRY_ALIASES.get(location_key(data.get("country", "")))
-            if country:
-                data["country"] = stored_country(country)
             if data.get("city") == "Autre" and data.get("city_custom"):
                 data["city"] = data["city_custom"]
         super().__init__(data, initial=initial)
-        self.fields["country"].label = "Country" if english else "Pays"
+        country = MarketCountryField(
+            current=initial["country"], english=english, stored=True,
+            required=business is None or bool(initial["country"]),
+            label="Country" if english else "Pays",
+            widget=forms.Select(attrs={"autocomplete": "country-name"}),
+        )
+        self.fields["country"] = country
         self.fields["city"].label = "City" if english else "Ville"
         self.fields["district"].label = "Neighbourhood (optional)" if english else "Quartier (facultatif)"
-        countries = {stored_country(country): country[language] for country in PROFILE_COUNTRIES}
-        if initial["country"] and initial["country"] not in countries:
-            countries[initial["country"]] = current_country[language] if current_country else initial["country"]
-        choices = sorted(countries.items(), key=lambda item: unicodedata.normalize("NFKD", item[1].casefold()))
-        self.fields["country"].choices = [("", "Select a country" if english else "Choisir un pays"), *choices]
+        countries = [code for code, _ in country.choices if code]
         self.suggestions = {
             "cities": {country: CITY_SUGGESTIONS[country] for country in countries if country in CITY_SUGGESTIONS},
             "districts": {country: DISTRICT_SUGGESTIONS[country] for country in countries if country in DISTRICT_SUGGESTIONS},
         }
         if business is not None:
             # Existing incomplete profiles remain editable without guessing their location.
-            for field in ("country", "city"):
-                self.fields[field].required = bool(initial[field])
+            self.fields["city"].required = bool(initial["city"])
 
     def clean(self):
         values = super().clean()

@@ -1,21 +1,11 @@
 from django import forms
+from business.locations import country_code, market_country_choices
 from rencontres.utils.geography import HORIZONS, AFRICA, EUROPE
 from rencontres.forms.profile_forms import LANGUES_CHOICES
 
 
 PAYS_CHOICES = [
-    ('', 'Tous les pays'),
-    ('Cameroun', 'Cameroun'), ('Côte d\'Ivoire', 'Côte d\'Ivoire'),
-    ('Sénégal', 'Sénégal'), ('Mali', 'Mali'), ('Burkina Faso', 'Burkina Faso'),
-    ('RDC', 'RDC (Congo-Kinshasa)'), ('Congo', 'Congo-Brazzaville'),
-    ('Gabon', 'Gabon'), ('Togo', 'Togo'), ('Bénin', 'Bénin'),
-    ('Niger', 'Niger'), ('Tchad', 'Tchad'), ('Guinée', 'Guinée'),
-    ('Madagascar', 'Madagascar'), ('Rwanda', 'Rwanda'), ('Burundi', 'Burundi'),
-    ('Nigeria', 'Nigeria'), ('Ghana', 'Ghana'), ('Kenya', 'Kenya'),
-    ('Éthiopie', 'Éthiopie'), ('Tanzanie', 'Tanzanie'), ('Ouganda', 'Ouganda'),
-    ('France', 'France'), ('Belgique', 'Belgique'), ('Suisse', 'Suisse'),
-    ('Canada', 'Canada'), ('USA', 'États-Unis'), ('Royaume-Uni', 'Royaume-Uni'),
-    ('Allemagne', 'Allemagne'), ('Italie', 'Italie'), ('Espagne', 'Espagne'),
+    ('', 'Tous les pays'), *market_country_choices(stored=True),
 ]
 
 RELIGION_CHOICES = [
@@ -27,19 +17,13 @@ RELIGION_CHOICES = [
     ('autre', 'Autre'),
 ]
 
-# Preserve historical values, while covering the wider international audience.
-existing_countries = {value for value, _ in PAYS_CHOICES}
-PAYS_CHOICES += [(country, country) for country in sorted(set(AFRICA + EUROPE))
-                 if country not in existing_countries]
-
-
 class FiltresRechercheForm(forms.Form):
     horizon = forms.ChoiceField(
         choices=[(value, label) for value, label, _ in HORIZONS], required=False,
         initial='monde', label='Mon horizon de rencontre',
         widget=forms.Select(attrs={'class': 'form-select'}))
     ville = forms.CharField(max_length=100, required=False, label='Ville',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Paris, Montréal, Dakar…'}))
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Douala, Abidjan, Dakar…'}))
     langue = forms.ChoiceField(choices=[('', 'Toutes les langues')] + LANGUES_CHOICES,
         required=False, label='Une langue en commun',
         widget=forms.Select(attrs={'class': 'form-select'}))
@@ -103,6 +87,6 @@ class FiltresRechercheForm(forms.Form):
         horizon = cleaned.get('horizon') or 'monde'
         country = cleaned.get('pays')
         region = {'afrique': AFRICA, 'europe': EUROPE, 'canada': ('Canada',)}.get(horizon)
-        if region and country and country not in region:
+        if region and country and country_code(country) not in {country_code(value) for value in region}:
             self.add_error('pays', 'Choisissez un pays de cet horizon ou sélectionnez Sans frontières.')
         return cleaned

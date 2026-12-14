@@ -2,10 +2,18 @@
 AdGen — Formulaires
 """
 from django import forms
+
+from business.locations import PROFILE_COUNTRY_CODES
+
 from .models import AdCampaign, PAYS_CHOICES, VILLE_CHOICES
 
 
 class CampaignForm(forms.ModelForm):
+    pays = forms.ChoiceField(
+        choices=[(value, label) for value, label in PAYS_CHOICES if value.upper() in PROFILE_COUNTRY_CODES],
+        label="Pays cible",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
     ville = forms.ChoiceField(
         choices=VILLE_CHOICES,
         required=False,

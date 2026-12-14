@@ -307,7 +307,7 @@ class LoveProductionTests(TestCase):
         form = FiltresRechercheForm({'horizon': 'canada', 'pays': 'France'})
         self.assertFalse(form.is_valid())
         self.assertIn('pays', form.errors)
-        form = FiltresRechercheForm({'horizon': 'europe', 'pays': 'Portugal', 'langue': 'Français'})
+        form = FiltresRechercheForm({'horizon': 'afrique', 'pays': 'Sénégal', 'langue': 'Français'})
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_public_seo_pages_have_canonicals_valid_schema_and_visible_answers(self):
