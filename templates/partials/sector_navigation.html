@@ -1,4 +1,5 @@
-<details class="es-sector-menu{% if current == 'restaurant_landing' or current == 'offres_agences' or current == 'education_landing' %} es-sector-menu-current{% endif %}">
+{% with namespace=request.resolver_match.namespace %}
+<details class="es-sector-menu{% if current == 'restaurant_landing' or current == 'offres_agences' or current == 'education_landing' or current == 'hospitality_sales' or namespace == 'pharma' and current == 'vente' %} es-sector-menu-current{% endif %}">
   <summary class="nav-link es-sector-toggle">
     {% if LANGUAGE_CODE == 'en' %}Industries{% else %}Secteurs{% endif %}
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -9,5 +10,8 @@
     <a href="{% url 'restaurant_landing' %}" class="es-sector-link"{% if current == 'restaurant_landing' %} aria-current="page"{% endif %}>Restaurants</a>
     <a href="{% url 'immobilier:offres_agences' %}" class="es-sector-link"{% if current == 'offres_agences' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Real estate{% else %}Immobilier{% endif %}</a>
     <a href="{% url 'education_landing' %}" class="es-sector-link"{% if current == 'education_landing' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Education{% else %}Éducation{% endif %}</a>
+    <a href="{% url 'business:hospitality_sales' %}" class="es-sector-link"{% if current == 'hospitality_sales' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Hotels and furnished stays{% else %}Hôtels et meublés{% endif %}</a>
+    <a href="{% url 'pharma:vente' %}" class="es-sector-link"{% if namespace == 'pharma' and current == 'vente' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Pharmacy{% else %}Pharmacie{% endif %}</a>
   </div>
 </details>
+{% endwith %}

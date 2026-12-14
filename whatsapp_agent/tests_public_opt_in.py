@@ -67,6 +67,13 @@ class WebsiteOptInTests(TestCase):
                 self.assertContains(response, 'name="csrfmiddlewaretoken"')
                 self.assertContains(response, f'href="#whatsapp-opt-in-{source}"')
                 self.assertContains(response, f'id="whatsapp-opt-in-{source}"', count=1)
+                self.assertContains(response, 'data-wa-opt-in-popup', count=1)
+                self.assertContains(response, 'name="source" value="site-popup"', count=1)
+                self.assertContains(response, 'data-wa-opt-in-close aria-label="Fermer"')
+        for page in (reverse("business:hospitality_sales"), reverse("pharma:vente")):
+            self.assertContains(client.get(page), 'data-wa-opt-in-popup', count=1)
+        for page in (self.url, reverse("privacy_policy")):
+            self.assertNotContains(client.get(page), 'data-wa-opt-in-popup')
         response = client.post(self.url, {"phone": self.number, "source": "direct", "consent": "on"})
         self.assertEqual(response.status_code, 403)
         for data in (
@@ -76,6 +83,10 @@ class WebsiteOptInTests(TestCase):
         ):
             self.assertEqual(self.client.post(self.url, data).status_code, 400)
         self.assertFalse(ContactWhatsApp.objects.exists())
+        text = self.confirmation_text(source="site-popup")
+        self.assertFalse(ContactWhatsApp.objects.exists())
+        self.assertEqual(self.incoming(text).status_code, 200)
+        self.assertEqual(ContactWhatsApp.objects.get(numero=self.number).consent_source, "site_opt_in:v1:site-popup:fr")
 
     def test_public_ctas_open_the_signup_form_with_the_originating_page(self):
         for route, source in (
@@ -102,6 +113,7 @@ class WebsiteOptInTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertNotContains(self.client.get(reverse("formations:catalogue")), f'action="{self.url}"')
         self.assertNotContains(self.client.get(reverse("tarifs")), f'href="{self.url}?source=tarifs"')
+        self.assertNotContains(self.client.get(reverse("home")), 'data-wa-opt-in-popup')
 
     def test_english_subscription_can_be_confirmed(self):
         response = self.client.post(

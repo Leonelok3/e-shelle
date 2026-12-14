@@ -9,11 +9,12 @@ register = template.Library()
 
 
 @register.inclusion_tag("whatsapp_agent/opt_in_card.html")
-def whatsapp_opt_in(source):
+def whatsapp_opt_in(source, popup=False):
     return {
         "form": WebsiteOptInForm(initial={"source": source}, auto_id=f"wa_opt_in_{source}_%s")
         if source in SOURCES and opt_in_number() else None,
         "opt_in_section_id": f"whatsapp-opt-in-{source}",
+        "popup": popup,
     }
 
 

@@ -230,6 +230,33 @@ function initSectorMenus() {
   });
 }
 
+function initWhatsAppOptInPopup() {
+  const dialog = document.querySelector('[data-wa-opt-in-popup]');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+
+  const storageKey = 'eshelle:whatsapp-opt-in:shown';
+  function showWhenAvailable() {
+    try {
+      if (sessionStorage.getItem(storageKey)) return;
+      if (document.hidden || document.activeElement?.closest('input, textarea, select, [contenteditable="true"]') ||
+          document.querySelector('dialog[open], .modal-overlay.open')) {
+        window.setTimeout(showWhenAvailable, 1000);
+        return;
+      }
+      sessionStorage.setItem(storageKey, '1');
+    } catch {
+      return;
+    }
+    dialog.showModal();
+  }
+
+  dialog.querySelector('[data-wa-opt-in-close]').addEventListener('click', () => dialog.close());
+  window.addEventListener('pagehide', () => {
+    if (dialog.open) dialog.close();
+  });
+  window.setTimeout(showWhenAvailable, 5000);
+}
+
 function initNavDropdowns() {
   const items = document.querySelectorAll('.nav-dropdown');
 
@@ -914,6 +941,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTestimonialSlider();
   initNavDropdowns();
   initSectorMenus();
+  initWhatsAppOptInPopup();
   Modal.init();
   initCart();
   initSidebar();

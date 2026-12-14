@@ -1,6 +1,10 @@
-{% load i18n static %}
+{% load i18n versioned_assets %}
 {% if form %}
-  <link rel="stylesheet" href="{% static 'css/whatsapp-opt-in.css' %}?v=20261210-1">
+  <link rel="stylesheet" href="{% versioned_static 'css/whatsapp-opt-in.css' %}">
+  {% if popup %}
+    <dialog class="wa-opt-in-popup" data-wa-opt-in-popup aria-labelledby="{{ form.phone.id_for_label }}-title">
+      <button type="button" class="wa-opt-in-popup-close" data-wa-opt-in-close aria-label="{% translate 'Fermer' %}" autofocus>×</button>
+  {% endif %}
   <section class="wa-opt-in"{% if opt_in_section_id %} id="{{ opt_in_section_id }}" tabindex="-1"{% endif %} aria-labelledby="{{ form.phone.id_for_label }}-title">
     <div>
       <h2 id="{{ form.phone.id_for_label }}-title">{% translate "Les nouveautés E-Shelle sur WhatsApp" %}</h2>
@@ -24,4 +28,5 @@
       </p>
     </form>
   </section>
+  {% if popup %}</dialog>{% endif %}
 {% endif %}

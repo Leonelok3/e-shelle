@@ -2,7 +2,7 @@ import re
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from .models import BusinessCatalogItem, BusinessProfile
@@ -71,25 +71,34 @@ class EducationPilotTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user(username="studio-navigation"))
         self.assertContains(self.client.get(studio), f'href="{studio}" class="nav-link" aria-current="page">Studio Social</a>', count=2)
 
+    @override_settings(LANGUAGES=[("fr", "Français"), ("en", "English")])
     def test_sector_dropdown_groups_the_same_links_in_both_menus(self):
-        path = reverse("education_landing")
+        destinations = (
+            ("restaurant_landing", "Restaurants", "Restaurants"),
+            ("immobilier:offres_agences", "Immobilier", "Real estate"),
+            ("education_landing", "Éducation", "Education"),
+            ("business:hospitality_sales", "Hôtels et meublés", "Hotels and furnished stays"),
+            ("pharma:vente", "Pharmacie", "Pharmacy"),
+        )
         groups = r'<details class="es-sector-menu es-sector-menu-current">.*?</details>'
-        for lang, title, labels in (
-            ("fr", "Secteurs", ("Restaurants", "Immobilier", "Éducation")),
-            ("en", "Industries", ("Restaurants", "Real estate", "Education")),
-        ):
-            response = self.client.get(path, HTTP_ACCEPT_LANGUAGE=lang)
-            nav = response.content.decode().split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
-            menus = re.findall(groups, nav, re.DOTALL)
-            self.assertEqual(len(menus), 2)
-            outside_menus = re.sub(groups, "", nav, flags=re.DOTALL)
-            for menu in menus:
-                self.assertIn(title, menu)
-                for route, label in zip(("restaurant_landing", "immobilier:offres_agences", "education_landing"), labels):
-                    target = reverse(route)
-                    active = ' aria-current="page"' if target == path else ""
-                    self.assertIn(f'href="{target}" class="es-sector-link"{active}>{label}</a>', menu)
-                    self.assertNotIn(f'href="{target}"', outside_menus)
+        for page in ("education_landing", "business:hospitality_sales", "pharma:vente"):
+            path = reverse(page)
+            for lang, title in (("fr", "Secteurs"), ("en", "Industries")):
+                with self.subTest(page=page, lang=lang):
+                    response = self.client.get(path, HTTP_ACCEPT_LANGUAGE=lang)
+                    self.assertEqual(response.status_code, 200)
+                    nav = response.content.decode().split('<nav class="navbar es-main-navbar"', 1)[1].split("</nav>", 1)[0]
+                    menus = re.findall(groups, nav, re.DOTALL)
+                    self.assertEqual(len(menus), 2)
+                    outside_menus = re.sub(groups, "", nav, flags=re.DOTALL)
+                    for menu in menus:
+                        self.assertIn(title, menu)
+                        for route, french, english in destinations:
+                            target = reverse(route)
+                            label = french if lang == "fr" else english
+                            active = ' aria-current="page"' if target == path else ""
+                            self.assertIn(f'href="{target}" class="es-sector-link"{active}>{label}</a>', menu)
+                            self.assertNotIn(f'href="{target}"', outside_menus)
 
     def test_centre_owner_can_prepare_and_publish_program_without_duplicates(self):
         users = get_user_model().objects

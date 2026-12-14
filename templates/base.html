@@ -1,4 +1,4 @@
-{% load i18n static canada_navigation business_sectors versioned_assets %}{% canada_navigation as canada_menu %}
+{% load i18n static canada_navigation business_sectors versioned_assets whatsapp_opt_in %}{% canada_navigation as canada_menu %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'fr' }}" data-theme="dark">
 
@@ -1505,6 +1505,7 @@
             <p>
               {% if LANGUAGE_CODE == 'en' %}Get discovered locally, turn interest into WhatsApp conversations and keep track of your customers — with your business profile, products, visibility and customer tools together on E-Shelle.{% else %}Soyez plus facile à trouver près de chez vous, transformez l’intérêt en conversations WhatsApp et gardez le suivi de vos clients : votre fiche, vos offres, votre visibilité et vos outils commerciaux sont réunis sur E-Shelle.{% endif %}
             </p>
+            <p><strong>{% include "partials/meta_tech_provider_status.html" %}</strong></p>
             <div class="footer-premium-actions">
               {% if user_has_business %}
               <a class="footer-premium-primary" href="{% url 'business:dashboard' %}">{% if LANGUAGE_CODE == 'en' %}Manage my business{% else %}Gérer mon business{% endif %}</a>
@@ -1617,6 +1618,10 @@
     </a>
   {% else %}
     {% block chat_widget %}{% include "partials/chat_widget.html" %}{% endblock %}
+  {% endif %}
+
+  {% if request.method == 'GET' and request.resolver_match and not request.is_canada_space and request.resolver_match.url_name != 'wa_website_opt_in' and request.resolver_match.url_name != 'privacy_policy' %}
+    {% whatsapp_opt_in 'site-popup' popup=True %}
   {% endif %}
 
   {# ── SCRIPTS ─────────────────────────────────────────────────── #}

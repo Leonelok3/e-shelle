@@ -24,6 +24,7 @@ from .models import ContactWhatsApp
 SOURCES = {
     "accueil": 1, "formations": 2, "boutique": 3, "campagnes": 4, "tarifs": 5,
     "restaurant": 6, "boutique-en-ligne": 7, "immobilier": 8, "agents-ia": 9, "direct": 10,
+    "site-popup": 11,
 }
 SOURCE_BY_ID = {source_id: source for source, source_id in SOURCES.items()}
 SOURCE_PREFIX = "site_opt_in:v1:"
