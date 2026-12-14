@@ -36,30 +36,16 @@ class HomeHeaderSlideTests(TestCase):
             self.assertEqual(catalogue_dual_price(label), label)
         self.assertContains(self.client.get(reverse("tarifs")), "≈\u00a022,87\u00a0€")
 
-    def test_header_lists_only_selected_live_media_and_keeps_fallback(self):
+    def test_home_omits_secondary_carousel_even_with_configured_media(self):
         home = reverse("home")
-        defaults = self.client.get(home)
-        self.assertContains(defaults, "img/restaurant-parcours-demo.webp")
-        self.assertContains(defaults, "img/immobilier-agences.webp")
-        self.assertContains(defaults, "Diapositive suivante")
-        image = HomeAdSlide.objects.create(title="Catalogue témoin", image="test-slide.webp", show_in_home_header=True, order=20)
-        cinema = HomeAdSlide.objects.create(
-            title="Vidéo de réservation témoin", media_type="video",
-            video_url="https://cdn.example.com/demo.webm?clip=1", show_in_home_header=True, order=10,
-        )
-        HomeAdSlide.objects.create(title="Publicité historique", image="old.jpg", order=0)
+        self.assertNotContains(self.client.get(home), 'id="es-home-hero-media-slides"')
         HomeAdSlide.objects.create(
-            title="Vidéo prévue demain", video="future.mp4", media_type="video", show_in_home_header=True,
-            starts_at=timezone.now() + timedelta(days=1),
+            title="Vidéo de réservation témoin", media_type="video", show_in_home_header=True,
+            video_url="https://cdn.example.com/reservation.webm",
         )
-        HomeAdSlide.objects.create(title="Diapositive désactivée", image="draft.webp", show_in_home_header=True, is_active=False)
-        HomeAdSlide.objects.create(title="Diapositive sans média", show_in_home_header=True)
         response = self.client.get(home)
-        self.assertEqual(response.context["home_header_slides"], [cinema, image])
-        self.assertContains(response, '<source src="https://cdn.example.com/demo.webm?clip=1" type="video/webm">', html=True)
-        self.assertContains(response, 'alt="Catalogue témoin"')
-        self.assertContains(response, "Diapositive suivante")
-        self.assertNotContains(response, "Démo agence immobilière")
+        self.assertNotContains(response, 'id="es-home-hero-media-slides"')
+        self.assertNotContains(response, "https://cdn.example.com/reservation.webm")
 
     def test_header_accepts_uploaded_video_without_poster_and_rejects_wrong_format(self):
         fields = {"title": "Démo", "media_type": "video", "show_in_home_header": True, "order": 0,
@@ -100,7 +86,6 @@ class HomeHeaderSlideTests(TestCase):
         )
         response = self.client.get(home)
         self.assertEqual(response.context["restaurant_demo_videos"], [video])
-        self.assertEqual(response.context["home_header_slides"], [])
         self.assertContains(response, 'href="#demos-restaurant"')
         self.assertContains(response, 'video/restaurant-parcours-demo.mp4')
         self.assertContains(response, '<source src="https://cdn.example.com/menu.mp4" type="video/mp4">', html=True)

@@ -218,13 +218,11 @@ def home_view(request):
         from business.models import HomeAdSlide
 
         live_slides = HomeAdSlide.public_media(timezone.now())
-        ctx["home_header_slides"] = list(live_slides.filter(show_in_home_header=True)[:8])
         ctx["restaurant_demo_videos"] = list(
             live_slides.filter(show_in_restaurant_demos=True, media_type=HomeAdSlide.MediaType.VIDEO)
             .exclude(featured_page=HomeAdSlide.FeaturedPage.HOME)
         )
     except DatabaseError:
-        ctx["home_header_slides"] = []
         ctx["restaurant_demo_videos"] = []
     return render(request, "home.html", ctx)
 

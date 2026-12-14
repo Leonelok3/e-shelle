@@ -4,7 +4,6 @@ set -Eeuo pipefail
 release=${1:?Indiquez le commit source ? 40 caract?res.}
 [[ $EUID == 0 && $release =~ ^[0-9a-f]{40}$ ]]
 launch_release=36dd65e972f38a88dfa32f7d206d6a9c06ec8f32
-previous_release=25c06db8ba32f9ba226d163d6d4e05dfb740af44
 service=eshelle.service
 expected_base=49a16d895a19dafbe6f70e56d9579f3b5c730362
 lock=/run/lock/eshelle-business-deploy.lock
@@ -71,7 +70,8 @@ cleanup() {
 trap cleanup EXIT
 
 GIT_TERMINAL_PROMPT=0 repo -c credential.interactive=never fetch --no-tags origin refs/heads/deploy/eshelle-36dd65e9
-[[ $(repo rev-parse FETCH_HEAD) == "$release" && $(repo rev-parse "$release^") == "$previous_release" ]] || {
+[[ $(repo rev-parse FETCH_HEAD) == "$release" && $release != "$launch_release" ]] &&
+    repo merge-base --is-ancestor "$launch_release" "$release" || {
     echo 'La branche ne pointe pas vers la version attendue.' >&2
     exit 1
 }
@@ -82,16 +82,23 @@ has_release() {
 }
 
 initial_deploy=0
+followups=$(repo rev-list --first-parent --reverse "$launch_release..$release")
+mapfile -t followup_commits <<< "$followups"
 if has_release "$release"; then
     printf 'E-SHELLE DÉJÀ EN PRODUCTION\nCommit source %s\nCommit VPS %s\n' "$release" "$base"
     exit 0
-elif has_release "$previous_release"; then
-    changes=("$release")
 elif has_release "$launch_release"; then
-    changes=("$previous_release" "$release")
+    changes=()
+    for change in "${followup_commits[@]}"; do
+        if has_release "$change"; then
+            changes=()
+        else
+            changes+=("$change")
+        fi
+    done
 elif [[ $base == "$expected_base" ]]; then
     initial_deploy=1
-    changes=(884a4d42 a9c7ba54 3504b59e ff43cbfa e6ee8553 "$launch_release" "$previous_release" "$release")
+    changes=(884a4d42 a9c7ba54 3504b59e ff43cbfa e6ee8553 "$launch_release" "${followup_commits[@]}")
 else
     printf 'Version VPS inconnue %s. Déploiement arrêté.\n' "$base" >&2
     exit 1
@@ -215,6 +222,10 @@ curl "${curl_options[@]}" --header 'Accept-Language: en-US,en;q=0.9' \
 grep -Eiq '^content-language:[[:space:]]*fr([[:space:]]|$)' "$work/headers"
 if grep -Fq 'name="language" value="en"' "$work/home.html"; then
     echo 'Le sélecteur anglais est encore affiché.' >&2
+    exit 1
+fi
+if grep -Fq 'id="es-home-hero-media-slides"' "$work/home.html"; then
+    echo 'Le carrousel secondaire est encore affiché.' >&2
     exit 1
 fi
 for marker in 'E-Shelle, entreprise certifiée Meta Tech Provider' '1841260056892991' 'data-wa-opt-in-popup' 'Hôtels et meublés</a>' 'Pharmacie</a>'; do
