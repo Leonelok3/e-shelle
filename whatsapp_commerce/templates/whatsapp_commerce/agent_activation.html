@@ -97,6 +97,7 @@
         {% endif %}
         {% if activation.test_pending %}
           <div class="es-wa-setup__result">
+            <p>Le test guidé répond une seule fois, au numéro de test indiqué.</p>
             <p>Depuis le <strong>{{ activation.setup.test_sender }}</strong>, envoie ce message complet {% if connection.display_phone_number %}au <strong>{{ connection.display_phone_number }}</strong>{% endif %} avant {{ activation.setup.test_expires_at|time:"H:i" }}.</p>
             <p class="es-wa-setup__code">{{ activation.test_body }}</p>
             {% if activation.test_destination %}
@@ -126,6 +127,9 @@
           </form>
         {% elif activation.setup_blockers %}
           <ul class="es-wa-setup__issues">
+            {% if is_estate and not activation.setup and not estate_available_count %}
+              <li><a href="{% url 'immobilier:mes_biens' %}">Rattacher un bien publié et disponible</a> à cette agence.</li>
+            {% endif %}
             {% for blocker in activation.setup_blockers %}<li>{{ blocker }}</li>{% endfor %}
           </ul>
         {% endif %}

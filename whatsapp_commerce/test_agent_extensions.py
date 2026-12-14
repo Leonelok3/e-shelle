@@ -97,6 +97,18 @@ class AgentExtensionTests(TestCase):
         self.assertEqual(call_llm.call_count, 1)
 
     @patch("whatsapp_commerce.quality.call_llm")
+    def test_quality_accepts_an_explicit_unknown_instead_of_an_invented_answer(self, call_llm):
+        call_llm.return_value = (
+            '{"hours":"Bonjour. Je ne peux pas confirmer cette information. Tu peux la demander à notre équipe.", '
+            '"price":"Bonjour. Le prix est de 2000 XAF."}'
+        )
+        cache.delete(f"whatsapp-voice-quality:{self.business.pk}")
+        url = reverse("whatsapp_commerce:quality_checks", args=[self.business.pk])
+        response = self.client.post(url, {"language": "fr"})
+        self.assertEqual([row["expected"] for row in response.context["results"]], ["", ""])
+        self.assertEqual([row["consistent"] for row in response.context["results"]], [True, False])
+
+    @patch("whatsapp_commerce.quality.call_llm")
     def test_quality_shows_reference_answers_when_simulation_fails_without_whatsapp(self, call_llm):
         self.connection.delete()
         self.business.catalog_items.create(title="Menu", price_label="2500 XAF")

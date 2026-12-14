@@ -1,10 +1,12 @@
 """Open WhatsApp cases backed by messages, bookings and existing payment records."""
 
+from datetime import timedelta
+
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
 from .checkout import verified_order_payment
-from .models import BusinessWhatsAppReplyJob, WhatsAppDraftOrder
+from .models import BusinessWhatsAppMessage, BusinessWhatsAppReplyJob, WhatsAppDraftOrder
 
 
 def payment_cases(business):
@@ -37,6 +39,32 @@ def review_cases(business):
 
 def booking_cases(business):
     return open_jobs(business).exclude(booking_help="")
+
+
+def conversation_cases(business):
+    return open_jobs(business).filter(
+        Q(pk__in=review_cases(business).values("pk")) | ~Q(booking_help=""),
+    )
+
+
+def customer_context(case):
+    """Return the trigger and nearby customer messages between open cases."""
+    contact = case.message.contact
+    neighbors = conversation_cases(contact.business).filter(connection_id=case.connection_id, message__contact=contact)
+    before_case = neighbors.filter(message_id__lt=case.message_id).order_by("-message_id").values_list("message_id", flat=True).first()
+    after_case = neighbors.filter(message_id__gt=case.message_id).order_by("message_id").values_list("message_id", flat=True).first()
+    messages = contact.messages.filter(
+        direction=BusinessWhatsAppMessage.Direction.INBOUND, is_activation_test=False,
+        message_type__in=("text", "interactive", "button", "audio"),
+        created_at__gte=case.message.created_at - timedelta(hours=24),
+    ).exclude(body="")
+    if before_case is not None:
+        messages = messages.filter(pk__gt=before_case)
+    if after_case is not None:
+        messages = messages.filter(pk__lt=after_case)
+    before = messages.filter(pk__lt=case.message_id).order_by("-pk")[:3]
+    after = messages.filter(pk__gt=case.message_id).order_by("-pk")[:4]
+    return [*reversed(before), case.message, *reversed(after)]
 
 
 def close_booking_cases(contact, appointment, listing, *, reply_message_id):

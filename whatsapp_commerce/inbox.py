@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta, timezone as datetime_timezone
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 from business.demo_tracking import DEMO_SUFFIX, record_demo_whatsapp_message
 from business.models import BusinessProfile
@@ -184,6 +184,17 @@ def _save_inbound(connection, message, display_name, received_at):
 				message=saved_message, connection=connection, phone_number_id=connection.phone_number_id,
 				automation_message=workflow_message, automation_action=workflow_action,
 			)
+		elif contact.agent_paused and not contact.opted_out_at and saved_message.message_type == "text":
+			from .customer_support import requested_channel
+			from .follow_ups import open_jobs
+
+			channel = requested_channel(body)
+			if channel:
+				case = open_jobs(contact.business).filter(
+					connection=connection, message__contact=contact, message_id__lt=saved_message.pk,
+				).filter(Q(status=BusinessWhatsAppReplyJob.Status.REVIEW) | ~Q(booking_help="")).order_by("-message_id").first()
+				if case:
+					open_jobs(contact.business).filter(pk=case.pk).update(follow_up_channel=channel)
 	return contact, saved_message, created
 
 

@@ -776,22 +776,23 @@ def ai_coach_api(request):
     if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
 
+    from ai_engine.coach_input import parse_coach_input
+
+    try:
+        data = parse_coach_input(request.body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
     if client is None:
         return JsonResponse(
             {
-                "error": "API key manquante",
-                "reply": "La clé OPENAI_API_KEY n'est pas configurée sur le serveur.",
+                "error": "coach_unavailable",
+                "reply": "Le coach d’anglais est temporairement indisponible. Réessaie dans un instant.",
             },
             status=500,
         )
 
-    try:
-        data = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-
-    user_message = (data.get("message") or "").strip()
-    history = data.get("history") or []
+    user_message, history = data["message"], data["history"]
 
     if not user_message:
         return JsonResponse({"error": "Empty message"}, status=400)

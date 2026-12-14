@@ -8,13 +8,21 @@ from django.utils import timezone
 
 from business.models import BusinessLeadEvent, BusinessProfile
 from business.services import collect_business_items
+from immobilier_cameroun.agency import property_url
 from immobilier_cameroun.forms import BienForm
 from immobilier_cameroun.models import Bien, DemandeVisite, PeriodePrix, StatutBien, StatutVisite
 from salonhub.salons.models import OpeningHour, Salon, Service
 
 from .activation import configuration_blockers, test_question as activation_question
+from .estate import estate_preview
 from .inbox import _save_inbound
-from .models import BusinessWhatsAppActivation, BusinessWhatsAppBooking, BusinessWhatsAppConnection
+from .models import (
+    BusinessWhatsAppActivation,
+    BusinessWhatsAppBooking,
+    BusinessWhatsAppConnection,
+    BusinessWhatsAppContact,
+)
+from .quality import quality_context
 from .reply_jobs import process_reply_job
 
 
@@ -82,6 +90,37 @@ class EstateAssistantTests(TestCase):
         self.assertIn(self.target.titre, self.reply("NOUVELLE RECHERCHE"))
         self.assertIn(self.target.get_absolute_url(), self.reply(f"Bonjour, je regarde le BIEN {self.target.pk}."))
         self.assertIn("250", self.reply("C’est combien ?"))
+
+    def test_quality_simulation_uses_the_price_of_the_agencys_available_listing(self):
+        self.agency.biens_agence.exclude(pk=self.target.pk).update(statut=StatutBien.LOUE_VENDU)
+
+        facts = quality_context(self.agency, self.connection, "fr")
+        self.assertEqual(facts["offer"], self.target.titre)
+        self.assertIn(self.target.prix_formate, facts["price"])
+        self.assertIn(self.target.get_periode_prix_display(), facts["price"])
+
+        self.agency.biens_agence.update(statut=StatutBien.LOUE_VENDU)
+        facts = quality_context(self.agency, self.connection, "fr")
+        self.assertEqual((facts["offer"], facts["price"]), ("", ""))
+
+    def test_guided_preview_links_to_the_listing_without_inviting_a_follow_up(self):
+        reply = estate_preview(self.agency)
+        self.assertIn(f"Photos et fiche : {property_url(self.target)}", reply)
+        self.assertIn("Ce test guidé envoie une seule réponse.", reply)
+        self.assertNotIn("Écris BIEN", reply)
+
+    def test_photo_request_asks_for_the_reference_or_links_to_the_only_available_listing(self):
+        message = "Je peux avoir les photos ?"
+        reply = self.reply(message)
+        self.assertIn("Écris BIEN", reply)
+        self.assertNotIn("Photos et fiche", reply)
+        self.assertNotIn(self.another.biens_agence.first().titre, reply)
+
+        self.agency.biens_agence.exclude(pk=self.target.pk).update(statut=StatutBien.LOUE_VENDU)
+
+        reply = self.reply(message)
+        self.assertIn(f"Photos et fiche : {property_url(self.target)}", reply)
+        self.assertEqual(BusinessWhatsAppContact.objects.get(business=self.agency).selected_property, self.target)
 
     @override_settings(WHATSAPP_INBOUND_VOICE_ENABLED=True, OPENAI_API_KEY="fake-key")
     def test_visit_rechecks_inventory_and_requires_written_confirmation(self):

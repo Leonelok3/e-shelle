@@ -48,6 +48,23 @@ class RoutingTests(SimpleTestCase):
         vertex.return_value = (client, None)
         self.assertEqual(call_llm('s','u',fallback='local'), 'Gemini result')
 
+    @override_settings(AI_CONTENT_MODE='auto')
+    @patch('ai_engine.services.llm_service.get_vertex_client')
+    @patch('ai_engine.services.openai_adapter.call_openai', return_value='unfinished answer')
+    def test_json_mode_tries_another_provider_after_an_invalid_response(self, paid, vertex):
+        client = Mock()
+        client.models.generate_content.return_value.text = '{"hours": "Bonjour"}'
+        vertex.return_value = (client, None)
+
+        result = call_llm('Return a JSON object', 'question', json_object=True)
+
+        self.assertEqual(result, '{"hours": "Bonjour"}')
+        self.assertTrue(paid.call_args.kwargs['json_object'])
+        self.assertEqual(
+            client.models.generate_content.call_args.kwargs['config'].response_mime_type,
+            'application/json',
+        )
+
     @override_settings(AI_CONTENT_MODE='offline')
     @patch('ai_engine.services.openai_adapter.call_openai')
     @patch('ai_engine.services.llm_service.get_vertex_client')
@@ -126,23 +143,25 @@ class GenerationTests(TestCase):
     @patch('GermanPrepApp.management.commands.generate_german_content.call_llm', return_value='not JSON')
     def test_malformed_ai_lesson_uses_valid_local_bank(self, provider):
         from GermanPrepApp.models import GermanLesson
+        before = list(GermanLesson.objects.values_list('pk', flat=True))
         call_command('generate_german_content', level='C1', skill='LESEN', lessons=1, sleep=0, stdout=io.StringIO())
-        self.assertIn('eshelle:local', GermanLesson.objects.get().content)
+        self.assertIn('eshelle:local', GermanLesson.objects.exclude(pk__in=before).get().content)
 
     def test_german_offline_is_persisted_once_with_exercises(self):
-        from GermanPrepApp.models import GermanLesson, GermanExercise
+        from GermanPrepApp.models import GermanLesson
+        before = list(GermanLesson.objects.values_list('pk', flat=True))
         for _ in range(2):
             call_command('generate_german_content', level='B2', skill='LESEN', lessons=3, sleep=0, stdout=io.StringIO())
-        self.assertEqual(GermanLesson.objects.count(), 1)
-        self.assertEqual(GermanExercise.objects.count(), 1)
+        lesson = GermanLesson.objects.exclude(pk__in=before).get()
+        self.assertEqual(lesson.exercises.count(), 1)
 
     @patch('preparation_tests.management.commands.generate_tcf_content.generate_audio', side_effect=RuntimeError('offline'))
     def test_tcf_no_credit_and_no_audio_has_transcript(self, tts):
-        from preparation_tests.models import CourseLesson, CourseExercise
+        from preparation_tests.models import CourseLesson
+        before = list(CourseLesson.objects.values_list('pk', flat=True))
         for _ in range(2):
             call_command('generate_tcf_content', level='A2', section='co', lessons=2, sleep=0, stdout=io.StringIO())
-        self.assertEqual(CourseLesson.objects.count(), 1)
-        exercise = CourseExercise.objects.get()
+        exercise = CourseLesson.objects.exclude(pk__in=before).get().exercises.get()
         self.assertIsNone(exercise.audio)
         self.assertIn('bibliothèque', exercise.instruction)
 

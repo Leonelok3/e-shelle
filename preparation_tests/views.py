@@ -1513,19 +1513,13 @@ def french_ai_coach_api(request):
     if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
 
-    try:
-        data = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    from ai_engine.coach_input import parse_coach_input
 
-    if not isinstance(data, dict) or not isinstance(data.get("message", ""), str):
-        return JsonResponse({"error": "Invalid message"}, status=400)
-    user_message = (data.get("message") or "").strip()
-    history = data.get("history") or []
-    if len(user_message) > 15000 or not isinstance(history, list):
-        return JsonResponse({"error": "Invalid message"}, status=400)
-    history = [{"role": item.get("role"), "content": item["content"][:4000]}
-               for item in history[-8:] if isinstance(item, dict) and isinstance(item.get("content"), str)]
+    try:
+        data = parse_coach_input(request.body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    user_message, history = data["message"], data["history"]
 
     if not user_message:
         return JsonResponse({"error": "Empty message"}, status=400)

@@ -1150,13 +1150,14 @@ def german_ai_coach_api(request):
     if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
 
-    try:
-        data = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    from ai_engine.coach_input import parse_coach_input
 
-    user_message = (data.get("message") or "").strip()
-    history = data.get("history") or []
+    try:
+        data = parse_coach_input(request.body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    user_message, history = data["message"], data["history"]
 
     if not user_message:
         return JsonResponse({"error": "Empty message"}, status=400)

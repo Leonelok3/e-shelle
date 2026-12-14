@@ -10,6 +10,8 @@ from django.utils import timezone
 from immobilier_cameroun.agency import is_estate_agency
 
 from .activation import automatic_answer, connection_blockers
+from .customer_support import contact_reply, handoff_confirmation, requested_channel, visit_follow_up
+from .entitlements import require_whatsapp_entitlement
 from .follow_ups import booking_cases
 from .inbox import AutomatedReplySuppressed, _refund_ai_credit, _reserve_ai_credit, _run_sales_agent, send_business_reply
 from .models import (
@@ -76,6 +78,8 @@ def _finish(job, status, *, stalled_before=None):
             running = running.filter(updated_at__lt=stalled_before)
         now = timezone.now()
         fields = {"status": status, "updated_at": now}
+        if status in {Status.SENT, Status.REVIEW}:
+            fields["follow_up_channel"] = job.follow_up_channel
         if not job.activation_code and (job.booking_help or status == Status.REVIEW):
             from .offer_tracking import recent_offer_click
 
@@ -163,6 +167,12 @@ def _respond(job):
         activation = BusinessWhatsAppActivation.objects.filter(connection=connection).first()
         if activation:
             return _respond_with_scope(job, activation, connection, contact)
+        if (message.message_type in {"text", "interactive", "button"}
+                and connection.agent_enabled and getattr(settings, "WHATSAPP_COMMERCE_AI_ENABLED", False)
+                and require_whatsapp_entitlement(contact.business, "can_use_crm")):
+            support_status = _respond_to_contact_request(job, connection, contact, message.body)
+            if support_status is not None:
+                return support_status
         return _run_sales_agent(connection, contact, message, reply_job_id=job.pk)
 
     reply = (
@@ -222,7 +232,6 @@ def _respond_with_scope(job, activation, connection, contact):
     from business.models import BusinessCatalogItem
     from .brain import classify_intent
     from .bookings import booking_reply, catalogue_booking_service
-    from .entitlements import require_whatsapp_entitlement
     from .offer_tracking import catalogue_offer_path, is_catalogue_inquiry, recent_offer_click
     from .orchestrator import can_offer_order, is_explicit_draft_confirmation
     from .voice import transcribe_voice, voice_available
@@ -259,6 +268,29 @@ def _respond_with_scope(job, activation, connection, contact):
             reply, review = outcome
             send_business_reply(contact, reply, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk, require_agent_enabled=True)
             return Status.REVIEW if review else Status.SENT
+    if typed or job.message.message_type == "audio":
+        support_status = _respond_to_contact_request(job, connection, contact, body)
+        if support_status is not None:
+            return support_status
+        follow_up = visit_follow_up(body)
+        if follow_up:
+            previous = booking_cases(contact.business).filter(
+                connection=connection, message__contact=contact, message_id__lt=job.message_id,
+                message__created_at__gte=job.message.created_at - timedelta(hours=24),
+            ).order_by("-message_id").first()
+            if previous:
+                if follow_up == "status":
+                    _send_agent_reply(job, contact, "Votre demande de rendez-vous est en attente. L’équipe vous répondra ici après avoir vérifié les créneaux.")
+                    return Status.SENT
+                job.booking_help = previous.booking_help
+                job.follow_up_property_id = previous.follow_up_property_id
+                job.follow_up_item_id = previous.follow_up_item_id
+                job.follow_up_service_id = previous.follow_up_service_id
+                job.follow_up_appointment_id = previous.follow_up_appointment_id
+                job.follow_up_channel = previous.follow_up_channel
+                _send_agent_reply(job, contact, "J’ai ajouté vos précisions à la demande. L’équipe vous confirmera le créneau ici sur WhatsApp.")
+                return Status.SENT
+    intent = classify_intent(body)
     if is_estate_agency(contact.business):
         from .estate import estate_reply
 
@@ -266,7 +298,6 @@ def _respond_with_scope(job, activation, connection, contact):
             activation, contact, body, typed=typed, offer_click=offer_click, reply_message_id=job.message_id,
         )
     else:
-        intent = classify_intent(body)
         catalogue_enabled = activation.answer_catalog or activation.assist_sales or activation.booking_service_id
         if (catalogue_enabled and offer_click and offer_click.entry_message_id == job.message_id
                 and offer_click.catalog_item_id and (is_catalogue_inquiry(body) or intent == "qualification")):
@@ -293,18 +324,36 @@ def _respond_with_scope(job, activation, connection, contact):
             reply = booking_reply(
                 activation, contact, body, typed=typed, offer_click=offer_click, reply_message_id=job.message_id,
             )
-            if reply is None and intent in {"paiement", "rdv", "commande"}:
+            if reply is None and intent in {"paiement", "commande"}:
                 return Status.REVIEW
     if reply is None:
         reply = automatic_answer(activation, body)
     reply = _booking_handoff_reply(job, reply)
     if not reply:
+        if body.strip() and (typed or job.message.message_type == "audio"):
+            job.follow_up_channel = requested_channel(body)
+            _send_agent_reply(job, contact, handoff_confirmation(body, job.follow_up_channel))
         return Status.REVIEW
-    send_business_reply(
-        contact, reply, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk,
+    _send_agent_reply(job, contact, reply)
+    return Status.SENT
+
+
+def _respond_to_contact_request(job, connection, contact, body):
+    reply = contact_reply(job, connection, body)
+    if reply is None:
+        return None
+    if not reply.body:
+        return Status.SKIPPED
+    job.follow_up_channel = reply.channel
+    _send_agent_reply(job, contact, reply.body)
+    return Status.REVIEW if reply.handoff else Status.SENT
+
+
+def _send_agent_reply(job, contact, body):
+    return send_business_reply(
+        contact, body, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk,
         require_agent_enabled=True,
     )
-    return Status.SENT
 
 
 def _booking_handoff_reply(job, reply):

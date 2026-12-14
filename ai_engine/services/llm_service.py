@@ -1,3 +1,4 @@
+import json
 import logging
 from google.genai import types
 from e_shelle_ai.services.tools.google_media_generator import get_vertex_client, get_genai_studio_client
@@ -6,7 +7,19 @@ from ai_engine.services.availability import available, failed
 logger = logging.getLogger(__name__)
 
 
-def call_llm(system_prompt: str, user_prompt: str, model: str = "gemini-3.6-flash", *, fallback=None, max_tokens=2500, usage=None) -> str:
+def _clean_result(result, json_object):
+    if not result or not result.strip():
+        raise ValueError("Empty AI response")
+    result = result.strip()
+    if json_object and not isinstance(json.loads(result), dict):
+        raise ValueError("Expected a JSON object")
+    return result
+
+
+def call_llm(
+    system_prompt: str, user_prompt: str, model: str = "gemini-3.6-flash", *,
+    fallback=None, max_tokens=2500, usage=None, json_object=False,
+) -> str:
     """Use paid providers when available, otherwise an explicit task-specific fallback.
 
     Fallbacks are deliberately supplied by callers: no invented generic output
@@ -16,10 +29,10 @@ def call_llm(system_prompt: str, user_prompt: str, model: str = "gemini-3.6-flas
         try:
             from ai_engine.services.openai_adapter import call_openai
             options = {'usage': usage} if usage is not None else {}
+            if json_object:
+                options['json_object'] = True
             result = call_openai(system_prompt, user_prompt, max_tokens=max_tokens, **options)
-            if result and result.strip():
-                return result.strip()
-            raise ValueError('Empty AI response')
+            return _clean_result(result, json_object)
         except Exception as error:
             failed('openai', error)
             logger.warning('Content provider openai unavailable (%s)', type(error).__name__)
@@ -31,15 +44,17 @@ def call_llm(system_prompt: str, user_prompt: str, model: str = "gemini-3.6-flas
             if error or not client:
                 raise RuntimeError('AI client unavailable')
             response = client.models.generate_content(model=model, contents=user_prompt,
-                config=types.GenerateContentConfig(system_instruction=system_prompt, temperature=0.7, max_output_tokens=max_tokens))
-            if response.text and response.text.strip():
-                if usage is not None:
-                    metadata = response.usage_metadata
-                    usage.update(model=getattr(response, 'model_version', None) or model,
-                                 input_tokens=(metadata.prompt_token_count or 0) if metadata else 0,
-                                 output_tokens=(metadata.candidates_token_count or 0) if metadata else 0)
-                return response.text.strip()
-            raise ValueError('Empty AI response')
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt, temperature=0.7, max_output_tokens=max_tokens,
+                    response_mime_type="application/json" if json_object else None,
+                ))
+            result = _clean_result(response.text, json_object)
+            if usage is not None:
+                metadata = response.usage_metadata
+                usage.update(model=getattr(response, 'model_version', None) or model,
+                             input_tokens=(metadata.prompt_token_count or 0) if metadata else 0,
+                             output_tokens=(metadata.candidates_token_count or 0) if metadata else 0)
+            return result
         except Exception as error:
             failed(provider, error)
             logger.warning('Content provider %s unavailable (%s)', provider, type(error).__name__)

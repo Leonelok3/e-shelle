@@ -36,6 +36,7 @@ from .automations import (
 )
 from .business_catalog import sync_business_catalog as sync_business_catalog_items
 from .entitlements import whatsapp_entitlements
+from .handoff_brief import handoff_brief
 from .inbox import send_business_reply
 from .reply_jobs import set_agent_paused
 from .models import (
@@ -409,6 +410,7 @@ def business_whatsapp_dashboard(request, business_id):
 			"contacts": contacts[:100],
 			"selected_contact": contact,
 			"selected_estate_property": selected_estate_property,
+			"handoff_brief": handoff_brief(connection, contact, request.GET.get("case")),
 			"conversation_messages": list(reversed(conversation)),
 			"reply_window_open": bool(
 				contact and contact.last_inbound_at
@@ -712,7 +714,7 @@ def start_business_connection(request, business_id):
 		"issued_at": int(time.time()),
 		"provider_referral_id": referral.pk if referral_id and referral else None,
 	}
-	return render(
+	response = render(
 		request,
 		"whatsapp_commerce/business_connect.html",
 		{
@@ -729,6 +731,9 @@ def start_business_connection(request, business_id):
 			"graph_api_version": getattr(settings, "WHATSAPP_GRAPH_API_VERSION", "v25.0"),
 		},
 	)
+	# Meta Embedded Signup posts the result back to the window that opened it.
+	response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+	return response
 
 
 @login_required

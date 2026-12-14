@@ -13,8 +13,8 @@ class PublicChatTests(TestCase):
     def setUpTestData(cls):
         cls.owner = get_user_model().objects.create_user(username="chat-test-owner")
         cls.plumber = BusinessProfile.objects.create(
-            owner=cls.owner, name="Atelier Plomberie", name_en="Montréal Plumbing", description="Plombier à Montréal",
-            module="services", country="Canada", city="Montréal", public_slug="test-montreal-plumber",
+            owner=cls.owner, name="Atelier Plomberie", name_en="Douala Plumbing", description="Plombier à Douala",
+            module="services", country="Cameroun", city="Douala", public_slug="test-douala-plumber",
         )
         cls.restaurant = BusinessProfile.objects.create(
             owner=cls.owner, name="Restaurant témoin", module="resto", country="Cameroun", city="Bafoussam",
@@ -50,13 +50,13 @@ class PublicChatTests(TestCase):
             self.assertEqual(result["results"], [])
         with patch("e_shelle_ai.services.central_agent._client", side_effect=RuntimeError("Provider unavailable")):
             local = self.send("Je cherche un restaurant à Bafoussam").json()
-            diaspora = self.send("I need a plumber in Montreal, Canada", "en").json()
+            english = self.send("I need a plumber in Douala, Cameroon", "en").json()
         self.assertTrue(any(card["url"] == self.restaurant.get_absolute_url() for card in local["results"]))
-        self.assertEqual([row["title"] for row in diaspora["results"]], ["Montréal Plumbing"])
-        self.assertIn("country=CA", diaspora["redirect_url"])
-        page = self.client.get(diaspora["redirect_url"], HTTP_ACCEPT_LANGUAGE="en")
-        self.assertContains(page, "I need a plumber in Montreal, Canada")
-        self.assertContains(page, 'value="CA" selected')
+        self.assertEqual([row["title"] for row in english["results"]], ["Douala Plumbing"])
+        self.assertIn("country=CM", english["redirect_url"])
+        page = self.client.get(english["redirect_url"], HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(page, "I need a plumber in Douala, Cameroon")
+        self.assertContains(page, 'value="CM" selected')
 
     def test_provider_error_keeps_the_visual_studio_route(self):
         with patch("e_shelle_ai.services.central_agent._client", side_effect=RuntimeError("Provider unavailable")), \

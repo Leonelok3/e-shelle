@@ -5,7 +5,7 @@
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/es-whatsapp-campaigns.css' %}?v=charte-20261214">
   <link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}?v=parcours">
-  <link rel="stylesheet" href="{% static 'css/es-whatsapp-inbox.css' %}">
+  <link rel="stylesheet" href="{% static 'css/es-whatsapp-inbox.css' %}?v=fiche-reprise">
   <link rel="stylesheet" href="{% static 'css/es-whatsapp-dashboard.css' %}?v=agent-dashboard">
 {% endblock %}
 {% block content %}
@@ -202,6 +202,23 @@
 (function () {
   var messages = document.querySelector(".wa-inbox__messages");
   if (messages) messages.scrollTop = messages.scrollHeight;
+
+  var useDraft = document.getElementById("wa-use-draft");
+  var draft = document.getElementById("wa-handoff-draft");
+  var reply = document.getElementById("reply-body");
+  var draftStatus = document.getElementById("wa-draft-status");
+  if (useDraft && draft && reply && draftStatus) {
+    useDraft.hidden = false;
+    useDraft.addEventListener("click", function () {
+      if (reply.value.trim()) {
+        draftStatus.textContent = "Une réponse est déjà en cours. Le brouillon reste consultable dans la fiche de reprise.";
+      } else {
+        reply.value = draft.textContent.trim();
+        draftStatus.textContent = "Brouillon inséré. Relis-le avant d’envoyer ta réponse.";
+      }
+      reply.focus();
+    });
+  }
 
   var loadButton = document.getElementById("load-wa-templates");
   var select = document.getElementById("wa-template");

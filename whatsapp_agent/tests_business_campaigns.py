@@ -1,6 +1,8 @@
 import json
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
@@ -221,6 +223,9 @@ class BusinessCampaignTests(TestCase):
         )
 
     def connect_business_waba(self):
+        self.business.plan = BusinessProfile.Plan.BUSINESS
+        self.business.subscription_expires_at = timezone.now() + timedelta(days=30)
+        self.business.save(update_fields=["plan", "subscription_expires_at"])
         return BusinessWhatsAppConnection.objects.create(
             business=self.business,
             waba_id="waba-test",
@@ -230,22 +235,17 @@ class BusinessCampaignTests(TestCase):
             webhook_subscribed=True,
         )
 
-    def test_public_profile_shows_service_and_optional_marketing_consent(self):
-        response = self.client.get(
-            reverse("business:public_profile", kwargs={"public_slug": self.business.public_slug})
-        )
-
+    def test_public_services_profile_keeps_marketing_consent_optional(self):
+        self.business.module = BusinessProfile.Module.SERVICES
+        self.business.save(update_fields=["module"])
+        response = self.client.get(self.business.get_absolute_url())
         self.assertContains(response, 'name="consent_service"')
         self.assertContains(response, 'name="consent_marketing"')
-        self.assertContains(response, 'name="phone"')
         self.assertContains(response, "STOP")
-        self.assertContains(response, "required checked")
+        self.assertFalse(ContactWhatsApp.objects.exists())
+        self.assertFalse(BusinessWhatsAppContact.objects.exists())
 
     def test_whatsapp_consent_is_saved_and_redirects_to_the_existing_target(self):
-        profile = self.client.get(
-            reverse("business:public_profile", kwargs={"public_slug": self.business.public_slug})
-        )
-        existing_target = profile.context["whatsapp_url"]
         response = self.client.post(
             reverse("business:whatsapp_consent", kwargs={"public_slug": self.business.public_slug}),
             {
@@ -256,7 +256,10 @@ class BusinessCampaignTests(TestCase):
         )
 
         contact = ContactWhatsApp.objects.get(numero="+237699000001")
-        self.assertRedirects(response, existing_target, fetch_redirect_response=False)
+        self.assertEqual(response.status_code, 302)
+        destination = urlsplit(response["Location"])
+        self.assertEqual((destination.hostname, destination.path), ("wa.me", "/237687156257"))
+        self.assertIn(self.business.get_absolute_url(), parse_qs(destination.query)["text"][0])
         self.assertTrue(contact.consent_service)
         self.assertTrue(contact.consent_marketing)
         self.assertEqual(contact.consent_entity, self.business)
@@ -912,7 +915,7 @@ class BusinessCampaignTests(TestCase):
 
     def activate_paid_plan(self, business=None):
         business = business or self.business
-        business.plan = BusinessProfile.Plan.PRO
+        business.plan = BusinessProfile.Plan.BUSINESS
         business.subscription_expires_at = timezone.now() + timezone.timedelta(days=30)
         business.save(update_fields=["plan", "subscription_expires_at", "updated_at"])
         return business
@@ -1022,6 +1025,7 @@ class BusinessCampaignTests(TestCase):
                     "meta_template": "promo_locale|fr",
                     "meta_params": '["{{prenom}}"]',
                     "consent_attestation": "on",
+                    "contact_ids": list(self.business.whatsapp_contacts.order_by("pk").values_list("pk", flat=True)[:250]),
                 },
             )
         campaign = Campagne.objects.get(business=self.business)

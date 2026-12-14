@@ -1,5 +1,5 @@
 <div class="wa-operations-actions">
-  <a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ contact.pk }}#conversation">Ouvrir la conversation</a>
+  <a class="wa-campaigns-button" href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ contact.pk }}{% if selected != 'paiements' %}&amp;case={{ case.pk }}{% endif %}#conversation">Ouvrir la conversation</a>
   <form method="post" action="{% url 'whatsapp_commerce:follow_up_close' business.pk selected case.pk %}">
     {% csrf_token %}
     <button type="submit" class="wa-campaigns-button wa-campaigns-button-outline">Marquer comme traité</button>

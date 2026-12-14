@@ -25,7 +25,7 @@ class ConfigTests(TestCase):
         self.assertTrue(hasattr(settings, 'WHATSAPP_BUSINESS_ID'))
 
 
-@override_settings(WHATSAPP_WABA_ID='456', WHATSAPP_BUSINESS_ID='')
+@override_settings(WHATSAPP_WABA_ID='456', WHATSAPP_BUSINESS_ID='', WHATSAPP_PHONE_ID='123', WHATSAPP_TOKEN='test-token')
 class CatalogTests(TestCase):
     def setUp(self):
         cache.clear()

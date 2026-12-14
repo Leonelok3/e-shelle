@@ -152,5 +152,5 @@ class BusinessAgentsTests(TestCase):
 
     def test_home_describes_the_whatsapp_business_offer(self):
         response = self.client.get("/")
-        self.assertContains(response, "Fais découvrir ton entreprise en ligne et <em>vends sur WhatsApp.</em>")
-        self.assertContains(response, "préparer des commandes ou proposer des créneaux")
+        self.assertContains(response, f'data-cta="agent-seller" href="{reverse("whatsapp_seller_landing")}"')
+        self.assertContains(response, "Une demande de commande ou un créneau selon les outils connectés.")

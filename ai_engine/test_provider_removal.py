@@ -141,8 +141,10 @@ class ProviderMigrationTests(SimpleTestCase):
     def test_commercial_agent_keeps_local_fallback(self, provider):
         from commercial_agent.services import CommercialAgentService
         prospect = NS(module='services', plan_recommande='starter', responsable='Amina',
-                      nom='Test', ville='Douala')
-        self.assertIn('Amina', CommercialAgentService.generate_message(prospect))
+                      nom='Test', ville='Douala', score=35)
+        with patch('commercial_agent.services.active_plan_price', return_value=15000):
+            self.assertIn('Amina', CommercialAgentService.generate_message(prospect))
+        provider.assert_called_once()
 
     @patch('ai_engine.services.llm_service.call_llm')
     def test_math_commands_preserve_generated_records(self, provider):

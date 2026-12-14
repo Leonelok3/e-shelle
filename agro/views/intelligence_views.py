@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from decimal import Decimal
 
 from django.contrib import messages
@@ -6,6 +8,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.formats import number_format
 
 from business.locations import market_country_filter
 
@@ -31,15 +34,15 @@ AGENTS_IA = [
         'key': 'maladies',
         'nom': 'Maladies & photos',
         'icone': 'bi-camera',
-        'description': 'Analyse indicative de feuilles, fruits et tiges a partir de photos.',
+        'description': 'Décrivez les symptômes observés pour préparer une vérification avec un technicien.',
         'exemple': 'Cette feuille de plantain est tachee, que faire ?',
     },
     {
         'key': 'marche',
         'nom': 'Agent marche',
         'icone': 'bi-graph-up-arrow',
-        'description': 'Prix locaux, villes prioritaires, opportunites de vente et alertes.',
-        'exemple': 'Ou vendre mon mais aujourd hui au meilleur prix ?',
+        'description': 'Retrouvez un prix de marché relevé pour le produit et la ville que vous indiquez.',
+        'exemple': 'Quel est le prix du maïs à Douala ?',
     },
     {
         'key': 'finance',
@@ -51,27 +54,47 @@ AGENTS_IA = [
 ]
 
 
+def _market_text(value):
+    return ''.join(char for char in unicodedata.normalize('NFKD', value.casefold()) if not unicodedata.combining(char))
+
+
+def _market_reply(question):
+    words = _market_text(question)
+    records = PrixMarche.objects.filter(date_releve__lte=timezone.localdate())
+    filters = {}
+    for field in ('produit', 'ville'):
+        labels = records.order_by(field).values_list(field, flat=True).distinct()
+        matches = [label for label in labels if label and re.search(r'(?<!\w)' + re.escape(_market_text(label)) + r'(?!\w)', words)]
+        if matches:
+            filters[field] = max(matches, key=len)
+    if len(filters) < 2:
+        return "Indiquez un produit et une ville présents dans les relevés de marché pour retrouver un prix daté."
+    record = records.filter(**filters).order_by('-date_releve', '-pk').first()
+    if record is None:
+        return f"Aucun relevé ne permet de confirmer le prix de {filters['produit']} à {filters['ville']}."
+    price = number_format(record.prix_moyen, decimal_pos=2, force_grouping=True)
+    return (
+        f"Dernier relevé pour {record.produit} à {record.ville}, le {record.date_releve:%d/%m/%Y}. "
+        f"Prix moyen relevé {price} FCFA/{record.unite}. Confirmez le prix du jour avant de vendre."
+    )
+
+
 def _reponse_agent(agent_type, question):
     texte = question.lower()
     if agent_type == 'maladies':
         culture = 'manioc' if 'manioc' in texte else 'plantain' if 'plantain' in texte else 'culture'
         return (
-            f"Diagnostic indicatif pour {culture}: isolez les plants les plus atteints, "
-            "retirez les feuilles tres abimees, evitez l exces d eau et prenez une photo nette "
-            "du dessus et du dessous des feuilles. Consultez un technicien agricole si les taches "
-            "progressent en 48 a 72 heures."
+            f"Pour décrire les symptômes de votre {culture}, précisez depuis quand ils sont visibles, "
+            "quelles parties de la plante sont touchées et si plusieurs plants sont concernés. "
+            "Un technicien agricole pourra examiner ces éléments et confirmer la cause."
         )
     if agent_type == 'marche':
-        return (
-            "A Douala et Yaounde, les meilleurs prix se negocient souvent tot le matin sur les "
-            "marches de gros. Comparez Bafoussam si vous avez du plantain ou du mais, et regroupez "
-            "le transport pour ameliorer votre marge."
-        )
+        return _market_reply(question)
     if agent_type == 'finance':
         return (
-            "Commencez avec un petit credit remboursable sur 4 a 8 semaines. Gardez au moins 30% "
-            "de vos ventes prevues pour le transport, les pertes et les frais Mobile Money avant "
-            "de fixer votre mensualite."
+            "Pour estimer le montant disponible, partez des ventes effectivement encaissées. "
+            "Soustrayez les achats, le transport, les pertes, les frais de paiement et les remboursements en cours. "
+            "Comparez ce solde aux échéances du crédit sur les mêmes dates."
         )
     return (
         "Pour le manioc, le mais ou le plantain, verifiez d abord l humidite du sol, la couleur "
@@ -98,6 +121,9 @@ def assistant_ia_agro(request):
     if request.method == 'POST':
         agent_type = request.POST.get('agent_type', 'agricole')
         question = request.POST.get('question', '').strip()
+        if agent_type not in dict(QuestionAgentIA.AGENT_CHOICES):
+            messages.error(request, "Choisissez un assistant agricole dans la liste.")
+            return redirect('agro:assistant_ia')
         if not question:
             messages.error(request, "Posez une question a l'agent IA.")
             return redirect('agro:assistant_ia')

@@ -181,12 +181,19 @@ class ChatAPIView(LoginRequiredMixin, View):
 
         # Parse du body
         try:
-            data    = json.loads(request.body)
-            message = data.get("message", "").strip()
-            conv_id = data.get("conversation_id")
-        except (json.JSONDecodeError, ValueError):
+            data = json.loads(request.body)
+        except (UnicodeDecodeError, ValueError):
+            data = None
+        if not isinstance(data, dict) or not isinstance(data.get("message"), str):
             return JsonResponse({"error": "Format de requête invalide."}, status=400)
 
+        message = data["message"].strip()
+        conv_id = data.get("conversation_id")
+        if conv_id not in (None, ""):
+            digits = str(conv_id)
+            if not (digits.isascii() and digits.isdecimal() and len(digits) <= 19 and 0 < int(digits) < 2**63):
+                return JsonResponse({"error": "Identifiant de conversation invalide."}, status=400)
+            conv_id = int(digits)
         if not message:
             return JsonResponse({"error": "Message vide."}, status=400)
 
@@ -252,12 +259,16 @@ class ChatAPIView(LoginRequiredMixin, View):
             yield f"data: {json.dumps({'type': 'chunk', 'text': chunk})}\n\n"
 
         reply = "".join(chunks)
-        if reply:
-            AIMessage.objects.create(conversation=conv, role="assistant", content=reply, message_type="text")
-            quota_service.increment_usage(user, "message")
+        if not reply.strip():
+            raise RuntimeError("Empty assistant response")
+        AIMessage.objects.create(conversation=conv, role="assistant", content=reply, message_type="text")
+        quota_service.increment_usage(user, "message")
+        try:
             memory = MemoryService()
             memory.update_memory_from_message(user, message, reply)
             memory.summarize_if_needed(user)
+        except Exception as exc:
+            logger.warning("Assistant memory update failed (%s)", type(exc).__name__)
 
     def _get_or_create_conversation(self, user, conv_id, first_message: str, *, wants_image=False):
         """Récupère ou crée une conversation."""

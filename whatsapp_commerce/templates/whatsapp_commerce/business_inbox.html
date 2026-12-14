@@ -70,6 +70,42 @@
           </section>
         {% endif %}
 
+        {% if handoff_brief %}
+          <section class="wa-inbox__brief" aria-labelledby="wa-handoff-title">
+            <h4 id="wa-handoff-title">Fiche de reprise</h4>
+            {% if handoff_brief.subject %}<p class="wa-inbox__brief-subject">{{ handoff_brief.subject }}</p>{% endif %}
+            <div class="wa-inbox__brief-action">
+              <p><strong>Prochaine action</strong> · {{ handoff_brief.action }}</p>
+              {% if handoff_brief.call_number %}
+                <a href="tel:{{ handoff_brief.call_number }}">Appeler le client</a>
+              {% elif handoff_brief.draft and reply_window_open and connection.status == 'active' %}
+                <button id="wa-use-draft" class="wa-inbox__button wa-inbox__button--secondary" type="button" hidden>Insérer le brouillon</button>
+              {% endif %}
+            </div>
+            {% if handoff_brief.case.follow_up_channel or handoff_brief.case.booking_help %}
+              <p>
+                {% if handoff_brief.case.follow_up_channel %}{{ handoff_brief.case.get_follow_up_channel_display }}{% endif %}
+                {% if handoff_brief.case.follow_up_channel and handoff_brief.case.booking_help %} · {% endif %}
+                {% if handoff_brief.case.booking_help %}{{ handoff_brief.case.get_booking_help_display }}{% endif %}
+              </p>
+            {% endif %}
+            <details>
+              <summary>Messages du client</summary>
+              <ul>
+                {% for item in handoff_brief.messages %}
+                  {% if item.body %}<li>{{ item.body|truncatechars:250 }}</li>{% endif %}
+                {% endfor %}
+              </ul>
+            </details>
+            {% if handoff_brief.draft and reply_window_open and connection.status == 'active' %}
+              <details>
+                <summary>Lire le brouillon avant envoi</summary>
+                <p id="wa-handoff-draft">{{ handoff_brief.draft }}</p>
+              </details>
+            {% endif %}
+          </section>
+        {% endif %}
+
         <section class="wa-inbox__history" aria-labelledby="wa-messages-title">
           <h4 id="wa-messages-title">Messages</h4>
           <div class="wa-inbox__messages" role="region" aria-labelledby="wa-messages-title" tabindex="0">
@@ -97,6 +133,7 @@
             {% csrf_token %}
             <label for="reply-body">Réponse directe</label>
             <textarea id="reply-body" name="body" maxlength="4096" required rows="3" placeholder="Écris ta réponse…"></textarea>
+            {% if handoff_brief.draft %}<output id="wa-draft-status" aria-live="polite"></output>{% endif %}
             <button class="wa-inbox__button" type="submit">Envoyer la réponse</button>
           </form>
         {% elif selected_contact.last_inbound_at %}

@@ -780,14 +780,14 @@ def immigration_coach_api(request):
     if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
         
+    from ai_engine.coach_input import parse_coach_input
+
     try:
-        import json
-        data = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-        
-    user_message = (data.get("message") or "").strip()
-    history = data.get("history") or []
+        data = parse_coach_input(request.body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    user_message, history = data["message"], data["history"]
     
     if not user_message:
         return JsonResponse({"error": "Empty message"}, status=400)
@@ -861,15 +861,18 @@ def interview_simulation_api(request):
     if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
         
+    from ai_engine.coach_input import parse_coach_input
+
     try:
-        import json
-        data = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-        
-    user_message = (data.get("message") or "").strip()
-    history = data.get("history") or []
-    sector = (data.get("sector") or "Général").strip()
+        data = parse_coach_input(request.body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    user_message, history = data["message"], data["history"]
+    sector = data.get("sector") or "Général"
+    if not isinstance(sector, str):
+        return JsonResponse({"error": "Invalid sector"}, status=400)
+    sector = sector.strip()[:150] or "Général"
     
     if not user_message and len(history) > 0:
         return JsonResponse({"error": "Empty message"}, status=400)

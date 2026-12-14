@@ -73,6 +73,28 @@ class ChatImageTests(TestCase):
         self.assertEqual(AIQuota.objects.get(user=self.user).messages_used, 0)
         self.assertFalse(AIMessage.objects.filter(role="assistant").exists())
 
+    def test_invalid_chat_payload_does_not_create_a_conversation(self):
+        for body in ('[]', '{"message": 123}', '{"message": "Bonjour", "conversation_id": "incorrect"}'):
+            with self.subTest(body=body):
+                response = self.client.post(reverse("eshelle_ai:api_chat"), body, content_type="application/json")
+                self.assertEqual(response.status_code, 400)
+        self.assertFalse(AIConversation.objects.exists())
+
+    @patch.object(EshelleAIService, "chat_stream", return_value=iter(()))
+    def test_empty_chat_stream_reports_a_retry_without_charging(self, chat):
+        events = self.send("Bonjour")
+        self.assertEqual([event["type"] for event in events], ["meta", "error", "done"])
+        self.assertEqual(AIQuota.objects.get(user=self.user).messages_used, 0)
+        self.assertFalse(AIMessage.objects.filter(role="assistant").exists())
+
+    @patch("e_shelle_ai.views.MemoryService", side_effect=RuntimeError("Mémoire indisponible"))
+    @patch.object(EshelleAIService, "chat_stream", return_value=iter(("Bonjour !",)))
+    def test_memory_failure_keeps_the_delivered_answer(self, chat, memory):
+        events = self.send("Bonjour")
+        self.assertEqual([event["type"] for event in events], ["meta", "chunk", "done"])
+        self.assertEqual(AIMessage.objects.get(role="assistant").content, "Bonjour !")
+        self.assertEqual(AIQuota.objects.get(user=self.user).messages_used, 1)
+
 
 class ImageStorageTests(SimpleTestCase):
     def test_openai_image_is_saved_from_base64(self):

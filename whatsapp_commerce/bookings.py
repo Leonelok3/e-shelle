@@ -13,6 +13,7 @@ from salonhub.bookings.models import Appointment
 from salonhub.bookings.utils import get_available_slots
 from salonhub.salons.models import Salon, Service
 
+from .customer_support import booking_intake_reply
 from .follow_ups import close_booking_cases
 from .models import BusinessWhatsAppBooking, BusinessWhatsAppReplyJob
 
@@ -169,15 +170,15 @@ def booking_reply(activation, contact, body, *, typed=True, listing=None, estate
         return None
     if not activation.booking_service_id:
         if estate and listing:
-            return BookingHandoff("L’agence peut te proposer un créneau pour cette visite.", Help.NO_AGENDA, listing.pk)
+            return BookingHandoff(booking_intake_reply(body), Help.NO_AGENDA, listing.pk)
+        if not estate:
+            return BookingHandoff(booking_intake_reply(body), Help.NO_AGENDA)
         return None
     service = owner_services(contact.business.owner_id).select_related("salon").filter(
         pk=activation.booking_service_id,
     ).first()
     if service is None:
-        return BookingHandoff(
-            "L’équipe peut te proposer un créneau.", Help.NO_AGENDA, getattr(listing, "pk", None),
-        )
+        return BookingHandoff(booking_intake_reply(body), Help.NO_AGENDA, getattr(listing, "pk", None))
     command = COMMAND.fullmatch(body.strip()) if typed else None
     if estate and listing is None and (command is None or not command["ref"]):
         return "Choisis d’abord le bien à visiter en envoyant BIEN suivi de sa référence."
@@ -191,7 +192,7 @@ def booking_reply(activation, contact, body, *, typed=True, listing=None, estate
         if item.item_type == BusinessCatalogItem.ItemType.SERVICE:
             matched_service = catalogue_booking_service(activation, contact, item)
             if matched_service is None:
-                return BookingHandoff("L’équipe peut te proposer un créneau pour ce service.", Help.NO_AGENDA)
+                return BookingHandoff(booking_intake_reply(body), Help.NO_AGENDA)
             service = matched_service
             source_click = offer_click
     if unsuitable:

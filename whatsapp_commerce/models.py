@@ -448,6 +448,10 @@ class BusinessWhatsAppReplyJob(models.Model):
 		SLOT_TAKEN = "slot_taken", "Le créneau demandé est indisponible"
 		NO_AGENDA = "no_agenda", "L’équipe doit proposer un créneau"
 
+	class FollowUpChannel(models.TextChoices):
+		WHATSAPP = "whatsapp", "Par écrit sur WhatsApp"
+		PHONE = "phone", "Par téléphone"
+
 	message = models.OneToOneField(
 		BusinessWhatsAppMessage, on_delete=models.CASCADE, related_name="reply_job",
 	)
@@ -456,6 +460,7 @@ class BusinessWhatsAppReplyJob(models.Model):
 	activation_code = models.CharField(max_length=16, blank=True)
 	status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
 	booking_help = models.CharField(max_length=16, choices=BookingHelp.choices, blank=True, default="")
+	follow_up_channel = models.CharField(max_length=8, choices=FollowUpChannel.choices, blank=True, default="", db_default="")
 	follow_up_item = models.ForeignKey("business.BusinessCatalogItem", null=True, blank=True, on_delete=models.SET_NULL)
 	follow_up_order = models.ForeignKey("WhatsAppDraftOrder", null=True, blank=True, on_delete=models.SET_NULL)
 	follow_up_property = models.ForeignKey("immobilier_cameroun.Bien", null=True, blank=True, on_delete=models.SET_NULL)

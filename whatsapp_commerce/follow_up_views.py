@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404
@@ -11,7 +13,10 @@ from salonhub.bookings.models import Appointment
 from .checkout import payment_status
 from .entitlements import require_whatsapp_entitlement
 from .follow_ups import booking_cases, payment_cases, review_cases
-from .models import BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob, WhatsAppDraftOrder, WhatsAppQuote
+from .models import (
+    BusinessWhatsAppBooking, BusinessWhatsAppConnection, BusinessWhatsAppMessage, BusinessWhatsAppReplyJob,
+    WhatsAppDraftOrder, WhatsAppQuote,
+)
 from .order_operations import orders_for_business, paid_orders
 from .quote_reminders import due_reminders
 from .views import _owned_business
@@ -103,6 +108,16 @@ def follow_up_list(request, business_id):
         for order in page:
             payment = getattr(order, "payment_transaction", None)
             order.payment_display = payment_status(payment) if payment else "Transaction à vérifier"
+    else:
+        for case in page:
+            related = case.message.contact.messages.filter(
+                direction=BusinessWhatsAppMessage.Direction.INBOUND, is_activation_test=False,
+                message_type__in=("text", "interactive", "button", "audio"),
+                created_at__gte=case.message.created_at - timedelta(hours=24),
+            ).exclude(body="")
+            before = related.filter(pk__lt=case.message_id).order_by("-pk").values_list("body", flat=True)[:3]
+            after = related.filter(pk__gt=case.message_id).order_by("-pk").values_list("body", flat=True)[:4]
+            case.customer_details = [*reversed(before), case.message.body, *reversed(after)]
     return render(request, "whatsapp_commerce/follow_ups.html", {
         "business": business, "tabs": tabs, "selected": selected, "page": page,
     })

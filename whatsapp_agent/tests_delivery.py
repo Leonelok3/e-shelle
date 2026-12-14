@@ -11,6 +11,7 @@ from .models import Campagne, MessageEnvoi, WhatsAppTestSend, WhatsAppWebhookHea
 from .services import WhatsAppService
 
 
+@override_settings(WHATSAPP_APP_SECRET="test-secret")
 class DeliveryTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="tester", first_name="Leonel", is_staff=True)
@@ -76,6 +77,8 @@ class DeliveryTests(TestCase):
         )
         self.assertNotIn("pret", status_values)
 
+    @override_settings(WHATSAPP_DRY_RUN=False, WHATSAPP_TOKEN="test-token", WHATSAPP_PHONE_ID="123",
+                       WHATSAPP_API_URL="https://graph.facebook.com/v23.0/123/messages")
     @patch("whatsapp_agent.services.requests.post")
     def test_hello_world_uses_english_and_no_body_parameters(self, post):
         post.return_value.status_code = 200
@@ -86,6 +89,7 @@ class DeliveryTests(TestCase):
         self.assertEqual(payload["to"], "237699000002")
         self.assertEqual(payload["template"], {"name": "hello_world", "language": {"code": "en_US"}})
 
+    @override_settings(WHATSAPP_DRY_RUN=False)
     @patch("whatsapp_agent.services.WhatsAppService.envoyer_message")
     def test_campaign_template_is_not_prefixed_with_free_text(self, send):
         send.return_value = {"success": True, "message_id": "wamid.test", "erreur": ""}
@@ -153,6 +157,8 @@ class DeliveryTests(TestCase):
     def test_unsigned_receipt_is_rejected(self):
         self.assertEqual(self.webhook("delivered", signature=False).status_code, 403)
 
+    @override_settings(WHATSAPP_DRY_RUN=False, WHATSAPP_TOKEN="test-token", WHATSAPP_PHONE_ID="123",
+                       WHATSAPP_API_URL="https://graph.facebook.com/v23.0/123/messages")
     @patch("whatsapp_agent.services.requests.post")
     def test_meta_rejection_is_not_success(self, post):
         post.return_value.status_code = 400

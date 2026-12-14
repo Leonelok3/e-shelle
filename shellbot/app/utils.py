@@ -18,11 +18,11 @@ def meta_phone(number: str) -> str:
 
 
 def detect_language(text: str, default="fr") -> str:
-    t = f" {text.lower()} "
-    english = [" hello ", " hi ", " quote ", " appointment ", " price ", " need ", " thanks ", " service "]
-    french = [" bonjour ", " salut ", " devis ", " rendez-vous ", " prix ", " besoin ", " merci ", " service "]
-    en_score = sum(1 for token in english if token in t)
-    fr_score = sum(1 for token in french if token in t)
+    words = set(re.findall(r"[\w-]+", text.casefold()))
+    english = {"hello", "hi", "quote", "appointment", "price", "need", "thanks", "service"}
+    french = {"bonjour", "salut", "devis", "rendez-vous", "prix", "besoin", "merci", "service"}
+    en_score = len(words & english)
+    fr_score = len(words & french)
     if en_score > fr_score:
         return "en"
     if fr_score > en_score:

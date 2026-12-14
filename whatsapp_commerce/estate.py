@@ -84,13 +84,13 @@ def _search_updates(text, inventory):
     return updates
 
 
-def _price(bien):
+def property_price_label(bien):
     return f"{bien.prix_formate} · {bien.get_periode_prix_display()}"
 
 
 def _details(bien):
     equipment = ", ".join(item.get_nom_display() for item in bien.equipements.all()[:8])
-    facts = [f"{bien.get_type_transaction_display()} · {_price(bien)}", f"{bien.quartier}, {bien.ville}"]
+    facts = [f"{bien.get_type_transaction_display()} · {property_price_label(bien)}", f"{bien.quartier}, {bien.ville}"]
     if bien.nombre_chambres:
         facts.append(f"{bien.nombre_chambres} chambre(s)")
     if bien.surface:
@@ -104,15 +104,20 @@ def _details(bien):
     )
 
 
-def _results(inventory):
+def _results(inventory, *, activation_test=False):
     matches = list(inventory[:3])
     if not matches:
         return "Aucun bien disponible ne correspond à ces critères dans cette agence. Écris NOUVELLE RECHERCHE pour repartir de zéro."
     lines = [
-        f"BIEN {item.pk} · {item.titre} · {item.quartier}, {item.ville} · {_price(item)}"
+        f"BIEN {item.pk} · {item.titre} · {item.quartier}, {item.ville} · {property_price_label(item)}"
         for item in matches
     ]
-    return "Biens disponibles dans cette agence :\n" + "\n".join(lines) + "\nÉcris BIEN suivi de la référence pour voir les détails, ou précise la ville, le type et ton budget."
+    if activation_test:
+        lines = [f"{line}\nPhotos et fiche : {property_url(item)}" for line, item in zip(lines, matches)]
+        follow_up = "\nCe test guidé envoie une seule réponse."
+    else:
+        follow_up = "\nÉcris BIEN suivi de la référence pour voir les détails, ou précise la ville, le type et ton budget."
+    return "Biens disponibles dans cette agence :\n" + "\n".join(lines) + follow_up
 
 
 def _remember(contact, *, filters, selected=None):
@@ -122,7 +127,7 @@ def _remember(contact, *, filters, selected=None):
 
 
 def estate_preview(business):
-    return _results(public_agency_properties(business))
+    return _results(public_agency_properties(business), activation_test=True)
 
 
 def estate_reply(activation, contact, body, *, typed, offer_click=None, reply_message_id=None):
@@ -153,6 +158,14 @@ def estate_reply(activation, contact, body, *, typed, offer_click=None, reply_me
         return reply if reply is not None else ""
     if selected and DETAIL.search(text):
         return _details(selected)
+    if re.search(r"\bphotos?\b", text):
+        candidates = inventory.filter(**filters)
+        matches = list(candidates[:2])
+        if len(matches) == 1:
+            selected = matches[0]
+            _remember(contact, filters=filters, selected=selected)
+            return _details(selected)
+        return _results(candidates)
     updates = _search_updates(text, inventory)
     if updates:
         filters = {**filters, **updates}

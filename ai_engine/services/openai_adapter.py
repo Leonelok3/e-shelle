@@ -21,12 +21,16 @@ def _client():
     return OpenAI(api_key=api_key, timeout=30.0, max_retries=0)
 
 
-def call_openai(system_prompt: str, user_prompt: str, *, temperature: float = 0.4, max_tokens: int = 2500, usage=None) -> str:
+def call_openai(
+    system_prompt: str, user_prompt: str, *, temperature: float = 0.4,
+    max_tokens: int = 2500, usage=None, json_object: bool = False,
+) -> str:
     client = _client()
     if not client:
         raise RuntimeError("OPENAI_API_KEY n'est pas configurée.")
 
     model = getattr(settings, "OPENAI_CHAT_MODEL", "gpt-4o")
+    options = {"response_format": {"type": "json_object"}} if json_object else {}
     response = client.chat.completions.create(
         model=model,
         messages=[
@@ -35,6 +39,7 @@ def call_openai(system_prompt: str, user_prompt: str, *, temperature: float = 0.
         ],
         temperature=temperature,
         max_tokens=max_tokens,
+        **options,
     )
     if usage is not None:
         usage.update(model=response.model or model,

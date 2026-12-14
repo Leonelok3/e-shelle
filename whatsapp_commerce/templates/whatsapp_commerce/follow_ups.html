@@ -73,8 +73,14 @@
                     {% if case.follow_up_appointment_id %}<small>RDV {{ case.follow_up_appointment_id }}</small>{% endif %}
                   </div>
                 {% endif %}
-                {% if case.message.body %}<blockquote class="wa-follow-up-quote">{{ case.message.body|truncatechars:320 }}</blockquote>{% endif %}
-                <p>{% if case.booking_help %}Propose un créneau au client dans sa conversation.{% else %}Ouvre la conversation pour répondre au client.{% endif %}</p>
+                {% if case.follow_up_channel %}<p><strong>Canal demandé</strong> · {{ case.get_follow_up_channel_display }}</p>{% endif %}
+                {% if case.customer_details %}
+                  <strong>Messages du client</strong>
+                  <blockquote class="wa-follow-up-quote">
+                    {% for detail in case.customer_details %}{% if detail %}<div>{{ detail|truncatechars:320 }}</div>{% endif %}{% endfor %}
+                  </blockquote>
+                {% endif %}
+                <p>{% if case.follow_up_channel == 'phone' %}Consulte les détails et rappelle le client au numéro de sa conversation.{% elif case.booking_help %}Propose un créneau au client dans sa conversation.{% else %}Ouvre la conversation pour répondre au client par écrit.{% endif %}</p>
                 {% include 'whatsapp_commerce/follow_up_actions.html' with contact=case.message.contact %}
               {% endif %}
             </article>

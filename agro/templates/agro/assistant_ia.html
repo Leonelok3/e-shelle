@@ -5,7 +5,7 @@
   <div class="row g-4">
     <div class="col-lg-4">
       <h1 class="h3 fw-bold">Assistant IA agricole</h1>
-      <p class="text-muted">Choisissez un agent, posez une question et ajoutez une photo si utile.</p>
+      <p class="text-muted">Choisissez un assistant et décrivez votre question.</p>
 
       <div class="row g-3">
         {% for agent in agents %}
@@ -35,8 +35,9 @@
               </select>
             </div>
             <div class="col-md-7">
-              <label class="form-label fw-semibold">Photo feuille/fruit/tige</label>
-              <input type="file" name="image" class="form-control" accept="image/*">
+              <label class="form-label fw-semibold" for="agro-question-image">Photo à joindre au dossier (facultatif)</label>
+              <input id="agro-question-image" type="file" name="image" class="form-control" accept="image/*" aria-describedby="agro-image-note">
+              <p id="agro-image-note" class="form-text">L’assistant répond à partir de votre description écrite.</p>
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold">Votre question</label>
@@ -44,7 +45,7 @@
             </div>
             <div class="col-12">
               <div class="alert alert-warning small mb-0">
-                Diagnostic indicatif, consultez un technicien agricole si possible.
+                Pour identifier une maladie, faites examiner la plante par un technicien agricole.
               </div>
             </div>
             <div class="col-12">
