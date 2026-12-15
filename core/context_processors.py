@@ -1,4 +1,6 @@
 from django.conf import settings
+from core.branding import CANADA_PHONE
+from core.whatsapp import whatsapp_url
 
 
 def eshelle_public_urls(request):
@@ -11,6 +13,7 @@ def eshelle_public_urls(request):
         "LANGUES_PUBLIC_URL": getattr(settings, "LANGUES_PUBLIC_URL", "/langues/"),
         "ANGLAIS_PUBLIC_URL": getattr(settings, "ANGLAIS_PUBLIC_URL", "/anglais/"),
         "ALLEMAND_PUBLIC_URL": getattr(settings, "ALLEMAND_PUBLIC_URL", "/allemand/"),
+        "GERMANY_IMMIGRATION_WHATSAPP_URL": whatsapp_url("Immigration Allemagne", number=CANADA_PHONE),
         "ITALIEN_PUBLIC_URL": getattr(settings, "ITALIEN_PUBLIC_URL", "/italien/"),
         "PREP_PUBLIC_URL": getattr(settings, "PREP_PUBLIC_URL", "/prep/"),
         "IMMOBILIER_PUBLIC_URL": getattr(settings, "IMMOBILIER_PUBLIC_URL", "/immobilier/"),

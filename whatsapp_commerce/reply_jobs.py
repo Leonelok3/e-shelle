@@ -158,6 +158,13 @@ def _respond(job):
             send_business_reply(contact, reply, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk, require_agent_enabled=True)
             return Status.REVIEW if review else Status.SENT
 
+    if getattr(settings, "IMMIGRATION97_WHATSAPP_AGENT_ENABLED", False):
+        from .immigration_agent import respond_to_immigration
+
+        status = respond_to_immigration(job, connection, contact)
+        if status is not None:
+            return status
+
     if is_estate_agency(contact.business):
         activation = BusinessWhatsAppActivation.objects.filter(connection=connection).first()
         return _respond_with_scope(job, activation, connection, contact) if activation else Status.SKIPPED

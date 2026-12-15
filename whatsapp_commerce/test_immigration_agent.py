@@ -1,0 +1,231 @@
+import hashlib
+import hmac
+import json
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from business.models import BusinessProfile
+from germany_opportunities.models import AusbildungOffer, ScholarshipOpportunity
+from jobs.models import CanadaJobOffer, CanadaScholarship
+from .immigration_agent import IMMIGRATION_BUSINESS_ID, STATE_EVENT, is_immigration_inbox
+from .immigration_opportunities import _agency_jobs
+from .models import BusinessWhatsAppAudit, BusinessWhatsAppConnection, BusinessWhatsAppReplyJob
+from .reply_jobs import process_reply_job
+
+
+@override_settings(
+    IMMIGRATION97_WHATSAPP_AGENT_ENABLED=True, WHATSAPP_COMMERCE_AI_ENABLED=True,
+    IMMIGRATION97_WHATSAPP_PILOT_PHONE="+237699000068", IMMIGRATION97_WHATSAPP_PUBLIC_ENABLED=False,
+    WHATSAPP_APP_SECRET="signed-immigration-test", WHATSAPP_PHONE_ID="central-phone",
+)
+class ImmigrationWhatsAppTests(TestCase):
+    def setUp(self):
+        owner = get_user_model().objects.create_user(username="immigration-whatsapp")
+        self.business = BusinessProfile.objects.create(
+            pk=IMMIGRATION_BUSINESS_ID, owner=owner, name="Immigration97", public_slug="immigration-public-profile",
+            module=BusinessProfile.Module.SERVICES,
+            plan=BusinessProfile.Plan.BUSINESS, activation_status=BusinessProfile.ActivationStatus.ACTIVE,
+            subscription_expires_at=timezone.now() + timedelta(days=7), ai_credits=5,
+        )
+        self.connection = BusinessWhatsAppConnection.objects.create(
+            business=self.business, waba_id="imm-wa", phone_number_id="imm-id",
+            display_phone_number="+237 693 649 944", status=BusinessWhatsAppConnection.Status.ACTIVE,
+            agent_enabled=True, phone_registered=True, webhook_subscribed=True,
+        )
+        self.connection.set_access_token("test-immigration-token")
+        self.connection.save(update_fields=["access_token_encrypted"])
+        self.counter = 0
+
+    def receive(self, text, sender="237699000068", *, message_id=None, phone_id=None):
+        self.counter += 1
+        message_id = message_id or f"immigration-test-in-{self.counter}"
+        event = json.dumps({"object": "whatsapp_business_account", "entry": [{
+            "id": self.connection.waba_id, "changes": [{"field": "messages", "value": {
+                "metadata": {"phone_number_id": phone_id or self.connection.phone_number_id},
+                "messages": [{"id": message_id, "from": sender, "type": "text",
+                              "timestamp": str(int(timezone.now().timestamp())), "text": {"body": text}}],
+            }}],
+        }]}).encode()
+        signature = hmac.new(settings.WHATSAPP_APP_SECRET.encode(), event, hashlib.sha256).hexdigest()
+        response = self.client.post(reverse("whatsapp_agent:wa_webhook"), event, content_type="application/json",
+                                    HTTP_X_HUB_SIGNATURE_256=f"sha256={signature}")
+        self.assertEqual(response.status_code, 200)
+        return BusinessWhatsAppReplyJob.objects.filter(message__wa_message_id=message_id).first()
+
+    def reply(self, text, sender="237699000068"):
+        job = self.receive(text, sender)
+        self.assertIsNotNone(job)
+        with patch("whatsapp_commerce.inbox._request_meta", return_value={
+            "messages": [{"id": f"immigration-test-out-{self.counter}"}],
+        }) as meta:
+            self.assertTrue(process_reply_job(job.pk))
+            self.assertFalse(process_reply_job(job.pk))
+        job.refresh_from_db()
+        meta.assert_called_once()
+        self.assertEqual(meta.call_args.args[1], "imm-id/messages")
+        return job, meta.call_args.kwargs["payload"]["text"]["body"]
+
+    def test_signed_conversation_quiz_and_handoff_remain_on_the_exact_inbox(self):
+        self.assertIsNone(self.receive("Bonjour", phone_id="other-number"))
+        job, menu = self.reply("Immigration")
+        self.assertIn("Immigration97", menu)
+        self.assertEqual(job.status, job.Status.SENT)
+        self.assertEqual(self.receive("Immigration", message_id=job.message.wa_message_id).pk, job.pk)
+        self.assertIn("TCF Canada", self.reply("TCF")[1])
+        self.assertIn("Bonne réponse", self.reply("B")[1])
+        self.assertIn("SUIVANT", self.reply("A")[1])
+        self.assertIn("2/2", self.reply("Suivant")[1])
+        self.assertIn(reverse("preparation_tests:tcf_hub"), self.reply("COURS")[1])
+        other = self.receive("B", sender="237699000069")
+        with patch("whatsapp_commerce.reply_jobs._run_sales_agent", return_value=other.Status.SKIPPED) as existing:
+            self.assertTrue(process_reply_job(other.pk))
+        existing.assert_called_once()
+        self.assertIsNone(self.receive("STOP", sender="237699000069"))
+        self.assertIsNone(self.receive("TCF", sender="237699000069"))
+        job, message = self.reply("HUMAIN")
+        self.assertIn("équipe Immigration97", message)
+        self.assertEqual(job.status, job.Status.REVIEW)
+        self.assertEqual(job.follow_up_channel, job.FollowUpChannel.WHATSAPP)
+        self.assertTrue(job.message.contact.agent_paused)
+        self.assertIsNone(self.receive("Nouvelle question"))
+        self.assertFalse(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT, contact=None).exists())
+
+    @patch("whatsapp_commerce.immigration_agent.call_llm", return_value="On peut commencer par regarder le parcours études.")
+    def test_ai_sends_official_links_and_keeps_context_with_privacy_and_cost_limits(self, model):
+        _, answer = self.reply("Je souhaite étudier au Canada, quelles étapes suivre ?")
+        self.assertIn("https://www.canada.ca/", answer)
+        self.assertIn("parcours études", answer)
+        self.assertIn("Canada", self.reply("Et ensuite, par quoi commencer ?")[1])
+        self.assertIn("étudier au Canada", json.loads(model.call_args.args[1])["question_precedente"])
+        self.assertIn("confidentialité", self.reply("Mon numéro de passeport est AB1234567")[1])
+        self.assertIn("Source officielle", self.reply("Combien coûtent les frais ?")[1])
+        self.assertEqual(model.call_count, 2)
+
+        self.assertIn("Expression écrite", self.reply("Écrit IELTS")[1])
+        self.assertIn("parcours études", self.reply("Dear Sir, I would like to learn English at your centre in Canada.")[1])
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.ai_credits, 2)
+
+    def test_readiness_is_read_only_and_feature_flag_does_not_match_other_connections(self):
+        out = StringIO()
+        call_command("check_immigration_whatsapp", stdout=out)
+        self.assertIn("Connexion Immigration97 prête", out.getvalue())
+        self.assertTrue(is_immigration_inbox(self.connection))
+        self.connection.business_id = 59
+        self.assertFalse(is_immigration_inbox(self.connection))
+        self.connection.business_id = IMMIGRATION_BUSINESS_ID
+        self.connection.display_phone_number = "+237 687 156 257"
+        self.assertFalse(is_immigration_inbox(self.connection))
+        self.connection.save(update_fields=["display_phone_number"])
+        with self.assertRaisesMessage(CommandError, "ne confirme pas le numéro"):
+            call_command("check_immigration_whatsapp")
+
+    def test_property_requests_and_non_pilot_contacts_continue_in_existing_flow(self):
+        from .models import BusinessWhatsAppActivation
+
+        self.business.module = BusinessProfile.Module.IMMOBILIER
+        self.business.save(update_fields=["module"])
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, answer_hours=False)
+
+        def check_existing(text, sender="237699000068"):
+            job = self.receive(text, sender)
+            with patch("whatsapp_commerce.reply_jobs._respond_with_scope", return_value=job.Status.SKIPPED) as existing:
+                self.assertTrue(process_reply_job(job.pk))
+            existing.assert_called_once()
+
+        check_existing("Bonjour")
+        check_existing("TCF", sender="237699000069")
+        self.assertIn("TCF Canada", self.reply("TCF")[1])
+        check_existing("Je cherche un appartement à louer à Douala")
+        self.assertEqual(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT).first().action, "exit")
+        check_existing("Je peux visiter demain ?")
+        with override_settings(IMMIGRATION97_WHATSAPP_PILOT_PHONE="", IMMIGRATION97_WHATSAPP_PUBLIC_ENABLED=False):
+            check_existing("Immigration")
+        with override_settings(IMMIGRATION97_WHATSAPP_PILOT_PHONE="", IMMIGRATION97_WHATSAPP_PUBLIC_ENABLED=True):
+            self.assertIn("Bonjour", self.reply("Immigration", sender="237699000069")[1])
+
+    @patch("whatsapp_commerce.immigration_opportunities._agency_jobs")
+    def test_job_search_uses_live_catalogue_rows_and_distinguishes_employment_from_training(self, german_jobs):
+        today = timezone.localdate()
+        common = {"company": "Atelier public", "city": "Montréal", "province": "Québec"}
+        CanadaJobOffer.objects.create(ref_nr="live-1", title="Électricien de chantier", source_posted_date=today,
+                                     url_apply="https://www.jobbank.gc.ca/jobsearch/jobposting/11", **common)
+        CanadaJobOffer.objects.create(ref_nr="expired", title="Électricien poste expiré", deadline=(today - timedelta(days=1)).isoformat(),
+                                     url_apply="https://www.jobbank.gc.ca/jobsearch/jobposting/12", **common)
+        CanadaJobOffer.objects.create(ref_nr="other", title="Plombier de chantier", source_posted_date=today,
+                                     url_apply="https://www.jobbank.gc.ca/jobsearch/jobposting/13", **common)
+        training_offer = AusbildungOffer.objects.create(ref_nr="training-1", title="Elektroniker für Betriebstechnik",
+                                                 company="Werkstatt", city="Berlin", url_apply="https://www.arbeitsagentur.de/")
+        german_jobs.return_value = [("job-123", "Elektroniker Stelle", "Werkstatt", "Berlin", today)]
+
+        _, results = self.reply("Je suis électricien, il y a de nouvelles offres d’emploi au Canada ou en Allemagne ?")
+        self.assertIn("Électricien de chantier", results)
+        self.assertIn("Elektroniker Stelle", results)
+        self.assertIn("jobsuche/jobdetail/job-123", results)
+        self.assertNotIn("poste expiré", results)
+        self.assertNotIn("Plombier", results)
+        self.assertNotIn(reverse("germany_opportunities:offer_detail", args=[training_offer.pk]), results)
+        german_jobs.assert_called_once_with("Elektroniker")
+
+        _, training = self.reply("Offres Ausbildung électricien")
+        self.assertIn("formation en alternance", training)
+        self.assertIn(reverse("germany_opportunities:offer_detail", args=[training_offer.pk]), training)
+        self.assertNotIn("Elektroniker Stelle", training)
+        german_jobs.assert_called_once()
+
+    @patch("whatsapp_commerce.immigration_opportunities._agency_jobs", return_value=None)
+    def test_search_followup_remembers_the_trade_and_source_failure_has_an_official_fallback(self, german_jobs):
+        self.assertIn("Aucun résultat", self.reply("Emploi électricien au Canada")[1])
+        _, answer = self.reply("Et en Allemagne ?")
+        self.assertIn("électricien", answer)
+        self.assertIn("https://www.arbeitsagentur.de/jobsuche/", answer)
+        self.assertIn("pas pu confirmer des résultats", answer)
+        german_jobs.assert_called_once_with("Elektroniker")
+
+    @patch("whatsapp_commerce.immigration_opportunities.requests.get")
+    def test_employment_source_uses_the_job_filter_and_reuses_the_response(self, fetch):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        today = timezone.localdate()
+        fetch.return_value.status_code = 200
+        fetch.return_value.json.return_value = {"stellenangebote": [
+            {"referenznummer": "test-123", "stellenangebotsTitel": "Elektroniker", "arbeitgeber": {"name": "Werkstatt"},
+             "stellenlokationen": [{"adresse": {"ort": "Berlin"}}], "aktuelleVeroeffentlichungsdatum": today.isoformat()},
+            {"refnr": "training-456", "titel": "Ausbildung Elektroniker"},
+            {"refnr": "bad link", "titel": "Unzulässige Referenz"},
+        ]}
+        expected = [("test-123", "Elektroniker", "Werkstatt", "Berlin", today)]
+        self.assertEqual(_agency_jobs("Elektroniker"), expected)
+        self.assertEqual(_agency_jobs("Elektroniker"), expected)
+        fetch.assert_called_once()
+        self.assertEqual(fetch.call_args.kwargs["params"]["angebotsart"], 1)
+        self.assertFalse(fetch.call_args.kwargs["allow_redirects"])
+
+    def test_scholarships_and_project_links_come_from_existing_public_spaces(self):
+        today = timezone.localdate()
+        CanadaScholarship.objects.create(ref_nr="grant-ca", title="Bourse Canada ouverte", provider="Université",
+                                         deadline=(today + timedelta(days=1)).isoformat(), url_apply="https://example.org/grant-ca")
+        ScholarshipOpportunity.objects.create(title="Bourse Allemagne ouverte", provider="DAAD", level="master",
+                                              deadline=today + timedelta(days=1), url="https://example.org/grant-de")
+        self.assertIn("Bourse Canada ouverte", self.reply("Bourses au Canada")[1])
+        self.assertIn("Bourse Allemagne ouverte", self.reply("Bourses Allemagne")[1])
+        self.assertIn(reverse("canada_resume:dashboard"), self.reply("CV canadien")[1])
+        self.assertIn(reverse("lebenslauf:dashboard"), self.reply("CV allemand")[1])
+
+    def test_germany_public_support_points_to_the_immigration_number(self):
+        for route in ("allemagne_hub", "germany_opportunities:catalogue", "germanprep:home"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                self.assertContains(response, "https://wa.me/237693649944?text=Immigration%20Allemagne")
+        response = self.client.get(reverse("home"))
+        self.assertNotContains(response, "?text=Immigration%20Allemagne")

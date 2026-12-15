@@ -242,6 +242,11 @@ done
 for path in /agents-ia/ /chat/ /agro/assistant-ia/ /business/hebergement/ /pharma/offre/; do
     curl "${curl_options[@]}" "https://e-shelle.com$path?release=$candidate" -o /dev/null
 done
+curl "${curl_options[@]}" "https://e-shelle.com/allemagne/?release=$candidate" -o "$work/germany.html"
+if ! grep -Fq 'https://wa.me/237693649944?text=Immigration%20Allemagne' "$work/germany.html"; then
+    echo 'Le lien WhatsApp Immigration97 est absent de l’espace Allemagne.' >&2
+    exit 1
+fi
 for unit in "${services[@]}"; do
     systemctl is-active --quiet "$unit"
 done
