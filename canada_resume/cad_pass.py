@@ -11,6 +11,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import AppSubscription, PaymentHistory
+from core.branding import CANADA_PHONE
+from core.destination_pass import pass_context, remember_goal
+from core.whatsapp import whatsapp_url
 from payments.models import Transaction
 from payments.stripe_pass import StripePass, stripe_pass_webhook
 
@@ -35,7 +38,7 @@ def _intro_deadline():
         return None
 
 
-def _price(user):
+def pass_price(user):
     cutoff = _intro_deadline()
     if cutoff and timezone.localdate() <= cutoff:
         if not user.is_authenticated or not paid_passes(user).exists():
@@ -60,7 +63,9 @@ def pricing(request):
                 devise="XAF", statut="en_attente",
             ).values_list("payment_link", flat=True).first()
     return render(request, "canada_resume/journey/cad_pass.html", {
-        "price": _price(request.user), "regular": REGULAR, "checkout_available": OFFER.available,
+        **pass_context(request, OFFER),
+        "support_url": whatsapp_url("Bonjour, j’ai une question sur le Pass Canada de 30 jours avant de payer.", number=CANADA_PHONE),
+        "price": pass_price(request.user), "regular": REGULAR, "checkout_available": OFFER.available,
         "intro_deadline": _intro_deadline(), "ai_limit": settings.IMMIGRATION97_DAILY_AI_LIMIT,
         "orders": orders[:10], "access": access, "legacy_payment": legacy_payment, "legacy_checkout": legacy_checkout,
     })
@@ -70,7 +75,8 @@ def pricing(request):
 @never_cache
 @require_POST
 def checkout(request):
-    return OFFER.checkout(request, _price)
+    remember_goal(request, OFFER)
+    return OFFER.checkout(request, pass_price)
 
 
 @login_required

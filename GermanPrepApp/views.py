@@ -206,6 +206,8 @@ def placement_test(request):
         score = (correct / total) * 100 if total > 0 else 0
         recommended_level = _level_from_score(score)
 
+        from germany_opportunities.premium import PRICE_LABEL
+
         profile.placement_level = recommended_level
         profile.placement_score = score
         profile.save(update_fields=["placement_level", "placement_score"])
@@ -214,6 +216,7 @@ def placement_test(request):
             "profile": profile,
             "questions": questions,
             "has_result": True,
+            "premium_price": None if check_user_has_paid_edu_subscription(request.user) else PRICE_LABEL,
             "score": round(score, 1),
             "recommended_level": recommended_level,
         }

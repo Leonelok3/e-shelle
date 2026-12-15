@@ -7,6 +7,7 @@ from django.views.generic import TemplateView
 from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from business import views as business_views
 from business import public_directory as business_public_directory
 from business.agent_catalogue import public_agent_catalogue
@@ -46,14 +47,18 @@ def avatar_redirect(request):
     return redirect('/')
 
 
+@never_cache
 def _allemagne_hub(request):
     """Hub central de la plateforme E-Shelle Allemagne."""
-    try:
-        from germany_opportunities.models import AusbildungOffer
-        total_offers = AusbildungOffer.objects.filter(is_active=True).count()
-    except Exception:
-        total_offers = 0
-    return render(request, "allemagne/hub.html", {"total_offers": total_offers})
+    from germany_opportunities.availability import available_offers
+
+    from germany_opportunities.premium import PRICE_LABEL
+    from germany_opportunities.views import check_user_has_germany_premium
+
+    return render(request, "allemagne/hub.html", {
+        "total_offers": available_offers().count(), "price_label": PRICE_LABEL,
+        "has_premium": check_user_has_germany_premium(request.user),
+    })
 
 
 def _allemagne_contrat_ausbildung(request):
@@ -66,14 +71,16 @@ def _allemagne_chancenkarte(request):
     return render(request, "allemagne/chancenkarte.html")
 
 
+@never_cache
 def _canada_landing(request):
     """Landing page premium de E-Shelle Canada."""
-    try:
-        from jobs.models import CanadaJobOffer
-        job_count = CanadaJobOffer.objects.filter(is_active=True).count()
-    except Exception:
-        job_count = 145  # Fallback si pas encore migré
-    return render(request, "canada/landing.html", {"job_count": job_count})
+    from canada_resume.cad_pass import REGULAR, pass_price
+    from preparation_tests.views import check_user_has_french_premium
+
+    return render(request, "canada/landing.html", {
+        "price": pass_price(request.user), "regular": REGULAR,
+        "has_premium": check_user_has_french_premium(request.user),
+    })
 
 
 def immigration_view(request):

@@ -1,0 +1,33 @@
+<section class="destination-sample" id="essai" aria-labelledby="sample-title" data-sample>
+  <div>
+    <span class="destination-label">Exercice gratuit · Sans inscription</span>
+    <h2 id="sample-title">{% if german %}Comprenez-vous cette invitation ?{% else %}Avez-vous repéré l’heure limite ?{% endif %}</h2>
+    <blockquote{% if german %} lang="de"{% endif %}>{% if german %}„Wir laden Sie am Freitag um halb zehn zum Vorstellungsgespräch ein.“{% else %}« La séance débute à 10 h. Merci de vous présenter au moins un quart d’heure à l’avance. »{% endif %}</blockquote>
+  </div>
+  <div class="destination-card">
+    <fieldset>
+      <legend>{% if german %}À quelle heure a lieu l’entretien vendredi ?{% else %}À quelle heure pouvez-vous arriver au plus tard ?{% endif %}</legend>
+      <div class="sample-options" hidden>
+        {% if german %}
+          <button type="button">9 h</button><button type="button" data-correct>9 h 30</button><button type="button">10 h 30</button>
+        {% else %}
+          <button type="button">9 h 15</button><button type="button" data-correct>9 h 45</button><button type="button">10 h</button>
+        {% endif %}
+      </div>
+    </fieldset>
+    <details>
+      <summary>Voir la correction</summary>
+      <p role="status"></p>
+      <p>{% if german %}En allemand, « halb zehn » désigne la demi-heure qui précède dix heures. L’entretien est donc à <strong>9 h 30</strong>.{% else %}« Au moins un quart d’heure à l’avance » signifie 15 minutes ou plus avant le début. Il faut donc arriver à <strong>9 h 45</strong> au plus tard.{% endif %}</p>
+      <div class="destination-actions">
+        {% if german %}
+          <a class="destination-button" href="{% url 'germanprep:placement_test' %}" data-pass-action="practice">Faire mon test de niveau</a>
+          {% if not has_premium %}<a href="{% url 'germany_opportunities:premium_pricing' %}?objectif=entretien" data-pass-action="sample">Préparer un entretien avec Premium</a>{% endif %}
+        {% else %}
+          <a class="destination-button" href="{% url 'preparation_tests:tcf_daily' %}" data-pass-action="practice">Faire le TCF du jour</a>
+          {% if not has_premium %}<a href="{% url 'canada_journey:cad_pass' %}?objectif=tcf" data-pass-action="sample">Voir les examens blancs du Pass</a>{% endif %}
+        {% endif %}
+      </div>
+    </details>
+  </div>
+</section>

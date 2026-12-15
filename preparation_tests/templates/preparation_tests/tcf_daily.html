@@ -105,6 +105,11 @@
       {% if challenge %}
         <p><a class="pt-btn-secondary" href="{% url 'preparation_tests:tcf_challenge' %}">Continuer mon parcours</a></p>
       {% else %}
+        {% if pass_price %}
+          <h3>Prêt à travailler les quatre compétences ?</h3>
+          <p>Retrouve les examens blancs et organise tes révisions avec Objectif Jour J. Le Pass Canada dure 30 jours, sans renouvellement automatique.</p>
+          <p><a class="pt-btn-primary" href="{% url 'canada_journey:cad_pass' %}?objectif=tcf">Voir le Pass Canada · {{ pass_price|floatformat:2 }} $ CA</a></p>
+        {% endif %}
         <form method="post" class="tcf-daily-retry">{% csrf_token %}<input type="hidden" name="action" value="start"><input type="hidden" name="day" value="{{ daily.key }}"><button class="pt-btn-secondary" type="submit">Recommencer la séance</button></form>
         <p>Reviens demain pour une autre compétence. Le cycle comprend 28 séances sur sept thèmes.</p>
       {% endif %}

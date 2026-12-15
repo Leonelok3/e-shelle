@@ -38,6 +38,25 @@ class CanadaEmploymentTests(TestCase):
         self.assertEqual([offer.pk for offer in response.context["offres"]], [self.offer.pk])
         self.assertContains(response, self.offer.url_apply)
 
+    def test_filtered_pagination_and_sign_in_return_to_selected_offer(self):
+        for i in range(24):
+            self.job(str(i), "Gatineau", "Québec", "fr", timezone.localdate())
+        url = reverse("jobs:canada_jobs") + "?mode=canada&city=Gatineau"
+        first = self.client.get(url, **self.host)
+        self.assertContains(first, "city=Gatineau&amp;page=2#canada-results")
+        second = self.client.get(url + "&page=2", **self.host)
+        self.assertEqual(second.context["total_offers"], 25)
+        self.assertEqual(list(second.context["offres"]), [self.offer])
+        self.assertContains(second, f"city%3DGatineau%26page%3D2%23offre-{self.offer.pk}")
+        self.assertContains(second, f'id="offre-{self.offer.pk}"')
+        candidate = get_user_model().objects.create_user(username="returning-candidate", password="test-only-password")
+        target = f"{url}&page=2#offre-{self.offer.pk}"
+        login = self.client.post(reverse("accounts:login"), {
+            "username": candidate.username, "password": "test-only-password", "next": target,
+        }, **self.host)
+        self.assertEqual(login.url, target)
+        self.assertContains(self.client.get(login.url, **self.host), "Enregistrer dans mon suivi")
+
     def test_resume_opens_the_tracked_application_and_sets_a_follow_up(self):
         self.client.force_login(self.user)
         CanadaCVProfile.objects.create(user=self.user, first_name="Sarah", last_name="Martin")

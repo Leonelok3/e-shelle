@@ -107,6 +107,7 @@ class DailyViewTests(TestCase):
         payload.update({f"answer_{i}": q["answer"] for i, q in enumerate(day["questions"])})
         response = self.client.post(self.url, payload, follow=True)
         self.assertContains(response, "3 / 3 réponses correctes")
+        self.assertContains(response, reverse("canada_journey:cad_pass") + "?objectif=tcf")
         self.assertContains(response, escape(day["questions"][0]["evidence"]))
         self.assertEqual(self.client.session["tcf_daily_completed"], [self.day.isoformat()])
 

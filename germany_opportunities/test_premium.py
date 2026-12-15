@@ -17,6 +17,7 @@ from GermanPrepApp.views import check_user_has_paid_edu_subscription as exam_acc
 from lebenslauf.views import check_user_has_paid_edu_subscription as cv_access
 from payments.models import Transaction
 from .premium import OFFER
+from .models import AusbildungOffer
 from .views import check_user_has_paid_edu_subscription as interview_access
 
 
@@ -45,6 +46,10 @@ class GermanyPremiumTests(TestCase):
         self.assertRedirects(self.client.post(self.checkout), f"{reverse('accounts:login')}?next={self.checkout}")
 
     def test_verified_euro_payment_unlocks_existing_gates_and_extends_active_pass(self):
+        offer = AusbildungOffer.objects.create(ref_nr="premium-resume", title="Ausbildung IT",
+            company="Berlin IT", city="Berlin", url_apply="https://example.com/apply", ai_summary_fr="Résumé")
+        goal = {"objectif": "ausbildung", "offre": str(offer.pk)}
+        self.assertContains(self.client.get(self.pricing, goal), f"objectif%3Dausbildung%26offre%3D{offer.pk}")
         plan = AppPlan.objects.create(slug=OFFER.product, app_key="allemand", name="Allemand Premium", price_eur=9)
         expiry = timezone.now() + timedelta(days=5)
         prior = AppSubscription.objects.create(user=self.user, plan=plan, expires_at=expiry)
@@ -53,7 +58,7 @@ class GermanyPremiumTests(TestCase):
         with patch("stripe.checkout.Session.create", return_value=SimpleNamespace(
             id="cs_test_deutsch", url="https://checkout.stripe.com/c/pay/cs_test_deutsch",
         )) as create:
-            self.assertRedirects(self.client.post(self.checkout), "https://checkout.stripe.com/c/pay/cs_test_deutsch", fetch_redirect_response=False)
+            self.assertRedirects(self.client.post(self.checkout, goal), "https://checkout.stripe.com/c/pay/cs_test_deutsch", fetch_redirect_response=False)
 
         order = Transaction.objects.get(utilisateur=self.user)
         price_data = create.call_args.kwargs["line_items"][0]["price_data"]
@@ -74,6 +79,12 @@ class GermanyPremiumTests(TestCase):
         self.assertEqual(subscription.plan, plan)
         self.assertEqual(subscription.expires_at, expiry + timedelta(days=30))
         self.assertFalse(subscription.auto_renew)
+        page = self.client.get(self.pricing)
+        self.assertContains(page, "Revenir à mon offre")
+        self.assertEqual(page.context["resume_url"], reverse("germany_opportunities:offer_detail", args=[offer.pk]))
+        offer.is_active = False
+        offer.save(update_fields=["is_active"])
+        self.assertEqual(self.client.get(self.pricing).context["resume_url"], reverse("germany_opportunities:catalogue"))
 
         prior.status = "expired"
         prior.save(update_fields=["status"])
@@ -81,6 +92,15 @@ class GermanyPremiumTests(TestCase):
         self.assertTrue(cv_access(self.user))
         self.assertTrue(interview_access(self.user))
         self.assertIsNone(AppSubscription.get_active_for_user(self.user, "prep"))
+
+    def test_guest_sample_and_placement_result(self):
+        from GermanPrepApp.models import GermanPlacementQuestion
+        self.assertContains(self.client.get(reverse("allemagne_hub")), "halb zehn")
+        self.client.force_login(self.user)
+        question = GermanPlacementQuestion.objects.create(question_text="Hallo", option_a="Bonjour",
+                                                         option_b="Merci", correct_option="A")
+        result = self.client.post(reverse("germanprep:placement_test"), {f"q_{question.pk}": "A"})
+        self.assertContains(result, self.pricing + "?objectif=examen")
 
     @override_settings(IMMIGRATION97_STRIPE_SECRET_KEY="")
     def test_manual_code_remains_available_without_card_configuration(self):

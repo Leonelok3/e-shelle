@@ -23,6 +23,22 @@ class GermanyApplicationTests(TestCase):
         self.add = reverse("allemagne_application_add")
         self.track = reverse("allemagne_application_track_offer", args=[self.offer.pk])
 
+    def test_offer_to_bookmark_to_application(self):
+        detail = reverse("germany_opportunities:offer_detail", args=[self.offer.pk])
+        bookmark = reverse("germany_opportunities:toggle_bookmark", args=[self.offer.pk])
+        catalogue = reverse("germany_opportunities:catalogue")
+        self.assertContains(self.client.get(catalogue, {"city": "Berlin"}), f'{detail}?city=Berlin')
+        self.assertContains(self.client.get(detail, {"city": "Berlin"}), f'{catalogue}?city=Berlin#offre-{self.offer.pk}')
+        self.assertContains(self.client.get(detail), f"?next={detail}")
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(detail), f'action="{bookmark}"')
+        self.assertTrue(self.client.post(bookmark).json()["bookmarked"])
+        self.assertContains(self.client.get(detail), "Retirer des favoris")
+        self.assertContains(self.client.get(self.dashboard), self.track)
+        editor = self.client.post(self.track, follow=True)
+        self.assertContains(editor, self.offer.title)
+        self.assertContains(editor, "destination--germany")
+
     def test_create_edit_and_delete_personal_application(self):
         self.assertRedirects(self.client.get(self.dashboard), f"{reverse('accounts:login')}?next={self.dashboard}")
         self.client.force_login(self.owner)

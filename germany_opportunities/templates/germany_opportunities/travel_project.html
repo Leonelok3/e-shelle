@@ -1,90 +1,88 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "destinations/sales_base.html" %}
 
+{% block destination_theme %}germany{% endblock %}
 {% block title %}Mon projet Allemagne | DeutschSpace{% endblock %}
-{% block meta_description %}Prépare ton projet en Allemagne. Compare les démarches pour une formation, des études, un emploi, la Chancenkarte, une visite ou le regroupement familial.{% endblock %}
-{% block body_class %}de-travel-page{% endblock %}
-{% block extra_css %}
-  {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/germany-travel-project.css' %}?v=1">
-{% endblock %}
-{% block content %}
-<div class="de-travel">
-  <div class="de-travel-shell">
-    {% url 'allemagne_travel_project' as project_url %}
-    <header class="de-travel-hero">
-      <div>
-        <a class="de-travel-back" href="{% url 'allemagne_hub' %}">← Espace Allemagne</a>
-        <h1>Mon projet Allemagne</h1>
-        <p>Choisis ton objectif, prépare une étape à la fois et retrouve les services officiels pour la suite.</p>
-        <p style="margin-top:.6rem"><a class="de-travel-back" href="{% url 'allemagne_applications' %}">Mes candidatures et relances →</a></p>
-      </div>
-      <div class="de-travel-overview">
-        <p class="de-travel-overview-label">Parcours choisi</p>
-        <strong>{{ journey.label }}</strong>
-        <div class="de-travel-indicator">
-          <span>{{ completed|length }} sur {{ total_steps }} étapes cochées</span>
-          <progress max="{{ total_steps }}" value="{{ completed|length }}" aria-label="Étapes cochées"></progress>
-        </div>
-        {% if next_step %}<a class="de-travel-button de-travel-button-accent" href="#etape-{{ next_step.key }}">Reprendre ma prochaine étape</a>{% endif %}
-      </div>
-    </header>
-
-    <nav class="de-travel-goals" aria-label="Choisir mon projet">
-      {% for key, item in journeys.items %}
-        <a href="{% url 'allemagne_travel_project' %}?objectif={{ key }}"{% if key == goal %} aria-current="page"{% endif %}>{{ item.label }}</a>
-      {% endfor %}
-    </nav>
-
-    {% if saved %}<p class="de-travel-saved" role="status">Ta progression est enregistrée.</p>{% endif %}
-
-    <form method="post" action="{% url 'allemagne_travel_project' %}">
-      {% csrf_token %}
-      <input name="objectif" value="{{ goal }}" type="hidden">
-      <div class="de-travel-grid">
-        <section aria-labelledby="de-travel-checklist">
-          <h2 id="de-travel-checklist">Mon parcours · {{ journey.label }}</h2>
-          <p>{{ journey.description }}</p>
-          <ol class="de-travel-list">
-            {% for step in steps %}
-              <li class="de-travel-step" id="etape-{{ step.key }}">
-                <label class="de-travel-step-label">
-                  <input name="etapes" type="checkbox" value="{{ step.key }}"{% if step.key in completed %} checked{% endif %}>
-                  <span>{{ step.title }}</span>
-                </label>
-                <p>{{ step.detail }}</p>
-                {% if step.links %}
-                  <ul class="de-travel-links">
-                    {% for link in step.links %}
-                      <li><a href="{{ link.url }}"{% if link.external %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}{% if link.external %} <span aria-hidden="true">↗</span>{% endif %}</a></li>
-                    {% endfor %}
-                  </ul>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ol>
-          <button class="de-travel-button de-travel-mobile-save" type="submit">Enregistrer ma progression</button>
-        </section>
-        <aside class="de-travel-settings" aria-labelledby="de-travel-residence">
-          <h2 id="de-travel-residence">Où résides-tu ?</h2>
-          <p>Indique ton pays de résidence et enregistre-le pour voir le lien local quand il est disponible.</p>
-          <label for="{{ residence_form.residence.id_for_label }}">{{ residence_form.residence.label }}</label>
-          {{ residence_form.residence.errors }}
-          {{ residence_form.residence }}
-          {% if residence_form.residence.help_text %}<p class="de-travel-note">{{ residence_form.residence.help_text }}</p>{% endif %}
-          <button class="de-travel-button" type="submit">Enregistrer ma progression</button>
-          {% if user.is_authenticated %}
-            <p class="de-travel-note">Ta progression est associée à ton compte. Aucun document n’est demandé.</p>
-          {% else %}
-            <p class="de-travel-note">Ta progression reste dans cette session. <a href="{% url 'accounts:login' %}?next={{ project_url|urlencode }}%3Fobjectif%3D{{ goal }}">Connecte-toi</a>, puis enregistre-la sur ton compte.</p>
-          {% endif %}
-        </aside>
-      </div>
-    </form>
-    {% if goal == 'ausbildung' or goal == 'etudes' or goal == 'emploi' %}
-      <p><a class="de-travel-button" href="{% url 'allemagne_application_add' %}?type={{ goal }}">Ajouter une candidature · {{ journey.label }}</a></p>
-    {% endif %}
-    <p class="de-travel-footnote">Les étapes cochées servent à organiser ton projet. La mission allemande compétente confirme les pièces à fournir et décide de la demande.</p>
+{% block meta_description %}Choisissez votre objectif pour l’Allemagne, retrouvez les démarches utiles et enregistrez l’avancement de votre projet.{% endblock %}
+{% block destination_content %}
+{% url 'allemagne_travel_project' as project_url %}
+<a class="destination-back" href="{% url 'allemagne_hub' %}">← Accueil Allemagne</a>
+<header class="destination-form-layout destination-project-hero">
+  <div>
+    <span class="destination-label">Mon espace DeutschSpace</span>
+    <h1>Mon projet Allemagne</h1>
+    <p class="destination-intro">Choisissez votre objectif. Ouvrez les ressources de chaque étape et enregistrez votre progression.</p>
+    <div class="destination-actions">
+      <a class="destination-link" href="{% url 'allemagne_applications' %}">Mes candidatures et relances →</a>
+    </div>
   </div>
-</div>
+  <section class="destination-card" aria-labelledby="destination-project-progress">
+    <h2 id="destination-project-progress">{{ journey.label }}</h2>
+    <p>{{ completed|length }} sur {{ total_steps }} étapes cochées</p>
+    <progress class="destination-progress" max="{{ total_steps }}" value="{{ completed|length }}" aria-label="Étapes cochées"></progress>
+    {% if not next_step %}<p>Toutes les étapes sont cochées. Vous pouvez les revoir à tout moment.</p>{% endif %}
+    {% if next_step %}<div class="destination-actions"><a class="destination-button" href="#etape-{{ next_step.key }}">Reprendre ma prochaine étape</a></div>{% endif %}
+  </section>
+</header>
+
+<nav class="destination-actions destination-goals" aria-label="Choisir mon projet">
+  {% for key, item in journeys.items %}
+    <a class="destination-button{% if key != goal %} destination-button--secondary{% endif %}" href="{{ project_url }}?objectif={{ key }}"{% if key == goal %} aria-current="page"{% endif %}>{{ item.label }}</a>
+  {% endfor %}
+</nav>
+
+{% if saved %}<p class="destination-notice" role="status">Votre progression est enregistrée.</p>{% endif %}
+
+<form method="post" action="{{ project_url }}" class="destination-project-layout">
+  {% csrf_token %}
+  <input type="hidden" name="objectif" value="{{ goal }}">
+  <section aria-labelledby="destination-project-steps">
+    <h2 id="destination-project-steps">Mes étapes</h2>
+    <p>{{ journey.description }}</p>
+    <ol class="destination-project-steps">
+      {% for step in steps %}
+        <li class="destination-card" id="etape-{{ step.key }}">
+          <label>
+            <input type="checkbox" name="etapes" value="{{ step.key }}"{% if step.key in completed %} checked{% endif %}>
+            <strong>{{ step.title }}</strong>
+          </label>
+          <p>{{ step.detail }}</p>
+          {% if step.links %}
+            <ul>
+              {% for link in step.links %}
+                <li><a href="{{ link.url }}"{% if link.external %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}{% if link.external %} ↗{% endif %}</a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    <div class="destination-actions">
+      <button class="destination-button" type="submit">Enregistrer ma progression</button>
+      {% if goal == 'ausbildung' or goal == 'etudes' or goal == 'emploi' %}
+        <a class="destination-link" href="{% url 'allemagne_application_add' %}?type={{ goal }}">Ajouter une candidature</a>
+      {% endif %}
+    </div>
+  </section>
+  <aside class="destination-card" aria-labelledby="destination-project-country">
+    <h2 id="destination-project-country">Pays de résidence</h2>
+    <p>Choisissez votre pays pour retrouver le site local de la mission allemande lorsqu’il est disponible.</p>
+    <div class="destination-field">
+      {{ residence_form.residence.label_tag }}
+      {{ residence_form.residence.errors }}
+      {{ residence_form.residence }}
+      {% if residence_form.residence.help_text %}<small id="{{ residence_form.residence.auto_id }}_helptext">{{ residence_form.residence.help_text }}</small>{% endif %}
+    </div>
+    <div class="destination-actions">
+      <button class="destination-button destination-button--secondary" type="submit">Enregistrer le pays et les étapes</button>
+    </div>
+    {% if on_account %}
+      <p>Vous retrouverez les étapes enregistrées sur votre compte.</p>
+    {% elif user.is_authenticated %}
+      <p>Enregistrez vos étapes pour les retrouver sur votre compte.</p>
+    {% else %}
+      <p>Votre progression reste dans cette session. <a href="{% url 'accounts:login' %}?next={{ project_url|urlencode }}%3Fobjectif%3D{{ goal }}">Connectez-vous</a> puis enregistrez les étapes sur votre compte.</p>
+    {% endif %}
+  </aside>
+</form>
+<p class="destination-note">La mission allemande compétente confirme les pièces à fournir et décide de la demande.</p>
 {% endblock %}

@@ -117,7 +117,7 @@ def canada_jobs(request):
     from jobs.canada_validation import parse_deadline
 
     has_premium = check_user_has_french_premium(request.user)
-    offres = CanadaJobOffer.objects.filter(is_active=True).order_by("-source_posted_date", "-fetched_at")
+    offres = CanadaJobOffer.objects.filter(is_active=True).order_by("-source_posted_date", "-fetched_at", "-pk")
     q = request.GET.get("q", "").strip()[:180]
     province = request.GET.get("province", "").strip()[:100]
     city = request.GET.get("city", "").strip()[:100]
@@ -173,8 +173,10 @@ def canada_jobs(request):
             offer.distance = round(distance)
         results.append(offer)
 
+    from django.core.paginator import Paginator
+
     context = {
-        "offres": results,
+        "offres": Paginator(results, 24).get_page(request.GET.get("page")),
         "q": q,
         "province": province,
         "city": city,

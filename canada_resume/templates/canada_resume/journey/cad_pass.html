@@ -1,52 +1,83 @@
-{% extends "canada_resume/journey/base.html" %}
-{% block title %}Pass E-Shelle Canada · Dollars canadiens{% endblock %}
-{% block journey_content %}
-<div class="i97-grid i97-grid--two">
-  <section class="i97-card">
-    <h1>Pass E-Shelle Canada</h1>
-    <p><strong>{{ price|floatformat:2 }} $ CA</strong> pour 30 jours. Paiement unique, sans renouvellement automatique.</p>
-    {% if price < regular %}<p>Prix de lancement pour ton premier pass jusqu’au {{ intro_deadline|date:"j F Y" }}. Tarif habituel : {{ regular|floatformat:2 }} $ CA.</p>{% endif %}
-    {% for message in messages %}<p class="i97-callout" role="status">{{ message }}</p>{% endfor %}
-    {% if access and not access.plan.is_free %}<p>Ton accès est actif{% if access.expires_at %} jusqu’au {{ access.expires_at|date:"j F Y" }}{% endif %}.</p>{% endif %}
-    {% if not checkout_available %}
-      <p>Le paiement par carte en dollars canadiens est momentanément indisponible.</p>
-    {% elif user.is_authenticated %}
-      <form method="post" action="{% url 'canada_journey:cad_pass_checkout' %}">
-        {% csrf_token %}<button class="i97-btn" type="submit">Payer {{ price|floatformat:2 }} $ CA par carte</button>
-      </form>
-    {% else %}
-      {% url 'canada_journey:cad_pass' as pricing_url %}
-      <a class="i97-btn" href="{% url 'accounts:login' %}?next={{ pricing_url|urlencode }}">Me connecter pour commander</a>
+{% extends "destinations/sales_base.html" %}
+
+{% block title %}Pass E-Shelle Canada et accès gratuit | Tarifs{% endblock %}
+{% block meta_description %}Comparez l’accès gratuit et le Pass E-Shelle Canada de 30 jours. Le tarif est affiché en dollars canadiens.{% endblock %}
+{% block destination_content %}
+<div class="destination-pricing">
+  <a class="destination-back" href="{% url 'canada_landing' %}">← Accueil Canada</a>
+  <header>
+    <span class="destination-label">Tarifs E-Shelle Canada</span>
+    <h1>{{ goal_title|default:"Que préparez-vous pour le Canada ?" }}</h1>
+    <p class="destination-intro">{{ goal_detail|default:"Un seul Pass pour les trois objectifs. Choisissez le vôtre." }}</p>
+    {% include "destinations/pass_goals.html" %}
+  </header>
+  {% for message in messages %}<p class="destination-notice" role="status">{{ message }}</p>{% endfor %}
+  {% if access and not access.plan.is_free %}
+    <p class="destination-notice">Votre accès est actif{% if access.expires_at %} jusqu’au {{ access.expires_at|date:"j F Y" }}{% endif %}. <a href="{% url 'canada_journey:dashboard' %}">Ouvrir mon parcours</a></p>
+  {% endif %}
+  <div class="destination-grid destination-grid--two">
+    <section class="destination-card destination-card--paid" aria-labelledby="canada-paid">
+      <h2 id="canada-paid">Pass Canada</h2>
+      <p class="destination-price"><strong>{{ price|floatformat:2 }} $ CA</strong><span>pour 30 jours</span></p>
+      <p>Paiement unique par carte, sans renouvellement automatique.</p>
+      {% if price < regular %}<p>Prix de lancement pour votre premier pass jusqu’au {{ intro_deadline|date:"j F Y" }}. Tarif habituel de {{ regular|floatformat:2 }} $ CA.</p>{% endif %}
+      <div class="destination-actions">
+        {% if not checkout_available %}
+          <p role="status">Le paiement par carte est momentanément indisponible.</p>
+        {% elif user.is_authenticated %}
+          <form method="post" data-pass-action="checkout" action="{% url 'canada_journey:cad_pass_checkout' %}">
+            {% csrf_token %}
+            <input type="hidden" name="objectif" value="{{ goal }}">
+            <button class="destination-button" type="submit">{% if access and not access.plan.is_free %}Prolonger de 30 jours ·{% else %}Payer{% endif %} {{ price|floatformat:2 }} $ CA</button>
+          </form>
+        {% else %}
+          <a class="destination-button" data-pass-action="login" href="{% url 'accounts:login' %}?next={{ pricing_url|urlencode }}">Me connecter pour continuer</a>
+          <a class="destination-link" data-pass-action="register" href="{% url 'accounts:register' %}?next={{ pricing_url|urlencode }}">Créer mon compte gratuitement</a>
+        {% endif %}
+        <a class="{% if checkout_available %}destination-link{% else %}destination-button{% endif %}" data-pass-action="whatsapp" href="{{ support_url }}" target="_blank" rel="noopener noreferrer">{% if checkout_available %}Poser une question sur WhatsApp{% else %}Contacter E-Shelle Canada sur WhatsApp{% endif %}</a>
+      </div>
+      <ul>
+        <li>Préparation TCF et TEF, examens blancs et Objectif Jour J</li>
+        <li>CV canadien, lettre adaptée et export Word</li>
+        <li>Simulation d’entretien pour préparer vos réponses</li>
+        <li>{{ ai_limit }} demandes IA par jour pour les outils soumis au quota</li>
+      </ul>
+    </section>
+    <section class="destination-card" aria-labelledby="canada-free">
+      <h2 id="canada-free">Accès gratuit</h2>
+      <p class="destination-price"><strong>0 $ CA</strong></p>
+      <ul>
+        <li>Une séance TCF du jour pour découvrir l’entraînement</li>
+        <li>Des offres d’emploi et des bourses à consulter</li>
+        <li>Guides et suivi de vos candidatures</li>
+      </ul>
+      <div class="destination-actions">
+        <a class="destination-button destination-button--secondary" href="{% url 'preparation_tests:tcf_daily' %}">Essayer le TCF du jour</a>
+        <a class="destination-link" href="{% url 'jobs:canada_jobs' %}?mode=canada">Voir les emplois</a>
+      </div>
+    </section>
+  </div>
+  <section class="destination-section destination-info" aria-labelledby="canada-payment-info">
+    <h2 id="canada-payment-info">Après le paiement</h2>
+    <p>Une fois le paiement confirmé, revenez dans <a href="{% url 'canada_journey:dashboard' %}">Mon parcours</a> depuis le compte qui a acheté le Pass. Cette page indique l’état de votre accès.</p>
+  </section>
+  {% if legacy_payment %}
+  <section class="destination-section destination-card" aria-labelledby="canada-legacy">
+    <h2 id="canada-legacy">Paiement CamPay précédent</h2>
+    <p>{{ legacy_payment.get_status_display }}</p>
+    {% if legacy_payment.status == 'success' %}
+      {% if legacy_payment.subscription.status == 'pending' %}<p>Paiement confirmé. L’équipe doit encore valider l’activation de votre accès.</p>{% endif %}
+      <a href="{% url 'canada_journey:payment_receipt' legacy_payment.pk %}">Voir mon reçu</a>
+    {% elif legacy_checkout %}
+      <a href="{{ legacy_checkout }}">Reprendre mon paiement déjà commencé</a>
     {% endif %}
   </section>
-  <section class="i97-card">
-    <h2>Inclus pendant 30 jours</h2>
-    <ul>
-      <li>Préparation TCF et TEF, examens blancs et Objectif Jour J.</li>
-      <li>CV canadien, lettre adaptée et export Word.</li>
-      <li>Préparation aux entretiens et suivi des candidatures.</li>
-      <li>{{ ai_limit }} demandes IA par jour pour les outils soumis au quota.</li>
-    </ul>
-    <p><a href="{% url 'preparation_tests:tcf_daily' %}">Essayer gratuitement le TCF du jour</a></p>
-    <p><a href="{% url 'jobs:canada_jobs' %}?mode=canada">Voir gratuitement les offres d’emploi</a></p>
-  </section>
-</div>
-{% if legacy_payment %}
-<section class="i97-card">
-  <h2>Paiement CamPay précédent</h2>
-  <p>{{ legacy_payment.get_status_display }}</p>
-  {% if legacy_payment.status == 'success' %}
-    {% if legacy_payment.subscription.status == 'pending' %}<p>Paiement confirmé. L’équipe doit encore valider l’activation de ton accès.</p>{% endif %}
-    <a href="{% url 'canada_journey:payment_receipt' legacy_payment.pk %}">Voir mon reçu</a>
-  {% elif legacy_checkout %}
-    <a href="{{ legacy_checkout }}">Reprendre mon paiement déjà commencé</a>
   {% endif %}
-</section>
-{% endif %}
-{% if orders %}
-<section class="i97-card i97-section">
-  <h2>Mes paiements en dollars canadiens</h2>
-  <ul>{% for order in orders %}<li>{{ order.created_at|date:"j F Y" }} · {{ order.montant|floatformat:2 }} $ CA · {{ order.reference }}</li>{% endfor %}</ul>
-</section>
-{% endif %}
+  {% if orders %}
+  <section class="destination-section destination-card" aria-labelledby="canada-orders">
+    <h2 id="canada-orders">Mes paiements en dollars canadiens</h2>
+    <ul>{% for order in orders %}<li>{{ order.created_at|date:"j F Y" }} · {{ order.montant|floatformat:2 }} $ CA · {{ order.reference }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

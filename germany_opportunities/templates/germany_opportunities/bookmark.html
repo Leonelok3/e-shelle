@@ -1,0 +1,5 @@
+            <form method="post" action="{% url 'germany_opportunities:toggle_bookmark' offer.pk %}" data-destination-bookmark>
+              {% csrf_token %}
+              <button class="destination-button destination-button--secondary" type="submit" aria-pressed="{% if is_bookmarked %}true{% else %}false{% endif %}">{% if is_bookmarked %}Retirer des favoris{% else %}Enregistrer{% endif %}</button>
+              <p class="destination-note" role="status"></p>
+            </form>

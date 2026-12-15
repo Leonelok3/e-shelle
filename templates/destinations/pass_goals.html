@@ -1,0 +1,11 @@
+<nav class="destination-actions pass-goals" aria-label="Mon objectif">
+  {% for key, label in goal_choices %}
+    <a class="destination-button{% if goal != key %} destination-button--secondary{% endif %}" href="?objectif={{ key }}{% if key == 'ausbildung' and selected_offer %}&amp;offre={{ selected_offer.pk }}{% endif %}" {% if goal == key %}aria-current="page"{% endif %} data-pass-action="goal">{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if selected_offer %}
+  <p class="destination-notice">Votre offre · <a href="{{ resume_url }}">{{ selected_offer.title }} — {{ selected_offer.company }}</a></p>
+{% endif %}
+{% if resume_url and has_premium or resume_url and access and not access.plan.is_free %}
+  <div class="destination-actions"><a class="destination-button" href="{{ resume_url }}" data-pass-action="resume">{{ resume_label }}</a></div>
+{% endif %}

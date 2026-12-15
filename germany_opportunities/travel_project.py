@@ -62,34 +62,34 @@ MISSIONS = Link("Trouver mon ambassade ou consulat", "https://www.auswaertiges-a
 JOBS = Link("Chercher auprès de l’agence fédérale pour l’emploi", "https://www.arbeitsagentur.de/jobsuche/")
 
 JOURNEYS = {
-    "ausbildung": Journey("Ausbildung", "Cherche une place de formation, prépare ton dossier et vérifie la procédure qui correspond à ton contrat.", (
-        Step("offers", "Trouver des places de formation", "Choisis ton métier et ta région. Vérifie les dates de début et la date limite de chaque offre.", (OFFERS,)),
-        Step("language", "Vérifier l’allemand demandé", "Lis le niveau et les certificats demandés par l’employeur, l’école et la mission. Le test de niveau DeutschSpace t’aide à choisir une préparation.", (LANGUAGE_TEST, LANGUAGE_EXAMS)),
-        Step("application", "Préparer mon CV et mon entretien", "Adapte ton CV à une offre et entraîne-toi à expliquer ton projet en allemand.", (CV, Link("Simuler un entretien", "germany_opportunities:interview_simulator_hub"))),
-        Step("placement", "Vérifier le contrat ou la place confirmée", "Vérifie le nom de l’employeur ou de l’école, la date de début et la preuve de financement demandée pour ton cas.", (Link("Consulter les voies liées à la formation", "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/training"),)),
+    "ausbildung": Journey("Ausbildung", "Cherchez une place de formation, préparez votre dossier et vérifiez la procédure qui correspond à votre contrat.", (
+        Step("offers", "Trouver des places de formation", "Choisissez votre métier et votre région. Vérifiez les dates de début et la date limite de chaque offre.", (OFFERS,)),
+        Step("language", "Vérifier l’allemand demandé", "Lisez le niveau et les certificats demandés par l’employeur, l’école et la mission. Le test de niveau DeutschSpace vous aide à choisir une préparation.", (LANGUAGE_TEST, LANGUAGE_EXAMS)),
+        Step("application", "Préparer mon CV et mon entretien", "Adaptez votre CV à une offre et entraînez-vous à expliquer votre projet en allemand.", (CV, Link("Simuler un entretien", "germany_opportunities:interview_simulator_hub"))),
+        Step("placement", "Vérifier le contrat ou la place confirmée", "Vérifiez le nom de l’employeur ou de l’école, la date de début et la preuve de financement demandée pour votre cas.", (Link("Consulter les voies liées à la formation", "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/training"),)),
     )),
-    "etudes": Journey("Études", "Compare les formations, puis vérifie la langue d’enseignement et la procédure d’admission auprès de l’établissement.", (
-        Step("university", "Choisir un programme", "Identifie la formation, sa langue d’enseignement et la date limite. Vérifie si la candidature passe par l’établissement ou par un service indiqué par lui.", (DAAD, Link("Comprendre les candidatures universitaires", "https://www.daad.de/en/studying-in-germany/requirements/application-process/"))),
-        Step("language", "Choisir un certificat accepté", "Demande à l’établissement quels certificats il accepte pour ton programme et quel résultat il exige, y compris pour un programme en anglais.", (LANGUAGE_EXAMS,)),
-        Step("admission", "Préparer mes preuves d’admission et de financement", "Vérifie quelles lettres, traductions et preuves financières la formation et la mission demandent pour ta situation.", (DAAD, PORTAL_LINK)),
+    "etudes": Journey("Études", "Comparez les formations, puis vérifiez la langue d’enseignement et la procédure d’admission auprès de l’établissement.", (
+        Step("university", "Choisir un programme", "Identifiez la formation, sa langue d’enseignement et la date limite. Vérifiez si la candidature passe par l’établissement ou par un service indiqué par lui.", (DAAD, Link("Comprendre les candidatures universitaires", "https://www.daad.de/en/studying-in-germany/requirements/application-process/"))),
+        Step("language", "Choisir un certificat accepté", "Demandez à l’établissement quels certificats il accepte pour votre programme et quel résultat il exige, y compris pour un programme en anglais.", (LANGUAGE_EXAMS,)),
+        Step("admission", "Préparer mes preuves d’admission et de financement", "Vérifiez quelles lettres, traductions et preuves financières la formation et la mission demandent pour votre situation.", (DAAD, PORTAL_LINK)),
     )),
-    "emploi": Journey("Emploi", "Identifie des postes adaptés à ton profil et vérifie la voie de travail correspondant à la qualification et au contrat.", (
-        Step("job", "Trouver un poste adapté", "Prépare un CV allemand et vérifie l’intitulé, le lieu, l’employeur et le type de contrat avant de candidater.", (CV, JOBS)),
-        Step("qualification", "Vérifier la reconnaissance du diplôme", "Cherche si ton métier est réglementé et quelle autorité examine ta qualification. Les démarches varient selon le métier et la voie choisie.", (RECOGNITION_LINK,)),
-        Step("contract", "Comparer les voies avec mon offre", "Compare les conditions selon le poste et la qualification, par exemple celles du visa de travail qualifié ou de la carte bleue européenne.", (Link("Comparer les visas de travail", VISA_GUIDE),)),
+    "emploi": Journey("Emploi", "Identifiez des postes adaptés à votre profil et vérifiez la voie de travail correspondant à la qualification et au contrat.", (
+        Step("job", "Trouver un poste adapté", "Préparez un CV allemand et vérifiez l’intitulé, le lieu, l’employeur et le type de contrat avant de candidater.", (CV, JOBS)),
+        Step("qualification", "Vérifier la reconnaissance du diplôme", "Cherchez si votre métier est réglementé et quelle autorité examinez votre qualification. Les démarches varient selon le métier et la voie choisie.", (RECOGNITION_LINK,)),
+        Step("contract", "Comparer les voies avec mon offre", "Comparez les conditions selon le poste et la qualification, par exemple celles du visa de travail qualifié ou de la carte bleue européenne.", (Link("Comparer les visas de travail", VISA_GUIDE),)),
     )),
-    "chancenkarte": Journey("Chancenkarte", "Examine la voie de recherche d’emploi correspondant à ta qualification et vérifie les justificatifs demandés.", (
-        Step("qualification", "Identifier la voie à vérifier", "Compare la voie avec qualification reconnue et la voie à points sur le site fédéral. Vérifie les pièces correspondant à ta situation.", (Link("Vérifier les conditions de la Chancenkarte", "https://www.make-it-in-germany.com/en/visa-recognition/opportunity-card/job-search"), RECOGNITION_LINK)),
-        Step("budget", "Vérifier les ressources et les preuves de langue", "Relève les justificatifs qui s’appliquent à ta voie, puis vérifie les montants et la liste des certificats auprès des sources officielles avant de prendre un engagement.", (LANGUAGE_EXAMS, PORTAL_LINK)),
-        Step("search", "Préparer ma recherche d’emploi", "Établis une liste d’employeurs et de villes, adapte ton CV et vérifie le budget de recherche.", (CV, JOBS)),
+    "chancenkarte": Journey("Chancenkarte", "Examinez la voie de recherche d’emploi correspondant à votre qualification et vérifiez les justificatifs demandés.", (
+        Step("qualification", "Identifier la voie à vérifier", "Comparez la voie avec qualification reconnue et la voie à points sur le site fédéral. Vérifiez les pièces correspondant à votre situation.", (Link("Vérifier les conditions de la Chancenkarte", "https://www.make-it-in-germany.com/en/visa-recognition/opportunity-card/job-search"), RECOGNITION_LINK)),
+        Step("budget", "Vérifier les ressources et les preuves de langue", "Relevez les justificatifs qui s’appliquent à votre voie, puis vérifiez les montants et la liste des certificats auprès des sources officielles avant de prendre un engagement.", (LANGUAGE_EXAMS, PORTAL_LINK)),
+        Step("search", "Préparer ma recherche d’emploi", "Établissez une liste d’employeurs et de villes, adaptez votre CV et vérifiez le budget de recherche.", (CV, JOBS)),
     )),
-    "famille": Journey("Rejoindre ma famille", "Demande à la mission compétente quelle procédure correspond à ton lien familial et à la situation de la personne que tu rejoins.", (
-        Step("family", "Identifier la procédure familiale", "Vérifie la catégorie selon le lien familial et la nationalité ou le titre de séjour de la personne en Allemagne.", (Link("Consulter le guide fédéral sur le regroupement familial", "https://www.make-it-in-germany.com/en/visa-recognition/family-reunification"),)),
-        Step("documents", "Vérifier les pièces propres à mon cas", "Demande quels actes, justificatifs ou traductions sont requis et si une preuve de langue s’applique.", (PORTAL_LINK,)),
+    "famille": Journey("Rejoindre ma famille", "Demandez à la mission compétente quelle procédure correspond à votre lien familial et à la situation de la personne que vous rejoignez.", (
+        Step("family", "Identifier la procédure familiale", "Vérifiez la catégorie selon le lien familial et la nationalité ou le titre de séjour de la personne en Allemagne.", (Link("Consulter le guide fédéral sur le regroupement familial", "https://www.make-it-in-germany.com/en/visa-recognition/family-reunification"),)),
+        Step("documents", "Vérifier les pièces propres à mon cas", "Demandez quels actes, justificatifs ou traductions sont requis et si une preuve de langue s’applique.", (PORTAL_LINK,)),
     )),
-    "visite": Journey("Visite ou tourisme", "Vérifie les conditions du court séjour selon ta nationalité, la durée et le motif de ta visite.", (
-        Step("short-stay", "Vérifier si j’ai besoin d’un visa", "Choisis le motif réel du déplacement dans le Visa Navigator. Une visite temporaire et un projet d’emploi suivent des démarches différentes.", (NAVIGATOR,)),
-        Step("itinerary", "Préparer mon itinéraire et mes justificatifs", "Consulte la liste de la mission pour vérifier les preuves d’hébergement, de financement ou d’assurance à fournir si elles sont demandées."),
+    "visite": Journey("Visite ou tourisme", "Vérifiez les conditions du court séjour selon votre nationalité, la durée et le motif de votre visite.", (
+        Step("short-stay", "Vérifier si j’ai besoin d’un visa", "Choisissez le motif réel du déplacement dans le Visa Navigator. Une visite temporaire et un projet d’emploi suivent des démarches différentes.", (NAVIGATOR,)),
+        Step("itinerary", "Préparer mon itinéraire et mes justificatifs", "Consultez la liste de la mission pour vérifier les preuves d’hébergement, de financement ou d’assurance à fournir si elles sont demandées."),
     )),
 }
 
@@ -101,9 +101,9 @@ def journey_steps(goal, residence):
         if goal in {"ausbildung", "etudes"}:
             links.insert(1, Link("Listes de pièces à Yaoundé pour formation et études", CAMEROON_STUDY))
     return (*JOURNEYS[goal].steps, Step(
-        "mission", "Vérifier où déposer ma demande",
-        "Vérifie ta catégorie de visa et la mission compétente selon ton lieu de résidence, "
-        "puis utilise le canal de dépôt et la liste de pièces indiqués par cette mission.",
+        "mission", "Vérifier où déposer ma demandez",
+        "Vérifiez votre catégorie de visa et la mission compétente selon votre lieu de résidence, "
+        "puis utilisez le canal de dépôt et la liste de pièces indiqués par cette mission.",
         tuple(links),
     ))
 
@@ -129,7 +129,7 @@ def travel_project(request):
     projects = GermanyTravelPlan.objects.filter(user=request.user) if request.user.is_authenticated else None
     goal = request.POST.get("objectif") if request.method == "POST" else request.GET.get("objectif")
     if request.method == "POST" and goal not in JOURNEYS:
-        return HttpResponseBadRequest("Choisis un parcours avant de l’enregistrer.")
+        return HttpResponseBadRequest("Choisissez un parcours avant de l’enregistrer.")
     if not goal and projects is not None:
         goal = projects.order_by("-updated_at", "-pk").values_list("goal", flat=True).first()
     if not goal and saved:
@@ -168,5 +168,6 @@ def travel_project(request):
         "next_step": next((step for step in steps if step.key not in done), None),
         "total_steps": len(steps),
         "residence_form": form,
-        "saved": request.GET.get("enregistre") == "1",
+        "saved": request.method == "GET" and request.GET.get("enregistre") == "1" and bool(plan or goal in saved),
+        "on_account": plan is not None,
     })

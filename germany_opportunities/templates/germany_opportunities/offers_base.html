@@ -1,0 +1,30 @@
+{% extends "destinations/sales_base.html" %}
+{% block destination_theme %}germany{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    document.querySelectorAll('[data-destination-bookmark]').forEach(form => {
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        const status = form.querySelector('[role="status"]');
+        button.disabled = true;
+        status.textContent = '';
+        try {
+          const response = await fetch(form.action, {method: 'POST', body: new FormData(form)});
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          if (!['saved', 'removed'].includes(data.status)) throw new Error();
+          const saved = data.status === 'saved';
+          button.textContent = saved ? 'Retirer des favoris' : 'Enregistrer';
+          button.setAttribute('aria-pressed', String(saved));
+          status.textContent = saved ? 'Offre enregistrée.' : 'Offre retirée des favoris.';
+        } catch {
+          status.textContent = 'Action indisponible. Vérifiez votre connexion et réessayez.';
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+  </script>
+{% endblock %}

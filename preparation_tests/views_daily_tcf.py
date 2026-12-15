@@ -159,6 +159,12 @@ def daily_tcf(request):
         if "questions" in daily:
             daily = {**daily, "questions": [{"prompt": q["prompt"], "options": q["options"]} for q in daily["questions"]]}
             context["daily"] = daily
+    if state.get("submitted"):
+        from canada_resume.cad_pass import pass_price
+        from .views import check_user_has_french_premium
+
+        if not check_user_has_french_premium(request.user):
+            context["pass_price"] = pass_price(request.user)
     if state.get("submitted") and daily["skill"] in ("ce", "co"):
         context["result"] = grade_questions(daily, state.get("answers", {}))
     return render(request, "preparation_tests/tcf_daily.html", context, status=status)

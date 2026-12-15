@@ -1,10 +1,33 @@
-{% extends "canada_resume/journey/base.html" %}
-{% block title %}Bienvenue · E-Shelle Canada{% endblock %}
-{% block journey_content %}
-<div class="i97-form"><span class="i97-kicker">E-Shelle Canada · Votre point de départ</span>
-<h1>Un parcours qui commence avec vous.</h1>
-<p>Choisissez votre objectif et un rythme réaliste. Votre programme sera enregistré dans votre compte et restera modifiable.</p>
-<form method="post" class="i97-card">{% csrf_token %}{{ form.as_p }}
-<div class="i97-actions"><button class="i97-btn" type="submit">{% if journey %}Enregistrer mes préférences{% else %}Créer mon parcours{% endif %} →</button></div>
-<p class="i97-note">Votre niveau déclaré sert à choisir des exercices. Il ne remplace pas un test de langue.</p></form></div>
+{% extends "destinations/sales_base.html" %}
+
+{% block title %}Configurer mon parcours | E-Shelle Canada{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block destination_content %}
+<a class="destination-back" href="{% url 'canada_landing' %}">← Accueil Canada</a>
+<div class="destination-form-layout">
+  <header>
+    <span class="destination-label">Mon parcours Canada</span>
+    <h1>{% if journey %}Ajustez votre parcours.{% else %}Quel est votre objectif ?{% endif %}</h1>
+    <p class="destination-intro">Choisissez ce que vous préparez et le temps dont vous disposez. Votre espace vous proposera une prochaine étape adaptée.</p>
+    {% if journey %}<div class="destination-actions"><a class="destination-link" href="{% url 'canada_journey:dashboard' %}">Revenir à mon parcours</a></div>{% endif %}
+  </header>
+  <form class="destination-card" method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="destination-form-fields">
+      {% for field in form %}
+        <div class="destination-field{% if field.name == 'goal' or field.name == 'target_date' %} destination-field--wide{% endif %}">
+          {{ field.label_tag }}
+          {{ field.errors }}
+          {{ field }}
+          {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p>Si vous préparez un test de langue, vous pourrez affiner votre point de départ avec un bilan après l’enregistrement.</p>
+    <div class="destination-actions">
+      <button class="destination-button" type="submit">{% if journey %}Enregistrer mes préférences{% else %}Créer mon parcours{% endif %}</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

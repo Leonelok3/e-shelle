@@ -87,7 +87,7 @@ def edit(request, pk=None):
         item = form.save(commit=False)
         item.user = request.user
         item.save()
-        messages.success(request, "Ta candidature a été enregistrée.")
+        messages.success(request, "Votre candidature a été enregistrée.")
         return redirect("allemagne_applications")
     return render(request, "germany_opportunities/application_form.html", {"form": form, "application": application})
 
@@ -108,7 +108,7 @@ def track_offer(request, pk):
             "notes": bookmark.notes[:2000] if bookmark else "",
         })
     if created:
-        messages.success(request, "L’offre a été ajoutée à tes candidatures.")
+        messages.success(request, "L’offre a été ajoutée à vos candidatures.")
     return redirect("allemagne_application_edit", pk=application.pk)
 
 

@@ -13,6 +13,7 @@ from django.urls import reverse
 from accounts.models import AppPlan, AppSubscription
 from payments.models import Transaction
 from .cad_pass import PASS
+from .models import ImmigrationJourney
 
 
 @override_settings(
@@ -39,7 +40,7 @@ class CanadaPassTests(TestCase):
         with patch("stripe.checkout.Session.create", return_value=SimpleNamespace(
             id="cs_test_demo", url="https://checkout.stripe.com/c/pay/cs_test_demo",
         )) as create:
-            response = self.client.post(self.checkout, **self.host)
+            response = self.client.post(self.checkout, {"objectif": "tef"}, **self.host)
         self.assertEqual(response.status_code, 302)
         order = Transaction.objects.get()
         params = create.call_args.kwargs
@@ -61,7 +62,25 @@ class CanadaPassTests(TestCase):
         self.assertEqual(sub.plan.app_key, "prep")
         self.assertFalse(sub.auto_renew)
         self.assertEqual(AppSubscription.get_active_for_user(self.user, "prep"), sub)
+        ImmigrationJourney.objects.create(user=self.user)
+        dashboard = self.client.get(reverse("canada_journey:dashboard"), **self.host)
+        self.assertContains(dashboard, "Accès payant actif")
+        self.assertContains(dashboard, self.pricing)
         self.assertEqual(self.client.get(self.pricing, **self.host).context["price"], Decimal("14.99"))
+        self.assertContains(self.client.get(self.pricing, **self.host), "Ouvrir ma préparation TEF")
+        self.assertNotContains(self.client.get(reverse("canada_landing"), **self.host), 'data-pass-action="hero"')
+
+    def test_guest_can_try_before_signup_and_choose_a_goal(self):
+        self.client.logout()
+        home = self.client.get(reverse("canada_landing"), **self.host)
+        self.assertContains(home, "Essayer sans compte")
+        self.assertContains(home, "9 h 45")
+        for goal in ("tcf", "tef", "emploi"):
+            pricing = self.client.get(self.pricing, {"objectif": goal}, **self.host)
+            self.assertContains(pricing, f"?next={self.pricing}%3Fobjectif%3D{goal}")
+            self.assertEqual(pricing.context["price"], Decimal("9.99"))
+        invalid = self.client.get(self.pricing, {"objectif": "unknown"}, **self.host)
+        self.assertEqual(invalid.context["pricing_url"], self.pricing)
 
     @override_settings(IMMIGRATION97_STRIPE_SECRET_KEY="")
     def test_unconfigured_provider_never_creates_an_order(self):

@@ -1,60 +1,100 @@
-{% extends "canada_resume/journey/base.html" %}
-{% block journey_content %}
-<div class="i97-intro"><h1>Mon projet Canada</h1><p>{{ journey.get_goal_display }} · {{ journey.get_exam_display }} · {{ journey.daily_minutes }} minutes par jour.{% if journey.target_date %} Prochaine échéance : <time datetime="{{ journey.target_date|date:'Y-m-d' }}">{{ journey.target_date|date:'j F Y' }}</time>.{% endif %}</p>
-<a href="{% url 'canada_journey:onboarding' %}">Modifier mon objectif et mon rythme</a></div>
-{% if journey.goal != 'language' %}
-<section class="i97-card i97-card--dark i97-section">
-  <h2>Prochaine étape de mon projet</h2>
-  <p>{{ checklist_done }} sur {{ checklist|length }} étapes préparées.</p>
-  <div class="i97-actions">
-    {% if project_next %}<a class="i97-btn" href="{{ project_next.url }}">{{ project_next.title }} →</a>{% endif %}
-    <a href="{% url 'canada_journey:dossier' %}">Suivre mon dossier →</a>
+{% extends "destinations/sales_base.html" %}
+
+{% block title %}Mon parcours Canada | E-Shelle Canada{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block destination_content %}
+<a class="destination-back" href="{% url 'canada_landing' %}">← Accueil Canada</a>
+<header>
+  <span class="destination-label">{{ journey.get_goal_display }}</span>
+  <h1>Mon parcours Canada.</h1>
+  <p class="destination-intro">{{ journey.get_exam_display }} · {{ journey.daily_minutes }} minutes par jour{% if journey.target_date %} · Échéance le <time datetime="{{ journey.target_date|date:'Y-m-d' }}">{{ journey.target_date|date:'j F Y' }}</time>{% endif %}</p>
+  <div class="destination-actions">
+    <a class="destination-link" href="{% url 'canada_journey:onboarding' %}">Modifier mon objectif et mon rythme</a>
+    <a class="destination-link" href="{% url 'canada_journey:dossier' %}">Mon dossier</a>
+    <a class="destination-link" href="{% url 'canada_journey:opportunities' %}">Mes candidatures</a>
+  </div>
+  <p class="destination-note">
+    {% if access and not access.plan.is_free %}
+      Accès payant actif{% if access.expires_at %} jusqu’au {{ access.expires_at|date:"j F Y" }}{% endif %}.
+      <a href="{% url 'canada_journey:cad_pass' %}">Voir mes paiements</a>
+    {% else %}
+      <a href="{% url 'canada_journey:cad_pass' %}{% if journey.goal == 'language' %}?objectif={{ journey.exam }}{% elif journey.goal == 'work' %}?objectif=emploi{% endif %}" data-pass-action="dashboard">Voir les outils du Pass Canada</a>
+    {% endif %}
+  </p>
+</header>
+
+<section class="destination-section destination-banner" aria-labelledby="canada-next">
+  <div>
+    {% if journey.goal == 'language' %}
+      <h2 id="canada-next">{% if next_action %}{{ next_action.title }}{% else %}Préparer ma séance avec le coach{% endif %}</h2>
+      <p>Niveau de travail {{ journey.working_level }} · Objectif {{ journey.target_level }}</p>
+      {% if learning.focus_technique %}<p>{{ learning.focus_technique }}</p>{% endif %}
+    {% else %}
+      <h2 id="canada-next">{% if project_next %}{{ project_next.title }}{% else %}Consulter mon dossier{% endif %}</h2>
+      <p>{{ checklist_done }} sur {{ checklist|length }} étapes de préparation cochées.</p>
+    {% endif %}
+  </div>
+  <div class="destination-actions">
+    {% if journey.goal == 'language' %}
+      {% if next_action %}<a class="destination-button" href="{{ next_action.url }}">Commencer ma séance</a>
+      {% else %}<a class="destination-button" href="{% url 'preparation_tests:ai_coach' %}">Ouvrir le coach</a>{% endif %}
+    {% else %}
+      {% if project_next %}<a class="destination-button" href="{{ project_next.url }}">Ouvrir cette étape</a>
+      {% else %}<a class="destination-button" href="{% url 'canada_journey:dossier' %}">Ouvrir mon dossier</a>{% endif %}
+    {% endif %}
   </div>
 </section>
-{% endif %}
+
 {% if reminders %}
-<section class="i97-card i97-section"><h2>Mes échéances des 7 prochains jours</h2>
-  <ul class="i97-list">{% for item in reminders|slice:":5" %}<li>{% if item.follow_up_on %}Relance le <time>{{ item.follow_up_on|date:'j F' }}</time>{% else %}<time>{{ item.deadline|date:'j F' }}</time>{% endif %} <strong>{{ item.title }}</strong></li>{% endfor %}</ul>
-  <a href="{% url 'canada_journey:opportunities' %}">Ouvrir mon suivi →</a>
+<section class="destination-section destination-info" aria-labelledby="canada-reminders">
+  <h2 id="canada-reminders">Mes échéances des sept prochains jours</h2>
+  <ul>{% for item in reminders|slice:":5" %}<li>{% if item.follow_up_on %}Relance le <time>{{ item.follow_up_on|date:'j F' }}</time>{% else %}<time>{{ item.deadline|date:'j F' }}</time>{% endif %} · {{ item.title }}</li>{% endfor %}</ul>
+  <div class="destination-actions"><a class="destination-link" href="{% url 'canada_journey:opportunities' %}">Ouvrir mon suivi</a></div>
 </section>
 {% endif %}
-<div class="i97-stats"><div><strong>{{ completed_lessons }}</strong><span>leçons terminées</span></div><div><strong>{{ active_days }}/7</strong><span>jours actifs cette semaine</span></div><div><strong>{{ exercise_count }}</strong><span>exercices travaillés</span></div></div>
-<div class="i97-grid i97-grid--two">
-<section class="i97-card i97-card--dark"><span class="i97-kicker">Ma séance d’aujourd’hui</span>
-<h2>{% if next_action %}{{ next_action.title }}{% else %}Préparer ma première séance{% endif %}</h2>
-<p>Nous travaillons au niveau {{ journey.working_level }}. Votre objectif personnel : {{ journey.target_level }}.</p>
-{% if next_action %}<div class="i97-actions"><a class="i97-btn" href="{{ next_action.url }}">Continuer mon apprentissage →</a></div>{% else %}<div class="i97-actions"><a class="i97-btn" href="{% url 'preparation_tests:ai_coach' %}">Demander un exercice au coach →</a></div><p>Il n’y a pas encore de leçon publiée pour votre sélection. Le coach peut proposer un exercice ; vous pouvez aussi modifier votre niveau de travail.</p>{% endif %}
-<p>{{ learning.focus_technique }}</p></section>
-<section class="i97-card"><span class="i97-kicker">Mes repères</span><h2>Un rythme que vous pouvez tenir.</h2>
-<div class="i97-step"><span>1</span><div><strong>Comprendre</strong><p>Lisez la leçon et reformulez l’exemple.</p></div></div>
-<div class="i97-step"><span>2</span><div><strong>Pratiquer</strong><p>Répondez, écrivez ou enregistrez votre voix.</p></div></div>
-<div class="i97-step"><span>3</span><div><strong>Corriger et réessayer</strong><p>Appliquez une priorité du coach dans une nouvelle réponse.</p></div></div>
-</section></div>
-{% if not journey.assessment %}<div class="i97-callout">Vous pouvez affiner votre point de départ. <a href="{% url 'canada_journey:assessment' %}">Faire mon bilan en 5 minutes →</a></div>{% endif %}
-<section class="i97-section" aria-labelledby="i97-skills">
-  <h2 id="i97-skills">Ma progression par compétence · {{ journey.get_exam_display }}</h2>
-  <p class="i97-note">Résultats d’entraînement. Vous pouvez saisir les notes de votre attestation dans Mon dossier Canada.</p>
-  <div class="i97-grid">
+
+<section class="destination-section" aria-labelledby="canada-skills">
+  <h2 id="canada-skills">Ma progression par compétence</h2>
+  <p>{{ journey.get_exam_display }} · {{ completed_lessons }} leçon{{ completed_lessons|pluralize }} terminée{{ completed_lessons|pluralize }} · {{ active_days }} jour{{ active_days|pluralize }} actif{{ active_days|pluralize }} cette semaine · {{ exercise_count }} exercice{{ exercise_count|pluralize }} travaillé{{ exercise_count|pluralize }}</p>
+  <div class="destination-actions">
+    {% if not journey.assessment %}<a class="destination-link" href="{% url 'canada_journey:assessment' %}">Faire mon bilan de départ</a>{% endif %}
+    <a class="destination-link" href="{{ language_exam_url }}">Préparer un examen blanc</a>
+    <a class="destination-link" href="{% url 'canada_journey:dossier' %}#resultats-langue">Saisir mes résultats officiels</a>
+  </div>
+  <div class="destination-grid destination-grid--two">
     {% for skill in skills %}
-    <article class="i97-card">
-      <h3>{{ skill.label }}</h3>
-      <p>{{ skill.completed }} sur {{ skill.worked }} exercices travaillés validés.{% if skill.daily %} {{ skill.daily }} séance{{ skill.daily|pluralize }} du jour terminée{{ skill.daily|pluralize }}.{% endif %}</p>
-      {% if skill.recent %}
-      <ul class="i97-list">{% for result in skill.recent %}<li>{{ result.created_at|date:"j M" }} · <a href="{{ result.url }}">{{ result.title }}</a> · {{ result.score }}/100</li>{% endfor %}</ul>
-      {% endif %}
-      {% if skill.mock_history %}
-      <ul class="i97-list">{% for result in skill.mock_history %}<li>Examen blanc du {{ result.date|date:"j M" }} · {{ result.percent }} %</li>{% endfor %}</ul>
-      {% endif %}
-      <a href="{{ skill.url }}">Travailler cette compétence →</a>
-    </article>
+      <article class="destination-card">
+        <h3>{{ skill.label }}</h3>
+        <p>{{ skill.completed }} exercice{{ skill.completed|pluralize }} validé{{ skill.completed|pluralize }} sur {{ skill.worked }} travaillé{{ skill.worked|pluralize }}.{% if skill.daily %} {{ skill.daily }} séance{{ skill.daily|pluralize }} du jour terminée{{ skill.daily|pluralize }}.{% endif %}</p>
+        {% if skill.recent or skill.mock_history %}
+          <details>
+            <summary>Derniers résultats d’entraînement</summary>
+            <ul>
+              {% for result in skill.recent %}<li><a href="{{ result.url }}">{{ result.title }}</a> · {{ result.score }}/100</li>{% endfor %}
+              {% for result in skill.mock_history %}<li>Examen blanc du {{ result.date|date:"j M" }} · {{ result.percent }} %</li>{% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+        <div class="destination-actions"><a class="destination-link" href="{{ skill.url }}">Travailler cette compétence</a></div>
+      </article>
     {% endfor %}
   </div>
-  <div class="i97-actions"><a class="i97-btn i97-btn--light" href="{{ language_exam_url }}">Préparer un examen blanc</a><a href="{% url 'canada_journey:dossier' %}#resultats-langue">Saisir mes résultats de test</a></div>
 </section>
-<div class="i97-grid i97-grid--equal"><section class="i97-card"><h2>Mes sept prochains jours</h2><p class="i97-note">Un programme conseillé, actualisé à partir de vos exercices. Vous avancez à votre rythme.</p>
-<ul class="i97-list">{% for item in schedule %}<li><time>{{ item.day|date:'l d/m' }} · {{ item.minutes }} min</time><strong>{{ item.title }}</strong><br>{% if item.lesson %}<a href="{{ item.url }}">{{ item.lesson.title }}</a>{% else %}<a href="{% url 'preparation_tests:ai_coach' %}">Préparer cette séance avec le coach</a>{% endif %}</li>{% endfor %}</ul></section>
-<div><section class="i97-card"><h2>À revoir pour progresser</h2><ul class="i97-list">{% for item in reviews %}<li><span class="i97-tag">{{ item.skill }}</span><br><a href="{{ item.url }}">{{ item.title }} →</a></li>{% empty %}<li>Après vos exercices, vos difficultés et les acquis à consolider apparaîtront ici.</li>{% endfor %}</ul><p><a href="{% url 'preparation_tests:learning_center' %}">Ouvrir mon carnet de corrections →</a></p></section>
-<section class="i97-card i97-section"><h2>Mon dossier avance aussi.</h2><p>{{ checklist_done }}/{{ checklist|length }} étapes de préparation cochées par vous.</p><a class="i97-btn i97-btn--light" href="{% url 'canada_journey:dossier' %}">Ouvrir mon dossier</a></section>
-<section class="i97-card i97-section"><h2>Mes opportunités</h2><p>Retrouvez vos offres, bourses et événements enregistrés.</p><a href="{% url 'canada_journey:opportunities' %}">Ouvrir mon suivi →</a></section>
-<section class="i97-card i97-section"><h3>Mon utilisation IA aujourd’hui</h3><p><strong>{{ usage.remaining }}</strong> demandes restantes sur {{ usage.limit }}.</p><p class="i97-note">Ce compteur suit les demandes aux assistants, y compris les tentatives échouées. Les leçons publiées et vos corrections enregistrées restent accessibles une fois la limite atteinte.</p></section></div></div>
+
+<section class="destination-section destination-info" aria-labelledby="canada-training">
+  <h2 id="canada-training">Planifier mes séances</h2>
+  <details>
+    <summary>Mon programme des sept prochains jours</summary>
+    <ul>{% for item in schedule %}<li>{{ item.day|date:'l d/m' }} · {{ item.minutes }} min · {% if item.lesson %}<a href="{{ item.url }}">{{ item.lesson.title }}</a>{% else %}<a href="{% url 'preparation_tests:ai_coach' %}">{{ item.title }}</a>{% endif %}</li>{% endfor %}</ul>
+  </details>
+  <details>
+    <summary>Mes priorités de révision</summary>
+    <ul>{% for item in reviews %}<li><a href="{{ item.url }}">{{ item.title }}</a> · {{ item.skill }}</li>{% empty %}<li>Vos priorités apparaîtront après vos exercices.</li>{% endfor %}</ul>
+    <p><a href="{% url 'preparation_tests:learning_center' %}">Ouvrir mon carnet de corrections</a></p>
+  </details>
+  <details>
+    <summary>Mon utilisation IA aujourd’hui</summary>
+    <p>{{ usage.remaining }} demandes restantes sur {{ usage.limit }}. Le compteur inclut les tentatives échouées.</p>
+  </details>
+</section>
 {% endblock %}

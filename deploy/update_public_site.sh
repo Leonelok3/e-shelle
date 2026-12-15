@@ -138,6 +138,11 @@ printf 'Contrôle de la version candidate %s\n' "$candidate"
 static_root=$(app_python manage.py shell --verbosity 0 -c 'from django.conf import settings; print(settings.STATIC_ROOT)')
 [[ $static_root == /* && -d $static_root ]]
 assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js)
+destination_assets=()
+if [[ -f "$stage/templates/destinations/sales_base.html" ]]; then
+    destination_assets=(css/destination-sales.css js/destination-sales.js img/destination-canada-hero.webp img/destination-germany-hero.webp)
+    assets+=("${destination_assets[@]}")
+fi
 if (( initial_deploy )); then
     assets+=(
         css/es-adgen.css
@@ -250,7 +255,7 @@ for marker in 'E-Shelle, entreprise certifiée Meta Tech Provider' '184126005689
         exit 1
     fi
 done
-for asset in css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js; do
+for asset in css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js "${destination_assets[@]}"; do
     digest=$(sha256sum "static/$asset")
     curl "${curl_options[@]}" "https://e-shelle.com/static/$asset?v=${digest:0:12}" -o "$work/smoke-asset"
     cmp -- "$work/smoke-asset" "static/$asset"

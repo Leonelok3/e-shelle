@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.views.decorators.cache import never_cache
+from accounts.models import AppSubscription
 from .models import ImmigrationJourney, LearningDraft
 from .journey_forms import ExamResultsForm, JourneyForm
 from .journey import dashboard_data, sync_preferences, project_checklist
@@ -38,6 +39,7 @@ def dashboard(request):
         return redirect('canada_journey:onboarding')
     sync_preferences(request, journey)
     return render(request, 'canada_resume/journey/dashboard.html', {
+        "access": AppSubscription.get_active_for_user(request.user, "prep"),
         **dashboard_data(request.user, journey), "reminders": upcoming_opportunities(request.user),
     })
 

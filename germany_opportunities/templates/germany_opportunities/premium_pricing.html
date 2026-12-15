@@ -1,115 +1,68 @@
-{% extends "base.html" %}
-{% block title %}Tarifs DeutschSpace | E-Shelle Allemagne{% endblock %}
+{% extends "destinations/sales_base.html" %}
 
-{% block content %}
-<div style="background:#0a0a0c;min-height:100vh;color:#f3f4f6;padding:4rem 1.5rem">
-  <div style="max-width:1050px;margin:0 auto">
-
-    <!-- Header / Pitch -->
-    <div style="text-align:center;margin-bottom:4rem">
-      <span style="font-size:.75rem;font-weight:800;background:rgba(255,206,0,0.1);color:#ffce00;border:1px solid rgba(255,206,0,0.3);padding:.4rem 1rem;border-radius:30px;letter-spacing:.08em;text-transform:uppercase">
-        SaaS Premium E-Shelle Allemagne
-      </span>
-      <h1 style="font-size:2.8rem;font-weight:950;color:#ffffff;margin:1.5rem 0 .5rem;letter-spacing:-.03em;line-height:1.15">
-        Tout DeutschSpace avec <span style="color:#ffce00">Premium</span>
-      </h1>
-      <p style="font-size:1.2rem;color:rgba(255,255,255,0.7);max-width:750px;margin:0 auto;line-height:1.6">
-        Prépare tes examens, ton CV et tes entretiens dans une seule formule, accessible depuis l’Afrique et la diaspora.
-      </p>
-    </div>
-
-    <!-- Pricing Grid -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:2.5rem;margin-bottom:4rem;align-items:stretch;max-width:900px;margin-left:auto;margin-right:auto">
-      
-      <!-- Option 1: Gratuit -->
-      <div style="background:#111115;border:1.5px solid rgba(255,255,255,0.06);border-radius:1.5rem;padding:2.5rem;display:flex;flex-direction:column;gap:1.5rem;box-shadow:0 15px 35px rgba(0,0,0,0.4);opacity:0.85">
-        <div>
-          <h2 style="font-size:1.4rem;font-weight:900;color:#ffffff;margin:0 0 .5rem">E-Shelle Gratuit</h2>
-          <p style="font-size:.85rem;color:rgba(255,255,255,0.5);margin:0">Pour commencer à découvrir et apprendre à votre rythme.</p>
-        </div>
-        <div style="display:flex;align-items:baseline;gap:.25rem">
-          <span style="font-size:2.2rem;font-weight:950;color:#9ca3af">0 €</span>
-        </div>
-        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:0">
-        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.85rem;font-size:.9rem;color:rgba(255,255,255,0.7)">
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Accès aux leçons théoriques (A1-C2)</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Exercices pratiques de grammaire & vocabulaire</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Consultation du catalogue d'offres Ausbildung</li>
-          <li style="color:rgba(255,255,255,0.3);text-decoration:line-through"><span style="margin-right:.5rem">✗</span> Simulations d'examens & examens blancs</li>
-          <li style="color:rgba(255,255,255,0.3);text-decoration:line-through"><span style="margin-right:.5rem">✗</span> Simulations d'entretiens (Herr Schmidt)</li>
-          <li style="color:rgba(255,255,255,0.3);text-decoration:line-through"><span style="margin-right:.5rem">✗</span> Utilisation illimitée du Coach IA d'allemand</li>
-          <li style="color:rgba(255,255,255,0.3);text-decoration:line-through"><span style="margin-right:.5rem">✗</span> Candidature & adaptation de CV IA (Lebenslauf)</li>
-          <li style="color:rgba(255,255,255,0.3);text-decoration:line-through"><span style="margin-right:.5rem">✗</span> Accès au groupe WhatsApp d'échange & entraide</li>
-        </ul>
-        <a href="{% url 'germanprep:home' %}"
-           style="margin-top:auto;text-align:center;text-decoration:none;padding:1rem;border:1.5px solid rgba(255,255,255,0.15);border-radius:.75rem;color:#ffffff;font-size:1rem;font-weight:700;transition:all .2s"
-           onmouseover="this.style.background='rgba(255,255,255,0.05)'"
-           onmouseout="this.style.background='transparent'">
-          Continuer gratuitement
-        </a>
-      </div>
-
-      <!-- Option 2: Premium (Highlighted) -->
-      <div style="background:#111115;border:2.5px solid #ffce00;border-radius:1.5rem;padding:2.5rem;display:flex;flex-direction:column;gap:1.5rem;position:relative;box-shadow:0 20px 45px rgba(255,206,0,0.12)">
-        <span style="position:absolute;top:-13px;right:25px;background:#ffce00;color:#000000;font-size:.7rem;font-weight:900;padding:.3rem 1rem;border-radius:20px;text-transform:uppercase;letter-spacing:.05em">
-          Recommandé
-        </span>
-        <div>
-          <h2 style="font-size:1.4rem;font-weight:900;color:#ffffff;margin:0 0 .5rem">E-Shelle Allemagne Premium</h2>
-          <p style="font-size:.85rem;color:rgba(255,255,255,0.7);margin:0">Tous les outils DeutschSpace. Paiement unique, sans renouvellement automatique.</p>
-        </div>
-        <div style="display:flex;align-items:baseline;gap:.25rem">
-          <span style="font-size:2.2rem;font-weight:950;color:#ffce00">{{ price_label }}</span>
-          <span style="font-size:.85rem;color:rgba(255,255,255,0.75)">pour 30 jours</span>
-        </div>
-        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:0">
-        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.85rem;font-size:.9rem;color:rgba(255,255,255,0.95)">
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> <strong>Simulations d'examens & examens blancs</strong> complets</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> <strong>Simulations d'entretiens illimitées</strong> (Herr Schmidt)</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Coach IA d’allemand</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Candidature directe aux offres Ausbildung</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Génération & adaptation de CV (Lebenslauf) par l'IA</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> Suivi des candidatures et des démarches</li>
-          <li><span style="color:#22c55e;margin-right:.5rem">✓</span> <strong>Accès exclusif au groupe WhatsApp</strong> :
-            <div style="font-size:.78rem;color:rgba(255,255,255,0.6);margin-left:1.25rem;margin-top:.2rem;line-height:1.4">
-              Conseils d'experts, partage d'expériences avec d'autres candidats, opportunités exclusives et échanges quotidiens.
-            </div>
-          </li>
-        </ul>
-        {% if has_premium %}<a href="{% url 'germanprep:home' %}" style="color:#ffce00;font-weight:700">Ouvrir DeutschSpace Premium →</a>{% endif %}
+{% block destination_theme %}germany{% endblock %}
+{% block title %}DeutschSpace Gratuit ou Premium | Tarifs Allemagne{% endblock %}
+{% block meta_description %}Comparez l’accès gratuit et DeutschSpace Premium de 30 jours. Paiement par carte ou activation par code.{% endblock %}
+{% block destination_content %}
+<div class="destination-pricing">
+  <a class="destination-back" href="{% url 'allemagne_hub' %}">← Accueil Allemagne</a>
+  <header>
+    <span class="destination-label">Tarifs DeutschSpace</span>
+    <h1>{{ goal_title|default:"Quel est votre objectif en allemand ?" }}</h1>
+    <p class="destination-intro">{{ goal_detail|default:"Un seul Pass pour les trois objectifs. Choisissez le vôtre." }}</p>
+    {% include "destinations/pass_goals.html" %}
+  </header>
+  {% for message in messages %}<p class="destination-notice" role="status">{{ message }}</p>{% endfor %}
+  {% if has_premium %}<p class="destination-notice">Votre accès Premium est actif. <a href="{% url 'germanprep:home' %}">Ouvrir les cours</a> · <a href="{% url 'allemagne_applications' %}">Voir mes candidatures</a></p>{% endif %}
+  <div class="destination-grid destination-grid--two">
+    <section class="destination-card destination-card--paid" aria-labelledby="germany-paid">
+      <h2 id="germany-paid">DeutschSpace Premium</h2>
+      <p class="destination-price"><strong>{{ price_label }}</strong><span>pour 30 jours</span></p>
+      <p>Paiement unique, sans renouvellement automatique.</p>
+      <div class="destination-actions">
         {% if checkout_available and user.is_authenticated %}
-          <form method="post" action="{% url 'germany_opportunities:premium_checkout' %}" style="margin-top:auto">
+          <form method="post" data-pass-action="checkout" action="{% url 'germany_opportunities:premium_checkout' %}">
             {% csrf_token %}
-            <button type="submit" style="width:100%;padding:1rem;border:none;border-radius:.75rem;background:#ffce00;color:#000;font-weight:800;cursor:pointer">{% if has_premium %}Prolonger de 30 jours{% else %}Activer par carte{% endif %} · {{ price_label }}</button>
+            <input type="hidden" name="objectif" value="{{ goal }}">
+            {% if selected_offer %}<input type="hidden" name="offre" value="{{ selected_offer.pk }}">{% endif %}
+            <button class="destination-button" type="submit">{% if has_premium %}Prolonger de 30 jours{% else %}Payer par carte{% endif %} · {{ price_label }}</button>
           </form>
         {% elif checkout_available %}
-          {% url 'germany_opportunities:premium_pricing' as pricing_url %}
-          <a href="{% url 'accounts:login' %}?next={{ pricing_url|urlencode }}" style="margin-top:auto;padding:1rem;border-radius:.75rem;background:#ffce00;color:#000;font-weight:800;text-align:center">Me connecter pour activer Premium</a>
+          <a class="destination-button" data-pass-action="login" href="{% url 'accounts:login' %}?next={{ pricing_url|urlencode }}">Me connecter pour continuer</a>
+          <a class="destination-link" data-pass-action="register" href="{% url 'accounts:register' %}?next={{ pricing_url|urlencode }}">Créer mon compte gratuitement</a>
         {% else %}
-          <p style="margin:0;color:rgba(255,255,255,0.75)">Le paiement par carte est momentanément indisponible.</p>
+          <p role="status">Le paiement par carte est momentanément indisponible.</p>
         {% endif %}
-        <a href="{{ support_url }}" target="_blank" rel="noopener noreferrer" style="color:#ffce00;font-weight:700">Demander un code sur WhatsApp →</a>
+        <a class="{% if checkout_available %}destination-link{% else %}destination-button{% endif %}" data-pass-action="whatsapp" href="{{ support_url }}" target="_blank" rel="noopener noreferrer">Demander un code sur WhatsApp</a>
       </div>
-
-    </div>
-
-    <!-- Enter Code Activation Section -->
-    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:1.5rem;padding:2.5rem;text-align:center;max-width:800px;margin:0 auto">
-      <h2 style="font-size:1.5rem;font-weight:800;color:#ffffff;margin-top:0;margin-bottom:1rem">
-        🔑 Vous possédez déjà un code d'activation ?
-      </h2>
-      <p style="font-size:.95rem;color:rgba(255,255,255,0.6);line-height:1.5;margin-bottom:1.5rem;max-width:600px;margin-left:auto;margin-right:auto">
-        Si vous avez déjà payé votre code d'accès auprès d'un de nos agents agréés (Cameroun, Côte d'Ivoire, Sénégal, Togo, Bénin, Wave/MoMo), activez-le immédiatement pour débloquer vos accès.
-      </p>
-      <a href="{% url 'accounts:activer_code' %}"
-         style="display:inline-block;padding:.85rem 2rem;border:1px solid rgba(255,255,255,0.2);border-radius:.75rem;color:#ffffff;text-decoration:none;font-weight:700;font-size:.95rem;transition:all .2s"
-         onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(255,206,0,0.5)'"
-         onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.2)'">
-        Activer mon code d'accès →
-      </a>
-    </div>
-
+      <ul>
+        <li>Examens blancs et simulations d’entretien</li>
+        <li>Coach IA d’allemand</li>
+        <li>CV au format allemand et préparation des candidatures</li>
+        <li>Accès au groupe WhatsApp Premium</li>
+      </ul>
+    </section>
+    <section class="destination-card" aria-labelledby="germany-free">
+      <h2 id="germany-free">Accès gratuit</h2>
+      <p class="destination-price"><strong>0 €</strong></p>
+      <ul>
+        <li>Leçons d’allemand de A1 à C2</li>
+        <li>Grammaire, vocabulaire et évaluation de niveau</li>
+        <li>Catalogue Ausbildung, favoris et suivi des candidatures</li>
+      </ul>
+      <div class="destination-actions">
+        <a class="destination-button destination-button--secondary" href="{% url 'germanprep:home' %}">Ouvrir les cours</a>
+        <a class="destination-link" href="{% url 'germany_opportunities:catalogue' %}">Voir les offres</a>
+      </div>
+    </section>
   </div>
+  <section class="destination-section destination-info" aria-labelledby="germany-activation">
+    <h2 id="germany-activation">Activer ou retrouver mon accès</h2>
+    <p>Après confirmation du paiement par carte, vos outils Premium apparaissent sur le compte qui a commandé. Si vous avez reçu un code, saisissez-le dans la page d’activation.</p>
+    <div class="destination-actions">
+      <a class="destination-button destination-button--secondary" href="{% url 'accounts:activer_code' %}">Activer mon code</a>
+      <a class="destination-link" href="{% url 'allemagne_travel_project' %}">Revenir à mon projet</a>
+    </div>
+  </section>
 </div>
-
 {% endblock %}

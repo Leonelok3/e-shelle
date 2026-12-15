@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load versioned_assets %}
+
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% versioned_static 'css/destination-sales.css' %}">
+{% endblock %}
+{% block body_class %}destination-sales-page{% endblock %}
+{% block german_quick_navigation %}{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  <script src="{% versioned_static 'js/destination-sales.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+  <div data-goal="{{ goal|default:'' }}" class="destination destination--{% block destination_theme %}canada{% endblock %}">
+    <div class="destination-wrap">
+      {% block destination_content %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

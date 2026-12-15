@@ -1,56 +1,89 @@
-{% extends "canada_resume/journey/base.html" %}{% load static %}
-{% block title %}{% if LANGUAGE_CODE == 'en' %}E-Shelle Canada · Improve your French and prepare your Canada journey{% else %}E-Shelle Canada · Préparez votre français et votre projet Canada{% endif %}{% endblock %}
-{% block meta_description %}{% if LANGUAGE_CODE == 'en' %}Learn at your own pace, prepare for the TCF or TEF with AI, and organize your Canada journey with E-Shelle Canada.{% else %}Apprenez avec un parcours adapté, entraînez-vous au TCF ou au TEF avec l’IA et organisez votre projet Canada sur E-Shelle Canada.{% endif %}{% endblock %}
-{% block journey_content %}
-<section class="i97-hero i97-hero--signature">
-  <div class="i97-hero-copy"><span class="i97-eyebrow"><span aria-hidden="true"></span>{% if LANGUAGE_CODE == 'en' %}TCF Canada · Your ambition, our support{% else %}TCF Canada · Votre ambition, notre accompagnement{% endif %}</span>
-    <h1>{% if LANGUAGE_CODE == 'en' %}Prepare for the TCF Canada.<br><em>Aim for C2<br>with our AI agents.</em>{% else %}Préparez le TCF Canada.<br><em>Visez le niveau C2<br>avec nos agents IA.</em>{% endif %}</h1>
-    <p>{% if LANGUAGE_CODE == 'en' %}Practice, understand your mistakes, and make progress with personalized support. Our AI agents help you improve your French and prepare for every step of your exam.{% else %}Entraînez-vous, comprenez vos erreurs et progressez avec un accompagnement personnalisé. Nos agents IA vous aident à travailler votre français et à préparer chaque étape de votre examen.{% endif %}</p>
-    <div class="i97-actions"><a class="i97-btn" href="{% url 'canada_journey:dashboard' %}">{% if LANGUAGE_CODE == 'en' %}{% if user.is_authenticated %}Resume my preparation{% else %}Start preparing{% endif %}{% else %}{% if user.is_authenticated %}Reprendre ma préparation{% else %}Commencer ma préparation{% endif %}{% endif %} <span aria-hidden="true">↗</span></a><a class="i97-text-link" href="{% url 'preparation_tests:tcf_hub' %}">{% if LANGUAGE_CODE == 'en' %}Explore TCF courses{% else %}Découvrir les cours TCF{% endif %} <span aria-hidden="true">→</span></a></div>
-    <div class="i97-tcf-benefits"><span><b>01</b>{% if LANGUAGE_CODE == 'en' %} Explained writing corrections{% else %} Corrections écrites expliquées{% endif %}</span><span><b>02</b>{% if LANGUAGE_CODE == 'en' %} Speaking practice{% else %} Entraînement à l’expression orale{% endif %}</span><span><b>03</b>{% if LANGUAGE_CODE == 'en' %} Revision and personal progress{% else %} Révisions et suivi personnel{% endif %}</span></div>
-    <p class="i97-results-note">{% if LANGUAGE_CODE == 'en' %}C2 is a preparation goal, not a guaranteed result. Your official result depends on your performance in the exam.{% else %}Le C2 est un objectif de préparation, pas un résultat garanti. Votre résultat officiel dépend de votre performance à l’examen.{% endif %}</p>
-    <div class="i97-hero-assurance"><span>{% if LANGUAGE_CODE == 'en' %}Matched to your level{% else %}Adapté à votre niveau{% endif %}</span><span>{% if LANGUAGE_CODE == 'en' %}At your own pace{% else %}À votre rythme{% endif %}</span><span>{% if LANGUAGE_CODE == 'en' %}Your progress is saved{% else %}Vos progrès sauvegardés{% endif %}</span></div>
+{% extends "destinations/sales_base.html" %}
+{% load static %}
+
+{% block title %}Préparation TCF, TEF et projet Canada | E-Shelle Canada{% endblock %}
+{% block meta_description %}Essayez le TCF du jour, préparez votre CV canadien, explorez les offres et organisez votre projet avec E-Shelle Canada.{% endblock %}
+{% block destination_content %}
+<section class="destination-hero" aria-labelledby="canada-title">
+  <div>
+    <span class="destination-label">E-Shelle Canada</span>
+    <h1 id="canada-title">Faites avancer <span class="destination-title-accent">votre projet Canada.</span></h1>
+    <p class="destination-intro">Préparez le TCF ou le TEF, adaptez votre CV aux offres qui vous intéressent et suivez vos démarches depuis votre espace personnel.</p>
+    <div class="destination-actions">
+      {% if has_premium %}
+        <a class="destination-button" href="{% url 'canada_journey:dashboard' %}">Ouvrir mon programme</a>
+      {% else %}
+        <a class="destination-button" href="#essai" data-pass-action="try">Essayer sans compte</a>
+        <a class="destination-button destination-button--secondary" href="{% url 'canada_journey:cad_pass' %}" data-pass-action="hero">Pass Canada · {{ price|floatformat:2 }} $ CA</a>
+      {% endif %}
+    </div>
+    {% if not has_premium %}<p class="destination-note">{% if price < regular %}Tarif de lancement du premier Pass · {% endif %}30 jours · Paiement unique, sans renouvellement automatique</p>{% endif %}
+    <div class="destination-actions">
+      {% if has_premium %}
+        <a class="destination-link" href="{% url 'preparation_tests:tcf_daily' %}">Faire le TCF du jour →</a>
+      {% elif user.is_authenticated %}
+        <a class="destination-link" href="{% url 'canada_journey:dashboard' %}">Reprendre mon parcours →</a>
+      {% else %}
+        {% url 'canada_journey:onboarding' as onboarding_url %}
+        <a class="destination-link" href="{% url 'accounts:register' %}?next={{ onboarding_url|urlencode }}">Créer mon parcours →</a>
+      {% endif %}
+    </div>
   </div>
-  <div class="i97-preview" aria-label="{% if LANGUAGE_CODE == 'en' %}Sample learning session{% else %}Exemple de séance d’apprentissage{% endif %}">
-    <div class="i97-landscape">
-      <img class="i97-canada-photo" src="{% static 'img/canada_backdrop.png' %}" alt="{% if LANGUAGE_CODE == 'en' %}Illustration of Toronto, the CN Tower, and the Canadian maple leaf{% else %}Illustration de Toronto, de la tour CN et de la feuille d’érable canadienne{% endif %}" width="1024" height="1024" fetchpriority="high">
-      <span class="i97-destination">CANADA <span>{% if LANGUAGE_CODE == 'en' %}A new life awaits.{% else %}Le projet d’une nouvelle vie.{% endif %}</span></span>
-      <span class="i97-preview-label">{% if LANGUAGE_CODE == 'en' %}Journey preview{% else %}Aperçu du parcours{% endif %}</span>
-    </div>
-    <div class="i97-preview-content"><div class="i97-preview-heading"><div><span class="i97-kicker">{% if LANGUAGE_CODE == 'en' %}A moment for you{% else %}Un moment pour vous{% endif %}</span><h2>{% if LANGUAGE_CODE == 'en' %}Your next session{% else %}Votre prochaine séance{% endif %}</h2></div><span class="i97-duration">20 min</span></div>
-      <div class="i97-session-row"><span class="i97-session-icon" aria-hidden="true">Aa</span><div><strong>{% if LANGUAGE_CODE == 'en' %}Words to introduce yourself{% else %}Les mots pour vous présenter{% endif %}</strong><span>{% if LANGUAGE_CODE == 'en' %}French · Writing{% else %}Français · Expression écrite{% endif %}</span></div><span aria-hidden="true">↗</span></div>
-      <div class="i97-preview-steps"><span><b>01</b>{% if LANGUAGE_CODE == 'en' %} Understand{% else %} Comprendre{% endif %}</span><span><b>02</b>{% if LANGUAGE_CODE == 'en' %} Practice{% else %} Pratiquer{% endif %}</span><span><b>03</b>{% if LANGUAGE_CODE == 'en' %} Progress{% else %} Progresser{% endif %}</span></div>
-      <div class="i97-coach-note"><span class="i97-coach-avatar" aria-hidden="true">✦</span><p><strong>{% if LANGUAGE_CODE == 'en' %}A coach to help you move forward.{% else %}Un coach qui vous aide à avancer.{% endif %}</strong>{% if LANGUAGE_CODE == 'en' %}Clear explanations, one skill to focus on, and another chance to try.{% else %}Des explications, une priorité à travailler et une nouvelle occasion d’essayer.{% endif %}</p></div>
-      <a class="i97-preview-link" href="{% url 'canada_journey:onboarding' %}">{% if LANGUAGE_CODE == 'en' %}Personalize my sessions{% else %}Personnaliser mes séances{% endif %} <span aria-hidden="true">→</span></a>
-    </div>
+  <figure>
+    <img src="{% static 'img/destination-canada-hero.webp' %}" alt="La tour CN et la silhouette de Toronto au bord du lac Ontario" width="1200" height="800" fetchpriority="high">
+    <figcaption>Toronto, Ontario</figcaption>
+  </figure>
+</section>
+
+{% include "destinations/sample.html" with german=False %}
+
+<section class="destination-section" aria-labelledby="canada-goals">
+  <h2 id="canada-goals">Qu’est-ce qui vous amène au Canada ?</h2>
+  <div class="destination-grid">
+    <article class="destination-card">
+      <h3>Préparer un test de français</h3>
+      <p>Travaillez la compréhension et l’expression. Retrouvez vos exercices, les corrections IA et les examens blancs dans le parcours de votre test.</p>
+      <div class="destination-actions">
+        <a class="destination-link" href="{% url 'preparation_tests:tcf_daily' %}">Essayer le TCF du jour</a>
+        <a class="destination-link" href="{% url 'preparation_tests:tcf_hub' %}">Préparation TCF Canada</a>
+        <a class="destination-link" href="{% url 'preparation_tests:tef_hub' %}">Préparation TEF Canada</a>
+      </div>
+    </article>
+    <article class="destination-card">
+      <h3>Postuler à un emploi</h3>
+      <p>Choisissez une offre, préparez votre CV et votre lettre, puis suivez les candidatures que vous avez envoyées.</p>
+      <div class="destination-actions">
+        <a class="destination-link" href="{% url 'jobs:canada_jobs' %}">Voir les offres d’emploi</a>
+        <a class="destination-link" href="{% url 'canada_resume:dashboard' %}">Créer mon CV</a>
+        <a class="destination-link" href="{% url 'canada_journey:opportunities' %}">Mes candidatures</a>
+      </div>
+    </article>
+    <article class="destination-card">
+      <h3>Étudier, visiter ou s’installer</h3>
+      <p>Explorez les guides, trouvez les bourses pertinentes et notez les étapes à accomplir pour votre projet.</p>
+      <div class="destination-actions">
+        <a class="destination-link" href="{% url 'canada_resume:programs_hub' %}">Explorer les programmes</a>
+        <a class="destination-link" href="{% url 'jobs:canada_scholarships' %}">Voir les bourses</a>
+        <a class="destination-link" href="{% url 'canada_journey:dossier' %}">Ouvrir mon dossier</a>
+      </div>
+    </article>
   </div>
 </section>
-<div class="i97-capabilities i97-dark-band" aria-label="{% if LANGUAGE_CODE == 'en' %}Tools for your journey{% else %}Les outils de votre parcours{% endif %}"><span>{% if LANGUAGE_CODE == 'en' %}YOUR JOURNEY, WELL SUPPORTED{% else %}VOTRE PROJET, BIEN ACCOMPAGNÉ{% endif %}</span><strong>TCF & TEF Canada</strong><strong>{% if LANGUAGE_CODE == 'en' %}AI coaching{% else %}Coaching IA{% endif %}</strong><strong>{% if LANGUAGE_CODE == 'en' %}Canadian resume{% else %}CV canadien{% endif %}</strong><strong>{% if LANGUAGE_CODE == 'en' %}Application & opportunities{% else %}Dossier & opportunités{% endif %}</strong></div>
-<section class="i97-section"><div class="i97-section-heading i97-dark-heading"><div><span class="i97-kicker">{% if LANGUAGE_CODE == 'en' %}Clearer. Simpler. Closer.{% else %}Plus clair. Plus simple. Plus proche.{% endif %}</span><h2>{% if LANGUAGE_CODE == 'en' %}A big goal.<br>Steps within reach.{% else %}Un grand projet.<br>Des étapes à votre portée.{% endif %}</h2></div><p>{% if LANGUAGE_CODE == 'en' %}Stay on track without feeling overwhelmed.<br>Everything you need to prepare for what comes next.{% else %}Gardez le cap, sans vous disperser.<br>Tout ce dont vous avez besoin pour préparer la suite.{% endif %}</p></div>
-<div class="i97-grid">
-  <article class="i97-card"><span class="i97-number">1</span><h3>{% if LANGUAGE_CODE == 'en' %}A personal plan{% else %}Un programme personnel{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Choose your goal, complete your starting assessment, and find your sessions and revision activities.{% else %}Choisissez votre objectif, faites le bilan de départ et retrouvez vos séances et révisions.{% endif %}</p><a href="{% url 'canada_journey:onboarding' %}">{% if LANGUAGE_CODE == 'en' %}Find my starting point{% else %}Trouver mon point de départ{% endif %} →</a></article>
-  <article class="i97-card"><span class="i97-number">2</span><h3>{% if LANGUAGE_CODE == 'en' %}Learn with AI{% else %}Apprendre avec l’IA{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Practice all four skills, ask questions, and improve your work with detailed feedback.{% else %}Travaillez les quatre compétences, posez vos questions et reprenez vos productions avec une correction détaillée.{% endif %}</p><a href="{% url 'preparation_tests:learning_center' %}">{% if LANGUAGE_CODE == 'en' %}Open my learning space{% else %}Ouvrir mon espace d’apprentissage{% endif %} →</a></article>
-  <article class="i97-card"><span class="i97-number">3</span><h3>{% if LANGUAGE_CODE == 'en' %}Prepare for Canada{% else %}Préparer le Canada{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Organize your documents, prepare your resume, and explore programs and opportunities.{% else %}Organisez vos justificatifs, préparez votre CV et explorez les programmes et opportunités.{% endif %}</p><a href="{% url 'canada_journey:dossier' %}">{% if LANGUAGE_CODE == 'en' %}Organize my application{% else %}Organiser mon dossier{% endif %} →</a></article>
-</div></section>
-<section class="i97-card i97-card--dark i97-section i97-invitation"><img class="i97-family-photo" src="{% static 'img/african_family_canada.png' %}" alt="{% if LANGUAGE_CODE == 'en' %}Illustration of a family preparing to move to Canada{% else %}Illustration d’une famille préparant son départ au Canada{% endif %}" width="1024" height="1024" loading="lazy"><span class="i97-kicker">{% if LANGUAGE_CODE == 'en' %}At your own pace{% else %}À votre rythme{% endif %}</span><h2>{% if LANGUAGE_CODE == 'en' %}Ten minutes to get started.<br>A plan to keep going.{% else %}Dix minutes pour commencer.<br>Un parcours pour continuer.{% endif %}</h2><p>{% if LANGUAGE_CODE == 'en' %}Your preferences, writing drafts, and feedback are saved to your account. Pick up where you left off on your computer or phone.{% else %}Vos préférences, vos brouillons écrits et vos corrections sont enregistrés dans votre compte. Reprenez là où vous en étiez, sur ordinateur ou téléphone.{% endif %}</p><a class="i97-btn" href="{% url 'canada_journey:dashboard' %}">{% if LANGUAGE_CODE == 'en' %}Start my journey{% else %}Commencer mon parcours{% endif %} →</a></section>
-<section class="i97-section"><h2>{% if LANGUAGE_CODE == 'en' %}Your plans, your possibilities.{% else %}Votre projet, vos possibilités.{% endif %}</h2><div class="i97-grid">
-<article class="i97-card"><h3>{% if LANGUAGE_CODE == 'en' %}Work{% else %}Travailler{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Explore job offers and prepare your application.{% else %}Explorez les offres et préparez votre candidature.{% endif %}</p><a href="{% url 'jobs:canada_jobs' %}">{% if LANGUAGE_CODE == 'en' %}Browse jobs{% else %}Voir les emplois{% endif %} →</a></article>
-<article class="i97-card"><h3>{% if LANGUAGE_CODE == 'en' %}Study{% else %}Étudier{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Learn about the steps and available scholarships.{% else %}Découvrez les étapes et les bourses disponibles.{% endif %}</p><a href="{% url 'jobs:canada_scholarships' %}">{% if LANGUAGE_CODE == 'en' %}Explore scholarships{% else %}Explorer les bourses{% endif %} →</a></article>
-<article class="i97-card"><h3>{% if LANGUAGE_CODE == 'en' %}Visit or settle{% else %}Visiter ou s’installer{% endif %}</h3><p>{% if LANGUAGE_CODE == 'en' %}Read the guides and consult official sources.{% else %}Consultez les guides et les sources officielles.{% endif %}</p><a href="{% url 'canada_resume:programs_hub' %}">{% if LANGUAGE_CODE == 'en' %}Explore programs{% else %}Explorer les programmes{% endif %} →</a></article>
-</div></section>
-<section class="i97-card i97-section">
-  <h2>{% if LANGUAGE_CODE == 'en' %}Start with today’s TCF session{% else %}Commencez avec le TCF du jour{% endif %}</h2>
-  <p>{% if LANGUAGE_CODE == 'en' %}Try a free session and explore preparation plans for mock exams and feedback.{% else %}Essayez une séance gratuite, puis comparez les formules pour les examens blancs et les corrections.{% endif %}</p>
-  <div class="i97-actions">
-    <a class="i97-btn" href="{% url 'preparation_tests:tcf_daily' %}">{% if LANGUAGE_CODE == 'en' %}Try a free session{% else %}Faire la séance gratuite{% endif %}</a>
-    <a href="{% url 'canada_journey:cad_pass' %}">{% if LANGUAGE_CODE == 'en' %}View the E-Shelle Canada pass{% else %}Voir le pass E-Shelle Canada{% endif %} →</a>
+
+{% if not has_premium %}
+<section class="destination-section destination-banner" aria-labelledby="canada-pass">
+  <div>
+    <h2 id="canada-pass">Une échéance approche ?</h2>
+    <p>Pendant 30 jours, passez des examens blancs, adaptez votre CV et votre lettre aux offres et préparez vos entretiens.</p>
   </div>
+  <div class="destination-actions"><a class="destination-button" href="{% url 'canada_journey:cad_pass' %}" data-pass-action="comparison">Comparer les accès · {{ price|floatformat:2 }} $ CA</a></div>
 </section>
-<section class="i97-section"><h2>{% if LANGUAGE_CODE == 'en' %}Before you begin{% else %}Avant de commencer{% endif %}</h2><div class="i97-card">
-<details class="i97-step"><summary>{% if LANGUAGE_CODE == 'en' %}Do I need to speak French already?{% else %}Faut-il déjà parler français ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Choose your practice level and take a reading and grammar assessment. Your plan will then guide you to matching published exercises.{% else %}Vous choisissez votre niveau de travail et pouvez faire un bilan de lecture et de grammaire. Le parcours vous oriente ensuite vers les exercices publiés correspondants.{% endif %}</p></details>
-<details class="i97-step"><summary>{% if LANGUAGE_CODE == 'en' %}How does AI feedback work?{% else %}Comment fonctionne la correction IA ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Submit your work to receive explanations, priorities, and a revision exercise. For speaking, transcript analysis does not provide a pronunciation score.{% else %}Vous envoyez une production. Le coach fournit des explications, des priorités et un exercice de révision. Pour l’oral, l’analyse de la transcription ne constitue pas une note de prononciation.{% endif %}</p></details>
-<details class="i97-step"><summary>{% if LANGUAGE_CODE == 'en' %}What if I run out of AI requests?{% else %}Et si je n’ai plus de demandes IA disponibles ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}Your daily balance appears in My Journey. You can still review lessons, feedback, and saved drafts.{% else %}Votre compteur quotidien est visible dans Mon parcours. Vous pouvez continuer à consulter les leçons, vos corrections et vos brouillons enregistrés.{% endif %}</p></details>
-<details class="i97-step"><summary>{% if LANGUAGE_CODE == 'en' %}Does E-Shelle Canada issue visas or official results?{% else %}E-Shelle Canada délivre-t-il un visa ou un résultat officiel ?{% endif %}</summary><p>{% if LANGUAGE_CODE == 'en' %}No. E-Shelle Canada supports your learning and helps you organize your plans. Official test results come from test providers, and immigration decisions are made by the relevant authorities.{% else %}Non. E-Shelle Canada prépare votre apprentissage et vous aide à organiser votre projet. Les résultats officiels sont délivrés par les organismes de test, et les décisions d’immigration par les autorités compétentes.{% endif %}</p></details>
-</div></section>
-<p class="i97-footer-note">{% if LANGUAGE_CODE == 'en' %}E-Shelle Canada is an independent learning and preparation platform. For immigration requirements, consult <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada.html" target="_blank" rel="noopener">Canada.ca</a>. Practice exercises are not official exam papers.{% else %}E-Shelle Canada, une plateforme indépendante de préparation et d’accompagnement. Pour les exigences d’immigration, consultez <a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/immigrer-canada.html" target="_blank" rel="noopener">Canada.ca</a>. Les exercices d’entraînement ne sont pas des annales officielles.{% endif %}</p>
+{% endif %}
+
+<section class="destination-section destination-info" aria-labelledby="canada-questions">
+  <h2 id="canada-questions">Avant de commencer</h2>
+  <details><summary>Puis-je essayer avant de payer ?</summary><p>Oui. Commencez par le TCF du jour ou parcourez les offres d’emploi. Le détail du Pass indique les outils inclus, le prix et la durée.</p></details>
+  <details><summary>Où retrouver mes exercices et mon dossier ?</summary><p>Ouvrez <a href="{% url 'canada_journey:dashboard' %}">Mon parcours</a> pour retrouver votre programme et vos révisions. Votre dossier et vos opportunités sont accessibles depuis le menu Canada.</p></details>
+  <details><summary>Où vérifier les conditions de mon projet ?</summary><p>Consultez les sources officielles depuis le <a href="{% url 'canada_resume:programs_hub' %}">guide des programmes Canada</a>.</p></details>
+</section>
 {% endblock %}

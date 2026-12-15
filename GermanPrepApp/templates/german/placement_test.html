@@ -75,7 +75,12 @@
     <p class="ep-result-level">Niveau recommandé : {{ recommended_level }}</p>
     <p>Tu peux maintenant choisir un examen de niveau {{ recommended_level }} ou lancer une simulation pour confirmer.</p>
     <div class="ep-result-actions">
-      <a href="{% url 'germanprep:home' %}#levels" class="ep-btn-white">🚀 Examens niveau {{ recommended_level }}</a>
+      <a href="{% url 'germanprep:home' %}#levels" class="ep-btn-white">Cours de niveau {{ recommended_level }}</a>
+      {% if premium_price %}
+        <a class="ep-btn-ghost-w" href="{% url 'germany_opportunities:premium_pricing' %}?objectif=examen">Examens blancs Premium · {{ premium_price }} pour 30 jours</a>
+      {% else %}
+        <a class="ep-btn-ghost-w" href="{% url 'germanprep:exam_hub' %}">Choisir un examen blanc</a>
+      {% endif %}
       <a href="{% url 'germanprep:placement_test' %}" class="ep-btn-ghost-w">🔁 Refaire le test</a>
     </div>
   </div>

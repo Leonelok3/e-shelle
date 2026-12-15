@@ -1,278 +1,98 @@
-{% extends "base.html" %}
-{% block title %}Offres Ausbildung — Allemagne | E-Shelle{% endblock %}
+{% extends "germany_opportunities/offers_base.html" %}
 
-{% block content %}
-<div style="max-width:1200px;margin:0 auto;padding:2rem 1rem 4rem">
-
-  <!-- HEADER -->
-  <div style="margin-bottom:2rem">
-    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem">
-      <a href="{% url 'allemagne_hub' %}" style="color:var(--text-muted);font-size:.85rem;text-decoration:none">🇩🇪 Votre chemin</a>
-      <span style="color:var(--text-muted)">/</span>
-      <span style="font-size:.85rem">Offres Ausbildung</span>
-    </div>
-    <h1 style="font-size:1.75rem;font-weight:800;margin:0 0 .5rem">
-      💼 Offres Ausbildung en Allemagne
-    </h1>
-    <p style="color:var(--text-muted);margin:0">
-      {{ total_offers }} offre{{ total_offers|pluralize }} active{{ total_offers|pluralize }} — mise a jour quotidienne depuis la Bundesagentur fuer Arbeit
-    </p>
-    <p><a href="{% url 'allemagne_travel_project' %}?objectif=ausbildung" style="font-weight:700;text-decoration:underline">Organiser mon projet Ausbildung →</a></p>
-    <p><a href="{% url 'allemagne_applications' %}" style="font-weight:700;text-decoration:underline">Mes candidatures et offres enregistrées →</a></p>
+{% block title %}Rechercher une offre Ausbildung | DeutschSpace{% endblock %}
+{% block destination_content %}
+<header>
+  <a class="destination-back" href="{% url 'allemagne_hub' %}">← Accueil Allemagne</a>
+  <h1>Trouver une Ausbildung.</h1>
+  <p class="destination-intro">Recherchez par métier, lieu ou niveau d’allemand. Ouvrez une offre pour voir son détail et retrouver la candidature.</p>
+  <div class="destination-actions">
+    <a class="destination-link" href="{% url 'allemagne_travel_project' %}?objectif=ausbildung">Organiser mon projet Ausbildung</a>
+    <a class="destination-link" href="{% url 'allemagne_applications' %}">Mes candidatures et offres enregistrées</a>
   </div>
+</header>
 
-  <!-- FILTRES -->
-  <form method="get" style="background:#0a0a0a;border:1px solid #dc2626;border-radius:1rem;padding:1.25rem;margin-bottom:1.25rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;align-items:end;box-shadow:0 4px 20px rgba(0,0,0,0.5)">
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">RECHERCHE</label>
-      <input type="text" name="q" value="{{ search_q }}" placeholder="Metier, entreprise..."
-        style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:#121212;color:#fff;font-size:.9rem">
-    </div>
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">SECTEUR</label>
-      <select name="sector" style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:#121212;color:#fff;font-size:.9rem">
-        <option value="">Tous les secteurs</option>
-        {% for val, label in sector_choices %}
-          <option value="{{ val }}" {% if active_sector == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">NIVEAU ALLEMAND</label>
-      <select name="level" style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:#1a1f2e;color:#fff;font-size:.9rem">
-        <option value="">Tous niveaux</option>
-        {% for val, label in level_choices %}
-          <option value="{{ val }}" {% if active_level == val %}selected{% endif %}>{{ val }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">VILLE</label>
-      <input type="text" name="city" value="{{ city_q }}" placeholder="Berlin, Hamburg..."
-        style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:.9rem">
-    </div>
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">REGION</label>
-      <input type="text" name="region" value="{{ active_region }}" placeholder="Berlin, Bayern..."
-        style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:.9rem">
-    </div>
-    <div>
-      <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:.35rem">TRI</label>
-      <select name="sort" style="width:100%;padding:.55rem .85rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.12);background:#1a1f2e;color:#fff;font-size:.9rem">
-        <option value="newest" {% if active_sort == 'newest' %}selected{% endif %}>Plus récentes</option>
-        <option value="soonest" {% if active_sort == 'soonest' %}selected{% endif %}>Début le plus tôt</option>
-        <option value="alphabetical" {% if active_sort == 'alphabetical' %}selected{% endif %}>Nom A-Z</option>
-      </select>
-    </div>
-    <div>
-      <button type="submit" style="width:100%;padding:.6rem 1rem;background:#22c55e;color:#fff;border:none;border-radius:.6rem;font-weight:600;cursor:pointer;font-size:.9rem;transition:background-color .2s" onmouseover="this.style.backgroundColor='#1ea44e'" onmouseout="this.style.backgroundColor='#22c55e'">
-        Filtrer
-      </button>
-    </div>
-  </form>
-
-  {% if has_active_filters %}
-  <div style="margin-bottom:1.25rem;font-size:.85rem;color:var(--text-muted)">
-    Filtres actifs :
-    {% if search_q %}<span style="margin-left:.25rem;color:#fff">Recherche “{{ search_q }}”</span>{% endif %}
-    {% if sector %}<span style="margin-left:.25rem;color:#fff">Secteur “{{ sector }}”</span>{% endif %}
-    {% if level %}<span style="margin-left:.25rem;color:#fff">Niveau “{{ level }}”</span>{% endif %}
-    {% if city_q %}<span style="margin-left:.25rem;color:#fff">Ville “{{ city_q }}”</span>{% endif %}
-    {% if active_region %}<span style="margin-left:.25rem;color:#fff">Région “{{ active_region }}”</span>{% endif %}
-    <a href="?" style="margin-left:.75rem;color:#63b3ed;text-decoration:none">Effacer</a>
+<form method="get" class="destination-filter" aria-label="Rechercher une Ausbildung">
+  <div class="destination-field"><label for="germany-search">Métier ou entreprise</label><input id="germany-search" type="search" name="q" value="{{ search_q }}"></div>
+  <div class="destination-field"><label for="germany-city">Ville</label><input id="germany-city" name="city" value="{{ city_q }}"></div>
+  <div class="destination-field"><label for="germany-region">Région</label><input id="germany-region" name="region" value="{{ active_region }}"></div>
+  <div class="destination-field">
+    <label for="germany-sector">Secteur</label>
+    <select id="germany-sector" name="sector"><option value="">Tous les secteurs</option>
+      {% for val, label in sector_choices %}<option value="{{ val }}"{% if active_sector == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
   </div>
-  {% endif %}
-
-  <!-- GRILLE OFFRES -->
-  {% if offers %}
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap">
-    <div style="font-size:.9rem;color:var(--text-muted)">
-      Page {{ offers.number }} sur {{ offers.paginator.num_pages }} — {{ total_offers }} offre{{ total_offers|pluralize }} active{{ total_offers|pluralize }}
-    </div>
-    <div style="font-size:.8rem;color:rgba(255,255,255,.55)">
-      Les nouvelles opportunités apparaissent chaque matin à 3h30.
-    </div>
+  <div class="destination-field">
+    <label for="germany-level">Niveau d’allemand</label>
+    <select id="germany-level" name="level"><option value="">Tous les niveaux</option>
+      {% for val, label in level_choices %}<option value="{{ val }}"{% if active_level == val %} selected{% endif %}>{{ val }}</option>{% endfor %}
+    </select>
   </div>
+  <div class="destination-field">
+    <label for="germany-sort">Trier les résultats</label>
+    <select id="germany-sort" name="sort">
+      <option value="newest"{% if active_sort == 'newest' %} selected{% endif %}>Plus récentes</option>
+      <option value="soonest"{% if active_sort == 'soonest' %} selected{% endif %}>Début le plus tôt</option>
+      <option value="alphabetical"{% if active_sort == 'alphabetical' %} selected{% endif %}>Nom de A à Z</option>
+    </select>
+  </div>
+  <div class="destination-actions">
+    <button class="destination-button" type="submit">Rechercher</button>
+    {% if has_active_filters %}<a class="destination-link" href="{% url 'germany_opportunities:catalogue' %}">Effacer les filtres</a>{% endif %}
+  </div>
+</form>
 
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.25rem;margin-bottom:3rem">
+<section class="destination-offers" aria-labelledby="germany-results">
+  <h2 id="germany-results">{{ total_offers }} offre{{ total_offers|pluralize }}</h2>
+  <div class="destination-grid">
     {% for offer in offers %}
-      <!-- Regular Card -->
-      <div class="offer-card {% if offer.is_new %}offer-card--new{% endif %}"
-           style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:1rem;padding:1.5rem;display:flex;flex-direction:column;gap:.75rem;position:relative;transition:all .2s;box-shadow:0 4px 15px rgba(0,0,0,0.06)">
-
-        {% if offer.is_new %}
-        <span style="position:absolute;top:.75rem;right:.75rem;background:#22c55e;color:#fff;font-size:.65rem;font-weight:700;padding:.2rem .6rem;border-radius:20px;letter-spacing:.06em">NOUVEAU</span>
-        {% endif %}
-
-        <!-- Badge secteur -->
-        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#e0a800">
-          {{ offer.get_sector_display }}
-        </div>
-
-        <h3 style="margin:0;font-size:1rem;font-weight:800;color:#000000;line-height:1.35">
-          {{ offer.title }}
-        </h3>
-
-        <div style="font-size:.85rem;color:#374151;display:flex;flex-direction:column;gap:.2rem">
-          <span>🏢 {{ offer.company }}</span>
-          <span>📍 {{ offer.city }}{% if offer.region %}, {{ offer.region }}{% endif %}</span>
-          {% if offer.start_date %}
-          <span>📅 Debut : {{ offer.start_date|date:"d.m.Y" }}</span>
-          {% endif %}
-          <span style="color:#e0a800;font-weight:700">💶 {{ offer.salary_display }}</span>
-        </div>
-
-        {% if offer.ai_summary_fr %}
-        <p style="font-size:.82rem;color:#4b5563;line-height:1.55;margin:0;border-top:1px solid #f3f4f6;padding-top:.75rem">
-          {{ offer.ai_summary_fr|truncatewords:30 }}
+      <article class="destination-card offer-card" id="offre-{{ offer.pk }}">
+        <span class="destination-tag">{{ offer.get_sector_display }}{% if offer.is_new %} · Nouvelle offre{% endif %}</span>
+        <h3 class="destination-offer-title" lang="de">{{ offer.title }}</h3>
+        <p>{{ offer.company }} · {{ offer.city }}{% if offer.region %}, {{ offer.region }}{% endif %}</p>
+        <p class="destination-offer-meta">
+          {% if offer.start_date %}Début le {{ offer.start_date|date:"d/m/Y" }} · {% endif %}
+          {% if offer.language_req %}Allemand {{ offer.language_req }} · {% endif %}
+          {{ offer.salary_display }}
         </p>
-        {% endif %}
-
-        <!-- Niveau langue requis -->
-        <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
-          <span style="font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:20px;background:rgba(227,0,15,0.06);color:#E3000F;border:1px solid rgba(227,0,15,0.25)">
-            🇩🇪 {{ offer.language_req }} requis
-          </span>
-        </div>
-
-        <div style="display:flex;gap:.75rem;margin-top:auto;padding-top:.5rem">
-          <a href="{% url 'germany_opportunities:offer_detail' offer.pk %}"
-             style="flex:1;text-align:center;padding:.55rem .75rem;border-radius:.6rem;background:#E3000F;color:#fff;text-decoration:none;font-size:.83rem;font-weight:700;transition:background-color .2s" onmouseover="this.style.backgroundColor='#b91c1c'" onmouseout="this.style.backgroundColor='#E3000F'">
-            Voir le detail
-          </a>
+        {% if offer.ai_summary_fr %}<p>{{ offer.ai_summary_fr|truncatewords:30 }}</p>{% endif %}
+        <div class="destination-actions">
+          <a class="destination-button destination-button--secondary" href="{% url 'germany_opportunities:offer_detail' offer.pk %}{% querystring %}">Voir l’offre</a>
           {% if user.is_authenticated %}
             {% if offer.pk in bookmarked_ids %}
-            <button class="bookmark-btn" data-pk="{{ offer.pk }}" data-bookmarked="true"
-              style="padding:.55rem .9rem;border-radius:.6rem;background:transparent;border:1px solid #d1d5db;color:#e0a800;cursor:pointer;font-size:1rem;transition:all .2s" onmouseover="this.style.borderColor='#e0a800'" onmouseout="this.style.borderColor='#d1d5db'" aria-label="Retirer des favoris">
-              ★
-            </button>
+              {% include "germany_opportunities/bookmark.html" with is_bookmarked=True %}
             {% else %}
-            <button class="bookmark-btn" data-pk="{{ offer.pk }}" data-bookmarked="false"
-              style="padding:.55rem .9rem;border-radius:.6rem;background:transparent;border:1px solid #d1d5db;color:#9ca3af;cursor:pointer;font-size:1rem;transition:all .2s" onmouseover="this.style.borderColor='#9ca3af'" onmouseout="this.style.borderColor='#d1d5db'" aria-label="Ajouter aux favoris">
-              ☆
-            </button>
+              {% include "germany_opportunities/bookmark.html" with is_bookmarked=False %}
             {% endif %}
           {% endif %}
         </div>
-
-      </div>
+      </article>
+    {% empty %}
+      <p>Aucune offre ne correspond à cette recherche.</p>
     {% endfor %}
   </div>
-
-  <!-- PAGINATION -->
   {% if offers.has_other_pages %}
-  <div style="display:flex;justify-content:center;align-items:center;gap:0.5rem;margin:2rem 0 3rem;flex-wrap:wrap">
-    
-    {% if offers.has_previous %}
-      <a href="?page={{ offers.previous_page_number }}{% if active_sector %}&sector={{ active_sector }}{% endif %}{% if active_level %}&level={{ active_level }}{% endif %}{% if city_q %}&city={{ city_q }}{% endif %}{% if active_region %}&region={{ active_region }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}{% if active_sort %}&sort={{ active_sort }}{% endif %}"
-         style="padding:0.6rem 1rem;background:#0a0a0a;border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;color:#fff;text-decoration:none;font-size:0.85rem;font-weight:700;transition:all 0.2s"
-         onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='rgba(255,206,0,0.5)'"
-         onmouseout="this.style.background='#0a0a0a'; this.style.borderColor='rgba(255,255,255,0.15)'">
-        &laquo; Précédent
-      </a>
-    {% endif %}
+    <nav class="destination-actions" aria-label="Pages des offres">
+      {% if offers.has_previous %}<a class="destination-button destination-button--secondary" href="{% querystring page=offers.previous_page_number %}">Précédente</a>{% endif %}
+      <span>Page {{ offers.number }} sur {{ offers.paginator.num_pages }}</span>
+      {% if offers.has_next %}<a class="destination-button destination-button--secondary" href="{% querystring page=offers.next_page_number %}">Suivante</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
 
-    {% for i in offers.paginator.page_range %}
-      {% if offers.number == i %}
-        <span style="padding:0.6rem 1.1rem;background:#ffce00;color:#000;border:1px solid #ffce00;border-radius:0.5rem;font-size:0.85rem;font-weight:800">
-          {{ i }}
-        </span>
-      {% elif i > offers.number|add:-3 and i < offers.number|add:3 %}
-        <a href="?page={{ i }}{% if active_sector %}&sector={{ active_sector }}{% endif %}{% if active_level %}&level={{ active_level }}{% endif %}{% if city_q %}&city={{ city_q }}{% endif %}{% if active_region %}&region={{ active_region }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}{% if active_sort %}&sort={{ active_sort }}{% endif %}"
-           style="padding:0.6rem 1.1rem;background:#0a0a0a;border:1px solid rgba(255,255,255,0.1);border-radius:0.5rem;color:#cbd5e0;text-decoration:none;font-size:0.85rem;font-weight:700;transition:all 0.2s"
-           onmouseover="this.style.background='rgba(255,255,255,0.06)'; this.style.color='#fff'; this.style.borderColor='rgba(255,255,255,0.2)'"
-           onmouseout="this.style.background='#0a0a0a'; this.style.color='#cbd5e0'; this.style.borderColor='rgba(255,255,255,0.1)'">
-          {{ i }}
-        </a>
-      {% endif %}
+{% if scholarships %}
+<section class="destination-section" id="bourses-disponibles" aria-labelledby="germany-scholarships">
+  <h2 id="germany-scholarships">Bourses disponibles</h2>
+  <div class="destination-grid">
+    {% for scholarship in scholarships %}
+      <article class="destination-card">
+        <h3>{{ scholarship.title }}</h3>
+        <p>{{ scholarship.provider }}{% if scholarship.deadline %} · Jusqu’au {{ scholarship.deadline|date:"d/m/Y" }}{% endif %}</p>
+        {% if scholarship.amount %}<p>{{ scholarship.amount }}</p>{% endif %}
+        <a class="destination-link" href="{{ scholarship.url }}" target="_blank" rel="noopener noreferrer">Consulter la bourse ↗</a>
+      </article>
     {% endfor %}
-
-    {% if offers.has_next %}
-      <a href="?page={{ offers.next_page_number }}{% if active_sector %}&sector={{ active_sector }}{% endif %}{% if active_level %}&level={{ active_level }}{% endif %}{% if city_q %}&city={{ city_q }}{% endif %}{% if active_region %}&region={{ active_region }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}{% if active_sort %}&sort={{ active_sort }}{% endif %}"
-         style="padding:0.6rem 1rem;background:#0a0a0a;border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;color:#fff;text-decoration:none;font-size:0.85rem;font-weight:700;transition:all 0.2s"
-         onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='rgba(255,206,0,0.5)'"
-         onmouseout="this.style.background='#0a0a0a'; this.style.borderColor='rgba(255,255,255,0.15)'">
-        Suivant &raquo;
-      </a>
-    {% endif %}
-
   </div>
-  {% endif %}
-
-  {% else %}
-  <div style="text-align:center;padding:4rem 2rem;color:var(--text-muted)">
-    <div style="font-size:3rem;margin-bottom:1rem">🔍</div>
-    <p>Aucune offre pour ces criteres.<br>Essayez d'elargir votre recherche.</p>
-    {% if total_offers == 0 %}
-    <p style="margin-top:1rem;font-size:.85rem">
-      Les offres sont mises a jour quotidiennement.<br>
-      Revenez demain ou <a href="?">effacez les filtres</a>.
-    </p>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <!-- BOURSES -->
-  {% if scholarships %}
-  <div id="bourses-disponibles" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:2.5rem">
-    <h2 style="font-size:1.3rem;font-weight:700;margin:0 0 1.5rem">🎓 Bourses disponibles</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">
-      {% for s in scholarships %}
-      <a href="{{ s.url }}" target="_blank" rel="noopener"
-         style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:.875rem;padding:1.25rem;text-decoration:none;color:#1a1a1a;display:block;transition:all .2s;box-shadow:0 2px 10px rgba(0,0,0,0.04)" onmouseover="this.style.borderColor='#e0a800'" onmouseout="this.style.borderColor='#e2e8f0'">
-        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#e0a800;margin-bottom:.4rem">{{ s.provider }}</div>
-        <div style="font-size:.95rem;font-weight:700;color:#000000;margin-bottom:.4rem">{{ s.title }}</div>
-        {% if s.deadline %}
-        <div style="font-size:.78rem;color:#4b5563">Date limite : {{ s.deadline|date:"d.m.Y" }}</div>
-        {% endif %}
-        {% if s.amount %}
-        <div style="font-size:.78rem;color:#E3000F;font-weight:700;margin-top:.3rem">{{ s.amount }}</div>
-        {% endif %}
-      </a>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-</div>
-
-<script>
-document.querySelectorAll('.bookmark-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var pk = this.dataset.pk;
-    var csrf = document.cookie.match(/csrftoken=([^;]+)/);
-    csrf = csrf ? csrf[1] : '';
-    fetch('/allemagne/opportunites/offre/' + pk + '/bookmark/', {
-      method: 'POST',
-      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' }
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      if (data.status === 'saved') {
-        btn.textContent = '★';
-        btn.style.color = '#ffce00';
-        btn.setAttribute('aria-label', 'Retirer des favoris');
-      } else {
-        btn.textContent = '☆';
-        btn.style.color = 'rgba(255,255,255,.5)';
-        btn.setAttribute('aria-label', 'Ajouter aux favoris');
-      }
-    });
-  });
-});
-
-// Hover effect cards
-document.querySelectorAll('.offer-card').forEach(function(card) {
-  card.addEventListener('mouseenter', function() {
-    this.style.transform = 'translateY(-4px)';
-    this.style.borderColor = '#dc2626';
-    this.style.boxShadow = '0 6px 20px rgba(220,38,38,0.25)';
-  });
-  card.addEventListener('mouseleave', function() {
-    this.style.transform = '';
-    this.style.borderColor = 'rgba(220,38,38,0.4)';
-    this.style.boxShadow = '0 4px 15px rgba(0,0,0,0.4)';
-  });
-});
-</script>
+</section>
+{% endif %}
 {% endblock %}

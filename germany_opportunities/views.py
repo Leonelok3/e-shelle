@@ -451,10 +451,10 @@ def top_companies(request):
 @never_cache
 def premium_pricing(request):
     """Page de tarification premium Allemagne (SaaS landing page)."""
-    from .premium import OFFER, PRICE
-
-    price_label = format(PRICE.normalize(), "f").replace(".", ",") + " €"
+    from core.destination_pass import pass_context
+    from .premium import OFFER, PRICE_LABEL as price_label
     return render(request, "germany_opportunities/premium_pricing.html", {
+        **pass_context(request, OFFER),
         "price_label": price_label,
         "checkout_available": OFFER.available,
         "has_premium": check_user_has_germany_premium(request.user),
