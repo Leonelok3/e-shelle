@@ -24,6 +24,7 @@ from .offer_tracking import OFFER_SUFFIX, claim_offer_click
 from .services import normalize_phone
 from .entitlements import require_whatsapp_entitlement
 from whatsapp_agent.models import MessageEnvoi
+from whatsapp_agent.media import clean_filename
 
 logger = logging.getLogger(__name__)
 
@@ -49,10 +50,14 @@ def _inbound_text(message):
 		interactive = message.get("interactive", {})
 		reply = interactive.get("button_reply") or interactive.get("list_reply") or {}
 		return (reply.get("title") or "").strip()
-	if message_type in {"image", "audio", "document", "video", "sticker"}:
+	if message_type in ATTACHMENT_TYPES:
 		media = message.get(message_type, {})
-		return (media.get("caption") or media.get("filename") or f"[{message_type}]").strip()
+		if isinstance(media, dict):
+			return (media.get("caption") or media.get("filename") or f"[{message_type}]").strip()
 	return ""
+
+
+ATTACHMENT_TYPES = {"image", "audio", "document", "video", "sticker"}
 
 
 @transaction.atomic
@@ -92,15 +97,20 @@ def _save_inbound(connection, message, display_name, received_at):
 		phone=phone,
 	)
 	contact = BusinessWhatsAppContact.objects.select_for_update().get(pk=contact.pk)
-	audio = message.get("audio")
-	media_id = str(audio.get("id") or "")[:80] if message.get("type") == "audio" and isinstance(audio, dict) else ""
+	message_type = message.get("type", "text")
+	media = message.get(message_type) if message_type in ATTACHMENT_TYPES else None
+	media = media if isinstance(media, dict) else {}
+	media_id = str(media.get("id") or "")[:80]
 	saved_message, created = BusinessWhatsAppMessage.objects.get_or_create(
 		wa_message_id=message_id,
 		defaults={
 			"contact": contact,
 			"direction": BusinessWhatsAppMessage.Direction.INBOUND,
-			"message_type": message.get("type", "text"),
+			"message_type": message_type,
 			"media_id": media_id,
+			"media_phone_number_id": connection.phone_number_id if media_id else "",
+			"media_filename": clean_filename(media["filename"]) if media.get("filename") else "",
+			"media_mime_type": str(media.get("mime_type") or "")[:150],
 			"body": body,
 			"status": "received",
 			"meta_timestamp": received_at,
@@ -108,6 +118,12 @@ def _save_inbound(connection, message, display_name, received_at):
 		},
 	)
 	if not created:
+		if media_id and saved_message.contact_id == contact.pk and saved_message.direction == BusinessWhatsAppMessage.Direction.INBOUND:
+			BusinessWhatsAppMessage.objects.filter(pk=saved_message.pk, media_phone_number_id="").update(
+				media_id=media_id, media_phone_number_id=connection.phone_number_id,
+				media_filename=clean_filename(media["filename"]) if media.get("filename") else "",
+				media_mime_type=str(media.get("mime_type") or "")[:150],
+			)
 		return contact, saved_message, False
 
 	contact.display_name = display_name or contact.display_name
@@ -403,10 +419,12 @@ def process_business_whatsapp_webhook(payload, *, platform_inbox=None):
 
 			shared_inbox = platform_inbox is not None and platform_inbox(waba_id, phone_id)
 			if change.get("field") == "calls":
+				from .inbox_calls import record_outgoing_statuses
 				from .voice_calls import record_call_events
 
 				if not shared_inbox:
 					record_call_events(connection, value.get("calls"))
+					record_outgoing_statuses(connection, value.get("statuses"))
 				continue
 
 			names = {}
@@ -491,7 +509,7 @@ def is_business_whatsapp_connection(waba_id, phone_number_id):
 
 def send_business_reply(
 	contact, text, *, expected_phone_number_id=None, reply_job_id=None,
-	activation_test=False, require_agent_enabled=False,
+	activation_test=False, require_agent_enabled=False, upload=None,
 ):
 	"""Send a customer-service reply within the WhatsApp 24-hour window only."""
 	if expected_phone_number_id is not None:
@@ -517,12 +535,17 @@ def send_business_reply(
 		raise AutomatedReplySuppressed("Les réponses automatiques de cette entreprise sont en pause.")
 	if not contact.last_inbound_at or contact.last_inbound_at < timezone.now() - timedelta(hours=24):
 		raise error_class("La fenêtre de réponse de 24 h est fermée. Utilisez un modèle approuvé par Meta.")
-	if not text or len(text) > 4096:
+	if upload is None and (not text or len(text) > 4096):
 		raise error_class("Le message doit contenir entre 1 et 4096 caractères.")
 	if reply_job_id is not None and not BusinessWhatsAppReplyJob.objects.filter(
 		pk=reply_job_id, message__contact=contact, status=BusinessWhatsAppReplyJob.Status.PROCESSING,
 	).exists():
 		raise AutomatedReplySuppressed("Cette réponse est passée en revue manuelle.")
+
+	if upload is not None:
+		from .inbox_media import send_business_attachment
+
+		return send_business_attachment(connection, token, contact, upload, text)
 
 	result = _request_meta(
 		"POST",

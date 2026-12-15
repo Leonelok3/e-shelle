@@ -1,8 +1,9 @@
+{% load static %}
 <section class="wa-inbox" id="whatsapp-inbox" aria-labelledby="wa-inbox-title">
   <h2 id="wa-inbox-title">Boîte de réception WhatsApp</h2>
-  <div class="wa-inbox__layout">
+  <div class="wa-inbox__layout{% if selected_contact %} wa-inbox__layout--selected{% endif %}">
     <aside class="wa-inbox__sidebar" aria-labelledby="wa-contacts-title">
-      <h3 id="wa-contacts-title">Contacts et prospects</h3>
+      <h3 id="wa-contacts-title">Contacts et prospects <span class="wa-inbox__count">{{ contacts.paginator.count }}</span></h3>
       <form class="wa-inbox__form wa-inbox__filters" method="get" action="#whatsapp-inbox">
         <label for="wa-contact-search">Rechercher un contact</label>
         <input id="wa-contact-search" type="search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Nom ou numéro">
@@ -11,13 +12,20 @@
           <option value="">Tous les statuts</option>
           {% for value, label in status_choices %}<option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
-        <button class="wa-inbox__button wa-inbox__button--secondary" type="submit">Filtrer</button>
+        <label class="wa-inbox__attention"><input type="checkbox" name="attention" value="1"{% if needs_reply %} checked{% endif %}> À reprendre uniquement</label>
+        <div class="wa-inbox__row">
+          <button class="wa-inbox__button wa-inbox__button--secondary" type="submit">Filtrer</button>
+          {% if search_query or status_filter or needs_reply %}<a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}#whatsapp-inbox">Effacer</a>{% endif %}
+        </div>
       </form>
       <ul class="wa-inbox__contacts">
         {% for contact in contacts %}
           <li>
-            <a class="wa-inbox__contact" href="?contact={{ contact.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}{% if status_filter %}&amp;status={{ status_filter|urlencode }}{% endif %}#conversation"{% if contact.id == selected_contact.id %} aria-current="true"{% endif %}>
-              <strong>{{ contact.display_name|default:contact.phone }}</strong>
+            <a class="wa-inbox__contact" href="?contact={{ contact.id }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}{% if status_filter %}&amp;status={{ status_filter|urlencode }}{% endif %}{% if needs_reply %}&amp;attention=1{% endif %}{% if contacts.number > 1 %}&amp;page={{ contacts.number }}{% endif %}#conversation"{% if contact.id == selected_contact.id %} aria-current="true"{% endif %}>
+              <span class="wa-inbox__row"><strong>{{ contact.display_name|default:contact.phone }}</strong>
+                {% if contact.preview_at %}<time datetime="{{ contact.preview_at|date:'c' }}">{% if contact.preview_at|date:'Ymd' == today|date:'Ymd' %}{{ contact.preview_at|date:'H:i' }}{% else %}{{ contact.preview_at|date:'d/m' }}{% endif %}</time>{% endif %}
+              </span>
+              {% if contact.preview_at %}<span class="wa-inbox__preview">{% if contact.preview_direction == 'outbound' %}Vous · {% endif %}{{ contact.preview|default:"Pièce jointe"|truncatechars:24 }}</span>{% endif %}
               <small>{{ contact.get_pipeline_status_display }} · {{ contact.phone }}</small>
               {% if contact.opted_out_at %}
                 <span class="wa-inbox__badge">Désinscrit</span>
@@ -27,9 +35,16 @@
             </a>
           </li>
         {% empty %}
-          <li class="wa-inbox__empty">{% if search_query or status_filter %}Aucun contact ne correspond aux filtres.{% else %}Les nouveaux messages WhatsApp apparaîtront ici.{% endif %}</li>
+          <li class="wa-inbox__empty">{% if search_query or status_filter or needs_reply %}Aucun contact ne correspond aux filtres.{% else %}Les nouveaux messages WhatsApp apparaîtront ici.{% endif %}</li>
         {% endfor %}
       </ul>
+      {% if contacts.has_other_pages %}
+        <nav class="wa-inbox__row" aria-label="Pages des contacts">
+          {% if contacts.has_previous %}<a href="{% querystring page=contacts.previous_page_number contact=None case=None history=None %}#whatsapp-inbox">← Précédents</a>{% endif %}
+          <span>{{ contacts.number }} / {{ contacts.paginator.num_pages }}</span>
+          {% if contacts.has_next %}<a href="{% querystring page=contacts.next_page_number contact=None case=None history=None %}#whatsapp-inbox">Suivants →</a>{% endif %}
+        </nav>
+      {% endif %}
     </aside>
 
     <article class="wa-inbox__thread" id="conversation" aria-labelledby="wa-conversation-title">
@@ -38,11 +53,16 @@
           <div>
             <h3 id="wa-conversation-title">{{ selected_contact.display_name|default:selected_contact.phone }}</h3>
             {% if selected_contact.display_name %}<p>{{ selected_contact.phone }}</p>{% endif %}
+            {% if inbox_topic %}<p class="wa-inbox__topic">{{ inbox_topic }}</p>{% endif %}
             {% if selected_estate_property %}
               <p>Bien sélectionné · <a href="{{ selected_estate_property.get_absolute_url }}">{{ selected_estate_property.titre }}</a></p>
             {% endif %}
           </div>
-          <span class="wa-inbox__badge">{{ selected_contact.get_pipeline_status_display }}</span>
+          <div class="wa-inbox__row">
+            <span class="wa-inbox__badge">{{ selected_contact.get_pipeline_status_display }}</span>
+            <a class="wa-inbox__back" href="#whatsapp-inbox">Contacts</a>
+            <a href="#wa-tools">Dossier du contact ↓</a>
+          </div>
         </header>
 
         {% if connection.status == "active" and not selected_contact.opted_out_at %}
@@ -50,10 +70,10 @@
             <div>
               {% if selected_contact.agent_paused %}
                 <h4 id="wa-agent-state">Agent en pause pour ce contact</h4>
-                <p>Réponds directement ou réactive l’agent pour les prochains messages.</p>
+
               {% elif agent_enabled and agent_globally_enabled %}
                 <h4 id="wa-agent-state">Agent actif pour ce contact</h4>
-                <p>Prends la main pour répondre toi-même à la conversation.</p>
+
               {% else %}
                 <h4 id="wa-agent-state">Réponses automatiques en pause sur la fiche</h4>
                 <p>Tu peux répondre directement ou <a href="#activation-agent">ouvrir les réglages de l’agent</a>.</p>
@@ -70,6 +90,83 @@
           </section>
         {% endif %}
 
+        <section class="wa-inbox__history" aria-labelledby="wa-messages-title">
+          <div class="wa-inbox__row">
+            <h4 id="wa-messages-title">Messages</h4>
+            {% if history_page.has_next %}<a href="{% querystring history=history_page.next_page_number %}#conversation">← Plus anciens</a>{% endif %}
+            {% if history_page.has_previous %}<a href="{% querystring history=history_page.previous_page_number %}#conversation">Plus récents →</a>{% endif %}
+            {% if history_page.number > 1 %}<a href="{% querystring history=None %}#conversation">Derniers messages</a>{% endif %}
+            <button hidden type="button" class="wa-inbox__jump" id="wa-latest">En bas ↓</button>
+          </div>
+          <div class="wa-inbox__messages" role="region" aria-labelledby="wa-messages-title" tabindex="0">
+            {% for item in conversation_messages %}
+              <div class="wa-inbox__message{% if item.direction == 'outbound' %} wa-inbox__message--outgoing{% endif %}">
+                <div class="wa-inbox__message-meta">
+                  <span>{% if item.direction == 'inbound' %}Reçu{% elif item.status == 'delivered' %}Livré{% elif item.status == 'read' %}Lu{% elif item.status == 'failed' %}Échec de l’envoi{% else %}{{ item.get_direction_display }}{% endif %}</span>
+                  {% with sent_at=item.meta_timestamp|default:item.created_at %}<time datetime="{{ sent_at|date:'c' }}">{{ sent_at|date:"d/m · H:i" }}</time>{% endwith %}
+                </div>
+                {% if item.reply_job %}<p class="wa-inbox__message-job">{{ item.reply_job.get_status_display }}</p>{% endif %}
+                {% if item.media_id or item.media_file %}
+                  {% url 'whatsapp_commerce:business_message_attachment' business.id item.pk as attachment_url %}
+                  {% if item.body and item.body != item.media_filename %}<div class="wa-inbox__message-body">{{ item.body }}</div>{% endif %}
+                  {% if item.message_type == 'audio' %}
+                    <audio controls preload="none" style="max-width:100%" src="{{ attachment_url }}?inline=1"></audio>
+                  {% elif item.message_type == 'video' %}
+                    <video controls preload="none" playsinline style="max-width:100%;max-height:20rem" src="{{ attachment_url }}?inline=1"></video>
+                  {% endif %}
+                  <div><a href="{{ attachment_url }}?inline=1" target="_blank" rel="noopener noreferrer">{{ item.media_filename|default:"Ouvrir le fichier" }}</a> · <a href="{{ attachment_url }}">Télécharger</a></div>
+                {% else %}
+                  <div class="wa-inbox__message-body">{{ item.body|default:"Message média" }}</div>
+                  {% if item.message_type == 'document' or item.message_type == 'video' or item.message_type == 'image' or item.message_type == 'audio' or item.message_type == 'sticker' %}
+                    <small>Fichier indisponible. Demande au contact de le renvoyer.</small>
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% empty %}
+              <p class="wa-inbox__empty">Aucun message enregistré.</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        {% if connection.status != "active" %}
+          <p class="wa-inbox__notice"><a href="#whatsapp-connection">Connecte WhatsApp</a> pour répondre aux messages.</p>
+        {% elif selected_contact.opted_out_at %}
+          <p class="wa-inbox__notice">Ce contact a demandé à ne plus recevoir de messages.</p>
+        {% elif reply_window_open %}
+          <form class="wa-inbox__form wa-inbox__composer" method="post" enctype="multipart/form-data" action="{% url 'whatsapp_commerce:business_contact_reply' business.id selected_contact.id %}">
+            {% csrf_token %}
+            <div class="wa-inbox__row">
+              <label for="reply-body">Réponse directe</label>
+              <small>Jusqu’au {{ reply_until|date:"d/m à H:i" }}</small>
+            </div>
+            <textarea id="reply-body" name="body" maxlength="4096" rows="2" placeholder="Écris ta réponse…"></textarea>
+            <div class="wa-inbox__row wa-inbox__send">
+            <details class="wa-inbox__attachment">
+            <summary>Joindre un fichier</summary>
+            <label for="reply-attachment">Document ou média</label>
+            <input id="reply-attachment" name="attachment" type="file" accept=".pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.mp3,.m4a,.aac,.amr,.ogg,.mp4,.3gp">
+            <small>Documents, images, audios et vidéos. Pour un audio, laisse le champ de texte vide.</small>
+            </details>
+            <button class="wa-inbox__button" type="submit">Envoyer la réponse</button>
+            </div>
+            <output id="wa-draft-status" aria-live="polite"></output>
+          </form>
+        {% elif selected_contact.last_inbound_at %}
+          <p class="wa-inbox__notice">La fenêtre de réponse directe de 24 h est fermée. Un nouveau message du contact la rouvrira.</p>
+        {% else %}
+          <p class="wa-inbox__notice">La réponse directe sera disponible après le premier message de ce contact.</p>
+        {% endif %}
+
+      {% else %}
+        <div class="wa-inbox__no-selection">
+          <h3 id="wa-conversation-title">Choisis une conversation</h3>
+          <p>Sélectionne un contact pour lire ses messages et répondre.</p>
+        </div>
+      {% endif %}
+    </article>
+    {% if selected_contact %}
+    <aside class="wa-inbox__tools" id="wa-tools" aria-label="Dossier du contact">
+      <div class="wa-inbox__tool-heading"><h3>Dossier du contact</h3><a href="#conversation">Messages ↑</a></div>
         {% if handoff_brief %}
           <section class="wa-inbox__brief" aria-labelledby="wa-handoff-title">
             <h4 id="wa-handoff-title">Fiche de reprise</h4>
@@ -89,6 +186,14 @@
                 {% if handoff_brief.case.booking_help %}{{ handoff_brief.case.get_booking_help_display }}{% endif %}
               </p>
             {% endif %}
+            {% if inbox_topic and reply_window_open and connection.status == 'active' %}
+              <details class="wa-inbox__resources">
+                <summary>Ajouter un lien au brouillon</summary>
+                {% for label, link in inbox_resources %}
+                  <button type="button" hidden class="wa-inbox__button wa-inbox__button--secondary" data-inbox-resource="{{ link }}">{{ label }}</button>
+                {% endfor %}
+              </details>
+            {% endif %}
             <details>
               <summary>Messages du client</summary>
               <ul>
@@ -106,40 +211,21 @@
           </section>
         {% endif %}
 
-        <section class="wa-inbox__history" aria-labelledby="wa-messages-title">
-          <h4 id="wa-messages-title">Messages</h4>
-          <div class="wa-inbox__messages" role="region" aria-labelledby="wa-messages-title" tabindex="0">
-            {% for item in conversation_messages %}
-              <div class="wa-inbox__message{% if item.direction == 'outbound' %} wa-inbox__message--outgoing{% endif %}">
-                <div class="wa-inbox__message-meta">
-                  <span>{% if item.direction == 'inbound' %}Reçu{% elif item.status == 'delivered' %}Livré{% elif item.status == 'read' %}Lu{% elif item.status == 'failed' %}Échec de l’envoi{% else %}{{ item.get_direction_display }}{% endif %}</span>
-                  {% with sent_at=item.meta_timestamp|default:item.created_at %}<time datetime="{{ sent_at|date:'c' }}">{{ sent_at|date:"d/m · H:i" }}</time>{% endwith %}
-                </div>
-                {% if item.reply_job %}<p class="wa-inbox__message-job">{{ item.reply_job.get_status_display }}</p>{% endif %}
-                <div class="wa-inbox__message-body">{{ item.body|default:"Message média" }}</div>
-              </div>
-            {% empty %}
-              <p class="wa-inbox__empty">Aucun message enregistré.</p>
-            {% endfor %}
-          </div>
-        </section>
-
-        {% if connection.status != "active" %}
-          <p class="wa-inbox__notice"><a href="#whatsapp-connection">Connecte WhatsApp</a> pour répondre aux messages.</p>
-        {% elif selected_contact.opted_out_at %}
-          <p class="wa-inbox__notice">Ce contact a demandé à ne plus recevoir de messages.</p>
-        {% elif reply_window_open %}
-          <form class="wa-inbox__form wa-inbox__composer" method="post" action="{% url 'whatsapp_commerce:business_contact_reply' business.id selected_contact.id %}">
-            {% csrf_token %}
-            <label for="reply-body">Réponse directe</label>
-            <textarea id="reply-body" name="body" maxlength="4096" required rows="3" placeholder="Écris ta réponse…"></textarea>
-            {% if handoff_brief.draft %}<output id="wa-draft-status" aria-live="polite"></output>{% endif %}
-            <button class="wa-inbox__button" type="submit">Envoyer la réponse</button>
-          </form>
-        {% elif selected_contact.last_inbound_at %}
-          <p class="wa-inbox__notice">La fenêtre de réponse directe de 24 h est fermée. Un nouveau message du contact la rouvrira.</p>
-        {% else %}
-          <p class="wa-inbox__notice">La réponse directe sera disponible après le premier message de ce contact.</p>
+        {% if connection.status == "active" and not selected_contact.opted_out_at %}
+          <details class="wa-inbox__details" id="business-call"
+            data-url="{% url 'whatsapp_commerce:business_contact_call' business.id selected_contact.id %}">
+            <summary>Appeler ce contact</summary>
+            <div class="wa-inbox__details-body">
+              <button class="wa-inbox__button" type="button" data-call="start">Appel vocal WhatsApp</button>
+              {% if reply_window_open %}<button class="wa-inbox__button wa-inbox__button--secondary" type="button" data-call="permission">Demander l’autorisation</button>{% endif %}
+              <button class="wa-inbox__button wa-inbox__button--secondary" type="button" data-call="end" hidden>Raccrocher</button>
+              <a href="tel:{{ selected_contact.phone }}">Appel téléphonique</a>
+              <a href="https://wa.me/{{ selected_contact.phone|cut:'+' }}" target="_blank" rel="noopener noreferrer">Ouvrir dans WhatsApp</a>
+              <p data-call-status aria-live="polite"></p>
+              <audio data-call-audio autoplay></audio>
+            </div>
+          </details>
+          <script defer src="{% static 'js/whatsapp-business-call.js' %}"></script>
         {% endif %}
 
         <details class="wa-inbox__details">
@@ -233,12 +319,7 @@
             {% endif %}
           </div>
         </details>
-      {% else %}
-        <div class="wa-inbox__no-selection">
-          <h3 id="wa-conversation-title">Choisis une conversation</h3>
-          <p>Sélectionne un contact pour lire ses messages et répondre.</p>
-        </div>
-      {% endif %}
-    </article>
+    </aside>
+    {% endif %}
   </div>
 </section>

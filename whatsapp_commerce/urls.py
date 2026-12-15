@@ -12,6 +12,8 @@ from . import quote_views
 from . import managed_campaigns
 from . import campaign_trials
 from . import campaign_demo
+from . import inbox_media
+from . import inbox_calls
 
 app_name = "whatsapp_commerce"
 
@@ -93,6 +95,8 @@ urlpatterns = [
     path("business/<int:business_id>/contacts/<int:contact_id>/schedule/", views.schedule_business_template_follow_up, name="business_contact_schedule"),
     path("business/<int:business_id>/contacts/<int:contact_id>/scheduled/<int:scheduled_id>/cancel/", views.cancel_business_template_follow_up, name="business_contact_schedule_cancel"),
     path("business/<int:business_id>/contacts/<int:contact_id>/reply/", views.reply_to_business_contact, name="business_contact_reply"),
+    path("business/<int:business_id>/messages/<int:message_id>/fichier/", inbox_media.attachment, name="business_message_attachment"),
+    path("business/<int:business_id>/contacts/<int:contact_id>/appeler/", inbox_calls.contact_call, name="business_contact_call"),
     path("click/<int:product_id>/", views.whatsapp_order_click, name="whatsapp_order_click"),
     path("view/<int:product_id>/", views.product_view_ping, name="product_view_ping"),
 ]

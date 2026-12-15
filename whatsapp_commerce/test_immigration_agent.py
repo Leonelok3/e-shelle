@@ -75,6 +75,32 @@ class ImmigrationWhatsAppTests(TestCase):
         self.assertEqual(meta.call_args.args[1], "imm-id/messages")
         return job, meta.call_args.kwargs["payload"]["text"]["body"]
 
+    def test_inbox_draft_switches_topic_without_changing_the_selected_property(self):
+        from immobilier_cameroun.models import Bien, StatutBien
+
+        self.business.module = BusinessProfile.Module.IMMOBILIER
+        self.business.save(update_fields=["module"])
+        listing = Bien.objects.create(agence=self.business, proprietaire=self.business.owner,
+            titre="Studio du quartier", ville="Douala", quartier="Bonapriso", prix=120000,
+            description="Studio de démonstration", statut=StatutBien.PUBLIE)
+        contact = self.receive("Immigration").message.contact
+        contact.selected_property = listing
+        contact.agent_paused = True
+        contact.save()
+        self.client.force_login(self.business.owner)
+        path = reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk])
+        with patch("whatsapp_commerce.inbox._request_meta") as meta:
+            page = self.client.get(path, {"contact": contact.pk})
+            meta.assert_not_called()
+        self.assertContains(page, "Votre projet concerne-t-il le Canada ou l’Allemagne")
+        self.assertNotContains(page, listing.titre)
+        self.assertIn("no-store", page["Cache-Control"])
+        contact.refresh_from_db()
+        self.assertEqual(contact.selected_property_id, listing.pk)
+        self.assertTrue(contact.agent_paused)
+        self.receive("Je veux visiter le studio")
+        self.assertContains(self.client.get(path, {"contact": contact.pk}), listing.titre)
+
     def test_signed_conversation_quiz_and_handoff_remain_on_the_exact_inbox(self):
         self.assertIsNone(self.receive("Bonjour", phone_id="other-number"))
         job, menu = self.reply("Immigration")

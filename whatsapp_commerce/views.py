@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.cache import never_cache
 from django.db.models import Q
 
 from business.models import BusinessProfile
@@ -36,7 +37,7 @@ from .automations import (
 )
 from .business_catalog import sync_business_catalog as sync_business_catalog_items
 from .entitlements import whatsapp_entitlements
-from .handoff_brief import handoff_brief
+from .inbox_display import contact_page, conversation_context
 from .inbox import send_business_reply
 from .reply_jobs import set_agent_paused
 from .models import (
@@ -301,6 +302,7 @@ def _provider_special_offer_url(business):
 
 @login_required
 @require_GET
+@never_cache
 def business_whatsapp_dashboard(request, business_id):
 	business = _owned_business(request, business_id)
 	entitlements = whatsapp_entitlements(business)
@@ -368,15 +370,15 @@ def business_whatsapp_dashboard(request, business_id):
 		)
 	contact = None
 	contact_id = request.GET.get("contact")
-	if contact_id and entitlements["can_use_crm"]:
+	if contact_id and len(contact_id) <= 18 and contact_id.isascii() and contact_id.isdecimal() and entitlements["can_use_crm"]:
 		contact = contacts.filter(pk=contact_id).first()
+	needs_reply = request.GET.get("attention") == "1"
+	if needs_reply:
+		contacts = contacts.filter(agent_paused=True, opted_out_at__isnull=True)
+	inbox = conversation_context(connection, contact, request.GET, now)
 	selected_estate_property = (
 		public_agency_properties(business).filter(pk=contact.selected_property_id).first()
-		if is_estate and contact and contact.selected_property_id else None
-	)
-	conversation = (
-		contact.messages.filter(is_activation_test=False).select_related("reply_job").order_by("-created_at", "-pk")[:100]
-		if contact else []
+		if is_estate and contact and contact.selected_property_id and not inbox.get("inbox_topic") else None
 	)
 	catalog_syncs = BusinessCatalogWhatsAppSync.objects.filter(
 		connection=connection,
@@ -407,15 +409,12 @@ def business_whatsapp_dashboard(request, business_id):
 			),
 			"agent_metrics": agent_metrics,
 			"agent_globally_enabled": getattr(settings, "WHATSAPP_COMMERCE_AI_ENABLED", False),
-			"contacts": contacts[:100],
+			"contacts": contact_page(contacts, request.GET.get("page")),
+			"needs_reply": needs_reply,
+			"today": today,
 			"selected_contact": contact,
 			"selected_estate_property": selected_estate_property,
-			"handoff_brief": handoff_brief(connection, contact, request.GET.get("case")),
-			"conversation_messages": list(reversed(conversation)),
-			"reply_window_open": bool(
-				contact and contact.last_inbound_at
-				and contact.last_inbound_at >= timezone.now() - timedelta(hours=24)
-			),
+			**inbox,
 			"entitlements": entitlements,
 			"status_choices": BusinessWhatsAppContact.PipelineStatus.choices,
 			"status_filter": status_filter,
@@ -899,11 +898,19 @@ def reply_to_business_contact(request, business_id, contact_id):
 		messages.success(request, "Conversation reprise par ton équipe." if paused else "Agent réactivé pour les prochains messages.")
 		return redirect(return_url)
 	try:
-		send_business_reply(contact, request.POST.get("body", "").strip())
+		upload = request.FILES.get("attachment")
+		if upload is None:
+			send_business_reply(contact, request.POST.get("body", "").strip())
+		else:
+			send_business_reply(contact, request.POST.get("body", "").strip(), upload=upload)
 	except MetaOnboardingError as exc:
+		if request.headers.get("X-Inbox-Reply") == "1":
+			return JsonResponse({"error": str(exc)}, status=400)
 		messages.error(request, str(exc))
 	else:
 		messages.success(request, "Réponse envoyée à Meta.")
+		if request.headers.get("X-Inbox-Reply") == "1":
+			return JsonResponse({"accepted": True})
 	return redirect(return_url)
 
 

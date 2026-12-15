@@ -93,6 +93,7 @@ class WhatsAppVoiceQueueTests(TestCase):
         self.assertEqual(call.status, Status.ENDED)
         self.assertIsNone(call.answered_at)
 
+    @override_settings(LANGUAGES=[("fr", "Français"), ("en", "English")])
     def test_pilot_requires_ownership_and_distinguishes_answered_from_ended(self):
         path = reverse("whatsapp_commerce:voice_pilot", args=[self.business.pk])
         self.assertEqual(self.client.get(path).status_code, 302)
@@ -154,6 +155,7 @@ class WhatsAppVoiceQueueTests(TestCase):
         self.assertRedirects(self.client.post(close), page)
         self.assertNotContains(self.client.get(page), "Client pilote")
 
+    @override_settings(LANGUAGES=[("fr", "Français"), ("en", "English")])
     def test_verified_language_and_consented_results_use_only_eligible_calls(self):
         self.post_calls(self.incoming(), self.incoming(id="wacid.activity"), self.incoming(id="wacid.missed"))
         calls = BusinessWhatsAppVoiceCall.objects.filter(connection=self.connection)

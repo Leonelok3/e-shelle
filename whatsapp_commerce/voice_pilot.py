@@ -20,7 +20,7 @@ def recent_calls(connection, now=None):
     since = (now or timezone.now()) - timedelta(days=PILOT_DAYS)
     return Call.objects.filter(
         connection=connection, phone_number_id=connection.phone_number_id, waba_id=connection.waba_id,
-        created_at__gte=since,
+        created_at__gte=since, browser_outgoing=False,
     )
 
 

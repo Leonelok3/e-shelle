@@ -34,11 +34,12 @@ def _graph_url(path):
     return f"https://graph.facebook.com/{version}/{path.lstrip('/')}"
 
 
-def _request_meta(method, path, *, params=None, token="", payload=None, form_data=None):
+def _request_meta(method, path, *, params=None, token="", payload=None, form_data=None, files=None):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     if payload is not None and form_data is None:
         headers["Content-Type"] = "application/json"
     try:
+        upload_options = {"files": files} if files is not None else {}
         response = requests.request(
             method,
             _graph_url(path),
@@ -46,7 +47,8 @@ def _request_meta(method, path, *, params=None, token="", payload=None, form_dat
             json=payload if form_data is None else None,
             data=form_data,
             headers=headers,
-            timeout=(5, 20),
+            timeout=(5, 60 if files is not None else 20),
+            **upload_options,
         )
     except requests.RequestException as exc:
         raise MetaOnboardingError("Meta est temporairement indisponible. Réessayez.") from exc

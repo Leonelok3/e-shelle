@@ -29,10 +29,17 @@ def record_call_events(connection, events):
     )
     account = {"phone_number_id": connection.phone_number_id, "waba_id": connection.waba_id}
     for event in events:
-        if not isinstance(event, dict) or event.get("direction") not in (None, "USER_INITIATED"):
+        if not isinstance(event, dict):
             continue
         call_id = event.get("id")
         if not isinstance(call_id, str) or not re.fullmatch(r"wacid\.[A-Za-z0-9_+/=.-]{1,249}", call_id):
+            continue
+        if event.get("direction") == "BUSINESS_INITIATED":
+            from .inbox_calls import record_outgoing_event
+
+            record_outgoing_event(connection, event, call_id)
+            continue
+        if event.get("direction") not in (None, "USER_INITIATED"):
             continue
         lookup = {"connection": connection, "meta_call_id": call_id}
         calls = BusinessWhatsAppVoiceCall.objects
@@ -40,7 +47,7 @@ def record_call_events(connection, events):
             if enabled:
                 calls.get_or_create(**lookup, defaults={**account, "status": Status.ENDED})
             calls.filter(**lookup, **account, status__in=LIVE).update(
-                status=Status.ENDED, sdp_offer="", updated_at=timezone.now(),
+                status=Status.ENDED, sdp_offer="", sdp_answer="", updated_at=timezone.now(),
             )
             continue
         if not enabled or event.get("event") != "connect":
@@ -87,9 +94,13 @@ def claim_next_call():
 def maintain_call_queue():
     now = timezone.now()
     calls = BusinessWhatsAppVoiceCall.objects.all()
-    calls.filter(status__in=(Status.CONNECTING, Status.ACTIVE),
+    calls.filter(browser_outgoing=False, status__in=(Status.CONNECTING, Status.ACTIVE),
                  updated_at__lt=now - timedelta(seconds=MAX_CALL_SECONDS + 90)).update(
-        status=Status.FAILED, sdp_offer="", error_code="worker_interrupted", updated_at=now,
+        status=Status.FAILED, sdp_offer="", sdp_answer="", error_code="worker_interrupted", updated_at=now,
+    )
+    calls.filter(browser_outgoing=True, status__in=(Status.CONNECTING, Status.ACTIVE),
+                 updated_at__lt=now - timedelta(hours=3)).update(
+        status=Status.FAILED, sdp_answer="", error_code="browser_call_timeout", updated_at=now,
     )
     calls.exclude(status__in=LIVE).filter(updated_at__lt=now - timedelta(days=7)).delete()
 

@@ -137,11 +137,14 @@ printf 'Contrôle de la version candidate %s\n' "$candidate"
 
 static_root=$(app_python manage.py shell --verbosity 0 -c 'from django.conf import settings; print(settings.STATIC_ROOT)')
 [[ $static_root == /* && -d $static_root ]]
-assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js)
+assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js css/es-whatsapp-inbox.css)
 destination_assets=()
 if [[ -f "$stage/templates/destinations/sales_base.html" ]]; then
     destination_assets=(css/destination-sales.css js/destination-sales.js img/destination-canada-hero.webp img/destination-germany-hero.webp)
     assets+=("${destination_assets[@]}")
+fi
+if [[ -f "$stage/static/js/whatsapp-business-call.js" ]]; then
+    assets+=(js/whatsapp-business-call.js)
 fi
 if (( initial_deploy )); then
     assets+=(
@@ -160,7 +163,6 @@ if (( initial_deploy )); then
         css/es-video-sales.css
         css/es-whatsapp-campaigns.css
         css/es-whatsapp-dashboard.css
-        css/es-whatsapp-inbox.css
         css/es-whatsapp-operations.css
         css/es-workspace.css
         css/eshelle-canada.css
@@ -216,22 +218,28 @@ if unexpected:
     app_python manage.py migrate pharma 0003_demandes_disponibilite --noinput
     app_python manage.py migrate whatsapp_commerce 0031_businesswhatsappreplyjob_follow_up_channel --noinput
 fi
-activity_migration=0052_provider_activity_sectors
-if [[ -f "business/migrations/$activity_migration.py" ]]; then
-    app_python manage.py shell --verbosity 0 -c '
+apply_release_migration() {
+    local label=$1 name=$2
+    if [[ ! -f "$label/migrations/$name.py" ]]; then
+        return
+    fi
+    app_python manage.py shell --verbosity 0 -c "
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 
-target = ("business", "0052_provider_activity_sectors")
-executor = MigrationExecutor(connections["default"])
+target = ('$label', '$name')
+executor = MigrationExecutor(connections['default'])
 plan = executor.migration_plan([target])
 unexpected = [(migration.app_label, migration.name) for migration, backwards in plan
               if backwards or (migration.app_label, migration.name) != target]
 if unexpected:
-    raise SystemExit(f"Migrations supplémentaires à vérifier : {unexpected}")
-'
-    app_python manage.py migrate business "$activity_migration" --noinput
-fi
+    raise SystemExit(f'Migrations supplémentaires à vérifier : {unexpected}')
+"
+    app_python manage.py migrate "$label" "$name" --noinput
+}
+activity_migration=0052_provider_activity_sectors
+apply_release_migration business "$activity_migration"
+apply_release_migration whatsapp_commerce 0032_inbox_attachments_and_calls
 for asset in "${publish_assets[@]}"; do
     install -D -m 0644 -o "$app_user" -- "static/$asset" "$static_root/$asset"
 done
@@ -255,11 +263,15 @@ for marker in 'E-Shelle, entreprise certifiée Meta Tech Provider' '184126005689
         exit 1
     fi
 done
-for asset in css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js "${destination_assets[@]}"; do
+for asset in css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js css/es-whatsapp-inbox.css "${destination_assets[@]}"; do
     digest=$(sha256sum "static/$asset")
     curl "${curl_options[@]}" "https://e-shelle.com/static/$asset?v=${digest:0:12}" -o "$work/smoke-asset"
     cmp -- "$work/smoke-asset" "static/$asset"
 done
+if [[ -f static/js/whatsapp-business-call.js ]]; then
+    curl "${curl_options[@]}" "https://e-shelle.com/static/js/whatsapp-business-call.js?release=$candidate" -o "$work/smoke-asset"
+    cmp -- "$work/smoke-asset" static/js/whatsapp-business-call.js
+fi
 for path in /agents-ia/ /chat/ /agro/assistant-ia/ /business/hebergement/ /pharma/offre/; do
     curl "${curl_options[@]}" "https://e-shelle.com$path?release=$candidate" -o /dev/null
 done

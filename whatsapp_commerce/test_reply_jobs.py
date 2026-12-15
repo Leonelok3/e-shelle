@@ -40,6 +40,29 @@ class BusinessWhatsAppReplyQueueTests(TestCase):
             "", timezone.now(),
         )
 
+    def test_inbox_history_and_attention_filter_exclude_test_messages(self):
+        from .models import BusinessWhatsAppContact, BusinessWhatsAppMessage
+
+        contact, _, _ = self.receive("first-visible", body="Ancien message")
+        contact.agent_paused = True
+        contact.save()
+        BusinessWhatsAppContact.objects.create(business=self.business, phone="+237699123455", display_name="Hors filtre")
+        BusinessWhatsAppMessage.objects.bulk_create([
+            BusinessWhatsAppMessage(contact=contact, direction="inbound", body=f"Message {n}", wa_message_id=f"demo-{n}")
+            for n in range(100)
+        ])
+        contact.messages.create(direction="inbound", body="Message de test privé", wa_message_id="test-hidden", is_activation_test=True)
+        self.client.force_login(self.owner)
+        url = reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk])
+        page = self.client.get(url, {"contact": contact.pk, "attention": "1"})
+        self.assertNotContains(page, "Hors filtre")
+        self.assertNotContains(page, "Message de test privé")
+        self.assertNotContains(page, "Ancien message")
+        self.assertContains(page, "Plus anciens")
+        self.assertEqual(page.context["contacts"][0].preview, "Message 99")
+        self.assertContains(self.client.get(url, {"contact": contact.pk, "history": 2}), "Ancien message")
+        self.assertIsNone(self.client.get(url, {"contact": "bad-id"}).context["selected_contact"])
+
     def test_duplicate_webhook_and_failed_publication_keep_one_pending_job(self):
         _, inbound, created = self.receive("queue-publish")
         self.assertTrue(created)

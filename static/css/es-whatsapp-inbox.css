@@ -227,3 +227,117 @@
   .wa-inbox__contacts { max-height: 18rem; overflow-y: auto; }
   .wa-inbox__message { max-width: 96%; }
 }
+
+/* Conversations du tableau de bord WhatsApp Business. */
+.wa-agent-dashboard > .wa-campaigns-shell:has(.wa-inbox) { max-width: 1500px; }
+.wa-agent-dashboard .wa-inbox { --inbox-gutter: clamp(.7rem, 1.2vw, 1.1rem); }
+.wa-inbox__layout { gap: .85rem; grid-template-columns: minmax(15rem, 22%) minmax(0, 1fr); }
+.wa-inbox__layout--selected { grid-template-columns: minmax(15rem, 21%) minmax(0, 1fr) minmax(18rem, 24%); }
+.wa-inbox__layout > *, .wa-inbox__row > *, .wa-inbox__details-body > * { min-width: 0; overflow-wrap: anywhere; }
+.wa-inbox__row, .wa-inbox__tool-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.wa-inbox__tools {
+  border: 1px solid var(--inbox-line);
+  border-radius: 1rem;
+  background: var(--inbox-panel);
+  scroll-margin-top: 7rem;
+}
+.wa-inbox__tool-heading { padding: 1rem; }
+.wa-inbox__tool-heading a, .wa-inbox__back { display: none; }
+.wa-inbox__tools .wa-inbox__brief { margin: 0 .8rem .9rem; padding: .85rem; }
+.wa-inbox__tools .wa-inbox__brief h4 { color: var(--inbox-action); }
+.wa-inbox__tools .wa-inbox__brief-action { display: grid; }
+.wa-inbox__tools .wa-inbox__details[open] > summary { color: var(--inbox-action); }
+.wa-inbox__tools button, .wa-inbox__attachment input { max-width: 100%; white-space: normal; }
+.wa-inbox__details-body { display: grid; gap: .75rem; }
+.wa-inbox__details-body [hidden], .wa-inbox [hidden] { display: none; }
+.wa-inbox__contact .wa-inbox__row { flex-wrap: nowrap; }
+.wa-inbox__contact time { font-size: .78rem; white-space: nowrap; color: var(--inbox-muted); flex-shrink: 0; }
+.wa-inbox__count { font-size: .8rem; color: var(--inbox-action); }
+.wa-inbox__contacts { max-height: max(17rem, 52dvh); overflow: auto; padding: .25rem; margin-inline: -.25rem; }
+.wa-inbox__contacts + nav { margin-top: .85rem; font-size: .85rem; }
+.wa-inbox__contact { min-width: 0; }
+.wa-inbox__contacts li { min-width: 0; }
+.wa-inbox__preview { color: var(--inbox-muted); font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-inbox__contact[aria-current] { box-shadow: inset 3px 0 var(--inbox-action); }
+.wa-inbox__attention { display: flex; align-items: center; gap: .55rem; min-height: 2rem; cursor: pointer; }
+.wa-inbox__attention input { accent-color: var(--inbox-action); width: 1.1rem; height: 1.1rem; }
+.wa-inbox__filters .wa-inbox__button { min-height: 2.5rem; }
+.wa-inbox__thread .wa-inbox__header { padding: .85rem var(--inbox-gutter); align-items: center; }
+.wa-inbox__header a, .wa-inbox__history a, .wa-inbox__tool-heading a { font-size: .85rem; text-underline-offset: .2rem; }
+.wa-inbox__header .wa-inbox__topic { color: var(--inbox-action); font-weight: 700; }
+.wa-inbox__thread .wa-inbox__agent { padding: .55rem .7rem; margin: .7rem var(--inbox-gutter) 0; }
+.wa-inbox__thread .wa-inbox__agent .wa-inbox__button { min-height: 2.35rem; font-size: .9rem; }
+.wa-inbox__history { padding: .8rem var(--inbox-gutter); }
+.wa-inbox__jump { background: transparent; border: 0; font: inherit; font-size: .85rem; color: var(--inbox-action); cursor: pointer; }
+.wa-inbox__messages {
+  height: clamp(14rem, calc(100dvh - 34rem), 42rem);
+  max-height: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe end;
+  grid-auto-rows: max-content;
+  overscroll-behavior: contain;
+  gap: .8rem;
+  padding: .9rem;
+}
+.wa-inbox__message { min-width: 0; max-width: min(88%, 39rem); border-radius: .25rem .9rem .9rem; line-height: 1.5; }
+.wa-inbox__message--outgoing { border-radius: .9rem .25rem .9rem .9rem; }
+.wa-inbox__message img { height: auto; max-width: 100%; }
+.wa-inbox__message a { overflow-wrap: anywhere; }
+.wa-inbox__composer { padding: 0 var(--inbox-gutter) var(--inbox-gutter); grid-template-columns: minmax(0, 1fr); }
+.wa-inbox__composer textarea { font-size: 1rem; min-height: 4.2rem; line-height: 1.45; }
+.wa-inbox__attachment { max-width: 100%; flex: 1 1 10rem; }
+.wa-inbox__attachment[open] { flex-basis: 100%; }
+.wa-inbox__attachment summary { cursor: pointer; color: var(--inbox-action); font-weight: 650; padding: .55rem 0; }
+.wa-inbox__attachment small { display: block; margin-block: .4rem; }
+.wa-inbox__send .wa-inbox__button { margin-left: auto; }
+.wa-inbox .wa-inbox__button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 1120px) {
+  .wa-inbox__layout--selected { grid-template-columns: minmax(14rem, 28%) minmax(0, 1fr); }
+  .wa-inbox__tools { grid-column: 2; }
+  .wa-inbox__tool-heading a { display: inline; }
+  .wa-inbox__sidebar { grid-row: 1 / span 2; }
+}
+@media (max-width: 760px) {
+  .wa-inbox__layout, .wa-inbox__layout--selected { grid-template-columns: minmax(0, 1fr); }
+  .wa-inbox__sidebar, .wa-inbox__tools { grid-column: 1; grid-row: auto; }
+  .wa-inbox__back { display: inline; }
+  .wa-inbox__contacts { max-height: 16rem; }
+  .wa-inbox__message { max-width: 96%; }
+  .wa-inbox__messages { padding: .55rem; }
+  .wa-inbox__send .wa-inbox__button { flex: 1 1 auto; }
+  .wa-inbox input, .wa-inbox select { font-size: 1rem; }
+  .wa-inbox__thread .wa-inbox__agent { gap: .4rem; }
+  .wa-inbox__thread .wa-inbox__agent h4 { font-size: .9rem; }
+}
+.wa-inbox__thread .wa-inbox__header > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .7rem; }
+.wa-inbox__thread .wa-inbox__header p { margin: 0; }
+.wa-inbox__thread .wa-inbox__header .wa-inbox__topic { flex-basis: 100%; }
+@media (min-width: 1121px) {
+  .wa-inbox__header a[href="#wa-tools"] { display: none; }
+}
+@media (max-width: 760px) {
+  .wa-inbox__layout--selected:has(#conversation:target) .wa-inbox__sidebar { display: none; }
+  .wa-inbox__thread, .wa-inbox__tools, #whatsapp-inbox { scroll-margin-top: 5.5rem; }
+  .wa-inbox__thread .wa-inbox__header { padding-block: .65rem; gap: .5rem; }
+  .wa-inbox__thread .wa-inbox__agent { padding: .5rem; margin-top: .45rem; }
+  .wa-inbox__thread .wa-inbox__agent h4 { font-size: .85rem; }
+  .wa-inbox__history { padding-block: .55rem; }
+  .wa-inbox__messages { height: clamp(12rem, calc(100dvh - 33rem), 26rem); }
+  .wa-inbox__send .wa-inbox__button { font-size: .9rem; padding-inline: .65rem; }
+  .wa-inbox__attachment { flex-basis: 8rem; font-size: .87rem; }
+  .wa-inbox__attachment[open] { flex-basis: 100%; }
+}
+
+.wa-inbox__resources button { margin: .45rem .15rem 0 0; font-size: .85rem; }
+.wa-inbox #wa-draft-status { color: var(--inbox-warning); font-size: .9rem; }
+@media (max-width: 360px) {
+  .wa-inbox__send .wa-inbox__button { padding-inline: .45rem; font-size: .82rem; }
+  .wa-inbox__attachment:not([open]) { flex-basis: 6rem; }
+  .wa-inbox__messages { height: clamp(10rem, calc(100dvh - 34rem), 19rem); }
+}
