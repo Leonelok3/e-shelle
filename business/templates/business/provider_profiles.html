@@ -14,6 +14,18 @@
     </div>
     <a class="btn btn-primary" href="{% url 'business:onboarding' %}">{% if LANGUAGE_CODE == 'en' %}Add a profile{% else %}Ajouter une fiche{% endif %}</a>
   </header>
+  <form method="get" class="provider-portfolio-filter" aria-label="{% if LANGUAGE_CODE == 'en' %}Filter businesses{% else %}Filtrer mes activités{% endif %}">
+    <input type="hidden" name="espace" value="prestataire">
+    <input type="hidden" name="vue" value="fiches">
+    {% if priorities_only %}<input type="hidden" name="suivi" value="priorites">{% endif %}
+    <label for="provider-search">{% if LANGUAGE_CODE == 'en' %}Business name or city{% else %}Nom de l’activité ou ville{% endif %}</label>
+    <div class="provider-profile-links">
+      <input id="provider-search" name="q" type="search" value="{{ portfolio_search }}" maxlength="100">
+      <button class="btn btn-outline-white" type="submit">{% if LANGUAGE_CODE == 'en' %}Search{% else %}Rechercher{% endif %}</button>
+      <a class="btn {% if not priorities_only %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% querystring suivi=None page=None %}"{% if not priorities_only %} aria-current="true"{% endif %}>{% if LANGUAGE_CODE == 'en' %}All profiles{% else %}Toutes les fiches{% endif %}</a>
+      <a class="btn {% if priorities_only %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% querystring suivi='priorites' page=None %}"{% if priorities_only %} aria-current="true"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Needs attention{% else %}À traiter{% endif %}</a>
+    </div>
+  </form>
   <div class="es-workspace-metrics provider-profiles-grid">
     {% for profile in page %}
       <article class="es-workspace-metric provider-profile-card">
@@ -31,6 +43,25 @@
             {% if LANGUAGE_CODE == 'en' %}Unpublished{% else %}Non publiée{% endif %}
           {% endif %}
         </p>
+        {% if profile.portfolio_crm %}
+          <div class="provider-profile-whatsapp">
+            {% if profile.portfolio_connected %}
+              <p><strong>WhatsApp</strong> · {% if profile.portfolio_agent_active %}{% if LANGUAGE_CODE == 'en' %}Agent active{% else %}Agent actif{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Automatic replies paused{% else %}Réponses automatiques en pause{% endif %}{% endif %}</p>
+              {% if not profile.portfolio_agent_active %}<a href="{% url 'whatsapp_commerce:business_dashboard' profile.pk %}#agent-settings-title">{% if LANGUAGE_CODE == 'en' %}Agent settings{% else %}Réglages de l’agent{% endif %}</a>{% endif %}
+            {% else %}
+              <p><strong>WhatsApp</strong> · {% if LANGUAGE_CODE == 'en' %}Connection required{% else %}Connexion à vérifier{% endif %}</p>
+            {% endif %}
+            {% if profile.conversation_count or profile.booking_count or profile.payment_count %}
+              <ul>
+                {% if profile.conversation_count %}<li><a href="{% url 'whatsapp_commerce:follow_up_list' profile.pk %}?type=conversations">{{ profile.conversation_count }} {% if LANGUAGE_CODE == 'en' %}conversation{{ profile.conversation_count|pluralize }} to review{% else %}conversation{{ profile.conversation_count|pluralize }} à reprendre{% endif %}</a></li>{% endif %}
+                {% if profile.booking_count %}<li><a href="{% url 'whatsapp_commerce:follow_up_list' profile.pk %}?type=rendez-vous">{{ profile.booking_count }} {% if LANGUAGE_CODE == 'en' %}booking{{ profile.booking_count|pluralize }} to review{% else %}rendez-vous à traiter{% endif %}</a></li>{% endif %}
+                {% if profile.payment_count %}<li><a href="{% url 'whatsapp_commerce:follow_up_list' profile.pk %}?type=paiements">{{ profile.payment_count }} {% if LANGUAGE_CODE == 'en' %}payment{{ profile.payment_count|pluralize }} to verify{% else %}paiement{{ profile.payment_count|pluralize }} à vérifier{% endif %}</a></li>{% endif %}
+              </ul>
+            {% elif profile.portfolio_connected %}
+              <p>{% if LANGUAGE_CODE == 'en' %}No open follow-up.{% else %}Aucun dossier en attente.{% endif %}</p>
+            {% endif %}
+          </div>
+        {% endif %}
         <div class="provider-profile-links">
           {% sector_inventory profile as inventory %}
           <a class="btn btn-primary" href="{% url 'dashboard:index' %}?espace=prestataire&amp;business={{ profile.pk }}">{% if LANGUAGE_CODE == 'en' %}Manage profile{% else %}Gérer la fiche{% endif %}</a>
@@ -40,13 +71,17 @@
             <a class="btn btn-outline-white" href="{{ inventory }}">{% if profile.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>
           {% endif %}
           <a class="btn btn-outline-white" href="{% url 'business:partner_catalogue_owner' profile.pk %}">{% if LANGUAGE_CODE == 'en' %}Partner access{% else %}Accès partenaire{% endif %}</a>
+          {% if profile.portfolio_crm %}
+            <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:business_dashboard' profile.pk %}{% if not profile.portfolio_connected %}#whatsapp-connection{% endif %}">{% if profile.portfolio_connected %}{% if LANGUAGE_CODE == 'en' %}WhatsApp inbox{% else %}Boîte WhatsApp{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Set up WhatsApp{% else %}Configurer WhatsApp{% endif %}{% endif %}</a>
+          {% endif %}
           {% if profile.is_published and profile.public_slug %}
             <a href="{{ profile.get_absolute_url }}">{% if LANGUAGE_CODE == 'en' %}View public profile{% else %}Voir la fiche publique{% endif %}</a>
           {% endif %}
         </div>
+        {% include "business/portfolio_brief.html" %}
       </article>
     {% empty %}
-      <p>{% if LANGUAGE_CODE == 'en' %}You haven’t created a business profile yet.{% else %}Tu n’as pas encore de fiche professionnelle.{% endif %}</p>
+      <p>{% if priorities_only %}{% if LANGUAGE_CODE == 'en' %}No open case matches this view.{% else %}Aucun dossier à traiter dans cette vue.{% endif %}{% elif portfolio_search %}{% if LANGUAGE_CODE == 'en' %}No business matches this search.{% else %}Aucune activité ne correspond à cette recherche.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}You haven’t created a business profile yet.{% else %}Tu n’as pas encore de fiche professionnelle.{% endif %}{% endif %}</p>
     {% endfor %}
   </div>
   {% if page.has_other_pages %}
@@ -67,5 +102,31 @@
   .provider-profile-status{align-self:start;margin:0;padding:.25rem .55rem;border-radius:999px;background:#303144;color:#e4e5ef;font-size:.82rem}
   .provider-profile-status--live{background:#204437;color:#c6f7d6}
   .provider-profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:auto}
+  .provider-portfolio-filter{margin-bottom:1.25rem}
+  .provider-portfolio-filter input[type="search"], .provider-brief textarea{
+    max-width:100%;padding:.6rem;border:1px solid #456458;border-radius:.45rem;background:#10251e;color:#e8f5ee
+  }
+  .provider-profile-whatsapp{padding:.75rem;border:1px solid #365649;border-radius:.55rem}
+  .provider-profile-whatsapp p,.provider-profile-whatsapp ul{margin:0}
+  .provider-profile-whatsapp ul{padding-inline-start:1.15rem}
+  .provider-brief textarea{width:100%;margin:.5rem 0}
+  .provider-brief summary{cursor:pointer}
 </style>
+<script>
+  document.querySelectorAll('[data-copy-provider-brief]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const brief = button.closest('details');
+      const text = brief.querySelector('textarea');
+      const status = brief.querySelector('[role="status"]');
+      try {
+        await navigator.clipboard.writeText(text.value);
+        status.textContent = button.dataset.copied;
+      } catch {
+        text.focus();
+        text.select();
+        status.textContent = button.dataset.select;
+      }
+    });
+  });
+</script>
 {% endblock %}

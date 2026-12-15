@@ -1,0 +1,15 @@
+<details class="provider-brief">
+  <summary>{% if LANGUAGE_CODE == 'en' %}Brief for Muse, Dot or my team{% else %}Brief pour Muse, Dot ou mon équipe{% endif %}</summary>
+  <label for="provider-brief-{{ profile.pk }}">{% if LANGUAGE_CODE == 'en' %}Shareable brief without customer details{% else %}Brief à partager, sans données client{% endif %}</label>
+  <textarea id="provider-brief-{{ profile.pk }}" readonly rows="5">{% if LANGUAGE_CODE == 'en' %}Business{% else %}Activité{% endif %} — {{ profile.display_name }} · {{ profile.display_module }}{% if profile.city %} · {{ profile.city }}{% endif %}
+{% if profile.is_published and profile.public_slug %}{{ request.scheme }}://{{ request.get_host }}{{ profile.get_absolute_url }}
+{% endif %}{% if LANGUAGE_CODE == 'en' %}{% if profile.portfolio_crm %}WhatsApp follow-up — {{ profile.conversation_count }} conversations, {{ profile.booking_count }} bookings, {{ profile.payment_count }} payments to verify.
+{% endif %}Suggest three concrete actions for this business. Prepare drafts for review. Leave out customer details and verify offers and prices before using them.{% else %}{% if profile.portfolio_crm %}Suivi WhatsApp — {{ profile.conversation_count }} conversations à reprendre, {{ profile.booking_count }} rendez-vous à traiter, {{ profile.payment_count }} paiements à vérifier.
+{% endif %}Propose trois actions concrètes pour cette activité. Prépare les brouillons pour validation. Évite les données client et vérifie les offres et les prix avant de les utiliser.{% endif %}</textarea>
+  <button class="btn btn-outline-white" type="button" data-copy-provider-brief
+    data-copied="{% if LANGUAGE_CODE == 'en' %}Brief copied.{% else %}Brief copié.{% endif %}"
+    data-select="{% if LANGUAGE_CODE == 'en' %}Text selected. Copy it from the text field.{% else %}Texte sélectionné. Tu peux le copier depuis le champ.{% endif %}">
+    {% if LANGUAGE_CODE == 'en' %}Copy brief{% else %}Copier le brief{% endif %}
+  </button>
+  <span role="status" aria-live="polite"></span>
+</details>

@@ -2692,10 +2692,17 @@ def render_provider_workspace(request, workspace):
 
     businesses = _provider_profiles(request.user).order_by("-updated_at", "-pk")
     if request.GET.get("vue") == "fiches":
-        page = Paginator(businesses, 18).get_page(request.GET.get("page"))
+        from .provider_portfolio import portfolio_profiles, prepare_portfolio_profile
+
+        search = request.GET.get("q", "").strip()[:100]
+        priorities_only = request.GET.get("suivi") == "priorites"
+        page = Paginator(portfolio_profiles(businesses, search, priorities_only), 18).get_page(request.GET.get("page"))
         for profile in page:
             profile.is_agency = profile.is_active and is_estate_agency(profile)
-        return render(request, "business/provider_profiles.html", {**workspace, "page": page})
+            prepare_portfolio_profile(profile)
+        return render(request, "business/provider_profiles.html", {
+            **workspace, "page": page, "portfolio_search": search, "priorities_only": priorities_only,
+        })
 
     current_id = request.GET.get("business")
     if current_id and not _positive_int_simple(current_id):
