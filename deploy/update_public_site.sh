@@ -211,6 +211,22 @@ if unexpected:
     app_python manage.py migrate pharma 0003_demandes_disponibilite --noinput
     app_python manage.py migrate whatsapp_commerce 0031_businesswhatsappreplyjob_follow_up_channel --noinput
 fi
+activity_migration=0052_provider_activity_sectors
+if [[ -f "business/migrations/$activity_migration.py" ]]; then
+    app_python manage.py shell --verbosity 0 -c '
+from django.db import connections
+from django.db.migrations.executor import MigrationExecutor
+
+target = ("business", "0052_provider_activity_sectors")
+executor = MigrationExecutor(connections["default"])
+plan = executor.migration_plan([target])
+unexpected = [(migration.app_label, migration.name) for migration, backwards in plan
+              if backwards or (migration.app_label, migration.name) != target]
+if unexpected:
+    raise SystemExit(f"Migrations supplémentaires à vérifier : {unexpected}")
+'
+    app_python manage.py migrate business "$activity_migration" --noinput
+fi
 for asset in "${publish_assets[@]}"; do
     install -D -m 0644 -o "$app_user" -- "static/$asset" "$static_root/$asset"
 done
@@ -242,6 +258,11 @@ done
 for path in /agents-ia/ /chat/ /agro/assistant-ia/ /business/hebergement/ /pharma/offre/; do
     curl "${curl_options[@]}" "https://e-shelle.com$path?release=$candidate" -o /dev/null
 done
+if [[ -f "business/migrations/$activity_migration.py" ]]; then
+    for path in /hebergement/prestataires/ /salons/prestataires/ /auto-ecole/prestataires/ /immobilier/prestataires/; do
+        curl "${curl_options[@]}" "https://e-shelle.com$path?release=$candidate" -o /dev/null
+    done
+fi
 curl "${curl_options[@]}" "https://e-shelle.com/allemagne/?release=$candidate" -o "$work/germany.html"
 if ! grep -Fq 'https://wa.me/237693649944?text=Immigration%20Allemagne' "$work/germany.html"; then
     echo 'Le lien WhatsApp Immigration97 est absent de l’espace Allemagne.' >&2

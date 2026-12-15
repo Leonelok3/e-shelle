@@ -25,7 +25,7 @@
             {% endif %}
           </div>
           <label class="biz-field">{% if LANGUAGE_CODE == 'en' %}Activity type{% else %}Type d’activité{% endif %}
-            <select name="module">
+            <select name="module"{% if business.content_type_id or business.object_id %} disabled{% endif %}>
               {% for value,label in modules %}
               <option value="{{ value }}" {% if profile_data.module == value %}selected{% endif %}>{{ label }}</option>
               {% endfor %}

@@ -31,6 +31,8 @@
           <p>{{ seo_description }}</p>
         </div>
         <div class="provider-directory__hero-actions">
+          {% if sector_application_url %}<a href="{{ sector_application_url }}">{{ sector.label }} <span aria-hidden="true">↗</span></a>{% endif %}
+          {% if sector %}<a href="{% url 'business:onboarding' %}?module={{ sector.module }}">{% if LANGUAGE_CODE == 'en' %}Create a profile in this sector{% else %}Créer une fiche dans ce secteur{% endif %}</a>{% endif %}
           {% include "business/discovery_entry.html" with assistant_sector=sector.module assistant_country=filters.country assistant_city=filters.city assistant_district=filters.district %}
           <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Explorer par ville et secteur{% endif %} <span aria-hidden="true">↗</span></a>
         </div>

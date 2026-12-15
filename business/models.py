@@ -54,6 +54,9 @@ class BusinessProfile(models.Model):
         ADGEN = "adgen", "AdGen"
         EDU = "edu", "EduCam Pro"
         QUINCAILLERIE = "quincaillerie", "Quincaillerie"
+        HOSPITALITY = "hebergement", "Hôtels et meublés"
+        SALONS = "salons", "Coiffure et beauté"
+        DRIVING_SCHOOL = "auto_ecole", "Auto-école"
         GENERAL = "general", "General"
 
     class Plan(models.TextChoices):
@@ -475,6 +478,8 @@ class BusinessProfile(models.Model):
             "market": "Marketplace", "agro": "Agriculture", "immobilier": "Real estate",
             "auto": "Automotive", "transport": "Transport", "njangi": "Njangi",
             "adgen": "AdGen", "edu": "EduCam Pro", "quincaillerie": "Hardware store",
+            "hebergement": "Hotels and furnished stays", "salons": "Hair and beauty",
+            "auto_ecole": "Driving school",
             "general": "General",
         }.get(self.module, self.get_module_display())
 

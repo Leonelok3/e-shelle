@@ -2441,6 +2441,8 @@ def onboarding(request):
                 "Enter a valid WhatsApp number with its country code." if english
                 else "Renseigne un numéro WhatsApp valide avec son indicatif international.",
             )
+        elif module not in BusinessProfile.Module.values:
+            messages.error(request, "Choose an available business activity." if english else "Choisis un type d’activité proposé dans la liste.")
         elif location_valid and not plan and _provider_profiles(request.user).exists():
             messages.error(
                 request,
@@ -2455,7 +2457,7 @@ def onboarding(request):
                 attach_referral_if_needed(request.user, affiliate, source="business_onboarding")
             business = BusinessProfile.objects.create(
                 owner=request.user,
-                module=module if module in dict(BusinessProfile.Module.choices) else BusinessProfile.Module.GENERAL,
+                module=module,
                 name=name,
                 name_en=name_en,
                 **location_form.cleaned_data,
@@ -2872,7 +2874,10 @@ def catalog_manage(request, business_id, sector=None):
             raise Http404
         profiles = profiles.filter(module=sector_config.module, content_type__isnull=True, object_id__isnull=True)
     business = get_object_or_404(profiles, pk=business_id)
-    catalog_url = inventory_url(business) if sector else reverse("business:catalog_manage", args=[business.pk])
+    catalog_url = (
+        reverse("sector_catalog_manage", args=[sector, business.pk])
+        if sector else reverse("business:catalog_manage", args=[business.pk])
+    )
     default_item_type = BusinessCatalogItem.ItemType.MENU if sector == "resto" else BusinessCatalogItem.ItemType.PRODUCT
     business.check_expiry()
 
@@ -3416,7 +3421,7 @@ def business_edit(request, business_id):
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
-        module = request.POST.get("module", BusinessProfile.Module.GENERAL)
+        module = request.POST.get("module", business.module)
         profile_data = request.POST
         phone = request.POST.get("phone", "").strip()
         whatsapp = request.POST.get("whatsapp", "").strip()
@@ -3443,7 +3448,7 @@ def business_edit(request, business_id):
         elif location_valid:
             business.name = name
             business.name_en = name_en
-            if module in dict(BusinessProfile.Module.choices):
+            if module in BusinessProfile.Module.values and not (business.content_type_id or business.object_id):
                 business.module = module
             for field, value in location_form.cleaned_data.items():
                 setattr(business, field, value)

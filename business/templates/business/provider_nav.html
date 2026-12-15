@@ -1,5 +1,6 @@
 {% load business_sectors %}
 {% sector_inventory business as inventory %}
+{% business_sector_directory business as directory %}
 <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{% if LANGUAGE_CODE == 'en' %}Manage this business{% else %}Gérer cette activité{% endif %}">
   <a class="btn btn-outline-white" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">
     {% if LANGUAGE_CODE == 'en' %}My profiles{% else %}Mes fiches{% endif %}
@@ -10,11 +11,13 @@
   <a class="btn {% if provider_tab == 'profile' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:business_edit' business.pk %}"{% if provider_tab == 'profile' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Profile{% else %}Fiche{% endif %}
   </a>
-  <a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{{ inventory }}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>{% if business.module == 'immobilier' %}{% if LANGUAGE_CODE == 'en' %}Properties{% else %}Mes biens{% endif %}{% elif business.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>
+  {% if business.module != 'hebergement' %}<a class="btn {% if provider_tab == 'catalogue' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{{ inventory }}"{% if provider_tab == 'catalogue' %} aria-current="page"{% endif %}>{% if business.module == 'immobilier' %}{% if LANGUAGE_CODE == 'en' %}Properties{% else %}Mes biens{% endif %}{% elif business.module == 'resto' %}Menu{% else %}Catalogue{% endif %}</a>{% endif %}
+  <a class="btn btn-outline-white" href="{{ directory }}">{% if LANGUAGE_CODE == 'en' %}Provider directory{% else %}Annuaire des prestataires{% endif %}</a>
   {% if business.owner_id == user.pk %}
     <a class="btn {% if provider_tab == 'partner' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:partner_catalogue_owner' business.pk %}"{% if provider_tab == 'partner' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Partner access and drafts{% else %}Accès et brouillons du partenaire{% endif %}</a>
     <a class="btn {% if provider_tab == 'hospitality' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'business:hospitality_reception' business.pk %}"{% if provider_tab == 'hospitality' %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE == 'en' %}Stays{% else %}Séjours{% endif %}</a>
-    {% if business.module == 'pharma' %}<a class="btn btn-outline-white" href="{% url 'pharma:mes_officines' %}">{% if LANGUAGE_CODE == 'en' %}My pharmacies{% else %}Mes officines{% endif %}</a>{% endif %}
+    {% business_sector_application business as application %}
+    {% if application %}<a class="btn btn-outline-white" href="{{ application }}">{% if business.module == 'pharma' %}{% if LANGUAGE_CODE == 'en' %}My pharmacies{% else %}Mes officines{% endif %}{% else %}AdGen{% endif %}</a>{% endif %}
   {% endif %}
   <a class="btn {% if provider_tab == 'share' %}btn-primary{% else %}btn-outline-white{% endif %}" href="{% url 'whatsapp_commerce:offer_report' business.pk %}"{% if provider_tab == 'share' %} aria-current="page"{% endif %}>
     {% if LANGUAGE_CODE == 'en' %}Share &amp; track{% else %}Partager et suivre{% endif %}

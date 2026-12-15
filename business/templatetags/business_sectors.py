@@ -1,10 +1,15 @@
 from django import template
 
-from business.sectors import SECTOR_BY_PAGE, SECTORS, inventory_url, public_sector_profiles, sector_directory_url
+from business.sectors import (
+    SECTOR_BY_PAGE, SECTORS, directory_for_business, inventory_url, owner_application_url, public_sector_profiles,
+    sector_directory_url,
+)
 
 
 register = template.Library()
 register.simple_tag(inventory_url, name="sector_inventory")
+register.simple_tag(directory_for_business, name="business_sector_directory")
+register.simple_tag(owner_application_url, name="business_sector_application")
 
 
 @register.inclusion_tag("business/sector_profiles.html", takes_context=True)

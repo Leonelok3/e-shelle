@@ -120,6 +120,7 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
         "next": path_for(listing.next_page_number()) if listing.has_next() else "",
         "order_url": order_url,
         "sector": sector,
+        "sector_application_url": reverse(sector.public_pages[0]) if sector and sector.public_pages else "",
         "filters": filters,
         "filter_url": filter_url,
         "countries": countries,
