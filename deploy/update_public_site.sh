@@ -223,22 +223,26 @@ apply_release_migration() {
         return
     fi
     app_python manage.py shell --verbosity 0 -c "
+from django.core.management import call_command
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 
 target = ('$label', '$name')
 executor = MigrationExecutor(connections['default'])
+if target in executor.loader.applied_migrations:
+    raise SystemExit(0)
 plan = executor.migration_plan([target])
 unexpected = [(migration.app_label, migration.name) for migration, backwards in plan
               if backwards or (migration.app_label, migration.name) != target]
 if unexpected:
     raise SystemExit(f'Migrations supplémentaires à vérifier : {unexpected}')
+call_command('migrate', *target, interactive=False, verbosity=1)
 "
-    app_python manage.py migrate "$label" "$name" --noinput
 }
 activity_migration=0052_provider_activity_sectors
 apply_release_migration business "$activity_migration"
 apply_release_migration whatsapp_commerce 0032_inbox_attachments_and_calls
+apply_release_migration whatsapp_commerce 0033_agent_training
 for asset in "${publish_assets[@]}"; do
     install -D -m 0644 -o "$app_user" -- "static/$asset" "$static_root/$asset"
 done

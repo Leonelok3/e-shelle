@@ -255,7 +255,10 @@ def opportunity_reply(search):
     limit = 2 if len(search.countries) > 1 else 3
     for country in search.countries:
         parts.append("🇨🇦 Canada" if country == "ca" else "🇩🇪 Allemagne")
-        if country == "de" and search.kind in {"news", "events"}:
+        if country == "de" and search.kind == "news":
+            parts.append("Actualités officielles sur le travail et l’immigration en Allemagne\nhttps://www.make-it-in-germany.com/en/advice-support/news")
+            continue
+        if country == "de" and search.kind == "events":
             parts.append(f"L’espace Allemagne n’a pas de flux d’actualités ou d’événements pour cette recherche. Explorer l’espace : {_web('allemagne_hub')}")
             continue
         if search.kind == "jobs":

@@ -832,3 +832,22 @@ class WhatsAppProviderConfig(models.Model):
 		from .security import decrypt_access_token
 
 		return decrypt_access_token(self.access_token_encrypted)
+
+
+class AgentTraining(models.Model):
+    business = models.OneToOneField("business.BusinessProfile", on_delete=models.CASCADE, related_name="agent_training")
+    greeting = models.TextField(blank=True, max_length=800)
+    instructions = models.TextField(blank=True, max_length=1200)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class AgentAnswer(models.Model):
+    business = models.ForeignKey("business.BusinessProfile", on_delete=models.CASCADE, related_name="agent_answers")
+    questions = models.TextField(max_length=1200)
+    answer = models.TextField(max_length=2000)
+    link = models.URLField(blank=True, max_length=500)
+    published = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]

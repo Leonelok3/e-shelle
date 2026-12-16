@@ -348,13 +348,12 @@ def _respond_with_scope(job, activation, connection, contact):
 def _respond_to_contact_request(job, connection, contact, body):
     reply = contact_reply(job, connection, body)
     if reply is None:
-        if contact.business.module == contact.business.Module.SERVICES:
-            from .immigration_agent import public_directory_reply
+        from .training_engine import trained_reply
 
-            answer = public_directory_reply(connection, contact, body, job.message_id)
-            if answer:
-                _send_agent_reply(job, contact, answer)
-                return Status.SENT
+        answer = trained_reply(contact.business, connection, body, contact=contact, message_id=job.message_id)
+        if answer:
+            _send_agent_reply(job, contact, answer)
+            return Status.SENT
         return None
     if not reply.body:
         return Status.SKIPPED

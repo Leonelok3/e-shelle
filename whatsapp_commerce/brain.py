@@ -147,6 +147,8 @@ def generate_sales_decision(connection, contact, message, *, offer_click=None):
 			"intention": intent, "reponse": "", "action_next": "proposer_commande",
 		}, offer_click=offer_click)
 	context = _business_context(connection)
+	from .training_engine import guidance
+	context["consignes_de_style"] = guidance(connection.business)
 	history = list(
 		BusinessWhatsAppMessage.objects.filter(contact=contact, is_activation_test=False)
 		.order_by("-created_at")

@@ -120,6 +120,62 @@ class ImmigrationWhatsAppTests(TestCase):
             self.assertNotIn("BIENS", answer)
         self.assertFalse(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT).exists())
 
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False)
+    def test_training_with_no_credits_and_real_client_phrasing(self):
+        from .models import BusinessWhatsAppActivation
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, answer_hours=False)
+        self.business.ai_credits = 0
+        self.business.save(update_fields=["ai_credits"])
+        for question, expected in (
+            ("Bonjour", "Immigration 97"),
+            ("je suis intéressé par le canada", "programmes/"),
+            ("je souhaite me preparer au tcf", reverse("preparation_tests:tcf_daily")),
+            ("je veux la lecons du jour tcf canada", reverse("preparation_tests:tcf_daily")),
+            ("je veux adapter mon cv", reverse("canada_resume:dashboard")),
+            ("et en Allemagne ?", reverse("lebenslauf:dashboard")),
+            ("je recherche un emploi", "arbeitsagentur.de"),
+            ("actualité immigration Allemagne", "make-it-in-germany.com/en/advice-support/news"),
+            ("les actualités Canada", reverse("jobs:canada_news")),
+            ("apprendre l’allemand", reverse("germanprep:exam_hub")),
+            ("Je cherche une Ausbildung", reverse("germany_opportunities:catalogue")),
+            ("Menu", "Trouver un emploi"),
+            ("2", "Pour quel pays"),
+            ("Canada", reverse("jobs:canada_jobs")),
+            ("électricien", "électricien"),
+        ):
+            job, answer = self.reply(question)
+            self.assertEqual(job.status, job.Status.SENT, question)
+            self.assertIn(expected, answer)
+            self.assertFalse(job.message.contact.agent_paused)
+
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False)
+    def test_owner_private_draft_preview_publish_pause_and_import(self):
+        from .models import BusinessWhatsAppActivation
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, answer_hours=False)
+        url = reverse("whatsapp_commerce:training", args=[self.business.pk])
+        self.client.force_login(self.business.owner)
+        self.assertContains(self.client.get(url), "Entraîner mon agent")
+        self.assertContains(self.client.post(url, {"action": "simulate", "question": "Canada\nJe veux adapter mon CV"}), reverse("canada_resume:dashboard"))
+        self.client.post(url, {"action": "settings", "greeting": "Bienvenue chez nous", "instructions": "Vouvoiement"})
+        self.assertEqual(self.reply("Bonjour")[1], "Bienvenue chez nous")
+        self.client.post(url, {"action": "save", "questions": "Je veux adapter mon CV", "answer": "Voici le guide privé", "link": "https://example.org/cv"})
+        row = self.business.agent_answers.get()
+        self.assertFalse(row.published)
+        payload = {"lesson": row.pk, "action": "simulate", "question": "Je veux adapter mon CV"}
+        self.assertContains(self.client.post(url, payload), "Voici le guide privé")
+        self.assertNotIn("guide privé", self.reply("Je veux adapter mon CV")[1])
+        self.client.post(url, {"lesson": row.pk, "action": "publish"})
+        self.assertIn("guide privé", self.reply("Je veux adaptér mon CV !")[1])
+        self.client.post(url, {"lesson": row.pk, "action": "pause"})
+        self.assertNotIn("guide privé", self.reply("Je veux adapter mon CV")[1])
+        upload = SimpleUploadedFile("test.csv", b"question,reponse,lien\nQuand commence le cours ?,Lundi,\n")
+        self.client.post(url, {"action": "import", "file": upload})
+        self.assertEqual(self.business.agent_answers.filter(published=False).count(), 2)
+        self.client.force_login(get_user_model().objects.create_user(username="third"))
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, payload).status_code, 404)
+
     def test_travel_question_starts_enabled_coach(self):
         job, reply = self.reply("Bonjour je peux avoir des informations sur les programmes de voyage ?")
         self.assertEqual(job.status, job.Status.SENT)

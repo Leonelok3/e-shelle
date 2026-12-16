@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Entraîner mon agent · {{ business.display_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}{{ block.super }}
+<style>
+#coach{--mint:#9aefbd;--edge:#325448;max-width:1160px;margin:3rem auto;padding:1rem;color:#eefaf5;line-height:1.55;overflow-wrap:anywhere}
+#coach *{box-sizing:border-box;min-width:0}
+#coach :is(h1,h2,h3,p){margin:0 0 .65rem;color:inherit}
+#coach h1{font-size:clamp(1.7rem,4vw,2.65rem);line-height:1.14;letter-spacing:-.035em}
+#coach h2{font-size:1.25rem}
+#coach :is(p,small){color:#c3d8cd}
+#coach a{color:var(--mint);text-underline-offset:3px}
+#coach :is(header,section,details){border:1px solid var(--edge);border-radius:18px;padding:clamp(1rem,3vw,1.55rem);background:#12271f;scroll-margin-top:100px}
+#coach header{background:linear-gradient(115deg,#194633,#102522);margin:.9rem 0}
+#coach nav,#coach .tools,#coach .actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+#coach .tools a,#coach nav a{padding:.45rem .75rem;background:#0b1d17;border-radius:10px;border:1px solid var(--edge);text-decoration:none;font-size:.92rem}
+#coach .gridbox{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+#coach .stack{display:grid;gap:1rem}
+#coach form{margin:0}
+#coach label,#coach summary{display:block;font-weight:700;margin:.65rem 0 .3rem}
+#coach summary{cursor:pointer;color:var(--mint);margin:0}
+#coach summary:after{content:" ＋";float:right}
+#coach details[open] summary:after{content:" −"}
+#coach :is(textarea,input:not([type=hidden])){width:100%;padding:.7rem;border-radius:10px;background:#0a1915;border:1px solid #517769;color:white;font:inherit}
+#coach button{cursor:pointer;padding:.65rem 1rem;background:var(--mint);color:#0b261a;border:0;border-radius:10px;font-weight:750;margin-top:.5rem}
+#coach button.alt{background:#25473c;color:white}
+#coach .bubble{white-space:pre-wrap;background:#1e4738;border-radius:4px 16px 16px;padding:1rem;margin:.8rem 0;color:white}
+#coach .rowline{padding:.9rem 0;border-top:1px solid var(--edge)}
+#coach .status{color:var(--mint);font-size:.85rem;font-weight:700}
+#coach .errorlist{color:#ffbf9d}
+#coach .tools{margin-top:1rem}
+@media(max-width:760px){#coach .gridbox{grid-template-columns:1fr}#coach{padding:.7rem;margin:1.5rem auto}}
+</style>{% endblock %}
+{% block content %}
+<main id="coach">
+<a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
+<header>
+<p class="status">{{ business.display_name }} · WhatsApp</p>
+<h1>Entraîner mon agent</h1>
+<p>{{ published_count }} réponse{{ published_count|pluralize }} publiée{{ published_count|pluralize }} · {{ business.ai_credits }} crédit{{ business.ai_credits|pluralize }} IA · {% if enabled and eligible %}Agent activé{% else %}Vérifie l’activation de WhatsApp{% endif %}</p>
+<nav><a href="#simulate">Tester</a><a href="#teach">Ajouter une réponse</a><a href="#library">Base de connaissances</a><a href="#settings">Instructions</a><a href="#review">À corriger</a></nav>
+</header>
+{% for message in messages %}<p class="bubble" role="status">{{ message }}</p>{% endfor %}
+<div class="gridbox">
+<div class="stack">
+<section id="simulate">
+<h2>Simuler une conversation</h2>
+<p>Écris un message client par ligne. L’agent répond au dernier en tenant compte des précédents. Aucun envoi, aucun crédit débité.</p>
+{% if lesson %}<p class="status">Test avec la réponse n° {{ lesson.pk }} · <a href="{{ base }}#simulate">Tester la version publique</a></p>{% endif %}
+<form method="post" action="{{ base }}#simulate">{% csrf_token %}
+{% if lesson %}<input type="hidden" name="lesson" value="{{ lesson.pk }}">{% endif %}
+<label for="scenario">Messages du client</label>
+<textarea id="scenario" rows="4" name="question" maxlength="1200" required placeholder="{% if tools %}Je veux immigrer au Canada&#10;Je souhaite me préparer au TCF{% else %}Quels sont vos tarifs ?{% endif %}">{{ question }}</textarea>
+<button name="action" value="simulate">Tester la réponse</button>
+</form>
+{% if result %}<div role="status" class="bubble">{{ result|urlize }}</div><a href="#teach">Corriger cette réponse ↓</a>{% endif %}
+{% if lesson and not lesson.published %}<form method="post">{% csrf_token %}<input type="hidden" name="lesson" value="{{ lesson.pk }}"><button name="action" value="publish">Publier cette réponse</button></form>{% endif %}
+<small>Ce simulateur teste les réponses enregistrées et les outils intégrés. Les fonctions payantes et les transferts ne sont pas déclenchés.</small>
+</section>
+{% if tools %}<section id="tools"><h2>Outils Canada et Allemagne</h2><p>Ces liens sont disponibles dans les réponses WhatsApp, même sans crédit IA.</p>
+<div class="tools">{% for label,link in tools %}<a href="{{ link }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endfor %}</div>
+</section>{% endif %}
+<section id="review"><h2>Questions à corriger</h2><p>Dernières demandes transférées à l’équipe. Retire les informations personnelles avant d’en faire un exemple.</p>
+{% for pk,text in review %}<div class="rowline">{{ text }}<br><a href="?review={{ pk }}#teach">Préparer une correction →</a></div>{% empty %}<small>Aucune demande à reprendre.</small>{% endfor %}
+</section>
+</div>
+<div class="stack">
+<section id="teach">
+<h2>{% if lesson %}Modifier la réponse n° {{ lesson.pk }}{% else %}Apprendre une réponse{% endif %}</h2>
+<p>Ajoute plusieurs formulations de la même question. L’agent reconnaît aussi les petites fautes de frappe.</p>
+<form method="post" action="{{ base }}#teach">{% csrf_token %}
+{% if lesson %}<input type="hidden" name="lesson" value="{{ lesson.pk }}">{% endif %}
+{{ form.as_p }}
+<p><small>Une publication remplace les réponses qui partagent une question identique. Ajoute toutes les variantes à conserver.</small></p>
+<button name="action" value="save">Enregistrer le brouillon</button> {% if lesson %}<a href="{{ base }}#teach">Nouvelle réponse</a>{% endif %}
+</form>
+</section>
+<section id="library"><h2>Base de connaissances</h2>
+{% for row in rows %}<div class="rowline"><span class="status">{% if row.published %}Publiée{% else %}Brouillon{% endif %} · {{ row.updated_at|date:"d/m/Y H:i" }}</span>
+<div><strong>{{ row.questions|truncatechars:125 }}</strong></div><p>{{ row.answer|truncatechars:160 }}</p>
+<div class="actions"><a href="?lesson={{ row.pk }}#simulate">Tester et modifier</a>
+{% if row.published %}<form method="post">{% csrf_token %}<input type="hidden" name="lesson" value="{{ row.pk }}"><button class="alt" name="action" value="pause">Suspendre</button></form>{% endif %}</div></div>
+{% empty %}<p>Ta première réponse apparaîtra ici après enregistrement.</p>{% endfor %}
+<details><summary>Importer des questions et réponses</summary><p>CSV UTF-8, 100 lignes maximum. Première ligne obligatoire <code>question,reponse,lien</code>. Le lien est facultatif. Toutes les réponses arrivent en brouillon.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".csv" aria-label="Fichier CSV" required><button name="action" value="import">Importer</button></form></details>
+</section>
+<section id="settings"><h2>Accueil et instructions</h2><p>L’accueil s’applique dès l’enregistrement. Les consignes de style sont utilisées par le vendeur IA et le coach avancé lorsqu’ils génèrent une réponse. Elles ne modifient pas les textes validés.</p>
+<form method="post" action="{{ base }}#settings">{% csrf_token %}{{ settings_form.as_p }}<button name="action" value="settings">Enregistrer les instructions</button></form>
+</section>
+</div></div></main>
+{% endblock %}
