@@ -5,6 +5,7 @@
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
+  {% include "business/journey.html" with stage="catalogue" %}
   <a href="{% url 'business:catalog_manage' business.pk %}">← Catalogue</a>
   <section class="es-wa-setup">
     <h1>Historique du catalogue</h1><p>{{ business.display_name }}</p>

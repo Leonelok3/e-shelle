@@ -1,0 +1,57 @@
+{% load business_sectors %}
+{% if business.pk and business.owner_id == user.pk %}
+{% sector_inventory business as journey_catalog %}
+{% journey_crm_available business as journey_crm %}
+{% url 'whatsapp_commerce:business_dashboard' business.pk as journey_wa %}
+{% url 'whatsapp_commerce:workspace' business.pk as journey_home %}
+{% url 'whatsapp_commerce:training' business.pk as journey_training %}
+<style>
+.es-path{box-sizing:border-box;width:100%;max-width:1160px;margin:0 auto 20px;padding:14px 16px;border:1px solid #315547;border-radius:16px;background:#0b201c;color:#effff8;font:500 14px/1.45 system-ui,sans-serif;text-align:left}
+.es-path .ep-top,.es-path .ep-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.es-path .ep-top{justify-content:space-between;margin-bottom:12px}
+.es-path .ep-top b{overflow-wrap:anywhere;max-width:100%}
+.es-path a.ep-link{color:#afeccc;text-decoration:none;font-size:14px;font-weight:600;padding:6px 2px}
+.es-path .ep-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:6px}
+.es-path .ep-flow a{display:flex;align-items:center;gap:7px;color:#e6f5ed;background:#17352d;border-radius:9px;padding:10px;text-decoration:none;font:600 14px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.es-path .ep-flow span{color:#9ee5bd;font-size:12px;font-variant-numeric:tabular-nums}
+.es-path .ep-flow a[aria-current],.es-path .ep-flow a:hover{color:#08271e;background:#9bedbd}
+.es-path .ep-flow a[aria-current] span,.es-path .ep-flow a:hover span{color:#21563d}
+.es-path a:focus-visible,.es-path summary:focus-visible{outline:3px solid #ffcb78;outline-offset:2px}
+.es-path summary{cursor:pointer;padding:10px 0 0;color:#b8d6ca}
+.es-path .ep-links{padding:6px 0}.es-path a.ep-link:hover{text-decoration:underline}
+@media(max-width:960px){.es-path .ep-flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.es-path .ep-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.es-path{padding:12px}.es-path .ep-flow a{font-size:13px;min-height:44px;padding:7px}}
+:where(#whatsapp-connection,#whatsapp-inbox,#agent-settings-title,#agent-test-title,#activation-agent,#conversation,#orders-query){scroll-margin-top:100px}
+</style>
+{% with en=LANGUAGE_CODE %}
+<div class="es-path" data-provider-path="{{ business.pk }}">
+<div class="ep-top"><b>{{ business.display_name }}</b><div class="ep-links">
+<a class="ep-link" href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">{% if en == 'en' %}My profiles{% else %}Mes fiches{% endif %}</a>
+<a class="ep-link" href="{{ journey_home }}">{% if en == 'en' %}Control centre{% else %}Pilotage{% endif %} ↗</a>
+</div></div>
+<div class="ep-flow" role="navigation" aria-label="{% if en == 'en' %}Business journey{% else %}Parcours prestataire{% endif %}">
+<a href="{% url 'business:business_edit' business.pk %}" {% if stage == 'profile' %}aria-current="location"{% endif %}><span>01</span>{% if en == 'en' %}Profile{% else %}Fiche{% endif %}</a>
+<a href="{{ journey_catalog }}" {% if stage == 'catalogue' or stage == 'hospitality' %}aria-current="location"{% endif %}><span>02</span>{% if en == 'en' %}Offers{% elif business.module == 'immobilier' %}Mes biens{% elif business.module == 'hebergement' %}Logements{% else %}Catalogue{% endif %}</a>
+<a href="{{ journey_wa }}#whatsapp-connection" {% if stage == 'connect' %}aria-current="location"{% endif %}><span>03</span>WhatsApp</a>
+<a href="{{ journey_training }}" {% if stage == 'whatsapp' or stage == 'voice' or stage == 'training' %}aria-current="location"{% endif %}><span>04</span>{% if en == 'en' %}AI agent{% else %}Agent IA{% endif %}</a>
+<a href="{{ journey_home }}#prospects" {% if stage == 'today' or stage == 'leads' %}aria-current="location"{% endif %}><span>05</span>{% if en == 'en' %}Leads{% else %}Prospects{% endif %}</a>
+<a href="{% if journey_crm %}{% url 'whatsapp_commerce:order_operations' business.pk %}{% else %}{{ journey_home }}#credits{% endif %}" {% if stage == 'orders' %}aria-current="location"{% endif %}><span>06</span>{% if en == 'en' %}Payments{% else %}Paiements{% endif %}</a>
+</div>
+<details><summary>{% if en == 'en' %}Quick actions{% else %}Actions rapides{% endif %}</summary><div class="ep-links">
+{% sector_inventory business add=True as journey_add %}
+<a class="ep-link" href="{{ journey_add }}">{% if en == 'en' %}Add an offer{% else %}Ajouter une offre{% endif %}</a>
+<a class="ep-link" href="{{ journey_home }}#roles">{% if en == 'en' %}Roles{% else %}Rôles{% endif %}</a>
+<a class="ep-link" href="{{ journey_training }}#simulate">{% if en == 'en' %}Simulator{% else %}Simulateur{% endif %}</a>
+<a class="ep-link" href="{{ journey_wa }}#activation-agent">{% if en == 'en' %}Automatic replies{% else %}Réponses automatiques{% endif %}</a>
+{% if journey_crm %}
+<a class="ep-link" href="{{ journey_wa }}#whatsapp-inbox">{% if en == 'en' %}Inbox{% else %}Conversations{% endif %}</a>
+<a class="ep-link" href="{% url 'whatsapp_commerce:today' business.pk %}">{% if en == 'en' %}Today{% else %}Agenda{% endif %}</a>
+<a class="ep-link" href="{% url 'whatsapp_commerce:quotes' business.pk %}">{% if en == 'en' %}Quotes{% else %}Devis{% endif %}</a>
+<a class="ep-link" href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}">{% if en == 'en' %}Campaigns{% else %}Campagnes{% endif %}</a>
+<a class="ep-link" href="{% url 'whatsapp_commerce:business_workflows' business.pk %}">{% if en == 'en' %}Follow-ups{% else %}Relances{% endif %}</a>
+{% endif %}
+<a class="ep-link" href="{% url 'business:business_progress' business.pk %}">{% if en == 'en' %}Results{% else %}Bilan{% endif %}</a>
+<a class="ep-link" href="{{ journey_home }}#credits">{% if en == 'en' %}Plan and credits{% else %}Abonnement et crédits{% endif %}</a>
+</div></details></div>
+{% endwith %}
+{% endif %}

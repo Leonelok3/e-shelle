@@ -30,6 +30,14 @@
       </div>
     </div>
 
+    {% if items and business.owner_id == user.pk %}
+    <aside style="background:#13352c;color:#e6fff1;padding:1rem;border-radius:14px;margin:1rem 0;display:flex;flex-wrap:wrap;align-items:center;gap:.85rem">
+      <div style="flex:1 1 260px"><strong>{% if LANGUAGE_CODE == 'en' %}Sell on WhatsApp{% else %}Vendre sur WhatsApp{% endif %}</strong>
+      <div>{% if LANGUAGE_CODE == 'en' %}Connect your number, then select which active offers your agent can present.{% else %}Connecte ton numéro, puis sélectionne les offres actives que ton agent peut présenter aux clients.{% endif %}</div></div>
+      <a class="btn btn-outline-white" href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}#whatsapp-connection">WhatsApp Business →</a>
+      <a class="btn btn-primary" href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}#activation-agent">{% if LANGUAGE_CODE == 'en' %}Select offers{% else %}Choisir les offres de l’agent{% endif %} →</a>
+    </aside>
+    {% endif %}
     <div class="catalog-list">
       <div class="catalog-list-head">
         <h2>{% if LANGUAGE_CODE == 'en' %}Profile catalogue{% else %}Catalogue de la fiche{% endif %}</h2>

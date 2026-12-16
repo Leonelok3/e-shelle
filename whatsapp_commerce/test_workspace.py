@@ -112,3 +112,51 @@ class WorkspaceTests(TestCase):
         credit_verified_request(row.pk, "test", 500, admin)
         row = CreditRequest.objects.create(business=self.business, quantity=50)
         self.assertFalse(VerifiedRecharge(data, instance=row).is_valid())
+
+    def test_journey_uses_active_catalog_and_current_number(self):
+        from business.models import BusinessCatalogItem
+        from business.sectors import inventory_url
+        from .models import AgentAnswer
+
+        AgentAnswer.objects.create(business=self.business, questions="Prix ?", answer="Sur devis", published=True)
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Atelier", is_active=False)
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["offer_count"], 0)
+        self.assertEqual(response.context["steps"][1][2], inventory_url(self.business, add=True))
+        self.assertFalse(response.context["enabled"])
+        self.assertFalse(response.context["connected"])
+        self.assertContains(response, 'data-provider-path="%s"' % self.business.pk, count=1)
+        self.assertContains(response, "?payment=review")
+        item.is_active = True
+        item.save()
+        self.assertEqual(self.client.get(self.url).context["offer_count"], 1)
+
+    def test_journey_navigation_and_payment_filters(self):
+        from business.models import BusinessCatalogItem
+        from decimal import Decimal
+        from .models import WhatsAppDraftOrder
+        from .orchestrator import confirm_draft_order
+
+        orders = reverse("whatsapp_commerce:order_operations", args=[self.business.pk])
+        for route in ("training", "business_dashboard", "agent_center", "order_operations", "today"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse("whatsapp_commerce:"+route, args=[self.business.pk]))
+                self.assertContains(response, 'data-provider-path="%s"' % self.business.pk, count=1)
+                self.assertContains(response, orders)
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Diagnostic")
+        order = WhatsAppDraftOrder.objects.create(
+            business=self.business, connection=self.connection, contact=self.contact, catalog_item=item,
+            unit_price=Decimal("4000"), total_price=Decimal("4000"),
+            status=WhatsAppDraftOrder.Status.AWAITING_CONFIRMATION,
+        )
+        payment = confirm_draft_order(self.contact.phone, "oui", business=self.business)["transaction"]
+        def count(state):
+            return self.client.get(orders, {"payment": state}).context["page"].paginator.count
+        self.assertEqual((count("review"), count("verified")), (1, 0))
+        payment.statut, payment.methode = "succes", "manuel"
+        payment.save()
+        self.assertEqual((count("review"), count("verified")), (0, 1))
+        order.refresh_from_db()
+        order.boutique_order.statut = "remboursee"
+        order.boutique_order.save()
+        self.assertEqual((count("review"), count("verified"), count("closed")), (0, 0, 1))

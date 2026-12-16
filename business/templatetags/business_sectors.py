@@ -12,6 +12,12 @@ register.simple_tag(directory_for_business, name="business_sector_directory")
 register.simple_tag(owner_application_url, name="business_sector_application")
 
 
+@register.simple_tag
+def journey_crm_available(business):
+    return (business.is_active and business.subscription_active and not business.is_trial
+            and business.plan in (business.Plan.BUSINESS, business.Plan.PREMIUM))
+
+
 @register.inclusion_tag("business/sector_profiles.html", takes_context=True)
 def sector_profiles(context):
     request = context.get("request")

@@ -5,12 +5,21 @@
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/es-whatsapp-activation.css' %}">{% endblock %}
 {% block content %}
 <main class="container py-4 mt-4">
+  {% include "business/journey.html" with stage="orders" %}
   <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
   <section class="es-wa-setup" aria-labelledby="orders-title">
     <header class="es-wa-setup__header"><div><h1 id="orders-title">{% if business.module == 'edu' %}Inscriptions et paiements{% else %}Commandes et stock{% endif %}</h1><p>{{ business.display_name }}</p></div></header>
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     {% if stock_items %}<section class="es-wa-setup__card"><h2>Stock bas ou épuisé</h2><ul>{% for item in stock_items %}<li><a href="{% url 'business:catalog_item_edit' business.pk item.pk %}">{{ item.display_title }}</a> · {{ item.stock_quantity }} disponible{{ item.stock_quantity|pluralize }}</li>{% endfor %}</ul></section>{% endif %}
-    <form method="get"><label for="orders-query">Rechercher une commande ou un article</label> <input type="search" id="orders-query" name="q" value="{{ query }}" maxlength="60"> <button class="es-wa-setup__button">Rechercher</button></form>
+    <form method="get">
+      <label for="orders-payment">Paiement</label>
+      <select name="payment" id="orders-payment">
+        <option value="">Tous les statuts</option>
+        <option value="review" {% if payment_filter == 'review' %}selected{% endif %}>À vérifier</option>
+        <option value="verified" {% if payment_filter == 'verified' %}selected{% endif %}>Vérifiés</option>
+        <option value="closed" {% if payment_filter == 'closed' %}selected{% endif %}>Annulés ou remboursés</option>
+      </select>
+      <label for="orders-query">Rechercher une commande ou un article</label> <input type="search" id="orders-query" name="q" value="{{ query }}" maxlength="60"> <button class="es-wa-setup__button">Rechercher</button></form>
     <div class="es-wa-setup__grid">
       {% for draft in page %}
         <article class="es-wa-setup__card">
@@ -43,7 +52,7 @@
             <button class="es-wa-setup__button es-wa-setup__button--secondary" name="action" value="notify">Envoyer le suivi sur WhatsApp</button>
           </form>
         </article>
-      {% empty %}<p>Aucune commande confirmée à afficher.</p>{% endfor %}
+      {% empty %}<p>{% if query or payment_filter %}Aucun résultat avec ces critères. <a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">Voir toutes les commandes</a>{% else %}Aucune commande confirmée à afficher. <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">Partager une offre</a>{% endif %}</p>{% endfor %}
     </div>
     {% if page.has_other_pages %}<nav aria-label="Pages de commandes">
       {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Précédente</a>{% endif %}

@@ -28,6 +28,16 @@ def order_operations(request, business_id):
     if not require_whatsapp_entitlement(business, "can_use_crm"):
         return redirect("tarifs")
     rows = orders_for_business(business)
+    payment_filter = request.GET.get("payment", "")
+    if payment_filter == "verified":
+        rows = paid_orders(rows).exclude(boutique_order__statut__in=["annulee", "remboursee"])
+    elif payment_filter == "review":
+        rows = rows.exclude(boutique_order__statut__in=["annulee", "remboursee"]).exclude(
+            pk__in=paid_orders(rows).values("pk"))
+    elif payment_filter == "closed":
+        rows = rows.filter(boutique_order__statut__in=["annulee", "remboursee"])
+    else:
+        payment_filter = ""
     query = request.GET.get("q", "").strip()[:60]
     if query:
         rows = rows.filter(Q(boutique_order__reference__icontains=query) | Q(catalog_item__title__icontains=query))
@@ -44,7 +54,7 @@ def order_operations(request, business_id):
         if draft.is_paid and draft.boutique_order.statut not in {"annulee", "remboursee"}:
             draft.receipt_token = receipt_token(draft)
     return render(request, "whatsapp_commerce/order_operations.html", {
-        "business": business, "page": page, "query": query,
+        "business": business, "page": page, "query": query, "payment_filter": payment_filter,
         "stock_items": business.catalog_items.filter(is_active=True, stock_quantity__lte=3).order_by("stock_quantity", "title")[:25],
     })
 

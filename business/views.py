@@ -3478,6 +3478,8 @@ def business_edit(request, business_id):
 
             business.save()
             messages.success(request, "Your business profile has been updated." if request.LANGUAGE_CODE == "en" else "Votre fiche business a été mise à jour.")
+            if request.POST.get("continue_to") == "offer":
+                return redirect(inventory_url(business, add=True))
             return redirect(f"/business/dashboard/?business={business.id}")
 
     return render(

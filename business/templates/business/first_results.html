@@ -14,6 +14,9 @@
         <p>{{ business.display_name }}{% if business.plan == 'free' and business.free_visibility_expires_at %} · {{ days_left }} {% if LANGUAGE_CODE == 'en' %}free days remaining{% else %}jours gratuits restants{% endif %}{% endif %}</p>
       </div>
     </header>
+    {% if offer and business.owner_id == user.pk %}
+    <p><a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:workspace' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Continue with WhatsApp and automatic replies{% else %}Continuer vers WhatsApp et les réponses automatiques{% endif %} →</a></p>
+    {% endif %}
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card" aria-labelledby="first-enquiry">
         <h2 id="first-enquiry">{% if LANGUAGE_CODE == 'en' %}First enquiry{% else %}Première demande{% endif %}</h2>

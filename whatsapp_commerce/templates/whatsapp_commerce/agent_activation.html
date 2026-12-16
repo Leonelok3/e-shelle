@@ -21,6 +21,8 @@
       {% url 'whatsapp_commerce:business_agent_configure' business.id as setup_url %}
       <section class="es-wa-setup__card" aria-labelledby="agent-settings-title">
         <h3 id="agent-settings-title">Réglages de l’agent</h3>
+        <p>Choisis les sujets autorisés et les offres à présenter. Enregistre avant de changer de page.</p>
+        <p><a href="{% url 'whatsapp_commerce:training' business.pk %}#teach">Ajouter une réponse</a> · <a href="{% url 'whatsapp_commerce:training' business.pk %}#simulate">Simuler sans envoi</a></p>
         <form method="post" action="{{ setup_url }}">
           {% csrf_token %}
           <label for="agent-opening-hours">Horaires d’ouverture</label>
@@ -63,7 +65,8 @@
               {% for item in agent_catalog_items %}
                 <label><input type="checkbox" name="agent_catalog_items" value="{{ item.pk }}" {% if item.pk in selected_agent_catalog_items %}checked{% endif %}> {{ item.title }}</label>
               {% empty %}
-                <a href="{% url 'business:catalog_manage' business.id %}">Ajouter des articles à la fiche Business</a>
+                {% load business_sectors %}{% sector_inventory business add=True as add_item %}
+                <a href="{{ add_item }}">Ajouter des articles à la fiche Business</a>
               {% endfor %}
             </div>
           </fieldset>{% endif %}

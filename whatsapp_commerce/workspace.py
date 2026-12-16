@@ -11,12 +11,15 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from business.models import AICreditLedger, BusinessCatalogItem, ProviderPlan
+from business.models import AICreditLedger, ProviderPlan
+from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
+from .activation import activation_context
+from .order_operations import orders_for_business, paid_orders
 from business.sectors import inventory_url
 from .automations import _has_marketing_consent, schedule_sales_follow_ups
 from .checkout import checkout_enabled
 from .entitlements import whatsapp_entitlements
-from .models import (AgentAnswer, AgentTraining, AgentWorkspace, BusinessWhatsAppActivation,
+from .models import (AgentAnswer, AgentTraining, AgentWorkspace,
                      BusinessWhatsAppConnection, CreditRequest, SalesBrief)
 from .sales_memory import TTL
 from .training_insights import insights
@@ -86,22 +89,48 @@ def center(request, business_id):
     def url(name):
         return reverse("whatsapp_commerce:"+name, args=[business.pk])
 
-    connection = BusinessWhatsAppConnection.objects.filter(business=business, status="active").first()
-    setup = BusinessWhatsAppActivation.objects.filter(connection=connection).first() if connection else None
+    connection = BusinessWhatsAppConnection.objects.filter(business=business).first()
+    activation = activation_context(connection)
+    setup = activation["setup"]
     dashboard, training = url("business_dashboard"), url("training")
     stats = insights(business)
+    profile = reverse("business:business_edit", args=[business.pk])
+    renew = reverse("provider_special_offer", query={"business": business.pk, "plan": business.plan if eligible else "business"})
+    inventory = inventory_url(business)
+    add = inventory_url(business, add=True)
+    offers = business.catalog_items.filter(is_active=True)
+    if is_estate_agency(business):
+        offers = public_agency_properties(business)
+    elif business.module == "hebergement" and hasattr(business, "hospitality"):
+        offers = business.hospitality.units.filter(active=True)
+    offer_count = offers.count()
+    connected = eligible and not activation["connection_blockers"]
+    configured = connected and not activation["setup_blockers"]
+    tested = configured and (activation["test_received"] or activation["test_can_confirm"])
+    enabled = tested and activation["test_ready"] and setup.activated_at and connection.agent_enabled
+    connect = dashboard+"#whatsapp-connection" if eligible else renew
+    settings_link = dashboard+"#agent-settings-title" if connected else connect
+    test_link = dashboard+"#agent-test-title" if configured else settings_link
+    learned = AgentAnswer.objects.filter(business=business, published=True).exists()
+    personalized = AgentTraining.objects.filter(business=business).exclude(greeting="").exists()
     steps = [
-        ("Vérifier la fiche et le métier", business.name and business.module and business.city,
-         reverse("business:business_edit", args=[business.pk])),
-        ("Connecter WhatsApp", connection, dashboard+"#whatsapp-connection"),
-        ("Ajouter une offre ou une réponse", BusinessCatalogItem.objects.filter(business=business).exists()
-         or AgentAnswer.objects.filter(business=business, published=True).exists(), training+"#documents"),
-        ("Choisir les rôles", config.roles, "#roles"),
-        ("Personnaliser l’accueil", AgentTraining.objects.filter(business=business).exclude(greeting="").exists(), training+"#settings"),
-        ("Tester sur WhatsApp", setup and setup.test_reply_id, dashboard+"#agent-test-title"),
-        ("Activer les réponses", connection and connection.agent_enabled, dashboard+"#agent-settings-title"),
-        ("Suivre les premiers résultats", stats["sent"], training+"#results"),
+        ("Compléter la fiche", business.name and business.module and business.city and business.clean_whatsapp_number,
+         profile, "Vérifie le métier, la ville et le numéro WhatsApp."),
+        ("Ajouter une offre", offer_count, inventory if offer_count else add,
+         "Ajoute un produit ou un service avec son prix, une photo et une description."),
+        ("Connecter WhatsApp Business", connected, connect,
+         (" ".join(activation["connection_blockers"]) if eligible else "Choisis une formule Business ou Premium pour connecter le numéro.")),
+        ("Choisir les rôles", config.roles, "#roles", "Sélectionne les missions utiles à ton activité et enregistre ton équipe."),
+        ("Entraîner l’agent", learned or personalized, training+"#teach",
+         "Publie une première réponse ou personnalise le message d’accueil."),
+        ("Régler les réponses", configured, settings_link,
+         " ".join(activation["setup_blockers"]) or "Sélectionne les offres et les sujets que l’agent peut présenter."),
+        ("Tester sur WhatsApp", tested, test_link, "Envoie le message de test depuis un autre numéro et vérifie la réponse."),
+        ("Activer les réponses", enabled, test_link, "Confirme la réception du test avant d’activer les réponses clients."),
     ]
+    next_step = next((step for step in steps if not step[1]), None)
+    orders = orders_for_business(business).exclude(boutique_order__statut__in=["annulee", "remboursee"])
+    to_check = orders.exclude(pk__in=paid_orders(orders).values("pk")).count() if eligible else 0
     leads = list(active.order_by("-priority", "-updated_at")[:30]) if eligible and config.memory else []
     for lead in leads:
         lead.can_follow = (lead.priority and "marketing" in config.roles and not lead.contact.agent_paused
@@ -110,9 +139,10 @@ def center(request, business_id):
     return render(request, "whatsapp_commerce/workspace.html", {
         "business": business, "config": config, "eligible": eligible, "roles": roles, "leads": leads,
         "steps": steps, "done": sum(bool(step[1]) for step in steps), "stats": stats, "training": training,
-        "dashboard": dashboard, "inventory": inventory_url(business), "checkout": checkout_enabled(business.pk),
+        "dashboard": dashboard, "inventory": inventory, "checkout": checkout_enabled(business.pk),
         "usage": usage(business), "pending": CreditRequest.objects.filter(business=business, credited_at=None).first(),
         "plans": ProviderPlan.objects.filter(is_active=True, plan_level__in=["business", "premium"]),
-        "renew": reverse("provider_special_offer", query={"business": business.pk, "plan": business.plan if eligible else "business"}),
+        "renew": renew, "next_step": next_step, "add": add, "offer_count": offer_count, "connected": connected,
+        "enabled": bool(enabled), "settings_link": settings_link, "test_link": test_link, "to_check": to_check,
         "expiring": business.subscription_expires_at and business.subscription_expires_at <= timezone.now()+timedelta(days=7),
     })
