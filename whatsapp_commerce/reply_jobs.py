@@ -77,7 +77,9 @@ def _finish(job, status, *, stalled_before=None):
         if stalled_before is not None:
             running = running.filter(updated_at__lt=stalled_before)
         now = timezone.now()
-        fields = {"status": status, "updated_at": now}
+        fields = {"status": status, "updated_at": now, "resolution": job.resolution}
+        if status != Status.SENT and job.resolution == "learned":
+            fields["resolution"] = ""
         if status in {Status.SENT, Status.REVIEW}:
             fields["follow_up_channel"] = job.follow_up_channel
         if not job.activation_code and (job.booking_help or status == Status.REVIEW):
@@ -258,6 +260,7 @@ def _respond_with_scope(job, activation, connection, contact):
             not activation.voice_enabled or not voice_available() or not job.message.media_id
             or not _reserve_ai_credit(contact.business)
         ):
+            job.resolution = "voice_unavailable"
             return Status.REVIEW
         try:
             body = transcribe_voice(connection, job.message)
@@ -265,6 +268,7 @@ def _respond_with_scope(job, activation, connection, contact):
             logger.warning("WhatsApp : transcription indisponible (job_id=%s, type=%s).", job.pk, type(exc).__name__)
             body = ""
         if not body:
+            job.resolution = "voice_unavailable"
             _refund_ai_credit(contact.business)
             return Status.REVIEW
         BusinessWhatsAppMessage.objects.filter(pk=job.message_id).update(body=body)
@@ -338,6 +342,10 @@ def _respond_with_scope(job, activation, connection, contact):
     reply = _booking_handoff_reply(job, reply)
     if not reply:
         if body.strip() and (typed or job.message.message_type == "audio"):
+            from .training_engine import PROTECTED, normalize
+            if (not job.booking_help and not requested_channel(body) and not job.follow_up_order_id
+                    and not PROTECTED.search(normalize(body))):
+                job.resolution = "unanswered"
             job.follow_up_channel = requested_channel(body)
             _send_agent_reply(job, contact, handoff_confirmation(body, job.follow_up_channel))
         return Status.REVIEW
@@ -350,7 +358,7 @@ def _respond_to_contact_request(job, connection, contact, body):
     if reply is None:
         from .training_engine import trained_reply
 
-        answer = trained_reply(contact.business, connection, body, contact=contact, message_id=job.message_id)
+        answer = trained_reply(contact.business, connection, body, contact=contact, message_id=job.message_id, job=job)
         if answer:
             _send_agent_reply(job, contact, answer)
             return Status.SENT
@@ -363,9 +371,13 @@ def _respond_to_contact_request(job, connection, contact, body):
 
 
 def _send_agent_reply(job, contact, body):
+    audio = None
+    if job.message.message_type == "audio" and job.resolution == "learned":
+        from .voice import spoken_answer
+        audio = spoken_answer(contact.business, body)
     return send_business_reply(
-        contact, body, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk,
-        require_agent_enabled=True,
+        contact, "" if audio else body, expected_phone_number_id=job.phone_number_id, reply_job_id=job.pk,
+        require_agent_enabled=True, **({"upload": audio} if audio else {}),
     )
 
 

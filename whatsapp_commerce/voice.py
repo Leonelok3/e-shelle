@@ -34,3 +34,28 @@ def transcribe_voice(connection, message):
             prompt="Transcris fidèlement sans traduire, y compris si le message est en français, anglais, portugais ou pidgin.",
         )
         return (result.text or "").strip()[:2000]
+
+
+def spoken_answer(business, text):
+    """Only synthesize approved short FAQ answers. Keep links clickable in text."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from .inbox import _refund_ai_credit, _reserve_ai_credit
+    from .models import AgentTraining
+
+    if (not voice_available() or len(text) > 600 or "http" in text.lower() or "www." in text.lower()
+            or not AgentTraining.objects.filter(business=business, audio_answers=True).exists()
+            or not _reserve_ai_credit(business)):
+        return None
+    try:
+        from openai import OpenAI
+        client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=15.0, max_retries=0)
+        data = client.audio.speech.create(
+            model="tts-1", voice="alloy", response_format="mp3",
+            input="Réponse de votre assistant vocal IA. " + text,
+        ).content
+        if not data or len(data) > 8 * MB or not (data.startswith(b"ID3") or data[:1] == b"\xff"):
+            raise ValueError("Audio invalide")
+        return SimpleUploadedFile("assistant-ia.mp3", data, content_type="audio/mpeg")
+    except Exception:
+        _refund_ai_credit(business)
+        return None

@@ -112,6 +112,115 @@ class BusinessAgentsTests(TestCase):
         response = self.client.get(reverse("whatsapp_commerce:business_dashboard", args=[self.business.pk]))
         self.assertEqual(response.context["agent_metrics"]["appointments_upcoming"], 1)
 
+    def test_professional_agent_only_uses_authorized_catalog(self):
+        from .training_engine import trained_reply
+        self.business.module = "formation"
+        self.business.save(update_fields=["module"])
+        self.activation.answer_catalog = True
+        self.activation.save(update_fields=["answer_catalog"])
+        visible = BusinessCatalogItem.objects.create(business=self.business, title="TCF débutant")
+        BusinessCatalogItem.objects.create(business=self.business, title="Cours interne")
+        self.connection.agent_catalog_items.add(visible)
+        answer = trained_reply(self.business, self.connection, "Quelles formations proposez-vous ?", history=[])
+        self.assertIn("TCF débutant", answer)
+        self.assertNotIn("Cours interne", answer)
+        self.activation.answer_catalog = False
+        self.activation.save(update_fields=["answer_catalog"])
+        self.assertIsNone(trained_reply(self.business, self.connection, "Quelles formations proposez-vous ?", history=[]))
+
+    def test_training_documents_are_private_drafts_and_never_published_by_import(self):
+        from io import BytesIO
+        from docx import Document
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from reportlab.pdfgen import canvas
+        from .training_engine import match_answer
+
+        self.client.force_login(self.owner)
+        url = reverse("whatsapp_commerce:training", args=[self.business.pk])
+        stream = BytesIO()
+        doc = Document()
+        doc.add_paragraph("Question : Quel est le tarif de la formation ?")
+        doc.add_paragraph("Réponse : Le tarif est de 2500 FCFA.")
+        doc.save(stream)
+        pdf = BytesIO()
+        page = canvas.Canvas(pdf)
+        page.drawString(50, 730, "Quels sont vos horaires ?")
+        page.drawString(50, 700, "Du lundi au vendredi.")
+        page.save()
+        for name, file in (("guide.docx", stream), ("faq.pdf", pdf)):
+            response = self.client.post(url, {"action": "document", "document": SimpleUploadedFile(name, file.getvalue())})
+            self.assertEqual(response.status_code, 302)
+        rows = self.business.agent_answers.all()
+        self.assertEqual(rows.count(), 2)
+        self.assertFalse(rows.filter(published=True).exists())
+        self.assertIsNone(match_answer(self.business, "combien coute la formation"))
+        row = rows.get(answer__contains="2500")
+        self.client.post(url, {"action": "publish", "lesson": row.pk})
+        self.assertEqual(match_answer(self.business, "combien coute la formation").pk, row.pk)
+        self.assertIsNone(match_answer(self.business, "combien coute la formation 2"))
+        self.assertIsNone(match_answer(self.business, "combien coute la formation sans stage"))
+        self.client.post(url, {"action": "discard", "lesson": row.pk})
+        self.assertTrue(rows.filter(pk=row.pk).exists())
+        self.client.post(url, {"action": "document", "document": SimpleUploadedFile("bad.docx", b"broken")})
+        self.assertEqual(rows.count(), 2)
+
+    def test_training_metrics_and_review_are_scoped_and_link_to_drafts(self):
+        from .training_insights import insights
+        from .models import BusinessWhatsAppMessage as Message, BusinessWhatsAppReplyJob as Job
+
+        for index, reason in enumerate(("unanswered", "unanswered", "voice_unavailable", "learned", "")):
+            msg = Message.objects.create(contact=self.contact, direction="inbound", body="Tarif du cours ?",
+                                         wa_message_id=f"training-{index}")
+            Job.objects.create(connection=self.connection, phone_number_id="102", message=msg,
+                               status="sent" if reason == "learned" else "review", resolution=reason)
+        stats = insights(self.business)
+        self.assertEqual((stats["sent"], stats["learned"], stats["review"], stats["missing"]), (1, 1, 4, 2))
+        self.assertEqual(stats["frequent"][0]["count"], 2)
+        self.client.force_login(self.owner)
+        url = reverse("whatsapp_commerce:training", args=[self.business.pk])
+        page = self.client.get(url, {"review": msg.pk})
+        self.assertContains(page, "Tarif du cours")
+        self.assertContains(page, "Priorités")
+        self.assertFalse(self.business.agent_answers.exists())
+
+    def test_sales_only_include_verified_agent_payments(self):
+        from .training_insights import insights
+
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Diagnostic")
+        order = WhatsAppDraftOrder.objects.create(
+            business=self.business, connection=self.connection, contact=self.contact, catalog_item=item,
+            unit_price=Decimal("4000"), total_price=Decimal("4000"), audit={"source": "whatsapp"},
+            status=WhatsAppDraftOrder.Status.AWAITING_CONFIRMATION,
+        )
+        payment = confirm_draft_order(self.contact.phone, "oui", business=self.business)["transaction"]
+        self.assertFalse(insights(self.business)["revenue"].exists())
+        payment.statut = "succes"
+        payment.methode = "manuel"
+        payment.save()
+        self.assertEqual(insights(self.business)["revenue"].get()["amount"], 4000)
+        order.refresh_from_db()
+        order.boutique_order.statut = "remboursee"
+        order.boutique_order.save()
+        self.assertFalse(insights(self.business)["revenue"].exists())
+
+    @override_settings(WHATSAPP_INBOUND_VOICE_ENABLED=True, OPENAI_API_KEY="mock-key")
+    @patch("openai.OpenAI")
+    def test_opt_in_voice_synthesis_and_refund(self, client):
+        from .voice import spoken_answer
+        from .models import AgentTraining
+
+        self.assertIsNone(spoken_answer(self.business, "Bonjour"))
+        AgentTraining.objects.create(business=self.business, audio_answers=True)
+        self.assertIsNone(spoken_answer(self.business, "https://example.org"))
+        client.assert_not_called()
+        speech = client.return_value.audio.speech.create
+        speech.return_value.content = b"ID3sample"
+        self.assertEqual(spoken_answer(self.business, "Bonjour").content_type, "audio/mpeg")
+        speech.side_effect = RuntimeError()
+        self.assertIsNone(spoken_answer(self.business, "Bienvenue"))
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.ai_credits, 4)
+
     @override_settings(WHATSAPP_INBOUND_VOICE_ENABLED=True, OPENAI_API_KEY="mock-key")
     @patch("whatsapp_commerce.inbox._request_meta", return_value={"messages": [{"id": "agents-out-voice"}]})
     @patch("whatsapp_commerce.voice.transcribe_voice", return_value="Quels sont vos horaires ?")

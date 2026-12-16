@@ -5,6 +5,7 @@ import io
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,8 +15,10 @@ from django.views.decorators.http import require_http_methods
 
 from business.models import BusinessProfile
 from .entitlements import whatsapp_entitlements
+from .training_insights import document_pairs, insights, profession
+from .voice import voice_available
 from .immigration_agent import PERSONAL_DATA, is_immigration_inbox
-from .models import AgentAnswer, AgentTraining, BusinessWhatsAppConnection, BusinessWhatsAppMessage
+from .models import AgentAnswer, AgentTraining, BusinessWhatsAppActivation, BusinessWhatsAppConnection, BusinessWhatsAppMessage
 from .training_engine import TOOLS, PROTECTED, normalize, tool_link, trained_reply
 
 
@@ -49,8 +52,8 @@ class AnswerForm(forms.ModelForm):
 class SettingsForm(forms.ModelForm):
     class Meta:
         model = AgentTraining
-        fields = ["greeting", "instructions"]
-        labels = {"greeting": "Accueil WhatsApp personnalisé", "instructions": "Consignes de style pour les réponses générées par IA"}
+        fields = ["greeting", "instructions", "audio_answers"]
+        labels = {"audio_answers": "Répondre par audio aux notes vocales pour les réponses apprises", "greeting": "Accueil WhatsApp personnalisé", "instructions": "Consignes de style pour les réponses générées par IA"}
         widgets = {
             "greeting": forms.Textarea(attrs={"rows": 3, "placeholder": "Laisse vide pour garder l’accueil par défaut."}),
             "instructions": forms.Textarea(attrs={"rows": 3, "placeholder": "Vouvoie le client. Réponds en trois phrases et pose une seule question."}),
@@ -96,14 +99,25 @@ def center(request, business_id):
     lesson = get_object_or_404(rows, pk=identifier) if identifier else None
     question = data.get("question", "").strip()[:1200]
     result = ""
+    profile = profession(business, special)
     review = BusinessWhatsAppMessage.objects.filter(
-        contact__business=business, reply_job__status="review", message_type="text",
-        direction="inbound", is_activation_test=False,
+        contact__business=business, reply_job__connection__business=business,
+        reply_job__status__in=["review", "sent"], message_type__in=["text", "audio"],
+        direction="inbound", is_activation_test=False, reply_job__activation_code="",
     ).exclude(body="").order_by("-pk")
+    suggested = ""
+    if request.method == "GET" and request.GET.get("example") in {"1", "2", "3"}:
+        question = profile[int(request.GET["example"])]
+        suggested = trained_reply(business, connection, question, history=[]) or ""
     if request.method == "GET" and request.GET.get("review", "").isdecimal() and len(request.GET["review"]) < 19:
-        question = PERSONAL_DATA.sub("[à retirer]", get_object_or_404(review, pk=request.GET["review"]).body)[:240]
+        source = get_object_or_404(review, pk=request.GET["review"])
+        question = PERSONAL_DATA.sub("[à retirer]", source.body)[:240]
+        following = source.contact.messages.filter(pk__gt=source.pk, is_activation_test=False).order_by("pk").first()
+        if (following and following.direction == "outbound" and following.message_type == "text"
+                and source.reply_job.status == "sent"):
+            suggested = PERSONAL_DATA.sub("[à retirer]", following.body)[:2000]
     form = AnswerForm(request.POST if action == "save" else None, instance=lesson,
-                      initial={"questions": question.splitlines()[-1]} if question and not lesson else None)
+                      initial={"questions": question.splitlines()[-1], "answer": suggested} if question and not lesson else None)
     settings_form = SettingsForm(request.POST if action == "settings" else None, instance=config)
     if action == "simulate" and question:
         lines = [line.strip() for line in question.splitlines() if line.strip()]
@@ -133,12 +147,32 @@ def center(request, business_id):
             BusinessProfile.objects.select_for_update().get(pk=business.pk)
             lesson = get_object_or_404(rows.select_for_update(), pk=lesson.pk)
             if action == "publish":
+                validate = AnswerForm({"questions": lesson.questions, "answer": lesson.answer, "link": lesson.link})
+                if not validate.is_valid() or any(mark in lesson.answer + lesson.questions for mark in ("[à retirer]", "[masqué]")):
+                    messages.error(request, "Corrige les champs ou les coordonnées masquées avant de publier.")
+                    return redirect(f"{base}?lesson={lesson.pk}#teach")
                 keys = {normalize(q) for q in lesson.questions.splitlines() if q.strip()}
                 replaced = [r.pk for r in rows.filter(published=True) if any(normalize(q) in keys for q in r.questions.splitlines())]
                 rows.filter(pk__in=replaced).update(published=False)
             lesson.published = action == "publish"
             lesson.save(update_fields=["published", "updated_at"])
         messages.success(request, "Réponse publiée." if lesson.published else "Réponse suspendue.")
+        return redirect(base + "#library")
+    elif action == "discard" and lesson:
+        rows.filter(pk=lesson.pk, published=False).delete()
+        return redirect(base + "#library")
+    elif action == "document":
+        upload = request.FILES.get("document")
+        try:
+            if not upload:
+                raise ValueError("Sélectionne un document.")
+            pairs = document_pairs(upload)
+            AgentAnswer.objects.bulk_create([
+                AgentAnswer(business=business, questions=title, answer=body) for title, body in pairs
+            ])
+            messages.success(request, f"{len(pairs)} extrait(s) en brouillon. Vérifie chaque question et sa réponse avant publication.")
+        except ValueError as exc:
+            messages.error(request, str(exc))
         return redirect(base + "#library")
     elif action == "import":
         try:
@@ -152,8 +186,11 @@ def center(request, business_id):
         return redirect(base + "#library")
     return render(request, "whatsapp_commerce/training.html", {
         "business": business, "base": base, "form": form, "settings_form": settings_form,
-        "lesson": lesson, "rows": rows, "published_count": rows.filter(published=True).count(),
-        "review": [(msg.pk, PERSONAL_DATA.sub("[masqué]", msg.body)[:130]) for msg in review[:8]],
+        "lesson": lesson, "rows": Paginator(rows, 12).get_page(request.GET.get("page")), "published_count": rows.filter(published=True).count(),
+        "review": [(msg.pk, PERSONAL_DATA.sub("[masqué]", msg.body)[:130]) for msg in review.filter(reply_job__status="review")[:8]],
+        "answered": [(msg.pk, PERSONAL_DATA.sub("[masqué]", msg.body)[:130]) for msg in review.filter(reply_job__status="sent")[:8]],
+        "stats": insights(business), "profession": profile[0], "examples": profile[1:],
+        "voice_ready": voice_available() and BusinessWhatsAppActivation.objects.filter(connection=connection, voice_enabled=True).exists(),
         "result": result, "question": question or (lesson.questions.splitlines()[0] if lesson else ""),
         "tools": [(label, tool_link(key)) for key, (label, _) in TOOLS.items()] if special else [],
         "eligible": eligible, "enabled": connection and connection.agent_enabled,

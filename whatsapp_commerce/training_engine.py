@@ -45,26 +45,57 @@ def normalize(text):
     return " ".join(re.findall(r"\w+", _command(text)))
 
 
+# Keep product names, dates, numbers and negation. Never guess between competing answers.
+CONCEPTS = (
+    ("prix", r"combien(?: ca)?(?: coute| coutez| coutent| vaut| faut il payer| dois je payer)?|c est combien|a combien|tarifs?|prix|couts?|coute|montants?|frais|budget"),
+    ("fermeture", r"fermetures?|ferme[rz]?"),
+    ("horaire", r"a quelle heure|quand|horaires?|ouvertures?|ouvr(?:ez|e|ir)|ouverts?"),
+    ("adresse", r"ou se trouve|ou etes vous|ou puis je vous trouver|localisation|situee?s?|adresses?|emplacement"),
+    ("livraison", r"livraisons?|livre[rz]?|expedition|envoi"),
+    ("inscription", r"m inscrire|s inscrire|inscriptions?|enregistrement"),
+    ("formation", r"formations?|cours|apprentissage"),
+    ("documents", r"pieces(?: a fournir| justificatives)?|documents?|papiers"),
+    ("preparer", r"preparer|preparation|reviser|revisions?|entrainement|entrainer"),
+    ("travail", r"travail|travailler|emplois?|jobs?|boulot"),
+    ("disponible", r"dispo|disponibles?|disponibilites?|en stock"),
+)
+FILLERS = set(("bonjour salut svp merci bonsoir stp je j vous nous voudrais souhaite aimerais savoir connaitre "
+               "pourriez pouvez pourrais veux cherche dites dire donner renseigner moi me m mon ma votre vos "
+               "les des le la l une un de du d a au aux en pour sur quel quels quelle quelles est sont c ce "
+               "que qu il si y t ca coute fait faites comment puis obtenir s plait bien renseigner").split())
+
+
+def concepts(text):
+    for token, pattern in CONCEPTS:
+        text = re.sub(rf"\b(?:{pattern})\b", token, text)
+    return frozenset(text.split()) - FILLERS
+
+
 def match_answer(business, text, draft=None):
-    # Only allow typo tolerance within similar, sufficiently long questions.
-    best = 0
-    chosen = None
+    if not text or len(text) > 240:
+        return None
     rows = business.agent_answers.filter(published=True)
     if draft:
         rows = [draft, *rows.exclude(pk=draft.pk)]
+    target = concepts(text)
+    guarded = re.compile(r"\d+|\b(?:pas|sans|non|jamais|tcf|tef|a|b|c)\b")
+    candidates = {}
     for row in rows:
         for line in row.questions.splitlines():
             key = normalize(line)
             if key == text:
                 return row
-            if len(text) < 14 or len(text) > 240 or abs(len(key) - len(text)) > 2:
+            tokens = concepts(key)
+            if target and target == tokens and any(token in target for token, _ in CONCEPTS):
+                candidates[row.pk] = row
                 continue
-            if re.findall(r"\d+|\b(?:pas|sans|non|jamais)\b", text) != re.findall(r"\d+|\b(?:pas|sans|non|jamais)\b", key):
+            if len(text) < 14 or abs(len(key) - len(text)) > 2:
                 continue
-            score = SequenceMatcher(None, text, key, autojunk=False).ratio()
-            if score >= 0.94 and score > best:
-                best, chosen = score, row
-    return chosen
+            if guarded.findall(text) != guarded.findall(key):
+                continue
+            if SequenceMatcher(None, text, key, autojunk=False).ratio() >= 0.94:
+                candidates[row.pk] = row
+    return next(iter(candidates.values())) if len(candidates) == 1 else None
 
 
 def tool_link(key):
@@ -153,7 +184,45 @@ def immigration_tools(text, history):
     return f"{TOOLS[key][0]}\n{link}"
 
 
-def trained_reply(business, connection, body, *, contact=None, message_id=None, history=None, draft=None):
+# Only use the owner's explicitly enabled catalogue, never infer availability.
+SECTOR_CATALOG = {
+    "resto": (r"plats?|menu|carte|repas", "Notre carte", "Quel plat vous intéresse ?"),
+    "formation": (r"formations?|cours|programmes?", "Nos formations", "Quel est votre objectif ?"),
+    "edu": (r"formations?|cours|programmes?", "Nos cours", "Quel niveau recherchez-vous ?"),
+    "salons": (r"prestations?|coiffures?|tresses|soins", "Nos prestations", "Quelle prestation souhaitez-vous ?"),
+    "hebergement": (r"chambres?|nuitees?|hebergements?", "Nos hébergements", "Pour quelles dates et combien de personnes ?"),
+    "pressing": (r"lavage|repassage|nettoyage|prestations?", "Nos prestations", "Quel type de vêtement souhaitez-vous confier ?"),
+    "transport": (r"trajets?|billets?|destinations?", "Nos trajets", "Pour quelle date souhaitez-vous voyager ?"),
+    "boutique": (r"articles?|produits?|catalogue", "Notre sélection", "Quel article recherchez-vous ?"),
+    "agro": (r"recoltes?|produits?|catalogue", "Nos produits", "Quelle quantité recherchez-vous ?"),
+    "auto": (r"vehicules?|voitures?|modeles?", "Nos véhicules", "Quel modèle vous intéresse ?"),
+    "jobs": (r"postes?|emplois?|offres?", "Nos offres", "Quel métier recherchez-vous ?"),
+    "services": (r"services?|prestations?", "Nos services", "De quelle prestation avez-vous besoin ?"),
+}
+
+
+def sector_reply(business, connection, text):
+    from .activation import selected_catalog
+    from .models import BusinessWhatsAppActivation
+
+    category = {"market": "boutique", "quincaillerie": "boutique"}.get(business.module, business.module)
+    spec = SECTOR_CATALOG.get(category)
+    if not connection or not spec or not re.search(rf"\b(?:{spec[0]})\b", text):
+        return None
+    if not re.search(r"\b(?:quels?|quelles?|montrez|voir|proposez|catalogue|menu|combien|tarifs?|prix|avez)\b", text):
+        return None
+    if re.search(r"\b(?:urgent|reclamation|reservation|reserver|confirmer|allergie|sans|pas|annulation)\b", text):
+        return None
+    if not BusinessWhatsAppActivation.objects.filter(connection=connection, answer_catalog=True).exists():
+        return None
+    items = selected_catalog(connection)
+    lines = [f"• {item.title[:130]} · {item.price_label[:80] or 'tarif à confirmer'}" for item in items[:6]]
+    if lines:
+        return spec[1] + "\n" + "\n".join(lines) + "\n\n" + spec[2]
+    return None
+
+
+def trained_reply(business, connection, body, *, contact=None, message_id=None, history=None, draft=None, job=None):
     text = normalize(body)
     if not text or PROTECTED.search(text) or any(p.search(_command(body)) for p in (HUMAN, CALLBACK, ADVISER)):
         return None
@@ -162,19 +231,21 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
         return "Pour votre confidentialité, reformulez sans identifiant ni coordonnées personnelles." if special else None
     row = match_answer(business, text, draft)
     if row:
+        if job is not None:
+            job.resolution = "learned"
         return row.answer + ("\n" + row.link if row.link else "")
     if text in GREETINGS:
         welcome = AgentTraining.objects.filter(business=business).values_list("greeting", flat=True).first()
         if welcome:
             return welcome
     if not special:
-        return None
+        return sector_reply(business, connection, text)
     if text in GREETINGS:
         return "Bienvenue chez Immigration 97 ! 🇨🇦 🇩🇪\n\n" + MENU
     if history is None:
         history = contact.messages.filter(
             pk__lt=message_id, direction=BusinessWhatsAppMessage.Direction.INBOUND,
-            created_at__gte=timezone.now() - timedelta(hours=24), is_activation_test=False, message_type="text",
+            created_at__gte=timezone.now() - timedelta(hours=24), is_activation_test=False, message_type__in=["text", "audio"],
         ).order_by("-pk").values_list("body", flat=True)[:5]
     recent = []
     for line in history:

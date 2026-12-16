@@ -22,7 +22,7 @@
 #coach summary{cursor:pointer;color:var(--mint);margin:0}
 #coach summary:after{content:" ＋";float:right}
 #coach details[open] summary:after{content:" −"}
-#coach :is(textarea,input:not([type=hidden])){width:100%;padding:.7rem;border-radius:10px;background:#0a1915;border:1px solid #517769;color:white;font:inherit}
+#coach :is(textarea,input:not([type=hidden]):not([type=checkbox])){width:100%;padding:.7rem;border-radius:10px;background:#0a1915;border:1px solid #517769;color:white;font:inherit}
 #coach button{cursor:pointer;padding:.65rem 1rem;background:var(--mint);color:#0b261a;border:0;border-radius:10px;font-weight:750;margin-top:.5rem}
 #coach button.alt{background:#25473c;color:white}
 #coach .bubble{white-space:pre-wrap;background:#1e4738;border-radius:4px 16px 16px;padding:1rem;margin:.8rem 0;color:white}
@@ -30,6 +30,15 @@
 #coach .status{color:var(--mint);font-size:.85rem;font-weight:700}
 #coach .errorlist{color:#ffbf9d}
 #coach .tools{margin-top:1rem}
+#coach .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:.8rem 0}
+#coach .scores div{border:1px solid var(--edge);border-radius:12px;background:#0b1d17;padding:.8rem}
+#coach .scores strong{color:var(--mint);font-size:1.8rem;display:block;line-height:1.2}
+#coach .scores span{font-size:.85rem;color:#c3d8cd}
+#coach .status a{color:inherit}
+#coach input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--mint)}
+#coach .tip{padding:.8rem 1rem;border-left:3px solid var(--mint);background:#0e211b;border-radius:0 10px 10px 0}
+#coach input[type=file]{font-size:.88rem}
+#coach .metricbar{margin-bottom:1rem}
 @media(max-width:760px){#coach .gridbox{grid-template-columns:1fr}#coach{padding:.7rem;margin:1.5rem auto}}
 </style>{% endblock %}
 {% block content %}
@@ -39,11 +48,32 @@
 <p class="status">{{ business.display_name }} · WhatsApp</p>
 <h1>Entraîner mon agent</h1>
 <p>{{ published_count }} réponse{{ published_count|pluralize }} publiée{{ published_count|pluralize }} · {{ business.ai_credits }} crédit{{ business.ai_credits|pluralize }} IA · {% if enabled and eligible %}Agent activé{% else %}Vérifie l’activation de WhatsApp{% endif %}</p>
-<nav><a href="#simulate">Tester</a><a href="#teach">Ajouter une réponse</a><a href="#library">Base de connaissances</a><a href="#settings">Instructions</a><a href="#review">À corriger</a></nav>
+<nav><a href="#results">Résultats</a><a href="#documents">PDF et Word</a><a href="#profession">Métier</a><a href="#simulate">Tester</a><a href="#teach">Ajouter une réponse</a><a href="#library">Base de connaissances</a><a href="#settings">Instructions</a><a href="#review">À corriger</a></nav>
 </header>
 {% for message in messages %}<p class="bubble" role="status">{{ message }}</p>{% endfor %}
+<section class="metricbar" id="results">
+<p class="status">{{ profession }} · 30 derniers jours</p>
+<h2>Activité de l’agent</h2>
+<div class="scores">
+<div><strong>{{ stats.sent }}</strong><span>Réponses envoyées</span></div>
+<div><strong>{{ stats.learned }}</strong><span>Dont réponses apprises</span></div>
+<div><strong>{{ stats.review }}</strong><span>Transferts à l’équipe</span></div>
+<div><strong>{{ stats.missing }}</strong><span>Dont questions sans réponse</span></div>
+{% for sale in stats.revenue %}<div><strong>{{ sale.orders }}</strong><span>Ventes WhatsApp · {{ sale.amount|floatformat:"-2" }} {{ sale.payment_transaction__devise }}</span></div>{% empty %}<div><strong>0</strong><span>Vente WhatsApp vérifiée</span></div>{% endfor %}
+</div>
+<small>Les envois mesurent la prise en charge, pas la satisfaction. Les motifs détaillés sont suivis depuis la mise à jour. Seules les commandes issues de l’agent WhatsApp, confirmées et payées, hors annulations et remboursements, sont comptées.</small>
+</section>
 <div class="gridbox">
 <div class="stack">
+<section id="recommendations"><h2>Priorités d’entraînement</h2>
+{% if stats.voice %}<p class="tip">{{ stats.voice }} note{{ stats.voice|pluralize }} vocale{{ stats.voice|pluralize }} sans transcription. <a href="#settings">Vérifier la voix</a></p>{% endif %}
+{% for gap in stats.frequent %}<div class="rowline"><strong>{{ gap.count }} fois</strong> · {{ gap.question }}<br><a href="?review={{ gap.pk }}#teach">Apprendre une réponse →</a></div>
+{% empty %}{% if published_count %}<p>Compare les réponses aux questions récentes pour repérer les formulations à améliorer.</p>{% else %}<p>Commence par les trois questions de ton métier. Enregistre une réponse précise, vérifie-la dans le simulateur, puis publie-la.</p>{% endif %}{% endfor %}
+{% if stats.frequent %}<small>Questions regroupées sur les 500 dernières demandes sans réponse, hors tests.</small>{% endif %}
+</section>
+<section id="profession"><p class="status">Spécialité · {{ profession }}</p><h2>Préparer mon agent métier</h2><p>Choisis une question pour personnaliser la réponse de ta fiche.</p>
+{% for example in examples %}<div class="rowline"><a href="?example={{ forloop.counter }}#teach">{{ example }} →</a></div>{% endfor %}
+</section>
 <section id="simulate">
 <h2>Simuler une conversation</h2>
 <p>Écris un message client par ligne. L’agent répond au dernier en tenant compte des précédents. Aucun envoi, aucun crédit débité.</p>
@@ -61,8 +91,9 @@
 {% if tools %}<section id="tools"><h2>Outils Canada et Allemagne</h2><p>Ces liens sont disponibles dans les réponses WhatsApp, même sans crédit IA.</p>
 <div class="tools">{% for label,link in tools %}<a href="{{ link }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endfor %}</div>
 </section>{% endif %}
-<section id="review"><h2>Questions à corriger</h2><p>Dernières demandes transférées à l’équipe. Retire les informations personnelles avant d’en faire un exemple.</p>
+<section id="review"><h2>Questions à corriger</h2><p>Les exemples restent privés jusqu’à publication. Supprime les noms, coordonnées et informations de dossier avant de les enregistrer.</p>
 {% for pk,text in review %}<div class="rowline">{{ text }}<br><a href="?review={{ pk }}#teach">Préparer une correction →</a></div>{% empty %}<small>Aucune demande à reprendre.</small>{% endfor %}
+<details><summary>Réponses envoyées à vérifier</summary>{% for pk,text in answered %}<div class="rowline">{{ text }}<br><a href="?review={{ pk }}#teach">Revoir cet échange →</a></div>{% empty %}<p>Aucun échange récent.</p>{% endfor %}</details>
 </section>
 </div>
 <div class="stack">
@@ -76,16 +107,28 @@
 <button name="action" value="save">Enregistrer le brouillon</button> {% if lesson %}<a href="{{ base }}#teach">Nouvelle réponse</a>{% endif %}
 </form>
 </section>
+<section id="documents">
+<p class="status">PDF texte · Word .docx</p>
+<h2>Apprendre à partir d’un document</h2>
+<p>Utilise un document public sans données personnelles. Le fichier est lu localement sur le serveur. Seuls les extraits en brouillon sont conservés.</p>
+<p class="tip">Pour un meilleur résultat, écris chaque question sur une ligne et sa réponse juste en dessous. Les paragraphes libres deviennent des extraits à reformuler.</p>
+<form method="post" enctype="multipart/form-data" action="{{ base }}">{% csrf_token %}
+<label for="doc-upload">Document de 5 Mo maximum</label><input id="doc-upload" type="file" name="document" accept=".pdf,.docx" required>
+<small>PDF de 40 pages maximum, sans scan ni mot de passe. Jusqu’à 100 extraits par import.</small><br>
+<button name="action" value="document">Créer des brouillons</button>
+</form></section>
 <section id="library"><h2>Base de connaissances</h2>
 {% for row in rows %}<div class="rowline"><span class="status">{% if row.published %}Publiée{% else %}Brouillon{% endif %} · {{ row.updated_at|date:"d/m/Y H:i" }}</span>
 <div><strong>{{ row.questions|truncatechars:125 }}</strong></div><p>{{ row.answer|truncatechars:160 }}</p>
 <div class="actions"><a href="?lesson={{ row.pk }}#simulate">Tester et modifier</a>
-{% if row.published %}<form method="post">{% csrf_token %}<input type="hidden" name="lesson" value="{{ row.pk }}"><button class="alt" name="action" value="pause">Suspendre</button></form>{% endif %}</div></div>
+{% if row.published %}<form method="post">{% csrf_token %}<input type="hidden" name="lesson" value="{{ row.pk }}"><button class="alt" name="action" value="pause">Suspendre</button></form>{% else %}<details><summary>Écarter</summary><form method="post">{% csrf_token %}<input type="hidden" name="lesson" value="{{ row.pk }}"><button class="alt" name="action" value="discard">Supprimer ce brouillon</button></form></details>{% endif %}</div></div>
 {% empty %}<p>Ta première réponse apparaîtra ici après enregistrement.</p>{% endfor %}
+{% if rows.has_other_pages %}<nav aria-label="Pages de la bibliothèque">{% if rows.has_previous %}<a href="?page={{ rows.previous_page_number }}#library">← Précédent</a>{% endif %}<span>{{ rows.number }} / {{ rows.paginator.num_pages }}</span>{% if rows.has_next %}<a href="?page={{ rows.next_page_number }}#library">Suivant →</a>{% endif %}</nav>{% endif %}
 <details><summary>Importer des questions et réponses</summary><p>CSV UTF-8, 100 lignes maximum. Première ligne obligatoire <code>question,reponse,lien</code>. Le lien est facultatif. Toutes les réponses arrivent en brouillon.</p>
 <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".csv" aria-label="Fichier CSV" required><button name="action" value="import">Importer</button></form></details>
 </section>
 <section id="settings"><h2>Accueil et instructions</h2><p>L’accueil s’applique dès l’enregistrement. Les consignes de style sont utilisées par le vendeur IA et le coach avancé lorsqu’ils génèrent une réponse. Elles ne modifient pas les textes validés.</p>
+<p class="tip">{% if voice_ready %}Transcription disponible.{% else %}Transcription inactive. <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}#agent-settings-title">Vérifier les réglages WhatsApp</a>.{% endif %} Avec la voix activée, une transcription coûte un crédit IA. La synthèse d’une réponse apprise coûte un crédit supplémentaire et transmet le texte à OpenAI. Les liens et les réponses longues restent écrits.</p>
 <form method="post" action="{{ base }}#settings">{% csrf_token %}{{ settings_form.as_p }}<button name="action" value="settings">Enregistrer les instructions</button></form>
 </section>
 </div></div></main>

@@ -464,6 +464,7 @@ class BusinessWhatsAppReplyJob(models.Model):
 	connection = models.ForeignKey(BusinessWhatsAppConnection, on_delete=models.CASCADE)
 	phone_number_id = models.CharField(max_length=64)
 	activation_code = models.CharField(max_length=16, blank=True)
+	resolution = models.CharField(max_length=24, blank=True, db_default="")
 	status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
 	booking_help = models.CharField(max_length=16, choices=BookingHelp.choices, blank=True, default="")
 	follow_up_channel = models.CharField(max_length=8, choices=FollowUpChannel.choices, blank=True, default="", db_default="")
@@ -836,6 +837,7 @@ class WhatsAppProviderConfig(models.Model):
 
 class AgentTraining(models.Model):
     business = models.OneToOneField("business.BusinessProfile", on_delete=models.CASCADE, related_name="agent_training")
+    audio_answers = models.BooleanField(default=False, db_default=False)
     greeting = models.TextField(blank=True, max_length=800)
     instructions = models.TextField(blank=True, max_length=1200)
     updated_at = models.DateTimeField(auto_now=True)
