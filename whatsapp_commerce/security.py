@@ -6,7 +6,7 @@ from django.conf import settings
 
 
 def _fernet():
-    secret = str(settings.SECRET_KEY).encode("utf-8")
+    secret = str(getattr(settings, "WHATSAPP_TOKEN_KEY", "") or settings.SECRET_KEY).encode("utf-8")
     key = base64.urlsafe_b64encode(hashlib.sha256(b"whatsapp-commerce:" + secret).digest())
     return Fernet(key)
 

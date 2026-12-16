@@ -18,6 +18,7 @@ HOSPITALITY_CAMPAY_BUSINESS_IDS = os.getenv("HOSPITALITY_CAMPAY_BUSINESS_IDS", "
 
 # Sécurité
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key-change-me")
+WHATSAPP_TOKEN_KEY = os.getenv("WHATSAPP_TOKEN_KEY", "")
 INTERNAL_WHATSAPP_SECRET = os.getenv("INTERNAL_WHATSAPP_SECRET", "").strip()
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 
@@ -247,6 +248,7 @@ MIDDLEWARE = [
     "edu_cm.immigration_domain.ImmigrationDomainMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
 
+    "edu_cm.security.PrivateResponseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "edu_cm.language.SiteLocaleMiddleware",
@@ -485,7 +487,7 @@ if not DEBUG:
 
 # Taille max upload (fichiers produits digitaux)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800   # 50 Mo
-FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800   # 50 Mo
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2621440  # Spool larger files to disk instead of worker memory.
 
 # ── Immobilier Cameroun ─────────────────────────────────────────
 IMMOBILIER_MAX_PHOTOS_PAR_BIEN  = 10
@@ -729,6 +731,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "verbose": {
+            "class": "edu_cm.security.RedactedFormatter",
             "format": "{asctime} {levelname} {name} {message}",
             "style": "{",
         },
