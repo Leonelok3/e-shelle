@@ -6,6 +6,7 @@
 <section class="catalog-admin">
   <div class="container">
     {% include "business/provider_nav.html" with provider_tab="catalogue" %}
+{% load social_sharing %}{% social_share business %}
     <div class="catalog-head">
       <div>
         <h1>{% if sector_label and business.module == 'resto' %}Menu · {{ business.display_name }}{% elif LANGUAGE_CODE == 'en' %}{{ business.display_name }} catalogue{% else %}Catalogue de {{ business.name }}{% endif %}</h1>
@@ -55,6 +56,7 @@
           </div>
           <div>
               <strong>{{ item.display_title }}</strong>
+{% load social_sharing %}{% social_share business item compact=True %}
             <p>{% if item.display_description %}{{ item.display_description }}{% elif LANGUAGE_CODE == 'en' %}No description.{% else %}Aucune description.{% endif %}</p>
             <small>{{ item.display_item_type }}{% if item.formatted_price %} · {{ item.formatted_price }}{% endif %}{% if item.category %} · {{ item.category }}{% endif %}{% if item.sku %} · SKU {{ item.sku }}{% endif %}{% if item.prix_gros_xaf %} · {% if LANGUAGE_CODE == 'en' %}Wholesale{% else %}Gros{% endif %} {{ item.prix_gros_xaf }} FCFA{% endif %}{% if item.stock_quantity is not None %} · Stock {{ item.stock_quantity }}{% endif %} · {% if LANGUAGE_CODE == 'en' %}order{% else %}ordre{% endif %} {{ item.order }} · {{ item.views_count }} {% if LANGUAGE_CODE == 'en' %}views{% else %}vues{% endif %}</small>
             <em class="{% if item.is_active %}status-on{% else %}status-off{% endif %}">

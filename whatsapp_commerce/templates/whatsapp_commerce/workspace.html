@@ -31,6 +31,7 @@
 {% for code,item in storefront %}
 <article class="tile"><small>{{ item.category }} · {{ item.price_label }}</small><h3 style="font-size:1.1rem;margin:.6rem 0">{{ item.title }}</h3>
 <p>{{ item.description|truncatewords:26 }}</p>
+{% load social_sharing %}{% social_share business item compact=True %}
 <div class="line"><a href="https://wa.me/{{ store_number }}?text=SERVICE%20{{ code|urlencode }}" target="_blank" rel="noopener">Découvrir ↗</a>
 <a href="https://wa.me/{{ store_number }}?text=DEVIS%20{{ code|urlencode }}" target="_blank" rel="noopener">Devis ↗</a></div></article>
 {% endfor %}

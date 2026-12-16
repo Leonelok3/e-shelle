@@ -18,6 +18,7 @@
 
       <section style="background:#15263b;border:1px solid #39516a;border-radius:14px;padding:1rem 1.25rem;margin-bottom:1.25rem" aria-labelledby="catalogue-seo">
         <h2 id="catalogue-seo" style="font-size:1.2rem">{% if LANGUAGE_CODE == 'en' %}Offer visibility{% else %}Visibilité de l’offre{% endif %}</h2>
+{% load social_sharing %}{% social_share business item %}
         {% if seo_issues %}<ul>{% for issue in seo_issues %}<li><a href="{{ issue.url }}">{{ issue.label }}</a></li>{% endfor %}</ul>{% else %}<p>{% if LANGUAGE_CODE == 'en' %}The essential details are in place.{% else %}Les informations essentielles sont renseignées.{% endif %}</p>{% endif %}
         {% if seo_public_url %}{% include "business/offer_share_actions.html" with offer_url=seo_public_url %}{% endif %}
       </section>

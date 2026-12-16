@@ -37,6 +37,7 @@
     <section class="biz-next" aria-labelledby="provider-current">
       <div>
         <h2 id="provider-current">{{ current.display_name }}</h2>
+{% load social_sharing %}{% social_share current %}
         <p>{{ current.display_module }}{% if current.city %} · {{ current.city }}{% endif %} ·
           {% if current.is_published %}{% if LANGUAGE_CODE == 'en' %}Profile visible{% else %}Fiche visible{% endif %}
           {% else %}{% if LANGUAGE_CODE == 'en' %}Profile unpublished{% else %}Fiche non publiée{% endif %}{% endif %}

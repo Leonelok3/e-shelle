@@ -143,6 +143,13 @@ class ImmigrationWhatsAppTests(TestCase):
         pilot = self.client.get(reverse("whatsapp_commerce:workspace", args=[self.business.pk]))
         self.assertContains(pilot, "wa.me/237693649944?text=SERVICE%20", count=8)
         self.assertContains(pilot, "Demandes à chiffrer · 1")
+        self.business.activation_status = BusinessProfile.ActivationStatus.DEMO
+        self.business.whatsapp = "+237693649944"
+        self.business.save()
+        shared = self.client.get(reverse("whatsapp_commerce:offer_report", args=[self.business.pk]))
+        self.assertContains(shared, 'data-url="https://wa.me/237693649944?text=CATALOGUE"')
+        for code in SERVICES:
+            self.assertContains(shared, 'data-url="https://wa.me/237693649944?text=SERVICE%20'+code+'"')
         form_url = url+"?demande="+str(inquiry.pk)
         data = {"description": "Séance test", "amount": "4000", "currency": "USD",
                 "valid_until": str(timezone.localdate()+timedelta(days=2))}

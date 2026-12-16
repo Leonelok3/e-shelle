@@ -44,6 +44,7 @@
     <div class="es-offer-layout{% if seo.images %} es-offer-layout--with-photo{% endif %}">
       <div class="es-wa-setup__card es-offer-info">
         <h1 id="offer-title"{% if LANGUAGE_CODE == 'en' and item.french_only_title %} lang="fr"{% endif %}>{{ item.display_title }}</h1>
+{% load social_sharing %}{% social_share business item %}
         {% if LANGUAGE_CODE == 'en' %}{% if item.french_only_title or item.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
         {% if item.display_description %}<p{% if LANGUAGE_CODE == 'en' and item.french_only_description %} lang="fr"{% endif %}>{{ item.display_description|linebreaksbr }}</p>{% endif %}
         <dl class="es-wa-setup__result">

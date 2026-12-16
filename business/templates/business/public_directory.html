@@ -59,6 +59,8 @@
         <button type="submit" class="btn btn-primary">{% if LANGUAGE_CODE == 'en' %}Filter{% else %}Filtrer{% endif %}</button>
       </form>
     {% endif %}
+    {% load social_sharing %}
+    {% if business %}{% social_share business %}{% endif %}
     <div class="es-provider-directory__grid">
       {% for entry in entries %}
         <article{% if business %} class="es-public-offer-card"{% endif %}>
@@ -68,6 +70,7 @@
           {% if LANGUAGE_CODE == 'en' %}{% if entry.french_only_title or entry.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
           {% if entry.description %}<p{% if LANGUAGE_CODE == 'en' and entry.french_only_description %} lang="fr"{% endif %}>{{ entry.description|truncatewords:28 }}</p>{% endif %}
           {% if business %}<a class="es-public-offer-link" href="{{ entry.url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} · {{ entry.name }}">{% if LANGUAGE_CODE == 'en' %}View offer{% else %}Voir l’offre{% endif %} →</a>{% endif %}
+          {% if business %}{% social_share business entry.share_item compact=True %}{% else %}{% social_share entry.share_profile compact=True %}{% endif %}
         </article>
       {% empty %}
         <p>{% if business %}{% if LANGUAGE_CODE == 'en' %}No published offers yet.{% else %}Aucune offre publiée pour le moment.{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}No public business profiles yet.{% else %}Aucune fiche prestataire publique pour le moment.{% endif %}{% endif %}</p>

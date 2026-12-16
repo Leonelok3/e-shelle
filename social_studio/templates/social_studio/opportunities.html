@@ -8,10 +8,16 @@
   <div class="social-tools"><a href="{% url 'social_studio:results' %}">Voir les résultats <span aria-hidden="true">↗</span></a></div>
 </header>
 
+{% if private_profile %}
+<section class="social-panel"><h2>{{ private_profile.display_name }}</h2>
+<p>Cette fiche n’est pas publiée. Les campagnes automatiques nécessitent une offre publique. Tu peux partager les liens WhatsApp depuis le catalogue.</p>
+<a class="social-button social-primary" href="{% url 'whatsapp_commerce:offer_report' private_profile.pk %}">Partager mes offres →</a>
+<a href="{% url 'business:business_progress' private_profile.pk %}">Vérifier la visibilité</a></section>
+{% endif %}
 <form class="social-panel social-discovery-filter" method="get">
   {% if offer_key %}<input type="hidden" name="offre" value="{{ offer_key }}">{% endif %}
   {{ form.as_div }}
-  <button type="submit" class="social-button">Actualiser</button>
+  <button type="submit" class="social-button social-primary">Actualiser</button>
   {% if offer_key %}<a href="{% url 'social_studio:opportunities' %}">Voir toutes les offres</a>{% endif %}
 </form>
 <p class="social-note">Les horaires sont en {{ studio_timezone }}. Les créneaux sont vérifiés de nouveau avant la diffusion.</p>

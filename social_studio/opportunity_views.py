@@ -69,11 +69,19 @@ def recent_campaigns(owner):
 @require_safe
 @never_cache
 def index(request):
-    form = DiscoveryForm(request.GET, owner=request.user)
+    filters = request.GET.copy()
+    private_profile = None
+    selected = filters.get("fiche", "")
+    if selected.isascii() and selected.isdecimal() and len(selected) <= 18:
+        profile = BusinessProfile.objects.filter(owner=request.user, pk=int(selected)).first()
+        if profile and not profile.is_published:
+            private_profile = profile
+            filters.pop("fiche")
+    form = DiscoveryForm(filters, owner=request.user)
     today = timezone.localdate()
     cards = []
     offer_key = request.GET.get("offre", "")[:30]
-    if form.is_valid():
+    if form.is_valid() and not private_profile:
         day = form.cleaned_data["jour"]
         business = form.cleaned_data["fiche"]
         days = (day,) if day else [today + timedelta(days=offset) for offset in range(1, 8)]
@@ -87,7 +95,7 @@ def index(request):
                 "brief": previous.get(key), "photo": next(iter(photo_urls(offer)), ""),
             })
     return render(request, "social_studio/opportunities.html", {
-        "form": form, "cards": cards, "campaigns": recent_campaigns(request.user),
+        "private_profile": private_profile, "form": form, "cards": cards, "campaigns": recent_campaigns(request.user),
         "offer_key": offer_key, "studio_timezone": timezone.get_current_timezone_name(),
     })
 

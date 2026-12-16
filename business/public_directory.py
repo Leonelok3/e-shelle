@@ -107,13 +107,13 @@ def _render_directory(request, rows, page, path_for, business=None, order_url=""
         if business:
             label = row.display_price_label
             entries.append({
-                "name": row.display_title, "url": offer_path(business.public_slug, row.pk),
+                "share_item": row, "name": row.display_title, "url": offer_path(business.public_slug, row.pk),
                 "description": row.display_description, "detail": catalogue_price_label(label, catalogue_price(label)),
                 "image_url": row.image_url,
                 "french_only_title": row.french_only_title, "french_only_description": row.french_only_description,
             })
         else:
-            entries.append(provider_card(row))
+            entries.append({**provider_card(row), "share_profile": row})
     context = {
         "business": business, "entries": entries, "page": listing, "canonical": settings.SITE_URL.rstrip("/") + path_for(listing.number),
         "previous": path_for(listing.previous_page_number()) if listing.has_previous() else "",

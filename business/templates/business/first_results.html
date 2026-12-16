@@ -14,6 +14,7 @@
         <p>{{ business.display_name }}{% if business.plan == 'free' and business.free_visibility_expires_at %} · {{ days_left }} {% if LANGUAGE_CODE == 'en' %}free days remaining{% else %}jours gratuits restants{% endif %}{% endif %}</p>
       </div>
     </header>
+{% load social_sharing %}{% social_share business %}
     {% if offer and business.owner_id == user.pk %}
     <p><a class="es-wa-setup__button" href="{% url 'whatsapp_commerce:workspace' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Continue with WhatsApp and automatic replies{% else %}Continuer vers WhatsApp et les réponses automatiques{% endif %} →</a></p>
     {% endif %}
@@ -48,6 +49,7 @@
         <article class="es-wa-setup__card" id="share-first-offer">
           <h2>{% if LANGUAGE_CODE == 'en' %}Share{% else %}Partager{% endif %}{% if offer %} · {{ offer.display_title }}{% endif %}</h2>
           <a href="{{ public_link }}">{% if LANGUAGE_CODE == 'en' %}View the public page{% else %}Voir la page publique{% endif %}</a>
+          {% if offer %}{% social_share business offer expanded=True %}{% endif %}
           <a href="{{ whatsapp_share }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Share on WhatsApp{% else %}Partager sur WhatsApp{% endif %}</a>
           {% if offer %}<a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'social_studio:new_brief' %}?offer=article-{{ offer.pk }}">{% if LANGUAGE_CODE == 'en' %}Plan a campaign for this offer{% else %}Préparer une campagne pour cette offre{% endif %}</a>{% endif %}
           {% if whatsapp_test %}<a href="{{ whatsapp_test }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Test my WhatsApp contact button{% else %}Tester mon contact WhatsApp{% endif %}</a>{% endif %}
@@ -56,6 +58,12 @@
           {% url 'business:first_results_qr' business.pk as qr_path %}
           <img src="{{ qr_path }}{% if offer %}?offer={{ offer.pk }}{% endif %}" width="132" height="132" loading="lazy" alt="{% if LANGUAGE_CODE == 'en' %}QR code for your public page{% else %}QR code vers ta page publique{% endif %}">
           <a href="{{ qr_path }}{% if offer %}?offer={{ offer.pk }}{% endif %}" download="e-shelle-qr.png">{% if LANGUAGE_CODE == 'en' %}Download QR code{% else %}Télécharger le QR code{% endif %}</a>
+        </article>
+      {% elif offer %}
+        <article class="es-wa-setup__card" id="share-first-offer">
+          <h2>{{ offer.display_title }}</h2>
+          {% social_share business offer expanded=True %}
+          <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">Partager les autres offres →</a>
         </article>
       {% endif %}
       {% if not business.free_visibility_pending %}

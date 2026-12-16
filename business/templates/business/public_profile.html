@@ -194,6 +194,7 @@
               <p class="public-profile-tagline">{{ business.display_promo_headline }}</p>
             {% endif %}
             <h1 class="public-profile-title">{{ business.display_name }}</h1>
+{% load social_sharing %}{% social_share business %}
             {% include "business/language_link.html" with languages=seo_languages %}
           </div>
         </div>
@@ -295,6 +296,7 @@
                   {% if LANGUAGE_CODE == 'en' %}{% if item.french_only_title or item.french_only_description %}{% include "partials/french_only.html" %}{% endif %}{% endif %}
                   <p class="public-product-description"{% if LANGUAGE_CODE == 'en' and item.french_only_description %} lang="fr"{% endif %}>{% if item.description %}{{ item.description|truncatechars:120 }}{% elif LANGUAGE_CODE == 'en' %}Available on E-Shelle.{% else %}Disponible sur E-Shelle.{% endif %}</p>
                   <span id="catalogue-price-{{ forloop.counter0 }}" style="display:inline-flex;align-self:flex-start;margin-bottom:.9rem;padding:.3rem .7rem;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-weight:900;font-size:.92rem">{{ item.price|catalogue_dual_price|default:"Price negotiable" }}</span>
+                  {% social_share business item compact=True %}
                   <div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:auto">
                     {% if item.contact_url %}
                       <a href="{{ item.contact_url }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.55rem .75rem;border-radius:999px;background:#7dec6c;color:#06120a;font-size:.82rem;font-weight:900">WhatsApp</a>
@@ -616,14 +618,20 @@ function openProductModal(index) {
   if (shareBtn && item.id) {
     const shareUrl = item.detail_url ? new URL(item.detail_url, window.location.origin).href : window.location.origin + window.location.pathname + '?produit=' + item.id;
     shareBtn.textContent = '{% if LANGUAGE_CODE == 'en' %}🔗 Share{% else %}🔗 Partager{% endif %}';
-    shareBtn.onclick = function () {
+    shareBtn.onclick = async function () {
+      if (navigator.share) {
+        try { await navigator.share({title:item.title,url:shareUrl}); return; }
+        catch (err) { if(err.name === "AbortError") return; }
+      }
       if (navigator.clipboard) {
         navigator.clipboard.writeText(shareUrl).then(function () {
           shareBtn.textContent = '{% if LANGUAGE_CODE == 'en' %}✅ Link copied{% else %}✅ Lien copié{% endif %}';
           setTimeout(function () { shareBtn.textContent = '{% if LANGUAGE_CODE == 'en' %}🔗 Share{% else %}🔗 Partager{% endif %}'; }, 2000);
-        });
-      }
+        }).catch(function(){ window.prompt("Copier le lien", shareUrl); });
+      } else { window.prompt("Copier le lien", shareUrl); }
     };
+  } else if (shareBtn) {
+    shareBtn.onclick = null;
   }
 
   const orderBtn = document.getElementById('modal-order-btn');

@@ -56,6 +56,50 @@ class OfferTrackingTests(TestCase):
         activation = BusinessWhatsAppActivation.objects.create(connection=connection, assist_sales=True)
         return business, connection, activation
 
+    def test_share_networks_encode_the_correct_offer_and_never_a_management_url(self):
+        import re
+        from html import unescape
+        self.client.force_login(self.owner)
+        self.item.title = "Menu épicé & thé #2 + café"
+        self.item.save()
+        hidden = BusinessCatalogItem.objects.create(business=self.business, title="Brouillon", is_active=False)
+        report = reverse("whatsapp_commerce:offer_report", args=[self.business.pk])
+        html = self.client.get(report).content.decode()
+        self.assertEqual(html.count('class="es-share-box"'), 2)
+        self.assertEqual(html.count("window.esProviderSharing=true"), 1)
+        self.assertNotIn(f'id="offer-message-{hidden.pk}"', html)
+        for domain, field in (("www.facebook.com", "u"), ("www.linkedin.com", "url"),
+                              ("twitter.com", "url"), ("t.me", "url"), ("wa.me", "text")):
+            links = [urlsplit(unescape(h)) for h in re.findall(r'href="(https://[^"]+)"', html)]
+            values = [parse_qs(link.query)[field][0] for link in links if link.hostname == domain and field in parse_qs(link.query)]
+            path = reverse("whatsapp_commerce:catalogue_offer", args=[self.business.public_slug, self.item.pk])
+            self.assertTrue(any(path in value for value in values), domain)
+            self.assertFalse(any(report in value for value in values))
+        self.assertIn(self.item.title, unescape(html))
+        self.client.logout()
+        for url in (path, self.business.get_absolute_url(), reverse("business_public_catalogue", args=[self.business.public_slug])):
+            self.assertContains(self.client.get(url), "www.linkedin.com/sharing/share-offsite/")
+
+    def test_private_listing_share_only_uses_whatsapp_and_studio_stays_scoped(self):
+        self.business.activation_status = BusinessProfile.ActivationStatus.DEMO
+        self.business.whatsapp = "+237699000091"
+        self.business.save()
+        self.client.force_login(self.owner)
+        report = reverse("whatsapp_commerce:offer_report", args=[self.business.pk])
+        response = self.client.get(report)
+        self.assertContains(response, 'data-url="https://wa.me/237699000091?text=')
+        self.assertNotContains(response, 'data-url="https://e-shelle.com/b/')
+        self.assertContains(self.client.get(reverse("business:first_results", args=[self.business.pk]),
+                                            {"offer": self.item.pk}), 'id="share-first-offer"')
+        studio = reverse("social_studio:opportunities")
+        page = self.client.get(studio, {"fiche": self.business.pk})
+        self.assertContains(page, report)
+        self.assertFalse(page.context["form"].errors)
+        self.assertEqual(page.context["cards"], [])
+        self.client.force_login(get_user_model().objects.create_user(username="outside-share"))
+        self.assertEqual(self.client.get(report).status_code, 404)
+        self.assertNotContains(self.client.get(studio, {"fiche": self.business.pk}), self.business.name)
+
     def item_click(self, item):
         return reverse("whatsapp_commerce:catalogue_offer_whatsapp", args=[item.business.public_slug, item.pk])
 

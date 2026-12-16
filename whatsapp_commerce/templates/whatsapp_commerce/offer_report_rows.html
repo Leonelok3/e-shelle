@@ -14,6 +14,8 @@
           <div><dt>Commandes payées</dt><dd><strong>{{ offer.paid_count }}</strong></dd></div>
         {% endif %}
       </dl>
+      {% load social_sharing %}
+      {% social_share business offer estate=estate expanded=True %}
       {% if offer.share_url %}
         <div>
           {% if offer.share_message %}
@@ -25,13 +27,14 @@
                    onfocus="this.select()" style="display:block;width:100%;min-height:42px;color:inherit;background:#0e1b2e;border:1px solid #58708d;padding:.5rem;border-radius:.5rem">
           {% endif %}
           <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-            <a class="es-wa-setup__button" href="https://wa.me/?text={{ offer.share_message|default:offer.share_url|urlencode:'' }}" target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
+
             <a href="{{ offer.share_url }}">Ouvrir l’offre</a>
             {% if not estate %}<a href="{% url 'business:catalog_item_edit' offer.business_id offer.pk %}">Modifier</a>{% endif %}
           </div>
         </div>
       {% else %}
-        <p class="es-wa-setup__hint">Offre indisponible au partage</p>
+        {% if not offer.shareable %}<p class="es-wa-setup__hint">Offre masquée ou indisponible. Vérifie sa visibilité avant de la partager.</p>
+        {% elif estate or not business.clean_whatsapp_number %}<p class="es-wa-setup__hint">Vérifie la publication de ta fiche et ton numéro WhatsApp.</p>{% endif %}
         {% if not estate %}<a href="{% url 'business:catalog_item_edit' offer.business_id offer.pk %}">Modifier l’offre</a>{% endif %}
       {% endif %}
     </article>
