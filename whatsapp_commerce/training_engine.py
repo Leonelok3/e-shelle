@@ -227,8 +227,13 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
     if not text or PROTECTED.search(text) or any(p.search(_command(body)) for p in (HUMAN, CALLBACK, ADVISER)):
         return None
     special = connection and is_immigration_inbox(connection) and business.module == business.Module.SERVICES
-    if PERSONAL_DATA.search(body):
+    from .sales_memory import BUDGET, CLEAR, extract, remember, role_reply
+    if PERSONAL_DATA.search(body) and (not BUDGET.search(text) or PERSONAL_DATA.search(BUDGET.sub("", text))):
         return "Pour votre confidentialité, reformulez sans identifiant ni coordonnées personnelles." if special else None
+    from .models import AgentWorkspace
+    previous = remember(business, contact, text, special, job is not None)
+    if text in CLEAR:
+        return "Fiche de projet effacée. L’historique WhatsApp reste séparé." if job else "Simulation · aucune donnée effacée."
     row = match_answer(business, text, draft)
     if row:
         if job is not None:
@@ -238,6 +243,17 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
         welcome = AgentTraining.objects.filter(business=business).values_list("greeting", flat=True).first()
         if welcome:
             return welcome
+    roles = AgentWorkspace.objects.filter(business=business).values_list("roles", flat=True).first()
+    if roles and history and contact is None:
+        for line in reversed(history):
+            if normalize(line) in CLEAR:
+                previous.clear()
+            elif not PERSONAL_DATA.search(line):
+                previous.update(extract(normalize(line), special))
+    if roles:
+        response = role_reply(roles, text, special, previous)
+        if response:
+            return response
     if not special:
         return sector_reply(business, connection, text)
     if text in GREETINGS:
@@ -250,10 +266,14 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
     recent = []
     for line in history:
         line = normalize(line)
+        if line in CLEAR:
+            break
         if line in GREETINGS | {"menu", "aide", "services", "stop"}:
             recent.append(line)
             break
         recent.append(line)
+    if previous.get("destination") and not any(COUNTRY.search(line) for line in recent):
+        recent.append(normalize(previous["destination"]))
     answer = immigration_tools(text, recent)
     if answer:
         return answer

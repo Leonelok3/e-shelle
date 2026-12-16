@@ -297,6 +297,10 @@ app.conf.beat_schedule = {
         "options": {"expires": 840},
     },
     # Relances CRM planifiées : la tâche reste sans effet si WhatsApp Commerce est désactivé.
+    "business-whatsapp-expire-briefs": {
+        "task": "whatsapp_commerce.tasks.expire_sales_briefs",
+        "schedule": crontab(hour=2, minute=15),
+    },
     "business-whatsapp-follow-ups": {
         "task": "whatsapp_commerce.tasks.process_due_business_whatsapp_follow_ups",
         "schedule": crontab(minute="*/1"),

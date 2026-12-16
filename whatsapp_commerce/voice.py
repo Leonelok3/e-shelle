@@ -44,7 +44,7 @@ def spoken_answer(business, text):
 
     if (not voice_available() or len(text) > 600 or "http" in text.lower() or "www." in text.lower()
             or not AgentTraining.objects.filter(business=business, audio_answers=True).exists()
-            or not _reserve_ai_credit(business)):
+            or not _reserve_ai_credit(business, "Synthèse vocale")):
         return None
     try:
         from openai import OpenAI
@@ -57,5 +57,5 @@ def spoken_answer(business, text):
             raise ValueError("Audio invalide")
         return SimpleUploadedFile("assistant-ia.mp3", data, content_type="audio/mpeg")
     except Exception:
-        _refund_ai_credit(business)
+        _refund_ai_credit(business, "Synthèse vocale")
         return None

@@ -180,3 +180,57 @@ class WhatsAppProviderReferralAdmin(admin.ModelAdmin):
 		"source", "status", "business", "connection",
 		"clicked_at", "signup_started_at", "connected_at",
 	)
+
+
+from django import forms
+from .models import AgentMonthlyCost, CreditRequest
+from .agent_finance import balance, credit_verified_request
+
+
+class VerifiedRecharge(forms.ModelForm):
+    verified = forms.BooleanField(label="Je confirme avoir vérifié le paiement et la quantité de crédits")
+    amount_xaf = forms.IntegerField(min_value=1, max_value=2147483647, label="Montant encaissé en XAF")
+    reference = forms.CharField(max_length=120, label="Référence de paiement unique")
+
+    class Meta:
+        model = CreditRequest
+        fields = ["reference", "amount_xaf"]
+
+    def clean_reference(self):
+        from business.models import ManualProviderPaymentReference
+        ref = self.cleaned_data["reference"].strip().lower()
+        if (CreditRequest.objects.filter(reference=ref).exists() or
+                ManualProviderPaymentReference.objects.filter(business=self.instance.business, reference=ref).exists()):
+            raise forms.ValidationError("Référence déjà utilisée.")
+        return ref
+
+
+@admin.register(CreditRequest)
+class RechargeAdmin(admin.ModelAdmin):
+    list_display = ("business", "quantity", "requested_at", "amount_xaf", "credited_at", "credited_by")
+    readonly_fields = ("business", "quantity", "requested_at", "credited_at", "credited_by")
+    form = VerifiedRecharge
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return (not obj or not obj.credited_at) and super().has_change_permission(request, obj)
+
+    def save_model(self, request, obj, form, change):
+        credit_verified_request(obj.pk, obj.reference, obj.amount_xaf, request.user)
+        obj.refresh_from_db()
+
+
+@admin.register(AgentMonthlyCost)
+class MonthlyCostAdmin(admin.ModelAdmin):
+    list_display = ("business", "month", "text_xaf", "transcription_xaf", "synthesis_xaf", "other_xaf", "summary")
+    list_select_related = ("business",)
+    ordering = ("-month",)
+
+    @admin.display(description="Recettes / commissions / marge estimée (XAF)")
+    def summary(self, obj):
+        return " / ".join(str(value) for value in balance(obj))

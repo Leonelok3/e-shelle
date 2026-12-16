@@ -67,6 +67,17 @@ def check_abandoned_carts():
     return sent_count
 
 
+@shared_task(ignore_result=True)
+def expire_sales_briefs():
+    from django.db.models import Q
+    from .models import SalesBrief
+    from .sales_memory import TTL
+
+    return SalesBrief.objects.filter(
+        Q(updated_at__lt=timezone.now()-TTL) | Q(contact__opted_out_at__isnull=False)
+    ).delete()[0]
+
+
 @shared_task
 def process_due_business_whatsapp_follow_ups():
     from .automations import cancel_all_scheduled_follow_ups, send_due_template_follow_ups

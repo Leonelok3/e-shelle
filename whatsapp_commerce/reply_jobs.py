@@ -258,7 +258,7 @@ def _respond_with_scope(job, activation, connection, contact):
     if job.message.message_type == "audio":
         if (
             not activation.voice_enabled or not voice_available() or not job.message.media_id
-            or not _reserve_ai_credit(contact.business)
+            or not _reserve_ai_credit(contact.business, "Transcription")
         ):
             job.resolution = "voice_unavailable"
             return Status.REVIEW
@@ -269,7 +269,7 @@ def _respond_with_scope(job, activation, connection, contact):
             body = ""
         if not body:
             job.resolution = "voice_unavailable"
-            _refund_ai_credit(contact.business)
+            _refund_ai_credit(contact.business, "Transcription")
             return Status.REVIEW
         BusinessWhatsAppMessage.objects.filter(pk=job.message_id).update(body=body)
         from .order_operations import customer_order_reply

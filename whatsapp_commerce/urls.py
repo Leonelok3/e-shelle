@@ -6,7 +6,7 @@ from . import business_campaigns
 from . import offer_views
 from . import follow_up_views
 from . import workflow_views
-from . import agent_center, training
+from . import agent_center, training, workspace
 from . import order_views
 from . import quote_views
 from . import managed_campaigns
@@ -52,6 +52,7 @@ urlpatterns = [
     path("tech-provider/<int:connection_id>/deregister/", views.tech_provider_deregister, name="tech_provider_deregister"),
     path("inbox/", views.business_whatsapp_inbox, name="inbox"),
     path("business/<int:business_id>/", views.business_whatsapp_dashboard, name="business_dashboard"),
+    path("business/<int:business_id>/agents/pilotage/", workspace.center, name="workspace"),
     path("business/<int:business_id>/agents/entrainement/", training.center, name="training"),
     path("business/<int:business_id>/agents/", agent_center.agent_center, name="agent_center"),
     path("business/<int:business_id>/agents/appels/", agent_center.voice_pilot, name="voice_pilot"),

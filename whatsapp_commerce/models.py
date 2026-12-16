@@ -843,6 +843,52 @@ class AgentTraining(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class AgentWorkspace(models.Model):
+    business = models.OneToOneField("business.BusinessProfile", on_delete=models.CASCADE)
+    roles = models.JSONField(default=list)
+    memory = models.BooleanField(default=False)
+
+
+class SalesBrief(models.Model):
+    contact = models.OneToOneField(BusinessWhatsAppContact, on_delete=models.CASCADE)
+    signals = models.JSONField(default=dict)
+    priority = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+
+class CreditRequest(models.Model):
+    business = models.ForeignKey("business.BusinessProfile", on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reference = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    amount_xaf = models.PositiveIntegerField(null=True, blank=True)
+    credited_at = models.DateTimeField(null=True, blank=True)
+    credited_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["business"], condition=models.Q(credited_at=None),
+                                               name="one_pending_agent_recharge")]
+        verbose_name = "Recharge IA"
+
+
+class AgentMonthlyCost(models.Model):
+    business = models.ForeignKey("business.BusinessProfile", on_delete=models.PROTECT)
+    month = models.DateField(help_text="Premier jour du mois")
+    text_xaf = models.PositiveIntegerField()
+    transcription_xaf = models.PositiveIntegerField()
+    synthesis_xaf = models.PositiveIntegerField()
+    other_xaf = models.PositiveIntegerField(help_text="Meta et autres frais hors commissions")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["business", "month"], name="unique_agent_cost_month")]
+        verbose_name = "Coût mensuel des agents"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.month and self.month.day != 1:
+            raise ValidationError({"month": "Choisis le premier jour du mois."})
+
+
 class AgentAnswer(models.Model):
     business = models.ForeignKey("business.BusinessProfile", on_delete=models.CASCADE, related_name="agent_answers")
     questions = models.TextField(max_length=1200)

@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 from business.demo_tracking import DEMO_SUFFIX, record_demo_whatsapp_message
-from business.models import BusinessProfile
+from business.models import AICreditLedger, BusinessProfile
 
 from .activation import TEST_SUFFIX
 from .models import (
@@ -214,8 +214,9 @@ def _save_inbound(connection, message, display_name, received_at):
 	return contact, saved_message, created
 
 
-def _refund_ai_credit(business):
-	BusinessProfile.objects.filter(
+@transaction.atomic
+def _refund_ai_credit(business, reason="Texte IA"):
+	changed = BusinessProfile.objects.filter(
 		pk=business.pk,
 		plan=business.plan,
 		subscription_expires_at=business.subscription_expires_at,
@@ -223,10 +224,14 @@ def _refund_ai_credit(business):
 		is_active=True,
 		is_trial=False,
 	).update(ai_credits=F("ai_credits") + 1, updated_at=timezone.now())
+	if changed:
+		AICreditLedger.objects.create(business=business, movement="credit", quantity=1, reason=reason)
+	return changed
 
 
-def _reserve_ai_credit(business):
-	return BusinessProfile.objects.filter(
+@transaction.atomic
+def _reserve_ai_credit(business, reason="Texte IA"):
+	changed = BusinessProfile.objects.filter(
 		pk=business.pk,
 		plan__in=[BusinessProfile.Plan.BUSINESS, BusinessProfile.Plan.PREMIUM],
 		plan=business.plan,
@@ -236,6 +241,9 @@ def _reserve_ai_credit(business):
 		subscription_expires_at__gt=timezone.now(),
 		ai_credits__gt=0,
 	).update(ai_credits=F("ai_credits") - 1, updated_at=timezone.now())
+	if changed:
+		AICreditLedger.objects.create(business=business, movement="debit", quantity=1, reason=reason)
+	return changed
 
 
 def _run_sales_agent(connection, contact, inbound_message, *, reply_job_id=None, offer_click=None):

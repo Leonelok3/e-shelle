@@ -48,7 +48,7 @@
 <p class="status">{{ business.display_name }} · WhatsApp</p>
 <h1>Entraîner mon agent</h1>
 <p>{{ published_count }} réponse{{ published_count|pluralize }} publiée{{ published_count|pluralize }} · {{ business.ai_credits }} crédit{{ business.ai_credits|pluralize }} IA · {% if enabled and eligible %}Agent activé{% else %}Vérifie l’activation de WhatsApp{% endif %}</p>
-<nav><a href="#results">Résultats</a><a href="#documents">PDF et Word</a><a href="#profession">Métier</a><a href="#simulate">Tester</a><a href="#teach">Ajouter une réponse</a><a href="#library">Base de connaissances</a><a href="#settings">Instructions</a><a href="#review">À corriger</a></nav>
+<nav><a href="{% url 'whatsapp_commerce:workspace' business.pk %}" >Piloter mes agents</a> <a href="#results">Résultats</a><a href="#documents">PDF et Word</a><a href="#profession">Métier</a><a href="#simulate">Tester</a><a href="#teach">Ajouter une réponse</a><a href="#library">Base de connaissances</a><a href="#settings">Instructions</a><a href="#review">À corriger</a></nav>
 </header>
 {% for message in messages %}<p class="bubble" role="status">{{ message }}</p>{% endfor %}
 <section class="metricbar" id="results">
