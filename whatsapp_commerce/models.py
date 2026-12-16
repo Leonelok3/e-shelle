@@ -608,6 +608,14 @@ class WhatsAppCatalogChange(models.Model):
 	created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
 
+class ServiceInquiry(models.Model):
+    job = models.OneToOneField(BusinessWhatsAppReplyJob, on_delete=models.CASCADE)
+    item = models.ForeignKey("business.BusinessCatalogItem", on_delete=models.CASCADE)
+    quote = models.OneToOneField("WhatsAppQuote", null=True, on_delete=models.CASCADE)
+    order = models.OneToOneField("WhatsAppDraftOrder", null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class WhatsAppQuote(models.Model):
 	class Status(models.TextChoices):
 		DRAFT = "draft", "Brouillon"

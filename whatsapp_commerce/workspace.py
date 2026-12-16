@@ -13,7 +13,11 @@ from django.views.decorators.http import require_http_methods
 
 from business.models import AICreditLedger, ProviderPlan
 from immobilier_cameroun.agency import is_estate_agency, public_agency_properties
-from .activation import activation_context
+from .activation import activation_context, selected_catalog
+from .immigration_agent import is_immigration_inbox
+from .immigration_catalog import SERVICES
+from .models import ServiceInquiry
+from .services import normalize_phone
 from .order_operations import orders_for_business, paid_orders
 from business.sectors import inventory_url
 from .automations import _has_marketing_consent, schedule_sales_follow_ups
@@ -135,9 +139,20 @@ def center(request, business_id):
     for lead in leads:
         lead.can_follow = (lead.priority and "marketing" in config.roles and not lead.contact.agent_paused
                            and _has_marketing_consent(lead.contact))
+    storefront = []
+    number = ""
+    if eligible and connection and is_immigration_inbox(connection) and setup and setup.answer_catalog:
+        number = normalize_phone(connection.display_phone_number).lstrip("+")
+        storefront = [(item.sku[4:], item) for item in selected_catalog(connection).filter(
+            sku__in=["I97-"+code for code in SERVICES])]
+    pending_quotes = ServiceInquiry.objects.filter(
+        job__connection__business=business, job__message__contact__business=business,
+        job__message__contact__consent_service=True, job__message__contact__opted_out_at=None,
+        item__business=business, item__is_active=True, quote=None).count() if storefront else 0
     roles = [(key, name, detail, url(route)+anchor) for key, (name, detail, route, anchor) in ROLES.items()]
     return render(request, "whatsapp_commerce/workspace.html", {
         "business": business, "config": config, "eligible": eligible, "roles": roles, "leads": leads,
+        "storefront": storefront, "store_number": number, "pending_quotes": pending_quotes,
         "steps": steps, "done": sum(bool(step[1]) for step in steps), "stats": stats, "training": training,
         "dashboard": dashboard, "inventory": inventory, "checkout": checkout_enabled(business.pk),
         "usage": usage(business), "pending": CreditRequest.objects.filter(business=business, credited_at=None).first(),

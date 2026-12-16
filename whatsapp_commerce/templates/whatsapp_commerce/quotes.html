@@ -9,9 +9,17 @@
   <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
   <section class="es-wa-setup">
     <h1>Devis et relances</h1>
+    {% if inquiries %}<article class="es-wa-setup__card">
+      <h2>Demandes WhatsApp à chiffrer</h2>
+      {% for row in inquiries %}
+      <p><strong>{{ row.item.title }}</strong> · {{ row.created_at|date:"d/m à H:i" }} ·
+      <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ row.job.message.contact_id }}#conversation">{{ row.job.message.contact }}</a>
+      <a class="es-wa-setup__button" href="?demande={{ row.pk }}#devis-service">Préparer le devis →</a></p>
+      {% endfor %}
+    </article>{% endif %}
     {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     <div class="es-wa-setup__grid">
-      <article class="es-wa-setup__card"><h2>Préparer un devis</h2>{% if source_call %}<p>{% if LANGUAGE_CODE == 'en' %}Draft prefilled from a WhatsApp call.{% else %}Brouillon prérempli à partir d’un appel WhatsApp.{% endif %}</p>{% endif %}<form method="post">{% csrf_token %}{{ form.as_div }}<button class="es-wa-setup__button">Enregistrer le brouillon</button></form></article>
+      <article class="es-wa-setup__card"><h2 id="devis-service">Préparer un devis</h2>{% if inquiry %}<p>Confirme les prestations convenues et le montant total en FCFA. Après validation et envoi, l’accord explicite du client créera la commande.</p>{% endif %}{% if source_call %}<p>{% if LANGUAGE_CODE == 'en' %}Draft prefilled from a WhatsApp call.{% else %}Brouillon prérempli à partir d’un appel WhatsApp.{% endif %}</p>{% endif %}<form method="post">{% csrf_token %}{{ form.as_div }}<button class="es-wa-setup__button">Enregistrer le brouillon</button></form></article>
       <article class="es-wa-setup__card"><h2>Contacts à rappeler</h2><ul>{% for contact in due %}<li>{{ contact.next_follow_up_at|date:'d/m/Y' }} · <a href="{% url 'whatsapp_commerce:business_dashboard' business.pk %}?contact={{ contact.pk }}#conversation">{{ contact }}</a></li>{% empty %}<li>Aucun rappel CRM arrivé à échéance.</li>{% endfor %}</ul></article>
     </div>
     <article class="es-wa-setup__card mt-3 mb-4" id="relances-devis">
@@ -26,6 +34,7 @@
       {% for quote in page %}
       <article class="es-wa-setup__card">
         <h3>{{ quote.subject }}</h3>
+        {% if quote.serviceinquiry.order_id %}<a href="{% url 'whatsapp_commerce:order_operations' business.pk %}?q={{ quote.serviceinquiry.order.boutique_order.reference|urlencode }}">Voir la commande et son paiement →</a>{% endif %}
         <p>{{ quote.contact }} · {{ quote.amount }} {{ quote.currency }} · {{ quote.get_status_display }}{% if quote.valid_until < today %} · Échu{% endif %}</p>
         <p>Valable jusqu’au {{ quote.valid_until|date:'d/m/Y' }}{% if quote.description %} · {{ quote.description }}{% endif %}</p>
         {% if quote.status == 'sent' %}<p class="es-wa-setup__hint">En attente de réponse depuis le {{ quote.updated_at|date:'d/m/Y' }}.</p>{% endif %}

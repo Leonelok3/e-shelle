@@ -75,6 +75,108 @@ class ImmigrationWhatsAppTests(TestCase):
         self.assertEqual(meta.call_args.args[1], "imm-id/messages")
         return job, meta.call_args.kwargs["payload"]["text"]["body"]
 
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False, WHATSAPP_CAMPAY_BUSINESS_IDS="")
+    def test_quote_manual_payment_never_marks_paid_or_accepts_wrong_contact(self):
+        from .immigration_catalog import install
+        from .models import BusinessWhatsAppActivation, ServiceInquiry, WhatsAppQuote, WhatsAppDraftOrder
+        from .quote_views import accept_quote
+        from .order_operations import paid_orders
+        from .training_engine import trained_reply
+
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, opening_hours="9h à 17h",
+                                                  activated_at=timezone.now()-timedelta(days=1))
+        self.business.ai_credits = 0
+        self.business.activation_status = BusinessProfile.ActivationStatus.DEMO
+        self.business.save()
+        install()
+        self.reply("DEVIS CV")
+        inquiry = ServiceInquiry.objects.get()
+        contact = inquiry.job.message.contact
+        quote = WhatsAppQuote.objects.create(contact=contact, subject=inquiry.item.title, amount=5000, currency="XAF",
+                                              status="sent", valid_until=timezone.localdate())
+        inquiry.quote = quote
+        inquiry.save()
+        command = "ACCEPTER DEVIS "+quote.code
+        other = self.business.whatsapp_contacts.create(phone="+237699111111", consent_service=True)
+        accept_quote(other, command)
+        self.assertFalse(WhatsAppDraftOrder.objects.exists())
+        _, answer = self.reply(command)
+        self.assertIn("Paiement en attente", answer)
+        self.assertNotIn("https://", answer)
+        draft = WhatsAppDraftOrder.objects.get()
+        self.assertFalse(paid_orders(WhatsAppDraftOrder.objects.all()).exists())
+        self.assertEqual(draft.payment_transaction.statut, "pending_awaiting_manual_validation")
+        self.connection.agent_catalog_items.remove(inquiry.item)
+        self.assertNotIn("DEVIS CV", trained_reply(self.business, self.connection, "SERVICE CV", history=[]) or "")
+
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False, WHATSAPP_CAMPAY_BUSINESS_IDS="58",
+                       CAMPAY_PUBLIC_BASE_URL="https://e-shelle.com")
+    def test_service_catalog_to_accepted_quote_and_sandbox_payment(self):
+        from urllib.parse import urlsplit
+        from unittest.mock import Mock
+        from .immigration_catalog import install, SERVICES
+        from .models import BusinessWhatsAppActivation, ServiceInquiry, WhatsAppDraftOrder
+        from .quote_views import accept_quote
+        from .training_engine import trained_reply
+        from payments.campay import reconcile_transaction
+
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, opening_hours="9h à 17h",
+                                                  activated_at=timezone.now()-timedelta(days=1))
+        install()
+        install()
+        self.assertEqual(self.connection.agent_catalog_items.count(), 8)
+        self.assertEqual(self.business.catalog_items.count(), 8)
+        for code, (title, *_) in SERVICES.items():
+            self.assertIn(title, trained_reply(self.business, self.connection, "SERVICE "+code, history=[]))
+        trained_reply(self.business, self.connection, "DEVIS CV", history=[])
+        self.assertFalse(ServiceInquiry.objects.exists())
+        _, menu = self.reply("Catalogue")
+        self.assertIn("Lebenslauf", menu)
+        _, info = self.reply("Combien coûte le TCF ?")
+        self.assertIn("DEVIS TCF", info)
+        _, response = self.reply("DEVIS TCF")
+        self.assertIn("Aucun paiement", response)
+        inquiry = ServiceInquiry.objects.get()
+        self.client.force_login(self.business.owner)
+        url = reverse("whatsapp_commerce:quotes", args=[self.business.pk])
+        self.assertContains(self.client.get(url), "Demandes WhatsApp")
+        pilot = self.client.get(reverse("whatsapp_commerce:workspace", args=[self.business.pk]))
+        self.assertContains(pilot, "wa.me/237693649944?text=SERVICE%20", count=8)
+        self.assertContains(pilot, "Demandes à chiffrer · 1")
+        form_url = url+"?demande="+str(inquiry.pk)
+        data = {"description": "Séance test", "amount": "4000", "currency": "USD",
+                "valid_until": str(timezone.localdate()+timedelta(days=2))}
+        self.assertEqual(self.client.post(form_url, data).status_code, 302)
+        self.assertEqual(self.client.post(form_url, data).status_code, 404)
+        inquiry.refresh_from_db()
+        quote = inquiry.quote
+        self.assertEqual(quote.currency, "XAF")
+        self.assertEqual(quote.subject, inquiry.item.title)
+        with patch("whatsapp_commerce.quote_views.send_business_reply") as send:
+            self.client.post(reverse("whatsapp_commerce:quote_update", args=[self.business.pk, quote.pk]), {"action": "send"})
+            send.assert_called_once()
+        self.assertFalse(WhatsAppDraftOrder.objects.exists())
+        command = "ACCEPTER DEVIS "+quote.code
+        _, answer = self.reply(command)
+        self.assertIn("Paiement en attente", answer)
+        accept_quote(quote.contact, command)
+        draft = WhatsAppDraftOrder.objects.get()
+        payment = draft.payment_transaction
+        self.assertEqual(payment.montant, 4000)
+        self.assertEqual(payment.methode, "campay")
+        self.assertContains(self.client.get(url), "Voir la commande")
+        path = urlsplit(answer.splitlines()[-1]).path
+        with patch("payments.views.CampayClient") as provider:
+            provider.return_value.mode = "sandbox"
+            provider.return_value.create_payment_link.return_value = ("https://www.campay.net/pay/mock", "test-reference")
+            self.assertEqual(self.client.post(path).status_code, 302)
+        payment.refresh_from_db()
+        api = Mock(mode="sandbox")
+        api.get_transaction.return_value = {"reference": payment.ref_operateur, "currency": "XAF",
+                                            "amount": "4000", "status": "SUCCESSFUL"}
+        reconcile_transaction(payment, api)
+        self.assertContains(self.client.get(path), "Paiement de test vérifié")
+
     @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False)
     @patch("whatsapp_commerce.immigration_agent.call_llm")
     def test_mixed_storefront_public_links_do_not_pause_or_start_private_coaching(self, model):

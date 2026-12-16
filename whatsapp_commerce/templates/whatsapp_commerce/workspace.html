@@ -22,6 +22,22 @@
 {% else %}<p>Ton agent est prêt. <a href="{% url 'whatsapp_commerce:offer_report' business.pk %}">Partager une offre et suivre les clics →</a></p>{% endif %}
 <div class="tiles">{% for title,complete,url,detail in steps %}<a class="tile" href="{{ url }}">{% if complete %}<strong>✓ {{ title }}</strong>{% else %}{{ forloop.counter }}. {{ title }}{% endif %}</a>{% endfor %}</div>
 <div class="line"><a href="{{ add }}">+ Ajouter une offre</a><a href="{{ inventory }}">Catalogue · {{ offer_count }}</a><a href="{{ training }}#documents">Importer un PDF ou un document Word</a></div></section>
+{% if storefront %}
+<section id="vitrine">
+<div class="line"><h2>Ma vitrine WhatsApp</h2><a class="cta" href="{% url 'whatsapp_commerce:quotes' business.pk %}">Demandes à chiffrer · {{ pending_quotes }} →</a></div>
+<p>Chaque lien ouvre un message prérempli. Le client choisit de l’envoyer pour découvrir la prestation ou demander un devis.</p>
+<div class="line"><a href="https://wa.me/{{ store_number }}?text=CATALOGUE" target="_blank" rel="noopener">Ouvrir le catalogue sur WhatsApp ↗</a><a href="{{ inventory }}">Modifier mes offres</a></div>
+<div class="tiles">
+{% for code,item in storefront %}
+<article class="tile"><small>{{ item.category }} · {{ item.price_label }}</small><h3 style="font-size:1.1rem;margin:.6rem 0">{{ item.title }}</h3>
+<p>{{ item.description|truncatewords:26 }}</p>
+<div class="line"><a href="https://wa.me/{{ store_number }}?text=SERVICE%20{{ code|urlencode }}" target="_blank" rel="noopener">Découvrir ↗</a>
+<a href="https://wa.me/{{ store_number }}?text=DEVIS%20{{ code|urlencode }}" target="_blank" rel="noopener">Devis ↗</a></div></article>
+{% endfor %}
+</div>
+{% if not business.is_published %}<small>La fiche web n’est pas publiée. Les liens ci-dessus ouvrent directement le numéro WhatsApp de l’entreprise.</small>{% endif %}
+</section>
+{% endif %}
 <section id="operations"><h2>Mon activité</h2>
 <div class="tiles">
 <div class="tile"><strong>WhatsApp · {% if connected %}connecté{% else %}à connecter{% endif %}</strong>

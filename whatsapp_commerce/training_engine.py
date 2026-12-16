@@ -239,6 +239,11 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
         if job is not None:
             job.resolution = "learned"
         return row.answer + ("\n" + row.link if row.link else "")
+    if special:
+        from .immigration_catalog import storefront
+        offer = storefront(connection, text, job)
+        if offer:
+            return offer
     if text in GREETINGS:
         welcome = AgentTraining.objects.filter(business=business).values_list("greeting", flat=True).first()
         if welcome:
@@ -257,7 +262,10 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
     if not special:
         return sector_reply(business, connection, text)
     if text in GREETINGS:
-        return "Bienvenue chez Immigration 97 ! 🇨🇦 🇩🇪\n\n" + MENU
+        hint = ""
+        if storefront(connection, "catalogue"):
+            hint = "\n\nPour découvrir nos prestations et demander un devis, écrivez CATALOGUE."
+        return "Bienvenue chez Immigration 97 ! 🇨🇦 🇩🇪\n\n" + MENU + hint
     if history is None:
         history = contact.messages.filter(
             pk__lt=message_id, direction=BusinessWhatsAppMessage.Direction.INBOUND,
