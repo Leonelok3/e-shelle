@@ -9,7 +9,7 @@
 {% endblock %}
 {% block extra_js %}
   {{ block.super }}
-  {% if business and not campaign_detail %}<script src="{% static 'js/whatsapp-campaign-contacts.js' %}" defer></script>{% endif %}
+  {% if business and not campaign_detail %}<script src="{% static 'js/whatsapp-campaign-contacts.js' %}?v=20261216" defer></script>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -118,15 +118,12 @@
               {% if draft %}<a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}#prepare-campaign">{% translate "Créer une autre campagne" %}</a>{% endif %}
             </div>
             <p class="wa-campaigns-note">{% translate "Le brouillon conserve le nom et la description de la campagne." %}</p>
-            {% if template_error %}
-              <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">{% translate "Impossible de charger les modèles Meta :" %} {{ template_error }}</p>
-            {% elif not whatsapp_enabled %}
-              <p class="wa-campaigns-notice">{% translate "La préparation des envois reprendra quand le service WhatsApp sera actif." %}</p>
-            {% elif not connection %}
-              <p class="wa-campaigns-notice">{% translate "Connectez WhatsApp Business pour accéder aux modèles de messages." %} <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">{% translate "Connecter WhatsApp" %}</a></p>
-            {% elif not templates %}
-              <p class="wa-campaigns-notice">{% translate "Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business." %}</p>
-            {% else %}
+            {% if connection and whatsapp_enabled %}
+              <button type="button" id="refresh-templates" class="wa-campaigns-button wa-campaigns-button-outline" hidden
+                data-success="{% translate 'Liste actualisée depuis Meta.' %}" data-error="{% translate 'Actualisation impossible. Réessayez.' %}">{% translate "Actualiser les modèles Meta" %}</button>
+              <span id="template-refresh-status" role="status" class="wa-campaigns-note"></span>
+            {% endif %}
+            {% include "whatsapp_commerce/campaign_templates.html" %}
               <details{% if market_country or market_language %} open{% endif %}>
                 <summary>{% translate "Cibler un marché et une langue" %}</summary>
                 <div class="wa-campaigns-form">
@@ -150,22 +147,6 @@
                   </label>
                 </div>
               </details>
-              <div class="wa-campaigns-field">
-                <label for="meta-template">{% translate "Modèle marketing approuvé par Meta" %}</label>
-                <select id="meta-template" name="meta_template" required>
-                  <option value="">{% translate "Choisir un modèle" %}</option>
-                  {% for template in templates %}
-                    <option value="{{ template.key }}" data-parameters="{{ template.parameter_count }}">{{ template.name }} — {{ template.language }}{% if template.parameter_count %} ({{ template.parameter_count }} variable{{ template.parameter_count|pluralize }}){% endif %}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div class="wa-campaigns-field">
-                <label for="template-params">{% translate "Valeurs des variables" %}</label>
-                <textarea id="template-params" name="meta_params" rows="2" placeholder="[]" aria-describedby="template-params-help"></textarea>
-                <p id="template-params-help">Utilisez le format JSON, par exemple <code>["Alice"]</code>. Pour insérer le prénom du contact, utilisez <code>{% templatetag openvariable %}prenom{% templatetag closevariable %}</code>.</p>
-              </div>
-              <p><a href="#campaign-contacts">{% translate "Sélectionner les contacts et vérifier le consentement ↓" %}</a></p>
-            {% endif %}
           </form>
           {% else %}
             <p>{% translate "Activez une formule Business ou Premium pour créer des campagnes." %}</p>

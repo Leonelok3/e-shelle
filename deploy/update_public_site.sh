@@ -137,7 +137,7 @@ printf 'Contrôle de la version candidate %s\n' "$candidate"
 
 static_root=$(app_python manage.py shell --verbosity 0 -c 'from django.conf import settings; print(settings.STATIC_ROOT)')
 [[ $static_root == /* && -d $static_root ]]
-assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js css/es-whatsapp-inbox.css)
+assets=(css/es-home-redesign.css css/whatsapp-opt-in.css js/eshelle.js css/es-whatsapp-inbox.css js/whatsapp-campaign-contacts.js)
 destination_assets=()
 if [[ -f "$stage/templates/destinations/sales_base.html" ]]; then
     destination_assets=(css/destination-sales.css js/destination-sales.js img/destination-canada-hero.webp img/destination-germany-hero.webp)
@@ -172,7 +172,6 @@ if (( initial_deploy )); then
         css/social-studio.css
         img/es-hospitality-hero.jpg
         img/es-pharma-officine.jpg
-        js/whatsapp-campaign-contacts.js
     )
 fi
 for asset in "${assets[@]}"; do

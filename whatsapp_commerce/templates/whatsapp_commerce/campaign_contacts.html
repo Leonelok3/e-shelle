@@ -68,10 +68,8 @@
           <span>{% translate "Je confirme que les destinataires sélectionnés ont accepté de recevoir les offres WhatsApp de cette entreprise." %}</span>
         </label>
         <p class="wa-campaigns-note">{% blocktranslate with limit=campaign_limit %}Vous pouvez choisir jusqu’à {{ limit }} destinataires. Les frais Meta éventuels sont facturés séparément.{% endblocktranslate %}</p>
-        {% if not templates %}
-          <p><a href="#prepare-campaign">{% translate "Un modèle marketing approuvé est nécessaire pour préparer la campagne." %}</a></p>
-        {% endif %}
-        <button type="submit" class="wa-campaigns-button" form="wa-campaign-form"{% if not templates %} disabled{% endif %}>
+        <p id="campaign-template-warning"{% if templates %} hidden{% endif %}><a href="#prepare-campaign">{% translate "Un modèle marketing approuvé est nécessaire pour préparer la campagne." %}</a></p>
+        <button id="campaign-prepare" type="submit" class="wa-campaigns-button" form="wa-campaign-form"{% if not templates %} disabled{% endif %}>
           {% translate "Préparer la campagne" %}
         </button>
       {% elif not eligible_contacts %}

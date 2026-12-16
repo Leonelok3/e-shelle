@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -96,7 +97,7 @@ def prepare_campaign(
         "template_meta_name": selected["name"],
         "template_meta_language": selected["language"],
         "template_meta_params": params,
-        "template_meta_preview": selected["body"],
+        "template_meta_preview": selected.get("preview") or selected["body"],
         "statut": Campagne.STATUT_VALIDEE,
     }
     with transaction.atomic():
@@ -130,7 +131,7 @@ def prepare_campaign(
     return campaign
 
 
-def _campaign_context(business, connection):
+def _campaign_context(business, connection, *, refresh=False):
     context = {
         "business": business,
         "connection": connection,
@@ -141,10 +142,9 @@ def _campaign_context(business, connection):
     }
     if connection and context["entitlements"]["can_use_crm"] and context["whatsapp_enabled"]:
         try:
-            context["templates"] = [
-                template for template in business_campaign_template_catalog(business)
-                if template["supported"]
-            ]
+            catalog = business_campaign_template_catalog(business, refresh=refresh)
+            context["templates"] = [item for item in catalog if item["supported"]]
+            context["unsupported"] = [item for item in catalog if not item["supported"] and item.get("category") == "MARKETING"]
         except MetaOnboardingError as exc:
             context["template_error"] = str(exc)
     return context
@@ -172,6 +172,11 @@ def campaigns_home(request):
 @require_GET
 def business_campaigns(request, business_id):
     business = _owned_business(request, business_id)
+    if request.GET.get("refresh_templates") == "1":
+        context = _campaign_context(business, _active_connection(business), refresh=True)
+        response = render(request, "whatsapp_commerce/campaign_templates.html", context)
+        response["Cache-Control"] = "private, no-store"
+        return response
     campaigns = Campagne.objects.filter(business=business).order_by("-cree_le", "-pk")
     stats = campaigns.aggregate(
         count=Count("pk"),
@@ -376,7 +381,10 @@ def create_business_campaign(request, business_id):
     if any(pk <= 0 or pk > 2**63 - 1 for pk in recipient_ids):
         messages.error(request, _("La sélection contient un identifiant de contact invalide."))
         return redirect(editor_url)
-    selection = TemplateSelectionForm(request.POST, business=business)
+    selection_data = request.POST.copy()
+    if "template_value" in request.POST:
+        selection_data["meta_params"] = json.dumps([value.strip() for value in request.POST.getlist("template_value")])
+    selection = TemplateSelectionForm(selection_data, business=business)
     if not selection.is_valid() or not selection.cleaned_data.get("selected"):
         errors = " ".join(
             str(error)
@@ -507,12 +515,15 @@ def launch_business_campaign(request, business_id, campaign_id):
         messages.error(request, _("Confirmez le lancement d’une campagne prête."))
         return redirect("whatsapp_commerce:business_campaign_detail", business_id=business.pk, campaign_id=campaign.pk)
     try:
-        validate_business_campaign_template(
+        _connection, current_template = validate_business_campaign_template(
             business,
             campaign.template_meta_name,
             campaign.template_meta_language,
             campaign.template_meta_params,
+            refresh=True,
         )
+        if campaign.template_meta_preview not in {current_template["body"], current_template.get("preview")}:
+            raise MetaOnboardingError("Le modèle a changé sur Meta. Préparez une nouvelle campagne pour vérifier le message.")
     except MetaOnboardingError as exc:
         messages.error(request, str(exc))
         return redirect("whatsapp_commerce:business_campaign_detail", business_id=business.pk, campaign_id=campaign.pk)

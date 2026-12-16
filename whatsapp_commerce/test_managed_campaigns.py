@@ -49,6 +49,50 @@ class ManagedCampaignTests(TestCase):
             meta_messaging_limit="TIER_2K", last_meta_sync_at=timezone.now(),
         )
 
+    @override_settings(WHATSAPP_COMMERCE_ENABLED=True, WHATSAPP_DRY_RUN=False)
+    def test_refresh_approved_template_preview_and_confirm_launch_once(self):
+        from django.core.cache import cache
+        connection = self.connect()
+        contact = self.contact("+14165550100")
+        url = reverse("whatsapp_commerce:business_campaigns", args=[self.business.pk])
+        item = {"name": "immigration97_tcf_decouverte_fr", "category": "MARKETING", "language": "fr",
+                "status": "APPROVED", "components": [{"type": "BODY", "text": "Préparez le TCF"},
+                {"type": "FOOTER", "text": "Répondez STOP"},
+                {"type": "BUTTONS", "buttons": [{"type": "URL", "text": "Voir la séance"}]}]}
+        key = f"wa-business-campaign-templates:v2:{connection.waba_id}"
+        cache.delete(key)
+        self.addCleanup(cache.delete, key)
+        with (
+            patch("whatsapp_commerce.business_campaigns.whatsapp_entitlements", return_value={"can_use_crm": True}),
+            patch("whatsapp_commerce.campaigns.require_whatsapp_entitlement", return_value=True),
+            patch.object(BusinessWhatsAppConnection, "get_access_token", return_value="test"),
+            patch("whatsapp_commerce.campaigns._request_meta") as meta,
+            patch("whatsapp_commerce.business_campaigns.lancer_campagne_task.delay") as enqueue,
+        ):
+            meta.side_effect = [{"data": []}, {"data": [], "paging": {"next": "ignored", "cursors": {"after": "page2"}}},
+                                {"data": [item]}, {"data": [dict(item, status="PAUSED")]}, {"data": [item]}]
+            self.assertContains(self.client.get(url), "Actualiser les modèles Meta")
+            page = self.client.get(url, {"refresh_templates": "1"})
+            self.assertEqual(meta.call_args.kwargs["params"]["after"], "page2")
+            self.assertContains(page, 'value="immigration97_tcf_decouverte_fr|fr"')
+            self.assertContains(page, 'selected>')
+            self.assertContains(page, "Voir la séance")
+            self.assertNotContains(page, "meta_params")
+            create = reverse("whatsapp_commerce:business_campaign_create", args=[self.business.pk])
+            self.client.post(create, {"nom": "TCF", "meta_template": item["name"] + "|fr",
+                                      "contact_ids": [contact.pk], "consent_attestation": "on"})
+            campaign = Campagne.objects.get(business=self.business)
+            self.assertIn("Répondez STOP", campaign.template_meta_preview)
+            launch = reverse("whatsapp_commerce:business_campaign_launch", args=[self.business.pk, campaign.pk])
+            self.client.post(launch, {})
+            enqueue.assert_not_called()
+            self.client.post(launch, {"confirm_launch": "on"})  # Approval withdrawn since preparation.
+            enqueue.assert_not_called()
+            self.client.post(launch, {"confirm_launch": "on"})
+            self.client.post(launch, {"confirm_launch": "on"})
+            enqueue.assert_called_once_with(campaign.pk)
+            self.assertTrue(all(call.args[0] == "GET" for call in meta.call_args_list))
+
     def test_preview_counts_only_dated_consents_for_this_market_and_business(self):
         self.contact("+14165550100")
         self.contact("+14165550101", language="en")

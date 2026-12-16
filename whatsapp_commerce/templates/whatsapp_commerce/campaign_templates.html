@@ -1,0 +1,33 @@
+{% load i18n %}
+<div id="campaign-template-picker" class="wa-campaigns-form">
+  {% if template_error %}
+    <p class="wa-campaigns-notice wa-campaigns-notice-error" role="alert">{% translate "Impossible de charger les modèles Meta :" %} {{ template_error }}</p>
+  {% elif not whatsapp_enabled %}
+    <p class="wa-campaigns-notice">{% translate "La préparation des envois reprendra quand le service WhatsApp sera actif." %}</p>
+  {% elif not connection %}
+    <p class="wa-campaigns-notice">{% translate "Connectez WhatsApp Business pour accéder aux modèles de messages." %} <a href="{% url 'whatsapp_commerce:business_connect' business.pk %}">{% translate "Connecter WhatsApp" %}</a></p>
+  {% elif not templates %}
+    <p class="wa-campaigns-notice">{% translate "Aucun modèle marketing approuvé n’est disponible pour ce compte WhatsApp Business." %}</p>
+  {% else %}
+    <div class="wa-campaigns-field">
+      <label for="meta-template">{% translate "Modèle marketing approuvé par Meta" %}</label>
+      <select id="meta-template" name="meta_template" required>
+        <option value="">{% translate "Choisir un modèle" %}</option>
+        {% for template in templates %}
+          <option value="{{ template.key }}" data-parameters="{{ template.parameter_count }}" data-preview="{% firstof template.preview template.body %}"{% if templates|length == 1 %} selected{% endif %}>{{ template.name }} — {{ template.language }}{% if template.parameter_count %} ({{ template.parameter_count }} variable{{ template.parameter_count|pluralize }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div id="template-preview" class="wa-workspace-message-preview" aria-live="polite">
+      {% if templates|length == 1 %}{% firstof templates.0.preview|linebreaksbr templates.0.body|linebreaksbr %}{% endif %}
+    </div>
+    <div id="template-variables" class="wa-campaigns-form"></div>
+    {% if templates|length != 1 or templates.0.parameter_count %}
+      <noscript><label>{% translate "Valeurs des variables au format JSON" %}<textarea name="meta_params" placeholder='["Alice"]'></textarea></label></noscript>
+    {% endif %}
+    <a href="#campaign-contacts">{% translate "Choisir les destinataires ↓" %}</a>
+  {% endif %}
+  {% for item in unsupported %}
+    <p class="wa-campaigns-note">{{ item.name }} · {{ item.language }} — {{ item.reason }}</p>
+  {% endfor %}
+</div>

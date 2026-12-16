@@ -31,21 +31,32 @@ def _connection_for_business(business):
     return connection
 
 
-def _template_catalog(connection):
-    cache_key = f"wa-business-campaign-templates:{connection.waba_id}"
-    catalog = cache.get(cache_key)
+def _template_catalog(connection, *, refresh=False):
+    cache_key = f"wa-business-campaign-templates:v2:{connection.waba_id}"
+    catalog = None if refresh else cache.get(cache_key)
     if catalog is not None:
         return catalog
 
-    response = _request_meta(
-        "GET",
-        f"{connection.waba_id}/message_templates",
-        token=connection.get_access_token(),
-        params={"fields": "name,status,language,category,components", "limit": 100},
-    )
-    templates = response.get("data", [])
-    if not isinstance(templates, list):
-        raise MetaOnboardingError("Meta a retourné un catalogue de modèles invalide.")
+    params = {"fields": "name,status,language,category,components", "limit": 100}
+    templates = []
+    seen = set()
+    while True:
+        response = _request_meta(
+            "GET", f"{connection.waba_id}/message_templates",
+            token=connection.get_access_token(), params=dict(params),
+        )
+        page = response.get("data")
+        if not isinstance(page, list):
+            raise MetaOnboardingError("Meta a retourné un catalogue de modèles invalide.")
+        templates.extend(page)
+        paging = response.get("paging") or {}
+        if not paging.get("next"):
+            break
+        cursor = (paging.get("cursors") or {}).get("after")
+        if not isinstance(cursor, str) or not cursor or cursor in seen or len(seen) >= 49:
+            raise MetaOnboardingError("La liste des modèles Meta est incomplète. Réessayez plus tard.")
+        seen.add(cursor)
+        params["after"] = cursor
 
     from .automations import _body_variable_count
 
@@ -72,6 +83,16 @@ def _template_catalog(connection):
             parameter_count = 0
             supported = False
             reason = str(exc)
+        parts = template.get("components") or []
+        preview = []
+        if supported:
+            for part in parts:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "BUTTONS":
+                    preview.extend(str(btn["text"]) for btn in part.get("buttons", []) if isinstance(btn, dict) and btn.get("text"))
+                elif part.get("text"):
+                    preview.append(str(part["text"]))
         catalog.append(
             {
                 "key": f'{template.get("name", "")}|{template.get("language", "")}',
@@ -79,35 +100,41 @@ def _template_catalog(connection):
                 "language": str(template.get("language", "")),
                 "category": category,
                 "body": body,
+                "preview": "\n\n".join(preview),
                 "parameter_count": parameter_count,
                 "supported": supported,
                 "reason": reason,
             }
         )
-    cache.set(cache_key, catalog, 120)
+    if any(item["supported"] for item in catalog):
+        cache.set(cache_key, catalog, 120)
+    else:
+        cache.delete(cache_key)
     return catalog
 
 
-def business_campaign_template_catalog(business):
+def business_campaign_template_catalog(business, *, refresh=False):
     connection = _connection_for_business(business)
     if not connection.get_access_token():
         raise MetaOnboardingError("Le jeton WhatsApp Business est indisponible.")
-    return _template_catalog(connection)
+    return _template_catalog(connection, refresh=refresh)
 
 
-def validate_business_campaign_template(business, name, language, params):
+def validate_business_campaign_template(business, name, language, params, *, refresh=False):
     connection = _connection_for_business(business)
-    return connection, validate_connection_campaign_template(connection, name, language, params)
+    return connection, validate_connection_campaign_template(connection, name, language, params, refresh=refresh)
 
 
-def validate_connection_campaign_template(connection, name, language, params):
+def validate_connection_campaign_template(connection, name, language, params, *, refresh=False):
     if not connection.get_access_token():
         raise MetaOnboardingError("Le jeton WhatsApp Business est indisponible.")
     key = f"{name}|{language}"
-    template = next((item for item in _template_catalog(connection) if item["key"] == key), None)
+    template = next((item for item in _template_catalog(connection, refresh=refresh) if item["key"] == key), None)
     if not template or not template["supported"]:
         reason = template["reason"] if template else _("Ce modèle n’est pas approuvé pour le WABA de cette entreprise.")
         raise MetaOnboardingError(reason)
+    if not isinstance(params, list) or any(not isinstance(value, str) or not value.strip() for value in params):
+        raise MetaOnboardingError("Renseignez une valeur texte pour chaque variable du modèle.")
     if len(params) != template["parameter_count"]:
         raise MetaOnboardingError(
             f"Ce modèle attend {template['parameter_count']} variable(s) de corps."
