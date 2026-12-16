@@ -136,6 +136,12 @@ def estate_reply(activation, contact, body, *, typed, offer_click=None, reply_me
     text = normalise(body[:2000]).strip()
     if HANDOFF.search(text):
         return ""
+    if typed and reply_message_id:
+        from .immigration_agent import public_directory_reply
+
+        directory = public_directory_reply(activation.connection, contact, body, reply_message_id)
+        if directory:
+            return directory
     filters = contact.property_filters if isinstance(contact.property_filters, dict) else {}
     selected = inventory.filter(pk=contact.selected_property_id).first() if contact.selected_property_id else None
     if text in {"nouvelle recherche", "recommencer", "biens"}:

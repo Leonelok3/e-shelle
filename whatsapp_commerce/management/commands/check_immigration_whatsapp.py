@@ -18,6 +18,14 @@ class Command(BaseCommand):
         ).first()
         if connection is None:
             raise CommandError("La fiche Immigration97 n’a pas de connexion WhatsApp Business dans E-Shelle.")
+        business = connection.business
+        self.stdout.write(f"Fiche {business.pk} · {business.name} · {business.get_module_display()}")
+        self.stdout.write(f"Publiée : {business.is_published} · {business.get_absolute_url()}")
+        self.stdout.write(f"Accroche : {business.promo_headline}")
+        self.stdout.write(f"Offre : {business.promo_offer}")
+        self.stdout.write(f"Description : {business.description[:180]}")
+        if business.module != business.Module.SERVICES:
+            self.stdout.write(self.style.WARNING("La catégorie attendue pour Immigration97 est Services."))
         blockers = connection_blockers(connection)
         if not is_immigration_inbox(connection):
             blockers.append("La connexion Meta de la fiche ne confirme pas le numéro Immigration97 attendu.")
@@ -25,7 +33,6 @@ class Command(BaseCommand):
             blockers.append("Ce numéro passe par l’inbox centrale et ne reçoit pas les tâches de la fiche.")
         if not connection.agent_enabled or not getattr(settings, "WHATSAPP_COMMERCE_AI_ENABLED", False):
             blockers.append("Les réponses automatiques doivent être actives pour cette fiche.")
-        business = connection.business
         if not (business.is_active and business.subscription_active and not business.is_trial
                 and business.plan in {business.Plan.BUSINESS, business.Plan.PREMIUM}):
             blockers.append("La fiche ne dispose pas d’un accès actif à l’inbox WhatsApp.")

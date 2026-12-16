@@ -5,7 +5,7 @@
   <div class="studio-wrap">
     <p class="studio-kicker">{% if LANGUAGE_CODE == 'en' %}Advertising studio{% else %}Studio publicitaire{% endif %}</p>
     <h1>{% if LANGUAGE_CODE == 'en' %}Create a campaign{% else %}Créer une campagne{% endif %}</h1>
-    <p>{% if LANGUAGE_CODE == 'en' %}Choose the product you want to promote, then select the content to generate.{% else %}Choisis le produit à mettre en avant, puis les contenus à générer.{% endif %}</p>
+    <p>{% if LANGUAGE_CODE == 'en' %}Describe your product or service, then select the content to generate.{% else %}Présente ton produit ou service, puis choisis les contenus à générer.{% endif %}</p>
   </div>
 </section>
 <div class="studio-wrap studio-section studio-create-layout">
@@ -21,8 +21,8 @@
         <div class="studio-actions"><button class="studio-btn" type="submit">{% if LANGUAGE_CODE == 'en' %}Use this offer{% else %}Reprendre l’offre{% endif %}</button></div>
       </form>
     {% else %}
-      <h2>{% if LANGUAGE_CODE == 'en' %}Prepare the campaign{% else %}Préparer la campagne{% endif %}</h2>
-      <p>{% if LANGUAGE_CODE == 'en' %}Have your product information, selling price and a photo ready. A campaign can also generate copy without a photo.{% else %}Prépare les informations du produit, son prix et une photo. Tu peux aussi générer des textes sans photo.{% endif %}</p>
+      <h2>{% if LANGUAGE_CODE == 'en' %}Prepare the campaign{% else %}Conseil de rédaction{% endif %}</h2>
+      <p>{% if LANGUAGE_CODE == 'en' %}Have your product information, selling price and a photo ready. A campaign can also generate copy without a photo.{% else %}Commence par le résultat que ton client recherche. Ajoute un avantage concret et indique comment te contacter. Les photos sont facultatives pour les textes.{% endif %}</p>
     {% endif %}
     <div class="studio-actions"><a class="studio-link" href="{% url 'adgen:list' %}">{% if LANGUAGE_CODE == 'en' %}My campaigns{% else %}Mes campagnes{% endif %}</a></div>
   </aside>
@@ -31,7 +31,7 @@
     {% if form.non_field_errors %}<div class="studio-notice studio-notice--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     {% if selected_offer %}<input type="hidden" name="offer" value="{{ selected_offer.key }}">{% endif %}
     <section class="studio-panel" aria-labelledby="studio-product-title">
-      <h2 id="studio-product-title">{% if LANGUAGE_CODE == 'en' %}Product and audience{% else %}Produit et public cible{% endif %}</h2>
+      <h2 id="studio-product-title">{% if LANGUAGE_CODE == 'en' %}Your offer{% else %}Ton offre{% endif %}</h2>
       <div class="studio-field-grid">
         {% for field in form.visible_fields %}
           {% if field.field.widget.input_type != 'file' %}
@@ -44,7 +44,7 @@
       </div>
     </section>
     <section class="studio-panel" aria-labelledby="studio-photos-title">
-      <h2 id="studio-photos-title">{% if LANGUAGE_CODE == 'en' %}Product photos{% else %}Photos du produit{% endif %}</h2>
+      <h2 id="studio-photos-title">{% if LANGUAGE_CODE == 'en' %}Product photos{% else %}Photos de l’offre{% endif %}</h2>
       {% if selected_offer %}<p>{% if LANGUAGE_CODE == 'en' %}Photos from the offer are used unless you upload replacements.{% else %}Les photos de l’offre sont reprises automatiquement si tu ne les remplaces pas.{% endif %}</p>{% endif %}
       <div class="studio-photo-grid">
         {% for field in form.visible_fields %}

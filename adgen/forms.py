@@ -3,24 +3,10 @@ AdGen — Formulaires
 """
 from django import forms
 
-from business.locations import PROFILE_COUNTRY_CODES
-
-from .models import AdCampaign, PAYS_CHOICES, VILLE_CHOICES
+from .models import AdCampaign
 
 
 class CampaignForm(forms.ModelForm):
-    pays = forms.ChoiceField(
-        choices=[(value, label) for value, label in PAYS_CHOICES if value.upper() in PROFILE_COUNTRY_CODES],
-        label="Pays cible",
-        widget=forms.Select(attrs={"class": "form-select"}),
-    )
-    ville = forms.ChoiceField(
-        choices=VILLE_CHOICES,
-        required=False,
-        label="Ville cible",
-        widget=forms.Select(attrs={"class": "form-select"}),
-    )
-
     class Meta:
         model  = AdCampaign
         fields = [
@@ -32,18 +18,16 @@ class CampaignForm(forms.ModelForm):
             "prix",
             "ancien_prix",
             "cible",
-            "pays",
-            "ville",
         ]
         widgets = {
             "nom_produit": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "Ex: Huile de palme rouge naturelle",
+                "placeholder": "Ex. Préparation au TCF Canada",
             }),
             "description": forms.Textarea(attrs={
                 "class": "form-control",
                 "rows": 4,
-                "placeholder": "Décrivez votre produit : composition, avantages, comment ça marche...",
+                "placeholder": "À qui s’adresse votre offre ? Décrivez le bénéfice, ce qui est inclus et comment en profiter.",
             }),
             "photo_produit": forms.ClearableFileInput(attrs={
                 "class": "form-control",
@@ -63,26 +47,22 @@ class CampaignForm(forms.ModelForm):
             }),
             "ancien_prix": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "Ex: Livraison Gratuite, Promo -50%, Satisfait ou Remboursé",
+                "placeholder": "Ex. Première séance offerte",
             }),
             "cible": forms.TextInput(attrs={
                 "class": "form-control",
                 "placeholder": "Ex: +237 699 99 99 99",
             }),
-            "pays": forms.Select(attrs={"class": "form-select"}),
-            "ville": forms.Select(attrs={"class": "form-select"}),
         }
         labels = {
-            "nom_produit": "Nom du produit",
-            "description": "Description du produit",
+            "nom_produit": "Produit ou service",
+            "description": "Description de l’offre",
             "photo_produit": "Photo principale du produit",
             "photo_produit_2": "Photo secondaire du produit",
             "photo_produit_3": "Troisième photo du produit",
             "prix":        "Prix de vente",
-            "ancien_prix": "Avantage / Accroche secondaire (facultatif)",
+            "ancien_prix": "Accroche (facultatif)",
             "cible":       "Numéro WhatsApp",
-            "pays":        "Pays cible",
-            "ville":       "Ville cible",
         }
 
     def clean_nom_produit(self):

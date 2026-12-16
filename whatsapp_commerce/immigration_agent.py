@@ -24,13 +24,14 @@ from .services import normalize_phone
 IMMIGRATION_BUSINESS_ID = 58
 STATE_EVENT = "immigration97_chat_turn"
 STATUS = BusinessWhatsAppReplyJob.Status
+ESTATE_EXIT = " ou IMMOBILIER pour revenir aux biens et aux visites"
 MENU = (
     "Bonjour ! Je suis l’assistant IA d’Immigration97. On peut avancer ici sur WhatsApp.\n\n"
     "🇨🇦 Canada ou 🇩🇪 Allemagne : écris ta question et précise si tu veux étudier, travailler ou t’installer.\n"
     "💼 Offres : écris par exemple « Emploi électricien au Canada », « Offres Ausbildung électricien » ou « Bourses Allemagne ».\n"
     "✍️ Entraînement : écris TCF, TEF, ALLEMAND ou IELTS pour commencer un exercice. "
     "Écris ÉCRIT TCF (ou le nom de l’autre test) pour une correction de texte, ou COURS pour retrouver nos préparations.\n"
-    "👤 Écris HUMAIN pour parler à l’équipe ou IMMOBILIER pour revenir aux biens et aux visites. "
+    f"👤 Écris HUMAIN pour parler à l’équipe{ESTATE_EXIT}. "
     "Garde tes documents et identifiants personnels hors de ce chat."
 )
 SOURCES = {
@@ -90,7 +91,10 @@ PERSONAL_DATA = re.compile(r"\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?<!\w)\+?\d(?:[ .(
 VOLATILE = re.compile(r"\b(?:delais?|frais|cout|combien|seuil|tirages?|points?|montant|date limite|garantie|admissible|eligible)\b")
 WRITING = re.compile(r"\b(?:ecrit|ecriture|redaction|writing|expression ecrite)\b")
 HUMAN = re.compile(r"\b(?:humain|parler a (?:une personne|un conseiller|l'equipe)|contact humain|rappelez-moi)\b")
-IMMIGRATION_REQUEST = re.compile(r"\b(?:immigration|immigrer|visa|tcf|tef|ielts|ausbildung|chancenkarte)\b|entree express")
+TRAVEL_INQUIRY = re.compile(
+    r"\b(?:immigration(?:97)?|immigrer|emigrer|visas?|voyager|(?:programmes?|projets?|options?) (?:de |pour )?voyages?)\b"
+)
+IMMIGRATION_REQUEST = re.compile(TRAVEL_INQUIRY.pattern + r"|\b(?:tcf|tef|ielts|ausbildung|chancenkarte|entree express)\b")
 DESTINATION = re.compile(r"\b(?:canada|allemagne|germany)\b")
 TRAVEL_PROJECT = re.compile(r"\b(?:etudier|etudes|travailler|travail|s'installer|emigrer|residence permanente)\b")
 PROPERTY_REQUEST = re.compile(r"\b(?:immobilier|appartement|studio|villa|terrain|loyer|locataire|location|louer|visites?|creneaux?|bien a vendre|bien \d+)\b")
@@ -124,6 +128,53 @@ def _session(connection, contact):
 def is_immigration_inbox(connection):
     return (connection.business_id == IMMIGRATION_BUSINESS_ID
             and normalize_phone(connection.display_phone_number) == f"+{CANADA_PHONE}")
+
+
+def public_directory_reply(connection, contact, body, message_id):
+    """Public links for the mixed storefront, independent of private coaching sessions."""
+    if not is_immigration_inbox(connection):
+        return None
+    command = _command(body)
+    if contact.business.module == contact.business.Module.SERVICES:
+        if command in {"bonjour", "bonsoir", "salut", "hello", "allo", "menu", "aide"}:
+            return ("Bienvenue chez Immigration 97 ! Vous souhaitez étudier, travailler ou vous installer "
+                    "à l’étranger ? Quel pays vous intéresse, le Canada ou l’Allemagne ?")
+        if command in {"merci", "merci beaucoup"}:
+            return "Avec plaisir ! Vous pouvez préciser votre projet ou écrire MENU pour revoir les destinations."
+    if command in {"bonjour", "bonsoir", "salut", "hello", "allo", "menu"}:
+        return ("Bonjour ! Quel est votre projet ? Écrivez CANADA ou ALLEMAGNE pour découvrir "
+                "les parcours de voyage, ou BIENS pour voir les logements disponibles.")
+    if PROPERTY_REQUEST.search(command) or HUMAN.search(command) or command == "quitter immigration":
+        return None
+    destination = DESTINATION.search(command)
+    project = TRAVEL_PROJECT.search(command) or re.search(r"\b(?:emploi|visiter|m'installer|installation|formation)\b", command)
+    if not destination and not TRAVEL_INQUIRY.search(command):
+        if not project or not message_id:
+            return None
+        previous = contact.messages.filter(
+            pk__lt=message_id, direction=BusinessWhatsAppMessage.Direction.INBOUND, is_activation_test=False,
+            created_at__gte=timezone.now() - timedelta(hours=24),
+        ).order_by("-pk").values_list("body", flat=True).first()
+        previous = _command(previous or "")
+        destination = DESTINATION.search(previous)
+        if PROPERTY_REQUEST.search(previous) or not (destination or TRAVEL_INQUIRY.search(previous)):
+            return None
+    if not destination or len(set(DESTINATION.findall(command))) > 1:
+        return ("Au Canada, vous pouvez explorer les études, le travail ou l’installation. "
+                "En Allemagne, vous pouvez aussi découvrir la formation en alternance (Ausbildung).\n\n"
+                "Quel pays vous intéresse le plus, le Canada ou l’Allemagne ?")
+    if destination[0] == "canada":
+        title, route = "Canada · Études, travail et installation", "canada_resume:programs_hub"
+        if re.search(r"\b(?:etudier|etudes)\b", command):
+            title, route = "Étudier au Canada", "canada_resume:program_study"
+        elif "visiter" in command:
+            title, route = "Visiter le Canada", "canada_resume:program_visit"
+    else:
+        title, route = "Allemagne · Études, emploi et Ausbildung", "allemagne_travel_project"
+    link = settings.SITE_URL.rstrip("/") + reverse(route)
+    next_step = ("Ouvrez le guide pour préparer votre projet." if project else
+                 "Souhaitez-vous étudier, travailler ou vous installer ?")
+    return f"{title}\n{link}\n\n{next_step}"
 
 
 def _can_reply(connection, contact):
@@ -207,7 +258,8 @@ def _answer(job, contact, body, state, search=None, project=None):
     if PERSONAL_DATA.search(body):
         return "Pour ta confidentialité, reformule sans numéro, adresse e-mail ni identifiant personnel. Tu peux écrire HUMAIN pour joindre l’équipe.", state, False
     if command in {"", "immigration", "immigration97", "menu", "aide", "bonjour", "salut", "bonsoir", "hello", "hi"}:
-        return MENU, Session(), False
+        menu = MENU.replace(ESTATE_EXIT, "") if contact.business.module == contact.business.Module.SERVICES else MENU
+        return menu, Session(), False
     if search:
         return opportunity_reply(search), Session(opportunity=asdict(search)), False
     if project and project[1] in {
@@ -303,7 +355,7 @@ def respond_to_immigration(job, connection, contact):
     entry = text_message and (
         command in {"immigration97", "canada", "allemagne", "allemand"}
         or search or project
-        or IMMIGRATION_REQUEST.search(command)
+        or (not property_request and IMMIGRATION_REQUEST.search(command))
         or (not property_request and DESTINATION.search(command) and TRAVEL_PROJECT.search(command))
     )
     return_to_property = command in {"immobilier", "quitter immigration"} or (

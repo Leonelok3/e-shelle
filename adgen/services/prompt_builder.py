@@ -19,7 +19,7 @@ OBJECTIF: Transformer le produit fourni en contenu marketing professionnel, enga
 RÈGLES ABSOLUES:
 - Langage simple, naturel, orienté vente
 - Priorité aux bénéfices clients (pas aux caractéristiques)
-- Références culturelles africaines appropriées pour le pays cible
+- Ne jamais inventer de localisation ni de hashtag géographique. Le champ cible contient le contact WhatsApp.
 - Adapter les exemples, le ton, les habitudes d'achat et le CTA à la ville cible quand elle est fournie
 - Mettre en avant prix + praticité + accessibilité
 - Sentiment d'urgence si pertinent
@@ -52,8 +52,8 @@ class PromptBuilder:
                 instructions_lines.append(f"- {MODULES_INSTRUCTIONS[mod]}")
 
         product_json = json.dumps(product_data, ensure_ascii=False, indent=2)
-        pays = product_data.get("pays_label", product_data.get("pays", "Cameroun"))
-        ville = product_data.get("ville_label") or "Toutes les villes"
+        pays = product_data.get("pays_label") or product_data.get("pays") or "Non précisé"
+        ville = product_data.get("ville_label") or "Non précisée"
 
         return SYSTEM_TEMPLATE.format(
             pays=pays,

@@ -74,7 +74,7 @@
       <p>{{ campaign.description|truncatechars:205 }}</p>
       <div class="studio-actions">
         <span class="studio-state studio-state--{{ campaign.status }}">{{ campaign.get_status_display }}</span>
-        <span class="studio-state">{{ campaign.pays_label }}{% if campaign.ville_label %} · {{ campaign.ville_label }}{% endif %}</span>
+        {% if campaign.pays or campaign.ville %}<span class="studio-state">{{ campaign.pays_label }}{% if campaign.pays and campaign.ville %} · {% endif %}{{ campaign.ville_label }}</span>{% endif %}
         {% if campaign.prix %}<span class="studio-state">{{ campaign.prix }}</span>{% endif %}
         {% if campaign.ancien_prix %}<span class="studio-state">{{ campaign.ancien_prix }}</span>{% endif %}
       </div>

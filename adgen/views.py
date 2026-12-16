@@ -108,7 +108,7 @@ class CampaignCreateView(PaidAdGenRequiredMixin, UsageLimitMixin, CreateView):
 
     def get_initial(self):
         initial = super().get_initial()
-        allowed = {"nom_produit", "description", "prix", "cible", "ville"}
+        allowed = {"nom_produit", "description", "prix", "cible"}
         for field in allowed:
             value = self.request.GET.get(field, "").strip()
             if value:
@@ -123,8 +123,6 @@ class CampaignCreateView(PaidAdGenRequiredMixin, UsageLimitMixin, CreateView):
                 description = f"{offer.title}. Offre proposée par {offer.business.display_name}."
             initial.update(nom_produit=offer.title, description=description[:2000], prix=offer.price[:50],
                            cible=offer.business.clean_whatsapp_number or "Voir la fiche E-Shelle")
-            if offer.city.lower() in dict(self.form_class.base_fields["ville"].choices):
-                initial["ville"] = offer.city.lower()
         return initial
 
     def get_form(self, form_class=None):
@@ -160,6 +158,8 @@ class CampaignCreateView(PaidAdGenRequiredMixin, UsageLimitMixin, CreateView):
             return self.form_invalid(form)
 
         campaign = form.save(commit=False)
+        # A business address is not an advertising audience.
+        campaign.pays = campaign.ville = ""
         campaign.user = self.request.user
         campaign.modules_selected = modules_selected
         if self.request.POST.get("offer"):

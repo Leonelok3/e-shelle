@@ -108,9 +108,10 @@ class ModuleEngine:
         name = product_data.get("nom_produit", "Produit")
         desc = product_data.get("description", "")
         price = product_data.get("prix", "Prix a confirmer")
-        target = product_data.get("cible", "clients locaux")
-        city = product_data.get("ville_label") or "votre ville"
-        country = product_data.get("pays_label") or "Cameroun"
+        target = "vos clients"
+        city = product_data.get("ville_label") if product_data.get("ville") else ""
+        country = product_data.get("pays_label")
+        location = f" à {city}" if city else (f" ({country})" if country else "")
         clean_desc = re.sub(r"\s+", " ", desc).strip()
         short_desc = clean_desc[:170] + ("..." if len(clean_desc) > 170 else "")
         modules = modules or ["titres", "description", "social"]
@@ -126,14 +127,14 @@ class ModuleEngine:
 
         if "titres" in modules:
             result["titles"] = [
-                f"{name}: le bon choix a {city}",
+                f"{name}: le bon choix{location}",
                 f"{name} disponible maintenant a {price_label}",
                 f"Commandez {name} sans perdre le temps",
             ]
 
         if "description" in modules:
             result["description"] = (
-                f"{name} est une offre ideale pour {target} a {city}, {country}. "
+                f"{name}{location}. "
                 f"{offer_angle} {customer_gain} "
                 f"Disponible a {price_label}, avec une prise de contact simple et rapide sur WhatsApp. "
                 "Demandez les details, confirmez la disponibilite et passez commande en quelques messages."
@@ -148,25 +149,25 @@ class ModuleEngine:
 
         if "social" in modules:
             result["facebook"] = (
-                f"Envie de {name} a {city} ?\n\n"
+                f"Envie de {name}{location} ?\n\n"
                 f"{offer_angle}\n\n"
                 f"Prix: {price_label}. Ecrivez maintenant pour commander, reserver ou poser vos questions. "
                 "Reponse rapide sur WhatsApp."
             )
             result["instagram"] = (
-                f"{name}\n{offer_angle}\nPrix: {price_label}\nDisponible a {city}.\n"
+                f"{name}\n{offer_angle}\nPrix: {price_label}\nDisponible{location}.\n"
                 "Commande rapide par message.\n"
-                "#EShelle #Cameroun #BusinessLocal #Promo #WhatsAppBusiness"
+                "#EShelle #BusinessLocal #Promo #WhatsAppBusiness"
             )
             result["whatsapp"] = (
                 f"Bonjour, {name} est disponible a {price_label}. "
-                "Dites-moi votre quartier et la quantite souhaitee pour confirmer les details."
+                "Écrivez-nous pour en savoir plus."
             )
-            result["hashtags"] = ["#EShelle", "#Cameroun", "#Douala", "#BusinessLocal", "#Promo", "#WhatsAppBusiness"]
+            result["hashtags"] = ["#EShelle", "#BusinessLocal", "#Promo", "#WhatsAppBusiness"]
 
         if "tiktok" in modules:
             result["video_script"] = (
-                f"0-3s: Gros plan sur {name}. Texte: \"Vous cherchez ca a {city} ?\"\n"
+                f"0-3s: Gros plan sur {name}. Texte: \"Vous cherchez ca{location} ?\"\n"
                 f"4-12s: Montrez le produit, la texture/la qualite, puis affichez le prix {price_label}.\n"
                 "13-17s: Montrez comment commander par WhatsApp.\n"
                 "18-20s: CTA: \"Envoyez un message maintenant\"."
@@ -175,7 +176,7 @@ class ModuleEngine:
         if "chatbot" in modules:
             result["chatbot_reply"] = (
                 f"Oui, {name} est disponible a {price_label}. {customer_gain} "
-                "Envoyez votre quartier et la quantite souhaitee, je vous aide a confirmer rapidement."
+                "Quelle information souhaitez-vous obtenir ?"
             )
 
         return result

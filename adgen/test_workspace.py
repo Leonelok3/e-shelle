@@ -42,6 +42,21 @@ class StudioWorkspaceTests(TestCase):
         self.assertNotContains(response, "Mangue de l’autre compte")
         self.assertContains(response, 'value="done" selected')
 
+    def test_new_campaign_has_no_implicit_geography(self):
+        url = reverse("adgen:create")
+        page = self.client.get(url)
+        self.assertNotContains(page, 'name="pays"')
+        self.assertNotContains(page, 'name="ville"')
+        response = self.client.post(url, {
+            "nom_produit": "Préparation TCF", "description": "Exercices de préparation au TCF Canada",
+            "prix": "Sur demande", "cible": "+237699999999", "modules": [self.module.slug],
+        })
+        self.assertEqual(response.status_code, 302)
+        campaign = AdCampaign.objects.get(nom_produit="Préparation TCF")
+        self.assertEqual((campaign.pays_label, campaign.ville_label), ("", ""))
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.pays, "cm")
+
     def test_campaign_form_keeps_module_selection_after_validation_error(self):
         response = self.client.post(reverse("adgen:create"), {"modules": [self.module.slug]})
         self.assertContains(response, f'value="{self.module.slug}" checked')

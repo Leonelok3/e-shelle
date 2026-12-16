@@ -75,6 +75,57 @@ class ImmigrationWhatsAppTests(TestCase):
         self.assertEqual(meta.call_args.args[1], "imm-id/messages")
         return job, meta.call_args.kwargs["payload"]["text"]["body"]
 
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False)
+    @patch("whatsapp_commerce.immigration_agent.call_llm")
+    def test_mixed_storefront_public_links_do_not_pause_or_start_private_coaching(self, model):
+        from .models import BusinessWhatsAppActivation
+
+        self.business.module = BusinessProfile.Module.IMMOBILIER
+        self.business.save(update_fields=["module"])
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, answer_hours=False)
+        for question, expected in (
+            ("Bonjour", "BIENS"),
+            ("Immigration", "Canada"),
+            ("Je veux immigrer", "Allemagne"),
+            ("Bonjour je peux avoir des informations sur les programmes de voyage ?", "Canada"),
+            ("Je veux immigrer au canada", reverse("canada_resume:programs_hub")),
+            ("Études", reverse("canada_resume:program_study")),
+            ("Allemagne", reverse("allemagne_travel_project")),
+        ):
+            job, reply = self.reply(question, sender="237699000069")
+            self.assertEqual(job.status, job.Status.SENT, question)
+            self.assertFalse(job.message.contact.agent_paused)
+            self.assertIn(expected, reply)
+        model.assert_not_called()
+        self.assertFalse(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT).exists())
+        job, _ = self.reply("Je veux parler à un conseiller pour immigrer", sender="237699000069")
+        self.assertEqual(job.status, job.Status.REVIEW)
+        self.assertTrue(job.message.contact.agent_paused)
+
+    @override_settings(IMMIGRATION97_WHATSAPP_AGENT_ENABLED=False)
+    def test_services_greeting_and_guidance_without_estate_or_private_coaching(self):
+        from .models import BusinessWhatsAppActivation
+
+        BusinessWhatsAppActivation.objects.create(connection=self.connection, answer_hours=False)
+        for question, expected in (
+            ("Bonjour", "Immigration 97"),
+            ("Je souhaite avoir des informations sur vos programmes d’immigration", "Canada"),
+            ("Canada", reverse("canada_resume:programs_hub")),
+            ("Études", reverse("canada_resume:program_study")),
+            ("Merci", "Avec plaisir"),
+        ):
+            job, answer = self.reply(question)
+            self.assertEqual(job.status, job.Status.SENT)
+            self.assertIn(expected, answer)
+            self.assertNotIn("BIENS", answer)
+        self.assertFalse(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT).exists())
+
+    def test_travel_question_starts_enabled_coach(self):
+        job, reply = self.reply("Bonjour je peux avoir des informations sur les programmes de voyage ?")
+        self.assertEqual(job.status, job.Status.SENT)
+        self.assertIn("Canada ou Allemagne", reply)
+        self.assertTrue(BusinessWhatsAppAudit.objects.filter(event_type=STATE_EVENT).exists())
+
     def test_inbox_draft_switches_topic_without_changing_the_selected_property(self):
         from immobilier_cameroun.models import Bien, StatutBien
 
@@ -105,6 +156,7 @@ class ImmigrationWhatsAppTests(TestCase):
         self.assertIsNone(self.receive("Bonjour", phone_id="other-number"))
         job, menu = self.reply("Immigration")
         self.assertIn("Immigration97", menu)
+        self.assertNotIn("IMMOBILIER", menu)
         self.assertEqual(job.status, job.Status.SENT)
         self.assertEqual(self.receive("Immigration", message_id=job.message.wa_message_id).pk, job.pk)
         self.assertIn("TCF Canada", self.reply("TCF")[1])

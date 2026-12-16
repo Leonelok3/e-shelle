@@ -123,7 +123,7 @@ class AdCampaign(models.Model):
     @property
     def ville_label(self):
         if not self.ville:
-            return "Toutes les villes"
+            return "Toutes les villes" if self.pays else ""
         return dict(VILLE_CHOICES).get(self.ville, self.ville.title())
 
     @property
