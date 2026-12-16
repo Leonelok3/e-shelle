@@ -17,10 +17,11 @@ CAMPAY_PUBLIC_BASE_URL = os.getenv("CAMPAY_PUBLIC_BASE_URL", "").strip().rstrip(
 HOSPITALITY_CAMPAY_BUSINESS_IDS = os.getenv("HOSPITALITY_CAMPAY_BUSINESS_IDS", "")
 
 # Sécurité
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key-change-me")
-WHATSAPP_TOKEN_KEY = os.getenv("WHATSAPP_TOKEN_KEY", "")
-INTERNAL_WHATSAPP_SECRET = os.getenv("INTERNAL_WHATSAPP_SECRET", "").strip()
+from .security import runtime_keys
+
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
+SECRET_KEY, WHATSAPP_TOKEN_KEY = runtime_keys(os.environ, debug=DEBUG)
+INTERNAL_WHATSAPP_SECRET = os.getenv("INTERNAL_WHATSAPP_SECRET", "").strip()
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv(
     "DJANGO_ALLOWED_HOSTS",

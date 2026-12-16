@@ -17,6 +17,18 @@ from whatsapp_commerce.models import WhatsAppProviderConfig
 
 
 class DefensiveDefaultsTests(TestCase):
+    def test_production_requires_independent_keys(self):
+        from django.core.exceptions import ImproperlyConfigured
+        from .security import runtime_keys
+        import secrets
+
+        env = {"DJANGO_SECRET_KEY": secrets.token_urlsafe(64), "WHATSAPP_TOKEN_KEY": secrets.token_urlsafe(64)}
+        self.assertEqual(runtime_keys(env), tuple(env.values()))
+        for bad in ({}, {**env, "DJANGO_SECRET_KEY": "short"}, {**env, "WHATSAPP_TOKEN_KEY": "a"*80},
+                    {**env, "WHATSAPP_TOKEN_KEY": env["DJANGO_SECRET_KEY"]}):
+            with self.assertRaises(ImproperlyConfigured):
+                runtime_keys(bad)
+
     def test_private_responses_and_public_cache(self):
         middleware = PrivateResponseMiddleware(lambda req: HttpResponse("ok", headers={"Cache-Control": "public, max-age=3600"}))
         request = RequestFactory().get("/")

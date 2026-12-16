@@ -1,8 +1,25 @@
 """Response and diagnostic defaults shared by the Django applications."""
 import logging
 import re
+import secrets
+
+from django.core.exceptions import ImproperlyConfigured
 
 from django.utils.cache import patch_cache_control, patch_vary_headers
+
+
+def runtime_keys(environ, *, debug=False):
+    signing = environ.get("DJANGO_SECRET_KEY", "")
+    encryption = environ.get("WHATSAPP_TOKEN_KEY", "")
+    if debug:
+        return signing or secrets.token_urlsafe(64), encryption or signing or secrets.token_urlsafe(64)
+    for name, value in (("DJANGO_SECRET_KEY", signing), ("WHATSAPP_TOKEN_KEY", encryption)):
+        if (len(value.strip()) < 50 or len(set(value)) < 5 or value.startswith("django-insecure-")
+                or value != value.strip()):
+            raise ImproperlyConfigured(f"Configure a strong, independent {name} before starting production.")
+    if signing == encryption:
+        raise ImproperlyConfigured("Django and WhatsApp require different keys.")
+    return signing, encryption
 
 
 class PrivateResponseMiddleware:

@@ -196,7 +196,7 @@ fi
 active=1
 systemctl stop "${services[@]}"
 repo switch --detach "$candidate"
-app_python manage.py check
+app_python manage.py check --deploy --fail-level WARNING
 if (( initial_deploy )); then
     app_python manage.py shell --verbosity 0 -c '
 from django.db import connections

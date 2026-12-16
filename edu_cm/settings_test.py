@@ -1,4 +1,9 @@
 import os
+import secrets
+
+# Never sign test links or encrypt test fixtures with production keys.
+os.environ["DJANGO_SECRET_KEY"] = secrets.token_urlsafe(64)
+os.environ["WHATSAPP_TOKEN_KEY"] = secrets.token_urlsafe(64)
 
 os.environ["DATABASE_URL"] = ""
 os.environ["USE_SQLITE"] = "true"
