@@ -744,7 +744,7 @@ def validate_chariow_link(value):
         raise ValidationError("Lien Chariow incorrect.") from exc
     if (parsed.scheme != "https" or parsed.username is not None or parsed.password is not None
             or port not in (None, 443) or "\\" in value
-            or not any(host == d or host.endswith("." + d) for d in ("chariow.com", "mychariow.com", "mychariow.store"))):
+            or not any(host == d or host.endswith("." + d) for d in ("chariow.com", "mychariow.com", "mychariow.store", "mychariow.shop"))):
         raise ValidationError("Utilise le lien HTTPS officiel du produit sur Chariow.")
 
 

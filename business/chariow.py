@@ -49,12 +49,12 @@ def redeem(owner, business_id, key, reference=""):
         raise ValueError("Code invalide, désactivé ou déjà utilisé. Vérifie le code reçu après l’achat.")
     if row.plan.chariow_product_id:
         get_object_or_404(BusinessProfile, pk=business_id, owner=owner)
-        verify_purchase(row, key, reference)
+        paid_amount = verify_purchase(row, key, reference)
     try:
         with transaction.atomic():
             license = _activate(owner, business_id, key, row)
             if row.plan.chariow_product_id:
-                _record_sale(None, license.pk, reference, license.price)
+                _record_sale(None, license.pk, reference, paid_amount)
             return license
     except IntegrityError:
         raise ValueError("Référence déjà utilisée ou activation indisponible.") from None
@@ -97,21 +97,24 @@ def reconcile(actor, pk, reference, amount):
 
 
 def _record_sale(actor, pk, reference, amount):
+    from .chariow_api import matches_amount
     from .services import record_provider_plan_payment, claim_manual_provider_reference
     row = ChariowLicense.objects.select_for_update().get(pk=pk)
     ref = reference.strip().upper()
     if (not row.redeemed_at or row.checked_at or row.revoked or not row.business_id
-            or not ref or len(ref) > 100 or amount != row.price):
+            or not ref or len(ref) > 100 or not matches_amount(row, amount)):
         raise ValueError("Vérifie le prix, la référence et le statut de cette activation.")
     business = BusinessProfile.objects.select_for_update().get(pk=row.business_id)
     if business.owner_id != row.redeemed_by_id:
         raise ValueError("La fiche a changé de propriétaire.")
     row.sale_reference, row.checked_by, row.checked_at = ref, actor, timezone.now()
-    row.save(update_fields=["sale_reference", "checked_by", "checked_at"])
+    quoted_price = row.price
+    row.price = amount
+    row.save(update_fields=["sale_reference", "checked_by", "checked_at", "price"])
     claim_manual_provider_reference(business, ref)
     record_provider_plan_payment(
         business, row.plan, row.redeemed_by, row.price, payment_method="CODE",
-        manual_payment={"method": "chariow" if actor else "chariow_api", "license_id": row.pk, "reference": ref},
+        manual_payment={"method": "chariow" if actor else "chariow_api", "license_id": row.pk, "quoted_xaf": quoted_price, "reference": ref},
         already_activated=True,
     )
 

@@ -109,6 +109,12 @@ class LicenseTests(TestCase):
                 with self.assertRaises(ValueError):
                     redeem(self.owner, self.shop.pk, keys[0], "sal_demo")
             self.assertFalse(provider_subscription_payments(self.shop).exists())
+            self.plan.code = "business"
+            self.plan.chariow_url = "https://mmdquqew.mychariow.shop/prd_q72swkhl"
+            self.plan.chariow_product_id = "prd_q72swkhl"
+            self.plan.save()
+            common["product"]["id"] = self.plan.chariow_product_id
+            sale["amount"]["value"] = 14999
             get.side_effect = [response(sale), response(license_data)]
             result = self.client.post(self.url, {"code":keys[0], "business":self.shop.pk, "confirm":"yes", "sale":"sal_demo"})
             self.assertEqual(result.status_code, 302)
@@ -121,6 +127,29 @@ class LicenseTests(TestCase):
             self.shop.refresh_from_db()
             self.assertEqual(self.shop.subscription_expires_at, expiry)
             self.assertEqual(ChariowLicense.objects.filter(redeemed_at=None).count(), 1)
+
+    def test_business_store_price(self):
+        url = "https://mmdquqew.mychariow.shop/prd_q72swkhl"
+        validate_chariow_link(url)
+        with self.assertRaises(ValidationError):
+            validate_chariow_link("https://mychariow.shop.example.org/prd_q72swkhl")
+        _, keys = issue(self.admin, self.plan.pk, 1)
+        row = redeem(self.owner, self.shop.pk, keys[0])
+        with self.assertRaises(ValueError):
+            reconcile(self.admin, row.pk, "sale-store", 14999)
+        self.plan.code = "business"
+        self.plan.chariow_url = url
+        self.plan.save()
+        for amount in (14998, 15001):
+            with self.assertRaises(ValueError):
+                reconcile(self.admin, row.pk, "sale-store", amount)
+        reconcile(self.admin, row.pk, "sale-store", 14999)
+        row.refresh_from_db()
+        self.assertEqual(row.price, 14999)
+        tx = provider_subscription_payments(self.shop).get()
+        self.assertEqual(tx.amount, 14999)
+        self.assertEqual(tx.metadata["commission_base"], "14999")
+        self.assertEqual(tx.metadata["provider_manual_payment"]["quoted_xaf"], 15000)
 
     def test_revocation_and_domain(self):
         _, keys = issue(self.admin, self.plan.pk, 1)
