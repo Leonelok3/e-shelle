@@ -814,6 +814,7 @@ def record_provider_plan_payment(
     *,
     test_mode: bool = False,
     manual_payment: dict | None = None,
+    already_activated: bool = False,
 ):
     """
     Point d'integration paiement.
@@ -853,13 +854,14 @@ def record_provider_plan_payment(
             **({"provider_manual_payment": manual_payment} if manual_payment else {}),
         },
     )
-    business.activate_plan(
-        plan.plan_level,
-        plan.duration_days,
-        ai_credits=plan.included_ai_credits,
-    )
-    if plan.included_boost_days:
-        business.activate_boost(plan.included_boost_days)
+    if not already_activated:
+        business.activate_plan(
+            plan.plan_level,
+            plan.duration_days,
+            ai_credits=plan.included_ai_credits,
+        )
+        if plan.included_boost_days:
+            business.activate_boost(plan.included_boost_days)
     update_fields = ["updated_at"]
     if plan.monthly_price_xaf > 0:
         # Un vrai paiement confirme -> badge Verifie, ce n'est plus un essai gratuit.

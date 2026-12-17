@@ -65,6 +65,8 @@
       <article class="biz-plan-card {% if plan.plan_level == 'business' %}biz-plan-card--popular{% else %}biz-plan-card--premium{% endif %}">
         {% if plan.plan_level == 'business' %}<span class="biz-plan-ribbon">{% if LANGUAGE_CODE == 'en' %}Recommended{% else %}Recommandé{% endif %}</span>{% endif %}
         <h2>{{ plan.get_plan_level_display }}</h2>
+        {% if plan.chariow_url %}<a class="btn btn-primary" href="{{ plan.chariow_url }}" target="_blank" rel="noopener noreferrer">Acheter sur Chariow ↗</a>{% endif %}
+        <a href="{% url 'business:chariow' %}">J’ai un code Chariow →</a>
         <div class="biz-plan-price">
           <strong>{{ plan.monthly_price_xaf|home_xaf }}</strong>
           <span>{{ plan.monthly_price_xaf|home_eur }} · {{ plan.duration_days }} {% if LANGUAGE_CODE == 'en' %}days{% else %}jours{% endif %}</span>

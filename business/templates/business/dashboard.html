@@ -202,8 +202,9 @@
         <h3 style="color:#fff;margin-bottom:.75rem">{% if LANGUAGE_CODE == 'en' %}Subscription and payment{% else %}Abonnement et paiement{% endif %}</h3>
         <p>{% if LANGUAGE_CODE == 'en' %}Contact E-Shelle on WhatsApp to choose a plan and arrange payment. Once we verify payment, we activate the plan directly in your account.{% else %}Écris-nous sur WhatsApp pour choisir une formule et organiser le paiement. Après vérification, nous activons directement la formule dans ton compte.{% endif %}</p>
 
-        <small style="display:block;margin-top:.75rem;color:rgba(255,255,255,.58)">{% if LANGUAGE_CODE == 'en' %}For legacy activation codes only. New subscriptions are activated directly after payment verification.{% else %}Réservé aux anciens codes déjà remis. Les nouveaux abonnements sont activés directement après vérification du paiement.{% endif %}</small>
+        <small style="display:block;margin-top:.75rem;color:rgba(255,255,255,.58)">{% if LANGUAGE_CODE == 'en' %}For legacy activation codes only. New subscriptions are activated directly after payment verification.{% else %}Pour un code ESH-C, utilise l’espace Chariow. Pour un ancien code, utilise le formulaire ci-dessous.{% endif %}</small>
         <a class="btn btn-outline-white" href="{% url 'business:provider_plans' %}">{% if LANGUAGE_CODE == 'en' %}Compare plans{% else %}Voir les formules{% endif %}</a>
+        <a class="btn btn-primary" href="{% url 'business:chariow' %}?business={{ current.pk }}">Activer un code Chariow</a>
         <form method="post" action="{% url 'business:redeem_activation_code' %}" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap">
           {% csrf_token %}
           <input type="text" name="code" aria-label="{% if LANGUAGE_CODE == 'en' %}Activation code{% else %}Code d’activation{% endif %}" placeholder="{% if LANGUAGE_CODE == 'en' %}e.g. ESH-AB12CD34{% else %}Ex: ESH-AB12CD34{% endif %}" required

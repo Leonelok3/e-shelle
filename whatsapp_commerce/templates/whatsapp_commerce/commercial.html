@@ -1,0 +1,32 @@
+<section id="crm">
+<div class="line"><h2>Mon activité commerciale</h2><a href="{% url 'whatsapp_commerce:order_operations' business.pk %}?payment=verified">Ventes vérifiées →</a></div>
+<small>Commandes WhatsApp confirmées et réglées, hors annulations et remboursements. Les montants sont regroupés par date de commande.</small>
+<div class="tiles">
+<div class="tile">Aujourd’hui<strong style="display:block;font-size:1.35rem">{{ crm.totals.today|default:0|floatformat:"0g" }} FCFA</strong></div>
+<div class="tile">{{ crm.today|date:"F Y"|capfirst }}<strong style="display:block;font-size:1.35rem">{{ crm.totals.month|default:0|floatformat:"0g" }} FCFA</strong>{{ crm.totals.count }} vente{{ crm.totals.count|pluralize }}</div>
+<a class="tile" href="?stage=due#crm">À suivre aujourd’hui ou en retard<strong style="display:block;font-size:1.35rem">{{ crm.due }}</strong></a>
+<a class="tile" href="?stage=draft#crm">Commandes sans confirmation<strong style="display:block;font-size:1.35rem">{{ crm.drafts }}</strong>Depuis 1 h à 7 jours</a>
+</div>
+{% if crm.best %}<h3>Meilleures ventes du mois</h3>{% for line in crm.best %}<div class="line"><b>{{ line.catalog_item__title }}</b><span>{{ line.units }} × · {{ line.revenue|floatformat:"0g" }} FCFA</span></div>{% endfor %}{% endif %}
+<details><summary>Réponses des agents ce mois-ci · {{ crm.review }} à examiner</summary>
+{% for row in crm.responses %}<p>{{ row.resolution|default:"Réponse standard" }} · {{ row.n }}</p>{% empty %}<p>Aucune réponse envoyée.</p>{% endfor %}
+<a href="{{ training }}#results">Améliorer mes réponses →</a></details>
+<h3 id="contacts">Suivi des contacts</h3>
+<div class="line"><a href="?stage=#crm">Tous</a>{% for key,label,count in crm.stages %}<a {% if crm.status == key %}aria-current="page" style="font-weight:800;text-decoration:underline"{% endif %} href="?stage={{ key }}#crm">{{ label }} · {{ count }}</a>{% endfor %}</div>
+{% if crm.status == 'draft' %}<p>Vérifie la conversation et l’accord du client avant de programmer une relance.</p>{% elif crm.status == 'due' %}<p>Relances arrivées à échéance</p>{% endif %}
+{% for contact in crm.page %}
+<div class="lead"><div class="line"><a href="{{ dashboard }}?contact={{ contact.pk }}#conversation">{{ contact }} ↗</a><small>{{ contact.get_pipeline_status_display }}{% if contact.agent_paused %} · Agent en pause{% endif %}</small></div>
+<form method="post" action="#crm">{% csrf_token %}<input type="hidden" name="contact" value="{{ contact.pk }}">
+<div class="line"><label>Étape <select name="stage">{% for key,label,count in crm.stages %}<option value="{{ key }}" {% if contact.pipeline_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Prochain suivi <input type="date" name="due" value="{{ contact.next_follow_up_at|date:'Y-m-d' }}"></label>
+<button name="action" value="track">Enregistrer</button></div></form>
+{% if crm.status == "draft" and "marketing" in config.roles and contact.consent_marketing and not contact.agent_paused %}
+<form method="post">{% csrf_token %}<input type="hidden" name="contact" value="{{ contact.pk }}">
+<label><input type="checkbox" name="confirm" required value="yes"> Programmer les modèles autorisés à J+1, J+3 et J+7 pour ce client consentant.</label>
+<button name="action" value="recover">Programmer les relances</button></form>{% endif %}</div>
+{% empty %}<p>Aucun contact pour cette sélection.</p>{% endfor %}
+<div class="line">{% if crm.page.has_previous %}<a href="?stage={{ crm.status }}&amp;page={{ crm.page.previous_page_number }}#crm">← Précédents</a>{% endif %}
+{% if crm.page.paginator.num_pages > 1 %}{{ crm.page.number }} / {{ crm.page.paginator.num_pages }}{% endif %}
+{% if crm.page.has_next %}<a href="?stage={{ crm.status }}&amp;page={{ crm.page.next_page_number }}#crm">Suivants →</a>{% endif %}</div>
+<small>La date de suivi crée un rappel dans ce tableau. Elle ne déclenche aucun envoi.</small>
+</section>

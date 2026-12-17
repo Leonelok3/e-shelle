@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reçu E-Shelle · {{ row.pk }}</title>
+<style>body{font:16px/1.6 system-ui;color:#102921;max-width:660px;margin:6vh auto;padding:22px}h1{font-size:2rem}header,footer{border-bottom:2px solid #276f55;padding:16px 0}dd{margin:0;font-weight:700;overflow-wrap:anywhere}dt{margin-top:14px;color:#47685e}button{background:#164d39;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer}a{color:#164d39}@media print{nav{display:none}}</style></head>
+<body><header>E-Shelle · Paiement via Chariow</header><h1>Reçu d’abonnement n° CH-{{ row.pk }}</h1>
+<dl><dt>Fiche</dt><dd>{{ row.business.name }}</dd><dt>Formule</dt><dd>{{ row.plan.name }} · {{ row.days }} jours · {{ row.credits }} crédits IA</dd>
+<dt>Montant vérifié</dt><dd>{{ row.price|floatformat:"0g" }} FCFA</dd><dt>Référence Chariow</dt><dd>{{ row.sale_reference }}</dd>
+<dt>Activation et échéance</dt><dd>{{ row.redeemed_at|date:"d/m/Y" }} · {{ row.valid_until|date:"d/m/Y" }}</dd></dl>
+<footer>Vente vérifiée par E-Shelle le {{ row.checked_at|date:"d/m/Y" }}. Conserve également le justificatif original de Chariow.</footer>
+<nav><p><button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button></p><a href="{% url 'business:chariow' %}">Mes abonnements</a></nav></body></html>

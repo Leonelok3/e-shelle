@@ -218,9 +218,12 @@ class BusinessReviewAdmin(admin.ModelAdmin):
     autocomplete_fields = ("business",)
 
 
+from . import chariow_admin
+
+
 @admin.register(ProviderPlan)
 class ProviderPlanAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "plan_level", "monthly_price_xaf", "duration_days", "included_boost_days", "included_ai_credits", "is_active")
+    list_display = ("name", "code", "chariow_url", "plan_level", "monthly_price_xaf", "duration_days", "included_boost_days", "included_ai_credits", "is_active")
     list_filter = ("plan_level", "is_active")
     search_fields = ("name", "code")
     list_editable = ("is_active",)

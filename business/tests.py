@@ -303,6 +303,8 @@ class ProviderOnboardingPaymentTests(TestCase):
         agency = BusinessProfile.objects.get(name="Agence du Centre")
         publication = reverse("immobilier:publier_bien", query={"agence": agency.pk})
         self.assertRedirects(response, publication)
+        self.assertFalse(agency.is_published)
+        BusinessProfile.start_free_visibility(agency.pk)
         unpublished = BusinessProfile.objects.create(
             owner=self.owner, name="Agence masquée", module="immobilier", is_active=False,
         )
@@ -338,6 +340,9 @@ class ProviderOnboardingPaymentTests(TestCase):
         catalogue = reverse("sector_catalog_manage", args=["centres-de-soutien", profile.pk])
         self.assertRedirects(response, catalogue + "#catalog-add")
         self.assertContains(self.client.get(catalogue), profile.name)
+        self.assertFalse(profile.is_published)
+        from .models import BusinessCatalogItem
+        BusinessCatalogItem.objects.create(business=profile, title="Cours de soutien")
         self.assertContains(self.client.get(reverse("education_landing")), profile.get_absolute_url())
 
     def test_special_offer_uses_server_defined_price_and_starts_mobile_money_checkout(self):

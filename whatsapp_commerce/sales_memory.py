@@ -41,7 +41,7 @@ def extract(text, special):
         data["budget"] = budget[1] + " " + budget[2].upper()
     if re.search(r"\b(urgent|aujourd hui|cette semaine|demain)\b", text):
         data["délai"] = "Court"
-    if re.search(r"\b(je veux|je souhaite|pret a|prete a|comment) (acheter|reserver|payer|commander|m inscrire)\b", text):
+    if re.search(r"\b(?:(?:je veux|je voudrais|j aimerais|je souhaite|pret a|prete a|comment|je peux|ou puis je) (?:acheter|reserver|payer|commander|m inscrire|regler|souscrire)|je prends|envoyez moi le lien de paiement|je confirme mon achat|je suis partant)\b", text):
         data["intention"] = "Achat"
     elif re.search(r"\b(prix|tarifs?|devis|combien)\b", text):
         data["intention"] = "Tarif"

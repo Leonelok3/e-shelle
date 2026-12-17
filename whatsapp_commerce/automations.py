@@ -137,7 +137,7 @@ def _sales_follow_up_parameters(contact, template):
     return values[:variable_count]
 
 
-def schedule_sales_follow_ups(contact):
+def schedule_sales_follow_ups(contact, *, draft=None):
     """Queue J+1/J+3/J+7 only for opted-in contacts and approved STOP templates."""
     if not getattr(settings, "WHATSAPP_BUSINESS_AUTOMATIONS_ENABLED", False):
         return 0
@@ -181,6 +181,14 @@ def schedule_sales_follow_ups(contact):
             or connection.status != BusinessWhatsAppConnection.Status.ACTIVE
         ):
             return 0
+        if contact.agent_paused or contact.pipeline_status in ("won", "lost") or contact.business_id != connection.business_id:
+            return 0
+        if draft is not None:
+            from .commercial import opportunities
+            if not opportunities(contact.business).filter(pk=draft.pk, contact=contact, connection=connection).exists():
+                return 0
+            if ScheduledBusinessWhatsAppMessage.objects.filter(workflow_order=draft, workflow_action="recover").exists():
+                return 0
         if ScheduledBusinessWhatsAppMessage.objects.filter(
             contact=contact, workflow__isnull=True,
             status__in=(
@@ -225,6 +233,7 @@ def schedule_sales_follow_ups(contact):
                 template_language=language,
                 body_parameters=parameters,
                 scheduled_for=now + timedelta(days=day),
+                workflow_order=draft, workflow_action="recover" if draft else "",
             )
             BusinessWhatsAppAudit.objects.create(
                 connection=connection,
@@ -400,6 +409,18 @@ def send_scheduled_template_message(message_id):
             raise MetaOnboardingError("Le consentement marketing n’est plus actif.")
         if contact.business_id != connection.business_id or scheduled.connection_id != connection.pk:
             raise MetaOnboardingError("Le contact et le WABA planifié ne correspondent plus.")
+        if not scheduled.workflow_id and (contact.agent_paused or contact.pipeline_status in ("won", "lost")):
+            raise ObsoleteWorkflow("Suivi commercial interrompu ou terminé.")
+        if not scheduled.workflow_id and scheduled.workflow_action == "recover":
+            from .models import WhatsAppDraftOrder, AgentWorkspace
+            roles = AgentWorkspace.objects.filter(business=business).values_list("roles", flat=True).first()
+            if (not configured_follow_up or not roles or "marketing" not in roles
+                    or not WhatsAppDraftOrder.objects.filter(
+                        pk=scheduled.workflow_order_id, business=business, contact=contact, connection=connection,
+                        catalog_item__business=business, catalog_item__is_active=True,
+                        status="awaiting_confirmation", follow_up_closed_at=None,
+                    ).exists()):
+                raise ObsoleteWorkflow("La commande ou la relance n’est plus disponible.")
         replied_after_schedule = (
             contact.last_inbound_at and contact.last_inbound_at > scheduled.created_at
         ) or BusinessWhatsAppMessage.objects.filter(

@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+<li><a href="{% url 'admin:chariow_generate' %}" class="addlink">Générer un lot TXT</a></li>
+<li><a href="{% url 'admin:business_providerplan_changelist' %}">Liens d’achat</a></li>
+{% endblock %}
+{% block search %}
+<div style="display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0">
+<strong>{{ license_totals.unused }} clés non activées</strong>
+<strong>{{ license_totals.pending }} activations à vérifier</strong>
+<strong>{{ license_totals.checked|default:0|floatformat:"0g" }} FCFA bruts vérifiés ce mois-ci</strong></div><p>Recherche par lot, fiche, référence de vente ou 8 derniers caractères de la clé. Une clé non activée peut déjà avoir été vendue.</p>{{ block.super }}{% endblock %}

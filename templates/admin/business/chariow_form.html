@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:760px">
+{% if row %}<h2>{{ row.business }} · {{ row.plan }} · {{ row.days }} jours</h2>
+<p>Clé finissant par {{ row.suffix }} · {{ row.price }} FCFA · Activation le {{ row.redeemed_at }}</p>
+{% else %}
+<ol><li>Génère un lot distinct par formule. Le fichier TXT se télécharge une seule fois.</li>
+<li>Dans Chariow, crée un produit Licences à paiement unique. Choisis Stock de clés et importe le TXT, une clé par ligne. Limite chaque clé à une activation.</li>
+<li>Ajoute <strong>https://e-shelle.com/business/chariow/</strong> dans les consignes après achat. Colle le lien du produit dans la formule E-Shelle correspondante.</li>
+<li>Après activation, compare la clé et le paiement dans Chariow avant de valider la vente ici. Un remboursement doit être traité sur les deux plateformes.</li></ol>
+{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="button default" type="submit">{% if row %}Confirmer la vente{% else %}Générer et télécharger le TXT{% endif %}</button></form>
+<p><a href="{% url 'admin:business_chariowlicense_changelist' %}">Retour aux licences</a></p></div>
+{% endblock %}

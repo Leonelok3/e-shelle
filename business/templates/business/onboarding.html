@@ -22,6 +22,11 @@
     <form class="onboarding-form" method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {% if demo_ref %}<input type="hidden" name="demo_ref" value="{{ demo_ref }}">{% endif %}
+      {% if request.GET.setup == "chariow" or request.POST.setup == "chariow" %}
+      <input type="hidden" name="setup" value="chariow"><p>Après la création, active ta clé Chariow sur cette fiche.</p>
+      {% elif not plan %}
+      <label style="display:block;padding:1rem;background:#12382f;color:#fff;border-radius:12px"><input type="checkbox" name="setup" value="guided" checked style="width:auto"> Continuer avec le guide de démarrage<br><small>Fiche → première offre → WhatsApp → test de l’agent → suivi des ventes</small></label>
+      {% endif %}
       <input type="hidden" name="plan" value="{{ plan.code|default:'free' }}">
 
       <div class="onboarding-form-heading">

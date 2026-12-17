@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from . import chariow
 from . import growth
 from . import pilotage
 from . import public_directory
@@ -99,6 +100,8 @@ urlpatterns = [
     path("catalogue/<int:business_id>/item/<int:item_id>/generer-description/", views.catalog_item_generate_description, name="catalog_item_generate_description"),
     path("catalogue/<int:business_id>/item/<int:item_id>/valider-description/", views.publish_catalogue_seo_draft, name="catalogue_seo_publish"),
     path("catalogue/item/<int:item_id>/vue/", views.track_item_view, name="track_item_view"),
+    path("chariow/recu/<int:pk>/", chariow.receipt, name="chariow_receipt"),
+    path("chariow/", chariow.portal, name="chariow"),
     path("activer-code/", views.redeem_activation_code, name="redeem_activation_code"),
     path("avis/<int:business_id>/nouveau/", views.submit_review, name="submit_review"),
     path("avis/<int:business_id>/<int:review_id>/action/", views.review_action, name="review_action"),

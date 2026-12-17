@@ -256,6 +256,11 @@ def trained_reply(business, connection, body, *, contact=None, message_id=None, 
             elif not PERSONAL_DATA.search(line):
                 previous.update(extract(normalize(line), special))
     if roles:
+        if "sales" in roles and not special:
+            from .commercial import recommend
+            suggestion = recommend(business, connection, text)
+            if suggestion:
+                return suggestion
         response = role_reply(roles, text, special, previous)
         if response:
             return response

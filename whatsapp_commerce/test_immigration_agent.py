@@ -134,6 +134,9 @@ class ImmigrationWhatsAppTests(TestCase):
         self.assertIn("Lebenslauf", menu)
         _, info = self.reply("Combien coûte le TCF ?")
         self.assertIn("DEVIS TCF", info)
+        self.assertIn("Aucun paiement", trained_reply(
+            self.business, self.connection, "Je voudrais un devis pour le TCF", history=[]))
+        self.assertFalse(ServiceInquiry.objects.exists())
         _, response = self.reply("DEVIS TCF")
         self.assertIn("Aucun paiement", response)
         inquiry = ServiceInquiry.objects.get()

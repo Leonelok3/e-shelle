@@ -7,6 +7,7 @@
 #pilot section,#pilot header{background:#122821;border:1px solid #32584b;padding:clamp(16px,3vw,28px);border-radius:18px;margin:16px 0;scroll-margin-top:100px}
 #pilot header{background:linear-gradient(115deg,#133d33,#142a28)}#pilot .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:16px 0}
 #pilot .tile{background:#0c1f1b;border-radius:12px;padding:15px;border:1px solid #30564b}#pilot label{display:block;cursor:pointer}#pilot input[type=checkbox]{accent-color:#87efba;width:18px;height:18px;vertical-align:middle}#pilot button,#pilot .cta{display:inline-block;background:#94f0bc;color:#09271e;border:0;font-weight:700;border-radius:9px;padding:10px 16px;cursor:pointer;text-decoration:none;margin:6px 0}#pilot button.quiet{background:transparent;color:#efcfa4;border:1px solid #79664e}#pilot input[type=number]{background:#091d18;color:white;border:1px solid #72978b;padding:10px;border-radius:8px;width:130px}#pilot progress{width:100%;accent-color:#89edbc}#pilot .line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}#pilot .lead{border-top:1px solid #32584b;padding:16px 0}#pilot .hot{color:#ffd38f}#pilot strong{color:#a1f0cb}
+#pilot select,#pilot input[type=date]{background:#0c1f1b;border:1px solid #578573;color:#f3fff6;border-radius:9px;padding:9px;max-width:100%;color-scheme:dark}
 </style>{% endblock %}
 {% block content %}
 <main id="pilot">
@@ -14,7 +15,7 @@
 <a href="{% url 'whatsapp_commerce:agent_center' business.pk %}">← Mes agents</a>
 <header><small>{{ business.name }} · {{ business.get_module_display }}</small>
 <h1>Piloter mes agents</h1>
-<div class="line"><a class="cta" href="{{ training }}#simulate">Simuler une conversation</a><a href="#roles">Mon équipe</a><a href="#prospects">Prospects</a><a href="#credits">{{ business.ai_credits }} crédits IA</a></div>
+<div class="line"><a class="cta" href="{{ training }}#simulate">Simuler une conversation</a><a href="#roles">Mon équipe</a><a href="#prospects">Prospects</a><a href="#crm">CRM et ventes</a><a href="#credits">{{ business.ai_credits }} crédits IA</a></div>
 </header>
 <section><div class="line"><h2>Mise en route</h2><strong>{{ done }} / {{ steps|length }} étapes</strong></div>
 <progress aria-label="Avancement de la mise en route" value="{{ done }}" max="{{ steps|length }}"></progress>
@@ -52,6 +53,7 @@
 {% if not business.ai_credits %}<p class="hot">Solde IA épuisé. Les réponses enregistrées restent disponibles. <a href="#credits">Voir les options de recharge</a></p>{% endif %}
 {% if eligible %}<div class="line"><a href="{{ dashboard }}#whatsapp-inbox">Conversations</a><a href="{% url 'whatsapp_commerce:quotes' business.pk %}">Devis</a><a href="{% url 'whatsapp_commerce:business_workflows' business.pk %}">Automatisations</a><a href="{% url 'whatsapp_commerce:business_campaigns' business.pk %}">Campagnes</a><a href="{% url 'whatsapp_commerce:order_operations' business.pk %}">Toutes les commandes</a></div>{% endif %}</section>
 <section id="roles"><h2>Mon équipe WhatsApp</h2>
+{% if not config.roles %}<form method="post">{% csrf_token %}<p>Commence avec l’accueil, la vente et le service client. Le guide ajoute le secrétariat ou la formation selon ton activité. La mémoire et les campagnes restent facultatives.</p><button name="action" value="starter">Préparer mon équipe →</button></form>{% endif %}
 <p>Les rôles se complètent sur le même numéro. Ils ajoutent des réponses et des outils. Les règles d’envoi, les demandes de conseiller et les réservations existantes restent prioritaires.</p>
 <form method="post">{% csrf_token %}<div class="tiles">
 {% for key,name,detail,url in roles %}<div class="tile"><label><input type="checkbox" name="roles" value="{{ key }}" {% if key in config.roles %}checked{% endif %}> <b>{{ name }}</b><small>{{ detail }}</small></label>{% if key in config.roles %}<a href="{{ url }}">Ouvrir →</a>{% endif %}</div>{% endfor %}
@@ -61,6 +63,7 @@
 {% else %}<p>La mémoire commerciale nécessite une formule Business ou Premium active.</p>{% endif %}
 <button name="action" value="roles">Enregistrer mon équipe</button></form>
 <div class="line"><a href="{{ training }}#teach">Enseigner une réponse</a><a href="{{ training }}#simulate">Simuler sans envoi</a><a href="{{ test_link }}">Tester et activer sur WhatsApp →</a></div></section>
+{% if crm %}{% include "whatsapp_commerce/commercial.html" %}{% else %}<section id="crm"><h2>Suivi commercial</h2><a href="{% url 'business:chariow' %}?business={{ business.pk }}">Activer mon code Business ou Premium</a> · <a href="{{ renew }}">Voir les formules</a></section>{% endif %}
 <section id="prospects"><div class="line"><h2>Prospects à suivre</h2>{% if eligible %}<a href="{% url 'whatsapp_commerce:today' business.pk %}">Agenda du jour →</a>{% else %}<a href="#credits">Voir les formules compatibles →</a>{% endif %}</div>
 <small>30 fiches maximum, par priorité puis par date. Une intention d’achat ou une demande de tarif avec budget ou délai court passe en priorité.</small>
 {% for lead in leads %}<div class="lead"><div class="line"><b>{{ lead.contact }} · {{ lead.updated_at|date:"d/m/Y" }}</b>{% if lead.priority %}<b class="hot">Prioritaire</b>{% endif %}<a href="{{ dashboard }}?contact={{ lead.contact_id }}#conversation">Ouvrir la conversation</a></div>
@@ -74,11 +77,12 @@
 {% if "director" in config.roles %}<p>Priorité commerciale · {% if stats.missing %}Complète les réponses aux {{ stats.missing }} demandes sans réponse.{% elif leads %}Reprends les projets prioritaires avant une nouvelle campagne.{% else %}Teste une demande de tarif et une objection client.{% endif %}</p>{% endif %}
 <div class="line"><a href="{{ training }}#results">Analyser les réponses</a><a href="{% if eligible %}{% url 'whatsapp_commerce:order_operations' business.pk %}{% else %}#credits{% endif %}">Commandes et paiements →</a></div><small>Paiement en ligne {% if checkout %}activé{% else %}non activé{% endif %}</small></section>
 <section id="credits"><h2>Abonnement et crédits IA</h2>
+<a class="cta" href="{% url 'business:chariow' %}?business={{ business.pk }}">Activer ou renouveler avec Chariow →</a>
 <p>{{ business.get_plan_display }} · {{ business.ai_credits }} crédits disponibles {% if business.subscription_expires_at %}· Échéance {{ business.subscription_expires_at|date:"d/m/Y" }}{% endif %}</p>
 {% if expiring %}<b class="hot">Vérifie le renouvellement de ton abonnement.</b>{% endif %}
 <div class="tiles">{% for label,n in usage.items %}<div class="tile">{{ label }} <strong>{{ n }}</strong></div>{% endfor %}</div>
 <small>Crédits nets du mois depuis le début du suivi. Chaque opération IA facturée utilise un crédit. Une transcription et une réponse vocale sont deux opérations distinctes.</small>
-{% for plan in plans %}<p>{{ plan.name }} · {{ plan.monthly_price_xaf }} XAF par mois · {{ plan.included_ai_credits }} crédits inclus</p>{% endfor %}
+{% for plan in plans %}<p>{{ plan.name }} · {{ plan.monthly_price_xaf }} XAF pour {{ plan.duration_days }} jours · {{ plan.included_ai_credits }} crédits inclus</p>{% endfor %}
 <a href="{{ renew }}">Voir les offres et renouveler →</a>
 {% if pending %}<p>Demande en cours pour {{ pending.quantity }} crédits.</p>{% elif eligible %}<form method="post">{% csrf_token %}<label>Crédits souhaités <input name="quantity" type="number" min="1" max="999999" required></label><button name="action" value="recharge">Demander une recharge</button><small>Demande sans débit. L’équipe confirme le tarif et vérifie le paiement avant de créditer le compte.</small></form>{% endif %}
 </section></main>{% endblock %}

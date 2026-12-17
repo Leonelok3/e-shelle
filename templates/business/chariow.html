@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Abonnements et codes Chariow · E-Shelle{% endblock %}
+{% block content %}
+<main id="license">
+<style>
+#license{max-width:960px;margin:32px auto;padding:14px 18px 60px;color:#effaf5;line-height:1.55}
+#license h1{font-size:clamp(1.9rem,4vw,3rem);line-height:1.1;margin:.5em 0}
+#license h2{font-size:1.3rem;margin:0 0 .8rem}
+#license .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#license article,#license section{padding:clamp(18px,4vw,30px);border:1px solid #305649;border-radius:18px;background:#102721;margin:16px 0}
+#license section{background:linear-gradient(120deg,#163630,#101e30)}
+#license a,#license strong{color:#9ef2c7}
+#license .buy,#license button{display:inline-flex;background:#96efbf;color:#08271e;border:none;border-radius:10px;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer;margin:12px 0;text-decoration:none}
+#license input:not([type=checkbox]),#license select{box-sizing:border-box;display:block;width:100%;padding:13px;border:1px solid #517962;border-radius:10px;background:#081b17;color:white;font:inherit;margin:.45rem 0 1rem}
+#license [role=alert]{color:#ffd191}
+</style>
+<a href="{% url 'dashboard:index' %}?espace=prestataire&amp;vue=fiches">← Mes fiches</a>
+<h1>Activer ou renouveler mon abonnement</h1>
+<p>Une clé active une seule fiche. La durée commence à l’activation ou prolonge ta formule en cours. Aucun prélèvement automatique.</p>
+{% if plans %}<div class="plans">{% for plan in plans %}
+<article><h2>{{ plan.display_name }}</h2><strong>{{ plan.monthly_price_xaf }} FCFA · {{ plan.duration_days }} jours</strong>
+<p>{{ plan.included_ai_credits }} crédits IA inclus</p>
+<a class="buy" href="{{ plan.chariow_url }}" target="_blank" rel="noopener noreferrer">Acheter sur Chariow ↗</a></article>
+{% endfor %}</div>{% endif %}
+<section id="activation"><h2>J’ai reçu mon code Chariow</h2>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if profiles %}
+<form method="post">{% csrf_token %}
+<label>Fiche à activer<select name="business" required><option value="">Choisir une fiche</option>
+{% for profile in profiles %}<option value="{{ profile.pk }}" {% if profile == current %}selected{% endif %}>{{ profile.name }} · {{ profile.city }} · n° {{ profile.pk }}{% if profile.subscription_active %} · {{ profile.get_plan_display }} jusqu’au {{ profile.subscription_expires_at|date:"d/m/Y" }}{% endif %}</option>{% endfor %}</select></label>
+<label>Code reçu après paiement<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="ESH-C-…" required></label>
+<label><input type="checkbox" name="confirm" value="yes" required> Je confirme la fiche choisie. La clé ne pourra plus être transférée.</label>
+<div><button type="submit">Activer mon abonnement →</button></div></form>
+{% else %}<p>Crée d’abord ta fiche, puis reviens ici avec ton code.</p>{% endif %}
+<a href="{% url 'business:onboarding' %}?setup=chariow{% if new_plan %}&amp;plan={{ new_plan|urlencode }}{% endif %}">Créer une fiche pour mon code</a>
+</section>
+{% if history %}<h2>Mes activations</h2>{% for row in history %}
+<article><strong>{{ row.business.name }} · {{ row.plan.name }}</strong>
+<p>Clé …{{ row.suffix }} · {{ row.days }} jours · {{ row.credits }} crédits IA<br>Activation le {{ row.redeemed_at|date:"d/m/Y" }} · Échéance au {{ row.valid_until|date:"d/m/Y" }}</p>
+<a href="{% url 'whatsapp_commerce:workspace' row.business.pk %}">Piloter mes agents →</a>
+{% if row.checked_at %} · <a href="{% url 'business:chariow_receipt' row.pk %}">Imprimer mon reçu</a>{% else %}<p>Abonnement activé. Le reçu E-Shelle sera disponible après vérification de la vente.</p>{% endif %}</article>
+{% endfor %}{% endif %}
+</main>{% endblock %}

@@ -735,8 +735,25 @@ class BusinessReview(models.Model):
         return f"{self.rating}/5 - {self.author_name} ({self.business.name})"
 
 
+def validate_chariow_link(value):
+    from django.core.exceptions import ValidationError
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        host, port = parsed.hostname or "", parsed.port
+    except ValueError as exc:
+        raise ValidationError("Lien Chariow incorrect.") from exc
+    if (parsed.scheme != "https" or parsed.username is not None or parsed.password is not None
+            or port not in (None, 443) or "\\" in value
+            or not any(host == d or host.endswith("." + d) for d in ("chariow.com", "mychariow.com", "mychariow.store"))):
+        raise ValidationError("Utilise le lien HTTPS officiel du produit sur Chariow.")
+
+
 class ProviderPlan(models.Model):
     """Offres commerciales vendues aux prestataires."""
+
+    chariow_url = models.URLField("Lien d’achat Chariow", blank=True, max_length=500,
+                                  validators=[validate_chariow_link],
+                                  help_text="Laisser vide pour masquer l’achat. Utiliser le produit correspondant à cette durée et à ce prix.")
 
     code = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=120)
@@ -1921,3 +1938,33 @@ class FacebookShareLog(models.Model):
 
 
 from .hospitality_models import HospitalityProfile, StayCalendarBlock, StayDeposit, StayRequest, StayUnit  # noqa: E402,F401
+
+
+class ChariowLicense(models.Model):
+    fingerprint = models.CharField(max_length=64, unique=True, editable=False)
+    suffix = models.CharField(max_length=8)
+    batch = models.UUIDField(db_index=True)
+    plan = models.ForeignKey(ProviderPlan, on_delete=models.PROTECT)
+    level = models.CharField(max_length=24)
+    days = models.PositiveIntegerField()
+    credits = models.PositiveIntegerField()
+    boost = models.PositiveIntegerField()
+    price = models.PositiveIntegerField()
+    issuer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked = models.BooleanField(default=False)
+    business = models.ForeignKey(BusinessProfile, null=True, on_delete=models.SET_NULL)
+    redeemed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    redeemed_at = models.DateTimeField(null=True, db_index=True)
+    valid_until = models.DateTimeField(null=True)
+    sale_reference = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    checked_at = models.DateTimeField(null=True)
+
+    class Meta:
+        verbose_name = "Licence Chariow"
+        verbose_name_plural = "Licences Chariow"
+        ordering = ("-pk",)
+
+    def __str__(self):
+        return f"{self.plan.name} · …{self.suffix}"

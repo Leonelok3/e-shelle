@@ -27,6 +27,80 @@ class WorkspaceTests(TestCase):
         with patch("whatsapp_commerce.training_engine.is_immigration_inbox", return_value=True):
             return trained_reply(self.business, self.connection, body, contact=self.contact, job=Mock(), history=[])
 
+    def test_quick_team_preserves_custom_roles(self):
+        self.client.post(self.url, {"action": "starter"})
+        team = AgentWorkspace.objects.get(business=self.business)
+        self.assertIn("sales", team.roles)
+        self.assertNotIn("marketing", team.roles)
+        self.assertFalse(team.memory)
+        self.client.post(self.url, {"action": "roles", "roles": ["coach"]})
+        self.client.post(self.url, {"action": "starter"})
+        team.refresh_from_db()
+        self.assertEqual(team.roles, ["coach"])
+
+    def test_draft_recovery_closes_before_send(self):
+        from .models import ScheduledBusinessWhatsAppMessage as Scheduled, WhatsAppDraftOrder as Draft
+        from .automations import send_scheduled_template_message
+        from business.models import BusinessCatalogItem
+        self.enable()
+        item = BusinessCatalogItem.objects.create(business=self.business, title="Cours", price_label="5000 XAF")
+        draft = Draft.objects.create(business=self.business, contact=self.contact, connection=self.connection,
+            catalog_item=item, unit_price=5000, total_price=5000, status="awaiting_confirmation")
+        Draft.objects.filter(pk=draft.pk).update(created_at=timezone.now()-timedelta(hours=2))
+        data = {"action": "recover", "contact": self.contact.pk, "confirm": "yes"}
+        self.assertEqual(self.client.post(self.url, data).status_code, 400)
+        self.contact.consent_marketing = True
+        self.contact.save()
+        self.connection.automations_enabled = True
+        self.connection.set_access_token("demo-token")
+        self.connection.save()
+        template = {"name": "suivi", "language": "fr", "status": "APPROVED", "category": "MARKETING",
+                    "components": [{"type": "BODY", "text": "Bonjour"}, {"type": "BUTTONS",
+                        "buttons": [{"type": "QUICK_REPLY", "text": "STOP"}]}]}
+        with self.settings(WHATSAPP_BUSINESS_AUTOMATIONS_ENABLED=True,
+                           WHATSAPP_COMMERCE_FOLLOW_UP_TEMPLATES={"j1": {"name": "suivi", "language": "fr"}}), patch(
+                "whatsapp_commerce.automations.get_approved_template_catalog", return_value=[template]):
+            self.assertEqual(self.client.get(self.url, {"stage": "draft"}).context["crm"]["drafts"], 1)
+            self.client.post(self.url, data)
+            self.client.post(self.url, data)
+            queued = Scheduled.objects.get(workflow_order=draft)
+            Draft.objects.filter(pk=draft.pk).update(status="cancelled")
+            Scheduled.objects.filter(pk=queued.pk).update(scheduled_for=timezone.now()-timedelta(minutes=1))
+            with patch("whatsapp_commerce.automations._find_approved_template", return_value=template), patch(
+                    "whatsapp_commerce.automations._request_meta") as send:
+                self.assertFalse(send_scheduled_template_message(queued.pk))
+                send.assert_not_called()
+            queued.refresh_from_db()
+            self.assertEqual(queued.status, "cancelled")
+
+    def test_crm_tracking(self):
+        self.enable()
+        data = {"action": "track", "contact": self.contact.pk, "stage": "qualified",
+                "due": timezone.localdate().isoformat()}
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        crm = self.client.get(self.url, {"stage": "due"}).context["crm"]
+        self.assertEqual(crm["due"], 1)
+        self.assertEqual(crm["page"][0], self.contact)
+        self.assertEqual(self.client.post(self.url, {**data, "stage": "bad"}).status_code, 400)
+        self.client.post(self.url, {**data, "stage": "won"})
+        self.contact.refresh_from_db()
+        self.assertIsNone(self.contact.next_follow_up_at)
+        self.assertEqual(self.client.post(self.url, {**data, "contact": "99999999"}).status_code, 404)
+
+    def test_budget_recommendation(self):
+        from .commercial import recommend
+        from business.models import BusinessCatalogItem
+        self.activation.answer_catalog = True
+        self.activation.save()
+        for name, price, stock in [("Court", 3000, 3), ("Long", 7000, 1), ("Complet", 4000, 0)]:
+            item = BusinessCatalogItem.objects.create(business=self.business, title=name,
+                price_label=f"{price} FCFA", stock_quantity=stock)
+            self.connection.agent_catalog_items.add(item)
+        text = recommend(self.business, self.connection, "mon budget est de 5000 fcfa")
+        self.assertIn("Court", text)
+        self.assertNotIn("Long", text)
+        self.assertNotIn("Complet", text)
+
     def test_dashboard_and_privacy(self):
         self.assertContains(self.client.get(self.url), "Piloter mes agents")
         self.reply("Je veux préparer le TCF")
@@ -156,6 +230,7 @@ class WorkspaceTests(TestCase):
         payment.statut, payment.methode = "succes", "manuel"
         payment.save()
         self.assertEqual((count("review"), count("verified")), (0, 1))
+        self.assertEqual(self.client.get(self.url).context["crm"]["totals"]["month"], 4000)
         order.refresh_from_db()
         order.boutique_order.statut = "remboursee"
         order.boutique_order.save()

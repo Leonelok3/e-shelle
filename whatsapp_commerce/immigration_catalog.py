@@ -70,6 +70,7 @@ def storefront(connection, text, job=None):
     menu = text in {"catalogue", "catalog", "services", "vos services", "vos offres", "tarifs", "devis", "prestations", "nos services"}
     direct = re.fullmatch(r"(?:service|offre|devis) ([a-z]+)", text)
     pricing = re.search(r"\b(?:devis|prix|tarifs?|combien|cout|coute|prestations?|services?)\b", text)
+    request_quote = re.search(r"\b(?:je souhaite|je veux|j aimerais|je voudrais|puis je avoir|envoyez moi|faites moi|demander) (?:recevoir |avoir |obtenir )?(?:un |le )?devis\b", text)
     if not (menu or direct or pricing) or re.search(r"\b(?:pas|aucun|sans|refuse|annulation|remboursement)\b", text):
         return
     if re.search(r"\b(?:visa|gouvernement|frais officiels|inscription a l examen|centre d examen|passeport|admissibilite)\b", text):
@@ -96,7 +97,7 @@ def storefront(connection, text, job=None):
     if not item:
         return
     question, key = SERVICES[code][3:5]
-    if text == "devis "+code.lower():
+    if text == "devis "+code.lower() or request_quote:
         if job is not None:
             ServiceInquiry.objects.get_or_create(job=job, defaults={"item": item})
             job.resolution = "quote_request"

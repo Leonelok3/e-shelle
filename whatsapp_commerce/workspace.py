@@ -1,4 +1,7 @@
-from datetime import timedelta
+from datetime import date, timedelta
+
+from .commercial import overview, opportunities
+from .models import BusinessWhatsAppContact as Contact
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -60,6 +63,45 @@ def center(request, business_id):
         contact__pipeline_status__in=["won", "lost"]).select_related("contact")
     if request.method == "POST":
         action = request.POST.get("action")
+        if action in ("track", "recover") and eligible:
+            ref = request.POST.get("contact", "")
+            if not ref.isascii() or not ref.isdigit() or len(ref) > 18:
+                return HttpResponseBadRequest("Contact incorrect.")
+            contacts = Contact.objects.filter(business=business, opted_out_at=None)
+            contact = get_object_or_404(contacts, pk=ref)
+            if action == "track":
+                stage = request.POST.get("stage")
+                raw = request.POST.get("due")
+                try:
+                    due = date.fromisoformat(raw) if raw else None
+                except ValueError:
+                    return HttpResponseBadRequest("Date incorrecte.")
+                if stage not in Contact.PipelineStatus.values:
+                    return HttpResponseBadRequest("Étape incorrecte.")
+                contacts.filter(pk=contact.pk).update(
+                    pipeline_status=stage, next_follow_up_at=None if stage in ("won", "lost") else due)
+                messages.success(request, "Suivi enregistré.")
+            else:
+                if ("marketing" not in config.roles or request.POST.get("confirm") != "yes"
+                        or not _has_marketing_consent(contact)):
+                    return HttpResponseBadRequest("Accord et confirmation nécessaires.")
+                draft = get_object_or_404(opportunities(business), contact=contact)
+                n = schedule_sales_follow_ups(contact, draft=draft)
+                messages.info(request, f"{n} relance(s) programmée(s)." if n else
+                              "Aucun nouvel envoi prévu. Vérifie les modèles Meta, les accords et les relances existantes.")
+            return redirect(reverse("whatsapp_commerce:workspace", args=[business.pk])+"#crm")
+        if action == "starter":
+            with transaction.atomic():
+                team, _ = AgentWorkspace.objects.select_for_update().get_or_create(business=business)
+                if not team.roles:
+                    team.roles = ["welcome", "sales", "support"]
+                    if business.module in ("services", "edu", "formation", "resto"):
+                        team.roles.append("agenda")
+                    if business.module in ("edu", "formation"):
+                        team.roles.append("coach")
+                    team.save(update_fields=["roles"])
+                    messages.success(request, "Équipe prête à personnaliser. Les envois restent sous ton contrôle.")
+            return redirect(reverse("whatsapp_commerce:workspace", args=[business.pk])+"#roles")
         if action == "roles":
             roles = [key for key in ROLES if key in request.POST.getlist("roles")]
             memory = eligible and "memory" in request.POST
@@ -148,6 +190,7 @@ def center(request, business_id):
     pending_quotes = ServiceInquiry.pending_for(business).count() if storefront else 0
     roles = [(key, name, detail, url(route)+anchor) for key, (name, detail, route, anchor) in ROLES.items()]
     return render(request, "whatsapp_commerce/workspace.html", {
+        "crm": overview(request, business, orders) if eligible else None,
         "business": business, "config": config, "eligible": eligible, "roles": roles, "leads": leads,
         "storefront": storefront, "store_number": number, "pending_quotes": pending_quotes,
         "steps": steps, "done": sum(bool(step[1]) for step in steps), "stats": stats, "training": training,

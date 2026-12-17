@@ -2484,6 +2484,10 @@ def onboarding(request):
                 if request.LANGUAGE_CODE == "en"
                 else "Ta fiche est créée. Tu peux maintenant ajouter ta première offre.",
             )
+            if request.POST.get("setup") == "chariow":
+                return redirect(reverse("business:chariow", query={"business": business.pk}))
+            if request.POST.get("setup") == "guided" and not plan:
+                return redirect("whatsapp_commerce:workspace", business.pk)
             if not plan:
                 if business.module in SECTOR_BY_MODULE:
                     return redirect(inventory_url(business, add=True))
@@ -3157,13 +3161,15 @@ def track_item_view(request, item_id):
 @require_POST
 def redeem_activation_code(request):
     """Le client entre le code recu par WhatsApp pour activer sa fiche business."""
-    referer = request.META.get("HTTP_REFERER") or reverse("business:dashboard")
+    referer = reverse("business:dashboard")
     code_value = request.POST.get("code", "").strip().upper()
 
     if not code_value:
         messages.error(request, "Please enter an activation code." if request.LANGUAGE_CODE == "en" else "Merci de saisir un code d'activation.")
         return redirect(referer)
 
+    if code_value.startswith("ESH-C-"):
+        return redirect("business:chariow")
     code_obj = BusinessActivationCode.objects.filter(code=code_value).select_related("business", "plan").first()
     if not code_obj:
         messages.error(request, "Activation code not found. Check it and try again." if request.LANGUAGE_CODE == "en" else "Code d'activation introuvable. Verifiez et reessayez.")

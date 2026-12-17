@@ -247,6 +247,7 @@ apply_release_migration whatsapp_commerce 0034_agent_insights
 apply_release_migration whatsapp_commerce 0035_sales_workspace
 apply_release_migration whatsapp_commerce 0036_service_inquiry
 apply_release_migration accounts 0021_account_security
+apply_release_migration business 0053_chariow
 for asset in "${publish_assets[@]}"; do
     install -D -m 0644 -o "$app_user" -- "static/$asset" "$static_root/$asset"
 done

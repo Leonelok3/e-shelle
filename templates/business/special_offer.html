@@ -9,6 +9,8 @@
     <div class="glass-card" style="padding:2rem">
       <div class="section-label">Meta Tech Provider certifié</div>
       <h1 class="section-title" style="margin:.5rem 0 1rem">{% if renewing %}Renouveler votre abonnement Business{% else %}Choisissez votre abonnement Business{% endif %}</h1>
+      <p style="margin:1rem 0"><a class="btn btn-outline" href="{% url 'business:chariow' %}?business={{ business.pk }}">Activer un code Chariow</a></p>
+      {% for offer in plans %}{% if offer.chariow_url %}<p><a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="{{ offer.chariow_url }}">Chariow · {{ offer.name }} · {{ offer.monthly_price_xaf }} FCFA · {{ offer.duration_days }} jours ↗</a></p>{% endif %}{% endfor %}
       <p class="section-subtitle">
         Choisissez une formule pour <strong>{{ business.name }}</strong>. CamPay vérifie le paiement
         ou E-Shelle le confirme manuellement avant l’activation de votre abonnement. La connexion
