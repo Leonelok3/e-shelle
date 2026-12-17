@@ -2322,6 +2322,8 @@ def render_partner_workspace(request, workspace):
 
     commissions = Commission.objects.filter(affiliate=profile)
     commission_sums = commissions.filter(status__in=["PENDING", "PAID"]).order_by().values("currency", "status").annotate(total=Sum("amount"))
+    from .international import partner_overview
+    international = partner_overview(request, profile, businesses, commissions)
     recent_referrals = referrals.order_by("-created_at")[:8]
     referrals_count = referrals.count()
     conversion_rate = round((paid_merchants / max(referrals_count, 1)) * 100, 1)
@@ -2363,6 +2365,7 @@ def render_partner_workspace(request, workspace):
         "account": account,
         "profile": profile,
         "referral_link": referral_link,
+        "international": international,
         "whatsapp_share_url": whatsapp_share_url,
         "referrals_count": referrals_count,
         "converted_businesses": converted_businesses,

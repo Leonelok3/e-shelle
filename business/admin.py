@@ -221,9 +221,28 @@ class BusinessReviewAdmin(admin.ModelAdmin):
 from . import chariow_admin
 
 
+class ProviderPlanForm(forms.ModelForm):
+    class Meta:
+        model = ProviderPlan
+        fields = "__all__"
+
+    def clean_chariow_product_id(self):
+        import re
+        from django.conf import settings
+        value = self.cleaned_data["chariow_product_id"]
+        if value and not settings.CHARIOW_API_KEY:
+            raise forms.ValidationError("Configure la clé API Chariow sur le serveur avant ce réglage. Laisse ce champ vide pour la validation manuelle.")
+        if value and not re.fullmatch(r"prd_[A-Za-z0-9_-]{1,96}", value):
+            raise forms.ValidationError("Utilise l’identifiant produit Chariow commençant par prd_.")
+        if value and ProviderPlan.objects.exclude(pk=self.instance.pk).filter(chariow_product_id=value).exists():
+            raise forms.ValidationError("Produit déjà affecté à une autre formule.")
+        return value
+
+
 @admin.register(ProviderPlan)
 class ProviderPlanAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "chariow_url", "plan_level", "monthly_price_xaf", "duration_days", "included_boost_days", "included_ai_credits", "is_active")
+    form = ProviderPlanForm
+    list_display = ("name", "code", "chariow_url", "chariow_product_id", "plan_level", "monthly_price_xaf", "duration_days", "included_boost_days", "included_ai_credits", "is_active")
     list_filter = ("plan_level", "is_active")
     search_fields = ("name", "code")
     list_editable = ("is_active",)

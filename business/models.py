@@ -751,6 +751,10 @@ def validate_chariow_link(value):
 class ProviderPlan(models.Model):
     """Offres commerciales vendues aux prestataires."""
 
+    chariow_product_id = models.CharField(
+        "Identifiant produit Chariow pour le contrôle automatique", max_length=100, blank=True,
+        help_text="Facultatif. Renseigner uniquement après configuration de la clé API sur le serveur. Exige alors une référence de vente à l’activation.",
+    )
     chariow_url = models.URLField("Lien d’achat Chariow", blank=True, max_length=500,
                                   validators=[validate_chariow_link],
                                   help_text="Laisser vide pour masquer l’achat. Utiliser le produit correspondant à cette durée et à ce prix.")

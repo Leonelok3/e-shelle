@@ -1,0 +1,12 @@
+# Premier achat Chariow
+
+1. Sur /admin/business/chariowlicense/generer/, choisir Business et une seule clé pour le pilote. Le fichier TXT est le seul exemplaire en clair. Ne pas le partager dans une conversation.
+2. Dans Chariow, choisir Produits, Ajouter un produit, Licences, paiement unique, Stock de clés. Importer le TXT une seule fois et limiter la clé à une activation. Utiliser un produit distinct pour chaque formule.
+3. Afficher la durée et les crédits de la formule. Les tarifs de départ sont 15 000 XAF pour Business et 30 000 XAF pour Premium, pour 30 jours. Le contrôle automatique accepte le prix exact en XAF. Aucun coupon ou changement de devise pendant le pilote.
+4. Indiquer après achat le lien https://e-shelle.com/business/chariow/ et demander au client de choisir sa fiche et de saisir sa clé. Pour le mode API il lui faut aussi la référence sal_… de la vente. Vérifier que l’acheteur peut effectivement l’obtenir avant d’activer ce mode.
+5. Associer le lien d’achat au bon plan dans /admin/business/providerplan/. Le champ produit API reste vide en mode manuel. Les clés non utilisées donnent accès à l’abonnement dès leur saisie, même si la vente reste à vérifier. Garder le stock confidentiel.
+6. Pour le mode automatique, configurer CHARIOW_API_KEY dans l’environnement privé du service Django puis redémarrer le service. Ne jamais committer la clé. Affecter ensuite l’identifiant prd_… au plan. Faire un essai avec un lot neuf avant d’ouvrir les ventes. Le changement s’applique aussi aux clés non utilisées de cette formule.
+7. À la saisie, le serveur consulte la vente et la licence. Il vérifie les identifiants de produit et de client, le prix, la devise, les statuts, la clé et l’unicité de la référence. Si Chariow ne fournit pas la liaison directe avec la vente, deux achats du même client pour le même produit peuvent rester indiscernables. Contrôler les premiers rapprochements dans les deux consoles.
+8. Vérifier dans /admin/business/chariowlicense/ la date d’activation, la référence et le reçu. Une erreur laisse la clé disponible pour une nouvelle tentative. Pour un achat manuel, utiliser Vérifier la vente après contrôle du paiement dans Chariow.
+
+Aucune opération de débit, de prélèvement récurrent, de remboursement ou d’activation distante de licence n’est déclenchée par ces lectures API. Traiter séparément les litiges et révocations. Ne pas déclarer une vente fictive en production.

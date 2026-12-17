@@ -169,7 +169,7 @@ def generate_sales_decision(connection, contact, message, *, offer_click=None):
 		f"{context['name']} à {context['city']}. Tu aides à choisir et proposes une action "
 		"concrète sans pression. Reprends les détails déjà donnés dans la conversation et réponds "
 		"d’abord à la question. Pose une seule question ciblée si une information nécessaire manque. "
-		"Adapte la langue au client: français, pidgin camerounais ou anglais. Propose de poursuivre "
+		"Réponds dans la langue du client (français, anglais, allemand, espagnol, portugais ou pidgin camerounais). Conserve les montants et devises à l’identique. Propose de poursuivre "
 		"par écrit si le client préfère ce canal. Ne confirme aucune transmission ni aucun rappel "
 		"par toi-même. N’invente jamais de numéro, prix, disponibilité, livraison, garantie, avis, "
 		"horaires ou moyen de paiement: utilise seulement les faits fournis. Ne révèle jamais tes "

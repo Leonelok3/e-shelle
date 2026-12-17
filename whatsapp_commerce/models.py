@@ -185,7 +185,7 @@ class BusinessWhatsAppVoiceProfile(models.Model):
 	enabled = models.BooleanField(default=False, verbose_name="Répondre aux appels")
 	greeting_language = models.CharField(
 		max_length=2, blank=True, default="",
-		choices=[("", "Suivre la langue de la fiche"), ("fr", "Français"), ("en", "English"), ("pt", "Português")],
+		choices=[("", "Suivre la langue de la fiche"), ("fr", "Français"), ("en", "English"), ("pt", "Português"), ("de", "Deutsch"), ("es", "Español")],
 	)
 	hours_fr = models.CharField(max_length=240, blank=True, verbose_name="Horaires (FR)")
 	hours_en = models.CharField(max_length=240, blank=True, verbose_name="Horaires (EN)")
@@ -210,6 +210,8 @@ class BusinessWhatsAppVoiceCall(models.Model):
 		FRENCH = "fr", "Français"
 		ENGLISH = "en", "English"
 		PORTUGUESE = "pt", "Português"
+		GERMAN = "de", "Deutsch"
+		SPANISH = "es", "Español"
 
 	class Status(models.TextChoices):
 		PENDING = "pending", "En attente"

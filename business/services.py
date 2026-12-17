@@ -848,6 +848,7 @@ def record_provider_plan_payment(
             "business_name": business.name,
             "provider_plan": plan.code,
             "provider_plan_name": plan.name,
+            "provider_country": business.country,
             "commission_base": str(amount_xaf),
             "product_type": "provider_subscription_test" if test_mode else "provider_subscription",
             "provider_payment_cycle": "renewal" if previous_payment else "activation",

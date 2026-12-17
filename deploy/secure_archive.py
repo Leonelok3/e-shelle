@@ -94,6 +94,11 @@ def monitor():
     subprocess.run(["curl", "-fsS", "--max-time", "15", "-o", "/dev/null", "https://e-shelle.com/"], check=True)
     if not archives() or not KEY.is_file() or time.time() - archives()[-1].stat().st_mtime > 27 * 3600:
         raise RuntimeError("Sauvegarde absente ou trop ancienne")
+    if Path("/etc/systemd/system/eshelle-drill.timer").exists():
+        subprocess.run(["systemctl", "is-active", "--quiet", "eshelle-drill.timer"], check=True)
+        marker = ROOT / "restore-ok"
+        if not marker.exists() or time.time() - marker.stat().st_mtime > 8 * 86400:
+            raise RuntimeError("Exercice de restauration absent ou trop ancien")
     if shutil.disk_usage(ROOT).free < 1024**3:
         raise RuntimeError("Espace disque insuffisant")
 

@@ -59,7 +59,7 @@ class LicenseAdmin(admin.ModelAdmin):
         if row.revoked:
             return "Désactivée"
         if row.checked_at:
-            return "Vente vérifiée"
+            return "Vente vérifiée" if row.checked_by_id else "Vente vérifiée par API"
         if row.redeemed_at:
             return format_html('<a href="{}">Vérifier la vente</a>', reverse("admin:chariow_check", args=[row.pk]))
         return "Non activée"

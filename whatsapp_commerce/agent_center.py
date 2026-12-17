@@ -200,7 +200,7 @@ def send_pilot_digest(request, business_id):
 
 
 @login_required
-@require_GET
+@require_http_methods(["GET", "HEAD", "POST"])
 @never_cache
 def voice_pilot(request, business_id):
     business = _owned_business(request, business_id)
@@ -211,6 +211,14 @@ def voice_pilot(request, business_id):
         and connection.webhook_subscribed
     )
     profile = getattr(connection, "call_assistant", None)
+    if request.method == "POST":
+        language = request.POST.get("greeting", "")
+        if not profile or not can_connect or language not in dict(profile._meta.get_field("greeting_language").choices):
+            return HttpResponseBadRequest("Langue ou assistant indisponible.")
+        profile.greeting_language = language
+        profile.save(update_fields=["greeting_language"])
+        messages.success(request, "Langue d’accueil enregistrée pour les prochains appels.")
+        return redirect("whatsapp_commerce:voice_pilot", business.pk)
     configured = bool(connected and business.is_published and profile and profile.enabled)
     number = public_whatsapp_number(connection.display_phone_number, business.country) if configured else ""
     calls = []

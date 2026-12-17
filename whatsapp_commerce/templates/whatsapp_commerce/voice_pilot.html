@@ -15,6 +15,18 @@
       <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:today' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Today’s follow-ups{% else %}À traiter aujourd’hui{% endif %}</a>
       <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{% url 'whatsapp_commerce:quality_checks' business.pk %}">{% if LANGUAGE_CODE == 'en' %}Quality checks{% else %}Contrôle qualité{% endif %}</a>
     </header>
+    {% if voice_profile and can_use_crm %}
+    <form method="post" class="es-wa-setup__card">{% csrf_token %}
+      <label>Langue d’accueil des appels
+        <select name="greeting" style="background:#102922;color:white;padding:.7rem;border-radius:8px">
+          <option value="">Langue de la fiche</option>
+          {% for code,label,complete in pilot_languages %}<option value="{{ code }}" {% if voice_profile.greeting_language == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="es-wa-setup__button" type="submit">Enregistrer la langue</button>
+      <p>L’assistant peut changer de langue pendant l’appel. Teste chaque langue avant de l’annoncer à tes clients.</p>
+    </form>
+    {% endif %}
     <div class="es-wa-setup__grid">
       <article class="es-wa-setup__card">
         {% if configured %}
@@ -24,7 +36,7 @@
           {% else %}
             <h2>{% if LANGUAGE_CODE == 'en' %}First call to verify{% else %}Premier appel à vérifier{% endif %}</h2>
           {% endif %}
-          <p>{% if LANGUAGE_CODE == 'en' %}Call the connected number from another WhatsApp account. Ask about opening hours and an offer price, then switch between French, English and Portuguese.{% else %}Appelle le numéro connecté depuis un autre compte WhatsApp. Demande les horaires et le prix d’une offre, puis essaie de passer du français à l’anglais ou au portugais.{% endif %}</p>
+          <p>{% if LANGUAGE_CODE == 'en' %}Call the connected number from another WhatsApp account. Ask about opening hours and an offer price, then switch between French, English, Portuguese, German and Spanish.{% else %}Appelle le numéro connecté depuis un autre compte WhatsApp. Demande les horaires et le prix d’une offre, puis essaie de passer du français à l’anglais, au portugais, à l’allemand ou à l’espagnol.{% endif %}</p>
           {% if business_number_url %}
             <a class="es-wa-setup__button es-wa-setup__button--secondary" href="{{ business_number_url }}" target="_blank" rel="noopener noreferrer">{% if LANGUAGE_CODE == 'en' %}Open the number in WhatsApp{% else %}Ouvrir le numéro dans WhatsApp{% endif %}</a>
           {% endif %}

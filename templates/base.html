@@ -502,13 +502,16 @@
   <link rel="icon" href="{% static 'img/logo.png' %}">
   {% endif %}
 
-  {# PWA Configuration Allemagne uniquement #}
+  {# Manifest selon l’espace #}
   {% if "/allemagne/" in request.path %}
   <link rel="manifest" href="{% static 'allemagne/manifest.json' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="E-Shelle DE">
   <link rel="apple-touch-icon" href="{% static 'allemagne/icons/icon-192.png' %}">
+  {% elif not canada_menu.enabled or request.path == "/mobile/" %}
+  <link rel="manifest" href="/mobile/app.webmanifest">
+  <link rel="apple-touch-icon" href="/mobile/icon-192.png">
   {% endif %}
 
   {% block extra_head %}{% endblock %}

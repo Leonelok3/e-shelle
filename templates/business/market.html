@@ -1,0 +1,23 @@
+{% extends "business/mobile_frame.html" %}
+{% block title %}Marketplace · Trouver un prestataire{% endblock %}
+{% block app %}
+<small>MARKETPLACE E-SHELLE</small><h1>Que cherches-tu ?</h1>
+<section><form method="get"><label>Produit, service ou prestataire<input name="q" maxlength="90" value="{{ q }}" placeholder="Ex. CV, cours d’allemand, TCF"></label>
+<div class="row"><label>Pays<select name="country"><option value="">Tous les pays</option>{% for code,name in countries %}<option value="{{ code }}" {% if country == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>Ville<input name="city" maxlength="60" value="{{ city }}" placeholder="Ex. Douala"></label>
+<label>Budget maximum<input name="budget" type="number" min="0" max="9999999999" value="{{ budget }}"></label>
+<label>Devise<select name="currency">{% for code in currencies %}<option {% if code == currency %}selected{% endif %}>{{ code }}</option>{% endfor %}</select></label></div>
+<div class="row"><button>Rechercher</button><a href="/marketplace/prestataires/">Tout effacer</a><a href="{% url 'business:provider_directory' %}">Annuaire</a></div>
+<small>Le budget exclut les offres sur devis et les autres devises. Les titres qui correspondent à ta recherche apparaissent en premier.</small></form></section>
+{% if invalid %}<p role="alert">Indique un budget entier positif.</p>{% endif %}
+{% if providers %}<h2>Prestataires</h2><div class="row">{% for b in providers %}<a href="{{ b.get_absolute_url }}">{{ b.display_name }} · {{ b.city }}</a>{% endfor %}</div>{% endif %}
+<p>{{ page.paginator.count }} offre{{ page.paginator.count|pluralize }}</p>
+<div class="grid">{% for item in page %}<article>
+{% if item.image %}<img class="photo" loading="lazy" alt="" src="{{ item.image.url }}">{% endif %}
+<small>{{ item.business.display_name }} · {{ item.business.city }}</small>
+<h2>{{ item.display_title }}</h2><strong>{{ item.price_label|default:"Prix sur demande" }}</strong>
+<p>{{ item.display_description|truncatechars:110 }}</p>
+<a class="go" href="{{ item.link }}">Voir l’offre →</a></article>
+{% empty %}<article>Aucune offre trouvée. Essaie un autre mot ou retire le budget pour voir les offres sur devis.</article>{% endfor %}</div>
+<div class="row">{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}">← Précédent</a>{% endif %}
+{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}">Suivant →</a>{% endif %}</div>{% endblock %}

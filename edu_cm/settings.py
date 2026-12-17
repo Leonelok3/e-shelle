@@ -21,6 +21,7 @@ from .security import runtime_keys
 
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 SECRET_KEY, WHATSAPP_TOKEN_KEY = runtime_keys(os.environ, debug=DEBUG)
+CHARIOW_API_KEY = os.getenv("CHARIOW_API_KEY", "").strip()
 INTERNAL_WHATSAPP_SECRET = os.getenv("INTERNAL_WHATSAPP_SECRET", "").strip()
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv(

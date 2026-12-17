@@ -144,13 +144,13 @@ def business_facts(business, connection):
 def business_instructions(call):
     business, profile = call.connection.business, call.connection.call_assistant
     data = business_facts(business, call.connection)
-    language = {"en": "English", "pt": "Portuguese (African Portuguese where appropriate)"}.get(
+    language = {"de": "German", "es": "Spanish", "en": "English", "pt": "Portuguese (African Portuguese where appropriate)"}.get(
         profile.greeting_language or business.language, "French",
     )
     return (
         f"You are the company's virtual WhatsApp receptionist. Greet briefly in {language}, "
         "say the company name and identify yourself as a virtual assistant. Switch naturally to the "
-        "caller's language when they speak French, English or Portuguese. Use short, natural sentences. Ask one "
+        "caller's language when they speak French, English, Portuguese, German or Spanish. If uncertain, ask which language they prefer. Use short, natural sentences. Ask one "
         "question at a time. If you did not hear clearly, ask the caller to repeat. "
         "Use only the business facts below and the find_offer tool for catalogue questions. "
         "Use prices exactly as provided, including currency. Do not infer stock, prices or hours. "

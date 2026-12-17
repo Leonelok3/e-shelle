@@ -85,6 +85,43 @@ class LicenseTests(TestCase):
         shop = BusinessProfile.objects.get(owner=self.owner)
         self.assertRedirects(response, reverse("whatsapp_commerce:workspace", args=[shop.pk]))
 
+    def test_verified_purchase_and_replay(self):
+        from unittest.mock import patch, Mock
+        self.plan.chariow_product_id = "prd_demo"
+        self.plan.save()
+        _, keys = issue(self.admin, self.plan.pk, 2)
+        common = {"product":{"id":"prd_demo"}, "customer":{"id":"cus_demo"}}
+        sale = {**common, "id":"sal_demo", "status":"completed", "is_access_revoked":False,
+                "completed_at":"2026-12-17T10:10:00Z", "amount":{"currency":"XAF","value":15000}}
+        license_data = {**common, "status":"pending_activation", "is_expired":False,
+                        "revoked_at":None, "can_activate":True, "license":{"key":keys[0]}}
+
+        def response(data):
+            result = Mock(status_code=200)
+            result.json.return_value = {"data":data}
+            return result
+
+        with self.settings(CHARIOW_API_KEY="mock-only"), patch("business.chariow_api.requests.get") as get:
+            for change in ({"status":"pending"}, {"status":"failed"}, {"is_access_revoked":True},
+                           {"customer":{"id":"cus_other"}}, {"product":{"id":"prd_other"}},
+                           {"amount":{"currency":"USD","value":15000}}, {"amount":{"currency":"XAF","value":500}}):
+                get.side_effect = [response({**sale, **change}), response(license_data)]
+                with self.assertRaises(ValueError):
+                    redeem(self.owner, self.shop.pk, keys[0], "sal_demo")
+            self.assertFalse(provider_subscription_payments(self.shop).exists())
+            get.side_effect = [response(sale), response(license_data)]
+            result = self.client.post(self.url, {"code":keys[0], "business":self.shop.pk, "confirm":"yes", "sale":"sal_demo"})
+            self.assertEqual(result.status_code, 302)
+            self.shop.refresh_from_db()
+            expiry = self.shop.subscription_expires_at
+            self.assertEqual(provider_subscription_payments(self.shop).count(), 1)
+            get.side_effect = [response(sale), response({**license_data,"license":{"key":keys[1]}})]
+            with self.assertRaises(ValueError):
+                redeem(self.owner, self.shop.pk, keys[1], "sal_demo")
+            self.shop.refresh_from_db()
+            self.assertEqual(self.shop.subscription_expires_at, expiry)
+            self.assertEqual(ChariowLicense.objects.filter(redeemed_at=None).count(), 1)
+
     def test_revocation_and_domain(self):
         _, keys = issue(self.admin, self.plan.pk, 1)
         ChariowLicense.objects.update(revoked=True)

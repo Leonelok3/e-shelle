@@ -41,6 +41,7 @@
       {% endif %}
     {% else %}
       <a href="{% url 'business:geo_index' %}">{% if LANGUAGE_CODE == 'en' %}Explore by city and sector{% else %}Chercher par ville et secteur{% endif %}</a>
+      <a href="/marketplace/prestataires/">{% if LANGUAGE_CODE == 'en' %}Search by budget{% else %}Rechercher par besoin et budget{% endif %} →</a>
       <h1>{% if LANGUAGE_CODE == 'en' %}Business directory{% else %}Annuaire des prestataires{% endif %}{% if sector %} · {{ sector.label }}{% endif %}</h1>
       <p>{% include "business/discovery_entry.html" with assistant_sector=sector.module assistant_country=filters.country assistant_city=filters.city assistant_district=filters.district %}</p>
       <form method="get" action="{{ filter_url }}" class="d-flex flex-wrap align-items-end gap-3">

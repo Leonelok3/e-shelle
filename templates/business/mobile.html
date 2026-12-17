@@ -1,0 +1,29 @@
+{% extends "business/mobile_frame.html" %}
+{% block title %}E-Shelle mobile{% endblock %}
+{% block app %}
+<section class="card"><small>E-SHELLE MOBILE</small><h1>Mon activité</h1>
+<div class="row"><a class="go" href="/marketplace/prestataires/">Trouver une offre</a><a href="{% url 'business:chariow' %}">Activer un code</a></div>
+<button id="install" hidden>Installer E-Shelle</button>
+<details id="install-help"><summary>Ajouter à mon écran d’accueil</summary>
+<p>Sur iPhone, ouvre cette page dans Safari, appuie sur Partager puis Sur l’écran d’accueil. Sur Android, ouvre le menu du navigateur puis Installer ou Ajouter à l’écran d’accueil.</p>
+<small>Une connexion est nécessaire pour les données clients et les paiements.</small></details></section>
+<div class="grid">{% for b in profiles %}<article><h2>{{ b.name }}</h2>
+<small>{{ b.get_plan_display }} · {{ b.city }}</small>
+<div class="row"><a class="go" href="{% url 'whatsapp_commerce:workspace' b.pk %}#crm">CRM et ventes</a>
+<a href="{% url 'whatsapp_commerce:business_dashboard' b.pk %}#conversation">WhatsApp</a></div>
+<div class="row"><a href="{% url 'whatsapp_commerce:voice_pilot' b.pk %}">Appels IA</a>
+<a href="{% url 'whatsapp_commerce:training' b.pk %}">Entraîner</a>
+<a href="{% url 'whatsapp_commerce:order_operations' b.pk %}">Commandes</a></div></article>
+{% empty %}<article><h2>Démarrer mon activité</h2><a href="{% url 'business:onboarding' %}">Créer une fiche →</a>
+{% if not user.is_authenticated %}<p><a href="{% url 'accounts:login' %}?next=/mobile/">Me connecter</a></p>{% endif %}</article>{% endfor %}</div>
+<section><h2>Mes outils</h2><div class="row"><a href="{% url 'social_studio:distribution' %}">Marketing multiréseaux</a>
+<a href="{% url 'business:partner_dashboard' %}">Affiliation</a><a href="{% url 'accounts:security' %}">Sécurité</a></div></section>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/mobile/worker.js',{scope:'/mobile/'}).catch(()=>{});
+const installButton=document.getElementById('install');
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.getElementById('install-help').hidden=true;
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();installButton.hidden=false;
+ installButton.onclick=async()=>{installButton.hidden=true;await event.prompt();};
+});
+</script>{% endblock %}

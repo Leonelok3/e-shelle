@@ -10,9 +10,13 @@ from .estate import property_price_label
 from .voice_calls import business_facts, find_offers
 
 
-LANGUAGES = {"fr": ("Français", "Bonjour"), "en": ("English", "Hello"), "pt": ("Português", "Olá")}
+LANGUAGES = {"de": ("Deutsch", "Hallo"), "es": ("Español", "Hola"), "fr": ("Français", "Bonjour"), "en": ("English", "Hello"), "pt": ("Português", "Olá")}
 
 REFERENCE_TEXT = {
+    "de": ("Unsere Öffnungszeiten sind {value}.", "Der angegebene Preis ist {value}.",
+           "Ich kann das nicht bestätigen. Bitte fragen Sie unser Team."),
+    "es": ("Nuestro horario es {value}.", "El precio indicado es {value}.",
+           "No puedo confirmar esa información. Consulta con nuestro equipo."),
     "fr": (
         "Nos horaires d’ouverture sont {value}.",
         "Le prix affiché est de {value}.",

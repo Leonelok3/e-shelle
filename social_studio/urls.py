@@ -5,6 +5,7 @@ from . import creator_partner, creator_views, editorial, opportunity_views, plan
 app_name = "social_studio"
 
 urlpatterns = [
+    path("diffusion/", editorial.distribution, name="distribution"),
     path("creator/", creator_views.home, name="creator_home"),
     path("creator/brand/", creator_views.brand, name="creator_brand"),
     path("creator/series/new/", creator_views.new_series, name="creator_new"),

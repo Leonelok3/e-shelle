@@ -248,3 +248,40 @@ def send_to_facebook(request, pk):
             else:
                 messages.success(request, "Brouillon envoyé à l’agent Facebook pour approbation.")
     return redirect("social_studio:post", pk=pk)
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def distribution(request):
+    from adgen.services.studio_offers import owned_offers
+
+    if request.method == "POST":
+        offer = find_offer(request.user, request.POST.get("offer", "")[:50])
+        channels = list(dict.fromkeys(request.POST.getlist("channels")))
+        if not offer or not channels or not set(channels).issubset(Channel.values):
+            messages.error(request, "Sélectionne une offre publiée et au moins un canal.")
+        else:
+            with transaction.atomic():
+                brief = EditorialBrief.objects.create(
+                    owner=request.user, business=offer.business, title=offer.title[:160],
+                    offer_kind=offer.kind, offer_id=offer.pk,
+                    message=offer.description[:1200], objective="Présenter une offre et recevoir des demandes",
+                    call_to_action="Découvrir l’offre et contacter le prestataire",
+                )
+                seed_channels(brief, channels)
+            return redirect("social_studio:brief", brief.pk)
+    ready = owned_posts(request).with_stage().filter(
+        brief__business__owner=request.user, brief__offer_id__isnull=False,
+        facebook_draft__isnull=True, stage__in=[Stage.READY, Stage.PLANNED],
+    ).select_related("brief__business", "brief__owner").order_by("-pk")
+    page = Paginator(ready, 8).get_page(request.GET.get("page"))
+    for post in page:
+        offer = current_offer(post.brief)
+        post.warning = offer_warning(post, offer, post.scheduled_at)
+        if offer and not post.warning:
+            post.link = tracked_url(post, offer)
+            post.share_text = post.body + "\n\n" + post.link
+    return render(request, "social_studio/distribution.html", {
+        "offers": owned_offers(request.user, limit=200), "channels": Channel.choices, "page": page,
+    })

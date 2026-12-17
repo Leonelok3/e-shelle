@@ -97,6 +97,7 @@ class CreatorStudioTests(TestCase):
         self.assertEqual(application.status, "suspended")
 
     @patch("social_studio.creator_ai.call_openai_json")
+    @override_settings(LANGUAGES=[("fr", "Français"), ("en", "English")])
     def test_profile_to_script_draft_export_results_and_next_test(self, llm):
         self.assertEqual(self.client.post(url("brand"), BRAND).status_code, 302)
         self.assertContains(self.client.get(url("brand"), headers={"Accept-Language": "fr"}), "Langue des contenus")

@@ -29,6 +29,7 @@
 <label>Fiche à activer<select name="business" required><option value="">Choisir une fiche</option>
 {% for profile in profiles %}<option value="{{ profile.pk }}" {% if profile == current %}selected{% endif %}>{{ profile.name }} · {{ profile.city }} · n° {{ profile.pk }}{% if profile.subscription_active %} · {{ profile.get_plan_display }} jusqu’au {{ profile.subscription_expires_at|date:"d/m/Y" }}{% endif %}</option>{% endfor %}</select></label>
 <label>Code reçu après paiement<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="ESH-C-…" required></label>
+{% if requires_sale %}<label>Identifiant de vente pour les formules à vérification automatique<input name="sale" maxlength="100" autocomplete="off" placeholder="sal_…"></label>{% endif %}
 <label><input type="checkbox" name="confirm" value="yes" required> Je confirme la fiche choisie. La clé ne pourra plus être transférée.</label>
 <div><button type="submit">Activer mon abonnement →</button></div></form>
 {% else %}<p>Crée d’abord ta fiche, puis reviens ici avec ton code.</p>{% endif %}

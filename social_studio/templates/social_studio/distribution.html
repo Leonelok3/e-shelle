@@ -1,0 +1,31 @@
+{% extends "business/mobile_frame.html" %}
+{% block title %}Diffusion multiréseaux · E-Shelle{% endblock %}
+{% block app %}
+<a href="{% url 'social_studio:index' %}">← Studio Social</a>
+<h1>Diffusion multiréseaux</h1>
+<section class="card"><h2>Une offre, plusieurs publications</h2>
+{% if offers %}<form method="post">{% csrf_token %}<label>Offre publiée<select required name="offer"><option value="">Sélectionner une offre</option>
+{% for offer in offers %}<option value="{{ offer.key }}">{{ offer.business.name }} · {{ offer.title }} · {{ offer.price }}</option>{% endfor %}</select></label>
+<div class="row">{% for value,label in channels %}<label><input style="width:auto;display:inline" type="checkbox" name="channels" value="{{ value }}"> {{ label }}</label>{% endfor %}</div>
+<button>Préparer les brouillons</button><p>Relis chaque texte et confirme le prix dans le Studio. Aucun envoi automatique.</p></form>
+{% else %}<a href="{% url 'dashboard:index' %}?espace=prestataire">Publier une offre sur ma fiche →</a>{% endif %}</section>
+<div class="row"><h2>À diffuser</h2><a href="{% url 'social_studio:briefs' %}">Mes brouillons</a><a href="{% url 'social_studio:results' %}">Résultats</a></div>
+{% for post in page %}<article style="margin-bottom:1rem"><small>{{ post.get_channel_display }} · {{ post.brief.business.name }} {% if post.scheduled_at %}· {{ post.scheduled_at|date:"d/m/Y H:i" }}{% endif %}</small><h2>{{ post.brief.title }}</h2>
+{% if post.warning %}<p role="alert">{{ post.warning }}</p>{% else %}
+<textarea aria-label="Texte et lien de suivi" readonly rows="5" style="width:100%;padding:.8rem;background:#091916;color:white;border-radius:10px;box-sizing:border-box">{{ post.share_text }}</textarea>
+<div class="row"><button type="button" data-copy>Copier le texte et le lien</button><button type="button" data-share hidden>Partager…</button>
+{% if post.channel == "whatsapp" %}<a target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ post.share_text|urlencode:'' }}">WhatsApp ↗</a>
+{% elif post.channel == "facebook" %}<a target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/sharer/sharer.php?u={{ post.link|urlencode:'' }}">Facebook ↗</a>
+{% elif post.channel == "linkedin" %}<a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/sharing/share-offsite/?url={{ post.link|urlencode:'' }}">LinkedIn ↗</a>{% endif %}
+<span role="status"></span></div>{% endif %}
+<a href="{% url 'social_studio:post' post.pk %}">Vérifier le contenu ou confirmer sa publication →</a></article>
+{% empty %}<p>Les publications prêtes ou planifiées liées à tes offres apparaîtront ici.</p>{% endfor %}
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Précédent</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Suivant →</a>{% endif %}
+<script>
+document.querySelectorAll('.es-app [data-copy]').forEach(btn=>{
+ const row=btn.closest('article'), text=row.querySelector('textarea'), share=row.querySelector('[data-share]'), note=row.querySelector('[role=status]');
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);note.textContent='Publication copiée.'}catch{ text.select();note.textContent='Copie le texte sélectionné.'}};
+ if(navigator.share){share.hidden=false;share.onclick=async()=>{try{await navigator.share({text:text.value})}catch(e){if(e.name!=='AbortError')note.textContent='Utilise le bouton Copier.'}}}
+});
+</script>{% endblock %}

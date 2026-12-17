@@ -205,6 +205,14 @@ class WhatsAppVoiceQueueTests(TestCase):
                          [("Thé maison", "500 XAF")])
         self.assertEqual(find_offers(self.business.pk, "unknown"), [])
 
+    def test_german_greeting_setting(self):
+        self.client.force_login(self.business.owner)
+        url = reverse("whatsapp_commerce:voice_pilot", args=[self.business.pk])
+        self.assertEqual(self.client.post(url, {"greeting":"zz"}).status_code, 400)
+        self.assertRedirects(self.client.post(url, {"greeting":"de"}), url)
+        self.post_calls(self.incoming())
+        self.assertIn("Greet briefly in German", business_instructions(claim_next_call()))
+
     def test_call_greeting_follows_the_portuguese_listing_unless_overridden(self):
         self.business.language = BusinessProfile.Language.PORTUGUESE
         self.business.save(update_fields=["language"])

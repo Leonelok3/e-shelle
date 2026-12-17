@@ -708,6 +708,8 @@ def commercial_pdf_view(request):
 
 admin.site.index_template = "admin/eshelle_index.html"
 
+from business import mobile as es_mobile
+
 urlpatterns = [
     path("<slug:sector>/espace-pro/<int:business_id>/catalogue/", business_views.catalog_manage, name="sector_catalog_manage"),
     path("health/whatsapp", whatsapp_agent_views.whatsapp_health, name="whatsapp_health"),
@@ -715,6 +717,11 @@ urlpatterns = [
     path("avatar/", avatar_redirect, name="avatar_redirect"),
     path("e-shelle-commercial.pdf", commercial_pdf_view, name="commercial_pdf"),
     path("admin/guide/", admin.site.admin_view(admin_guide), name="admin_guide"),
+    path("mobile/", es_mobile.home, name="es_mobile"),
+    path("mobile/app.webmanifest", es_mobile.manifest, name="es_manifest"),
+    path("mobile/worker.js", es_mobile.worker),
+    path("mobile/icon-<int:size>.png", es_mobile.icon),
+    path("marketplace/prestataires/", es_mobile.search, name="es_market"),
     path("admin/", admin.site.urls),
 
     # Authentification (vues custom E-Shelle)

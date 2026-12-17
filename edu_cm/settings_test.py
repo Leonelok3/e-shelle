@@ -23,6 +23,7 @@ DATABASES = {
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CAMPAY_MODE = "sandbox"
 CAMPAY_TOKEN = ""
+CHARIOW_API_KEY = ""
 CAMPAY_USERNAME = ""
 CAMPAY_PASSWORD = ""
 OPENAI_API_KEY = ""

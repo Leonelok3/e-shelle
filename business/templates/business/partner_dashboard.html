@@ -40,6 +40,23 @@
       </div>
     </div>
 
+    {% if international %}
+    <section class="kd-status-card" id="international" style="display:block">
+      <h2>Mon réseau international</h2>
+      <p>Choisis la langue de ton invitation. Le lien associe les inscriptions éligibles à ton compte partenaire.</p>
+      <div class="kd-scripts">{% for label,text,url in international.invites %}
+        <article><strong>{{ label }}</strong><p>{{ text }}</p><div><button type="button" data-partner-copy="{{ text }}">Copier</button>
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></div></article>
+      {% endfor %}</div>
+      <h3>Fiches par pays</h3>
+      {% for country,count in international.countries %}<p>{{ country }} · {{ count }} fiche{{ count|pluralize }}</p>{% empty %}<p>Ta première fiche parrainée apparaîtra ici.</p>{% endfor %}
+      <h3>Commissions des abonnements</h3>
+      {% for country,currency,status,amount in international.earnings %}
+      <p>{{ country }} · {{ amount|floatformat:"2g" }} {{ currency }} · {% if status == 'PAID' %}Versées{% else %}En attente{% endif %}</p>
+      {% empty %}<p>Aucune commission enregistrée.</p>{% endfor %}
+      <small>Les montants restent dans la devise de chaque transaction. Les ventes antérieures sans pays sont regroupées séparément.</small>
+    </section>
+    {% endif %}
     <div class="kd-link-card">
       {% if profile.is_enabled %}
       <div>

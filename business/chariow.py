@@ -6,7 +6,7 @@ import uuid
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -39,15 +39,39 @@ def issue(actor, plan_id, quantity):
     return batch, keys
 
 
-@transaction.atomic
-def redeem(owner, business_id, key):
+def redeem(owner, business_id, key, reference=""):
+    from .chariow_api import verify_purchase
+    key = key.strip().upper()
+    row = ChariowLicense.objects.select_related("plan").filter(
+        fingerprint=fingerprint(key), revoked=False, redeemed_at=None,
+    ).first()
+    if not row:
+        raise ValueError("Code invalide, désactivé ou déjà utilisé. Vérifie le code reçu après l’achat.")
+    if row.plan.chariow_product_id:
+        get_object_or_404(BusinessProfile, pk=business_id, owner=owner)
+        verify_purchase(row, key, reference)
+    try:
+        with transaction.atomic():
+            license = _activate(owner, business_id, key, row)
+            if row.plan.chariow_product_id:
+                _record_sale(None, license.pk, reference, license.price)
+            return license
+    except IntegrityError:
+        raise ValueError("Référence déjà utilisée ou activation indisponible.") from None
+
+
+def _activate(owner, business_id, key, checked):
     business = get_object_or_404(BusinessProfile.objects.select_for_update(), pk=business_id, owner=owner)
     license = ChariowLicense.objects.select_for_update().filter(
         fingerprint=fingerprint(key), revoked=False, redeemed_at=None,
     ).first()
     if not license:
         raise ValueError("Code invalide, désactivé ou déjà utilisé. Vérifie le code reçu après l’achat.")
-    if not license.plan.is_active:
+    plan = ProviderPlan.objects.select_for_update().get(pk=license.plan_id)
+    if (plan.chariow_product_id != checked.plan.chariow_product_id or license.price != checked.price
+            or license.pk != checked.pk or plan.pk != checked.plan_id):
+        raise ValueError("La formule a changé. Recommence la vérification.")
+    if not plan.is_active:
         raise ValueError("Formule indisponible. Contacte E-Shelle avec ta référence de commande.")
     if business.subscription_active and not business.is_trial and business.plan in ("business", "premium") and business.plan != license.level:
         raise ValueError("Une autre formule est en cours. Conserve ton code pour la fin de cet abonnement.")
@@ -67,9 +91,13 @@ def redeem(owner, business_id, key):
 
 @transaction.atomic
 def reconcile(actor, pk, reference, amount):
-    from .services import record_provider_plan_payment, claim_manual_provider_reference
     if not actor.is_superuser or not actor.is_active:
         raise PermissionDenied
+    return _record_sale(actor, pk, reference, amount)
+
+
+def _record_sale(actor, pk, reference, amount):
+    from .services import record_provider_plan_payment, claim_manual_provider_reference
     row = ChariowLicense.objects.select_for_update().get(pk=pk)
     ref = reference.strip().upper()
     if (not row.redeemed_at or row.checked_at or row.revoked or not row.business_id
@@ -83,7 +111,7 @@ def reconcile(actor, pk, reference, amount):
     claim_manual_provider_reference(business, ref)
     record_provider_plan_payment(
         business, row.plan, row.redeemed_by, row.price, payment_method="CODE",
-        manual_payment={"method": "chariow", "license_id": row.pk, "reference": ref},
+        manual_payment={"method": "chariow" if actor else "chariow_api", "license_id": row.pk, "reference": ref},
         already_activated=True,
     )
 
@@ -107,13 +135,14 @@ def portal(request):
             error = "Choisis la fiche à activer et confirme ton choix."
         else:
             try:
-                row = redeem(request.user, current.pk, request.POST.get("code", "")[:100])
+                row = redeem(request.user, current.pk, request.POST.get("code", "")[:100], request.POST.get("sale", "").strip())
             except ValueError as exc:
                 error = str(exc)
             else:
                 messages.success(request, f"{row.plan.name} activé sur {current.name} jusqu’au {row.valid_until:%d/%m/%Y}.")
                 return redirect("whatsapp_commerce:workspace", current.pk)
     return render(request, "business/chariow.html", {
+        "requires_sale": ProviderPlan.for_sale().exclude(chariow_product_id="").exists(),
         "new_plan": ProviderPlan.for_sale().values_list("code", flat=True).first() if profiles.exists() else None,
         "profiles": profiles, "current": current, "error": error,
         "plans": ProviderPlan.for_sale().exclude(chariow_url=""),
