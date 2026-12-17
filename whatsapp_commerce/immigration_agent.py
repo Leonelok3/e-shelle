@@ -207,7 +207,8 @@ def _model_reply(business, instructions, payload, fallback, *, guidance=False):
     if not _reserve_ai_credit(business):
         return fallback
     try:
-        answer = call_llm(instructions, json.dumps(payload, ensure_ascii=False), max_tokens=350).strip()
+        from .privacy import minimise
+        answer = call_llm(instructions, json.dumps(minimise(payload), ensure_ascii=False), max_tokens=350).strip()
         if not answer or len(answer) > 1400 or re.search(r"https?://|www\.", answer, re.I):
             raise ValueError("Unexpected coach answer")
         if guidance and re.search(r"\d", answer):

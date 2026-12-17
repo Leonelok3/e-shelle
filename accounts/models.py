@@ -3,7 +3,7 @@ from django.contrib.auth.models import AbstractUser
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 from datetime import timedelta
-import random
+import secrets
 
 
 # ─── Clés applicatives E-Shelle ──────────────────────────────────────────────
@@ -523,7 +523,7 @@ class EmailVerification(models.Model):
         verbose_name = "Vérification email"
 
     def __str__(self):
-        return f"{self.user.email} — code:{self.code} — vérifié:{self.is_verified}"
+        return f"{self.user.email} — vérifié:{self.is_verified}"
 
     @property
     def est_expire(self):
@@ -532,7 +532,7 @@ class EmailVerification(models.Model):
     @classmethod
     def generer(cls, user):
         """Génère (ou renouvelle) un code 6 chiffres, valable 15 min."""
-        code = str(random.randint(100000, 999999))
+        code = str(100000 + secrets.randbelow(900000))
         obj, _ = cls.objects.update_or_create(
             user=user,
             defaults={
@@ -543,3 +543,26 @@ class EmailVerification(models.Model):
             },
         )
         return obj
+
+
+class AccountProtection(models.Model):
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+    secret = models.TextField()
+    recovery = models.JSONField(default=list)
+    last_step = models.BigIntegerField(default=-1)
+
+
+class AccountSession(models.Model):
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    fingerprint = models.CharField(max_length=64, unique=True)
+    device = models.CharField(max_length=80)
+    created = models.DateTimeField(auto_now_add=True)
+    seen = models.DateTimeField()
+    expires = models.DateTimeField(db_index=True)
+    revoked = models.BooleanField(default=False)
+
+
+class SignInWindow(models.Model):
+    digest = models.CharField(max_length=64, primary_key=True)
+    attempts = models.PositiveIntegerField(default=0)
+    expires = models.DateTimeField(db_index=True)

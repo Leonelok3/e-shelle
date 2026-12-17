@@ -17,6 +17,11 @@ def extract(data, kind):
         from lxml import etree
 
         with zipfile.ZipFile(stream) as archive:
+            entries = archive.infolist()
+            if (len(entries) > 1500 or sum(e.file_size for e in entries) > 40 * 1024**2
+                    or len(set(archive.namelist())) != len(entries)
+                    or any(e.flag_bits & 1 or e.filename.lower().endswith("vbaproject.bin") for e in entries)):
+                raise ValueError
             info = archive.getinfo("word/document.xml")
             if info.file_size > 8 * 1024 * 1024 or len(archive.infolist()) > 1500:
                 raise ValueError

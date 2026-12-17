@@ -609,6 +609,14 @@ class WhatsAppCatalogChange(models.Model):
 
 
 class ServiceInquiry(models.Model):
+    @classmethod
+    def pending_for(cls, business):
+        return cls.objects.filter(
+            job__connection__business=business, job__message__contact__business=business,
+            job__message__contact__consent_service=True, job__message__contact__opted_out_at=None,
+            item__business=business, item__is_active=True, quote__isnull=True,
+        )
+
     job = models.OneToOneField(BusinessWhatsAppReplyJob, on_delete=models.CASCADE)
     item = models.ForeignKey("business.BusinessCatalogItem", on_delete=models.CASCADE)
     quote = models.OneToOneField("WhatsAppQuote", null=True, on_delete=models.CASCADE)

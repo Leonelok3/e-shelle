@@ -145,10 +145,7 @@ def center(request, business_id):
         number = normalize_phone(connection.display_phone_number).lstrip("+")
         storefront = [(item.sku[4:], item) for item in selected_catalog(connection).filter(
             sku__in=["I97-"+code for code in SERVICES])]
-    pending_quotes = ServiceInquiry.objects.filter(
-        job__connection__business=business, job__message__contact__business=business,
-        job__message__contact__consent_service=True, job__message__contact__opted_out_at=None,
-        item__business=business, item__is_active=True, quote=None).count() if storefront else 0
+    pending_quotes = ServiceInquiry.pending_for(business).count() if storefront else 0
     roles = [(key, name, detail, url(route)+anchor) for key, (name, detail, route, anchor) in ROLES.items()]
     return render(request, "whatsapp_commerce/workspace.html", {
         "business": business, "config": config, "eligible": eligible, "roles": roles, "leads": leads,

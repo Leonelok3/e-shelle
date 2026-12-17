@@ -21,13 +21,15 @@ ORDER_REFERENCE = re.compile(r"\bCMD-[a-f0-9]{8}\b", re.IGNORECASE)
 def orders_for_business(business):
     return WhatsAppDraftOrder.objects.filter(
         business=business, contact__business=business, connection__business=business,
+        catalog_item__business=business,
         status=WhatsAppDraftOrder.Status.CONFIRMED, boutique_order__business_profile=business,
         boutique_order__whatsapp_contact_id=F("contact_id"),
     ).select_related("boutique_order", "payment_transaction", "catalog_item", "contact")
 
 
 def paid_orders(rows):
-    return rows.filter(payment_transaction__commande_id=F("boutique_order__pk")).filter(verified_order_payment())
+    return rows.filter(payment_transaction__commande_id=F("boutique_order__pk"),
+                       payment_transaction__montant=F("total_price"), payment_transaction__devise="XAF").filter(verified_order_payment())
 
 
 def receipt_token(draft):

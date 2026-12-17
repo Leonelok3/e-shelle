@@ -59,11 +59,7 @@ def quotes(request, business_id):
         return redirect("tarifs")
     source = None
     initial = {}
-    inquiries = ServiceInquiry.objects.filter(
-        job__connection__business=business, job__message__contact__business=business,
-        job__message__contact__consent_service=True, job__message__contact__opted_out_at=None,
-        item__business=business, item__is_active=True, quote__isnull=True,
-    ).select_related("job__message__contact", "item").order_by("-pk")
+    inquiries = ServiceInquiry.pending_for(business).select_related("job__message__contact", "item").order_by("-pk")
     inquiry = None
     inquiry_id = request.GET.get("demande")
     call_id = request.GET.get("appel")
@@ -95,7 +91,11 @@ def quotes(request, business_id):
     if request.method == "POST" and form.is_valid():
         if inquiry:
             with transaction.atomic():
-                locked = get_object_or_404(ServiceInquiry.objects.select_for_update(), pk=inquiry.pk, quote=None)
+                locked = get_object_or_404(
+                    ServiceInquiry.pending_for(business).select_for_update(),
+                    pk=inquiry.pk, item_id=inquiry.item_id,
+                    job__message__contact=form.cleaned_data["contact"],
+                )
                 locked.quote = form.save()
                 locked.save(update_fields=["quote"])
         elif source:

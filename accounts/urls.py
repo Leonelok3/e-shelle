@@ -8,7 +8,11 @@ from .views import (
 
 app_name = "accounts"
 
+from . import security
+
 urlpatterns = [
+    path("securite/", security.center, name="security"),
+    path("securite/verification/", security.verify, name="verify_security"),
     # ── Authentification ─────────────────────────────────────────
     path("login/",           AppLoginView.as_view(),  name="login"),
     path("logout/",          AppLogoutView.as_view(), name="logout"),

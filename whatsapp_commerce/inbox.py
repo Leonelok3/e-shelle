@@ -247,6 +247,8 @@ def _reserve_ai_credit(business, reason="Texte IA"):
 
 
 def _run_sales_agent(connection, contact, inbound_message, *, reply_job_id=None, offer_click=None):
+	if connection.business_id != contact.business_id or inbound_message.contact_id != contact.pk:
+		return BusinessWhatsAppReplyJob.Status.SKIPPED
 	from django.conf import settings
 
 	if (

@@ -100,7 +100,7 @@ class BusinessInboxAttachmentAndCallTests(TestCase):
         url = reverse("whatsapp_commerce:business_contact_reply", args=[self.business.pk, self.contact.pk])
         for kind, filename, data in (
             ("audio", "message.mp3", b"ID3\x00"),
-            ("video", "message.mp4", b"\x00\x00\x00\x18ftypmp42"),
+            ("video", "message.mp4", b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
         ):
             with self.subTest(kind=kind):
                 meta.reset_mock()

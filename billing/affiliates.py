@@ -104,8 +104,10 @@ def create_commission_for_transaction(tx: Transaction) -> Commission | None:
     Crée une commission pour un abonnement payé par un client parrainé.
     Idempotent: si commission déjà existante => retourne.
     """
+    tx = Transaction.objects.select_for_update().get(pk=tx.pk)
     if (
-        tx.status != "COMPLETED"
+        tx.amount <= 0
+        or tx.status != "COMPLETED"
         or not tx.user_id
         or not _is_subscription_transaction(tx)
     ):
@@ -117,7 +119,7 @@ def create_commission_for_transaction(tx: Transaction) -> Commission | None:
         return existing
 
     referral = Referral.objects.filter(referred_user_id=tx.user_id).select_related("affiliate", "affiliate__user").first()
-    if not referral or referral.attribution_source == CREATOR_REFERRAL_SOURCE:
+    if not referral or referral.affiliate.user_id == tx.user_id or referral.attribution_source == CREATOR_REFERRAL_SOURCE:
         return None
 
     affiliate = referral.affiliate

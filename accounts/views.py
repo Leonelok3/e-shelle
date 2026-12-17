@@ -9,6 +9,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from .avatar import clean_avatar
 from .forms import LoginForm, ProfileCountryForm
 from .models import (
     Role, CustomUser, UserProfile, EmailVerification,
@@ -248,6 +249,12 @@ def profil(request):
     )
 
     if request.method == "POST" and country_form.is_valid():
+        if "avatar" in request.FILES:
+            try:
+                profile.avatar = clean_avatar(request.FILES["avatar"])
+            except ValueError:
+                messages.error(request, "Choisis une image JPEG, PNG ou WebP valide de 5 Mo et 16 mégapixels maximum.")
+                return redirect(request.path)
         user = request.user
         user.first_name = request.POST.get("first_name", user.first_name)
         user.last_name  = request.POST.get("last_name",  user.last_name)
@@ -259,8 +266,6 @@ def profil(request):
         profile.ville     = request.POST.get("ville",     profile.ville)
         profile.pays      = country_form.cleaned_data["pays"] if "pays" in request.POST else profile.pays
         profile.site_web  = request.POST.get("site_web",  profile.site_web)
-        if "avatar" in request.FILES:
-            profile.avatar = request.FILES["avatar"]
         profile.save()
 
         messages.success(request, "Profil mis à jour avec succès.")
@@ -357,6 +362,12 @@ def mon_compte(request):
         css_class="form-field", english=request.LANGUAGE_CODE == "en",
     )
     if save_profile and country_form.is_valid():
+        if "avatar" in request.FILES:
+            try:
+                profile.avatar = clean_avatar(request.FILES["avatar"])
+            except ValueError:
+                messages.error(request, "Choisis une image JPEG, PNG ou WebP valide de 5 Mo et 16 mégapixels maximum.")
+                return redirect(request.path)
         user.first_name = request.POST.get("first_name", user.first_name).strip()
         user.last_name  = request.POST.get("last_name",  user.last_name).strip()
         user.email      = request.POST.get("email",      user.email).strip()
@@ -366,8 +377,6 @@ def mon_compte(request):
         profile.telephone = request.POST.get("telephone", profile.telephone)
         profile.ville     = request.POST.get("ville",     profile.ville)
         profile.pays      = country_form.cleaned_data["pays"] if "pays" in request.POST else profile.pays
-        if "avatar" in request.FILES:
-            profile.avatar = request.FILES["avatar"]
         profile.save()
 
         messages.success(request, "Profile updated." if request.LANGUAGE_CODE == "en" else "Profil mis à jour.")

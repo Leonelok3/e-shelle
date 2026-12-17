@@ -27,6 +27,8 @@ INLINE_TYPES = {
 
 
 def send_business_attachment(connection, token, contact, upload, caption):
+    if connection.business_id != contact.business_id:
+        raise MetaOnboardingError("Contact indisponible pour cette fiche.")
     try:
         metadata = validate_upload(upload)
     except ValidationError as exc:
@@ -190,5 +192,6 @@ def attachment(request, business_id, message_id):
             response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
+    response["Cross-Origin-Resource-Policy"] = "same-origin"
     response["Referrer-Policy"] = "no-referrer"
     return response

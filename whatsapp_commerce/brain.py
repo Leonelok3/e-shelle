@@ -6,6 +6,7 @@ import re
 
 from ai_engine.services.llm_service import call_llm
 
+from .privacy import minimise
 from .models import BusinessWhatsAppMessage
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,7 @@ def _business_context(connection):
 		"module": business.get_module_display(),
 		"products": _catalog_context(connection),
 		"reviews": [
-			{"rating": review.rating, "comment": review.comment[:300]}
+			{"rating": review.rating, "comment": minimise(review.comment[:300])}
 			for review in reviews
 		],
 	}
@@ -139,6 +140,10 @@ def _attach_order_action(connection, contact, message, decision, *, offer_click=
 
 def generate_sales_decision(connection, contact, message, *, offer_click=None):
 	"""Return a validated intent, reply and next action grounded in business facts."""
+	if connection.business_id != contact.business_id or contact.opted_out_at or contact.agent_paused:
+		raise ValueError("Conversation indisponible")
+	if offer_click and offer_click.connection_id != connection.pk:
+		raise ValueError("Offre indisponible")
 	intent = classify_intent(message)
 	from .offer_tracking import ORDER_WITHOUT_TITLE
 
@@ -156,7 +161,7 @@ def generate_sales_decision(connection, contact, message, *, offer_click=None):
 	)
 	history.reverse()
 	history_text = [
-		{"direction": direction, "message": body[:1000]}
+		{"direction": direction, "message": minimise(body[:1000])}
 		for direction, body in history
 	]
 	system_prompt = (
@@ -176,7 +181,7 @@ def generate_sales_decision(connection, contact, message, *, offer_click=None):
 		{
 			"faits_fiche_catalogue_avis": context,
 			"historique_recent": history_text,
-			"message_client": (message or "")[:2000],
+			"message_client": minimise((message or "")[:2000]),
 			"intention_detectee": intent,
 			"ton": connection.agent_tone,
 			"schema": {

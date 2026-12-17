@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécurité de mon compte · E-Shelle</title>
+<style>
+*{box-sizing:border-box}body{background:#091a17;color:#f3fcf8;font:1rem/1.55 system-ui;margin:0}
+main{max-width:640px;margin:4vh auto;padding:1.25rem}section{border:1px solid #31554a;background:#112922;padding:1.25rem;border-radius:18px;margin:1rem 0}
+h1,h2{line-height:1.2}h2{font-size:1.2rem}a,strong{color:#87eabb}input,button{font:inherit;border-radius:9px;padding:.7rem;border:1px solid #528876;margin:.45rem 0;max-width:100%}
+input{background:#091a17;color:white;width:100%}button{background:#90edbd;color:#092019;cursor:pointer;font-weight:650}code{overflow-wrap:anywhere}img{display:block;width:230px;max-width:100%;margin:1rem auto}article{padding:.8rem 0;border-bottom:1px solid #31554a}small{display:block;color:#bdd5ce}[role=alert]{color:#ffc199}
+</style></head><body><main>
+<strong>E-Shelle / Compte</strong><h1>Sécurité de mon compte</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if codes %}<section><h2>Double authentification activée</h2>
+<p>Conserve ces codes de secours dans un endroit sûr, séparé de ton téléphone. Ils ne seront affichés qu’une fois. Chaque code fonctionne une seule fois.</p>
+{% for code in codes %}<code>{{ code }}</code><br>{% endfor %}</section>
+<a href="{% url 'accounts:security' %}">J’ai conservé mes codes</a>
+{% elif challenge %}<section><h2>Confirme ta connexion</h2>
+<form method="post">{% csrf_token %}<label>Code de ton application ou code de secours<input autocomplete="one-time-code" autofocus required name="code" maxlength="16"></label><button>Vérifier</button></form>
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Me déconnecter</button></form></section>
+{% else %}<a href="{% url 'accounts:profil' %}">Retour au profil</a>
+<section><h2>Double authentification · {% if enabled %}active{% else %}à configurer{% endif %}</h2>
+<form method="post">{% csrf_token %}
+{% if secret %}Scanne ce QR avec ton application d’authentification dans les dix prochaines minutes.
+<img alt="QR à scanner en privé" src="data:image/png;base64,{{ qr }}">Clé manuelle <code>{{ secret }}</code>
+<label><input name="code" placeholder="Code à six chiffres" required autocomplete="one-time-code" inputmode="numeric"></label>
+<button name="action" value="confirm">Activer et fermer les autres sessions</button>
+{% else %}{% if enabled %}<p>{{ request.factor.recovery|length }} codes de secours restants.</p><details><summary>Désactiver la double authentification</summary>
+<label>Code de vérification ou de secours<input name="code" required autocomplete="one-time-code"></label>
+{% else %}<p>Ajoute une vérification par application à chaque nouvelle connexion. Tu recevras aussi huit codes de secours.</p>{% endif %}
+<label>Mot de passe actuel<input type="password" name="password" required autocomplete="current-password"></label>
+{% if enabled %}<button name="action" value="disable">Désactiver et fermer les autres sessions</button></details>
+{% else %}<button name="action" value="start">Configurer mon application</button>{% endif %}{% endif %}</form></section>
+<section><h2>Sessions et nouvelles connexions</h2>
+{% for event in recent %}<p role="alert">Nouvelle connexion depuis {{ event.device }} le {{ event.created|date:"d/m/Y H:i" }}{% if event.revoked %} · session fermée{% endif %}</p>{% endfor %}<p>Ferme toute session que tu ne reconnais pas.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke">
+{% for row in sessions %}<article>{{ row.device }}{% if row.pk == request.account_session.pk %} · <strong>Cet appareil</strong>{% else %} <button name="session" value="{{ row.pk }}">Déconnecter</button>{% endif %}
+<small>Connexion le {{ row.created|date:"d/m/Y H:i" }} · Activité le {{ row.seen|date:"d/m/Y H:i" }}</small></article>{% endfor %}
+<button name="session" value="others">Fermer les autres sessions</button></form></section>{% endif %}
+</main></body></html>

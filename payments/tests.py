@@ -18,6 +18,24 @@ from .models import Transaction
 
 
 class CampayClientTests(TestCase):
+    def test_payment_changed_before_lock(self):
+        tx = self.make_transaction(ref_operateur="demo-ref")
+        client = Mock(mode="sandbox")
+        client.get_transaction.return_value = dict(reference="demo-ref", currency="XAF", amount="1250", status="SUCCESSFUL")
+        Transaction.objects.filter(pk=tx.pk).update(montant=1500)
+        with self.assertRaises(CampayError):
+            reconcile_transaction(tx, client)
+
+    def test_mismatched_history_rolls_back(self):
+        tx = self.make_transaction(ref_operateur="demo-ref", metadata={"app_payment_history_id": 98765})
+        client = Mock(mode="sandbox")
+        client.get_transaction.return_value = dict(reference="demo-ref", currency="XAF", amount="1250", status="FAILED")
+        before = tx.statut
+        with self.assertRaises(CampayError):
+            reconcile_transaction(tx, client)
+        tx.refresh_from_db()
+        self.assertEqual(tx.statut, before)
+
     def make_transaction(self, **kwargs):
         defaults = {
             "type_tx": "achat_produit",

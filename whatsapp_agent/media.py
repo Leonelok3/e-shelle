@@ -59,7 +59,7 @@ def validate_upload(upload):
     try:
         if kind == 'image':
             with Image.open(upload) as image:
-                valid = image.format == ('PNG' if extension == '.png' else 'JPEG')
+                valid = image.width * image.height <= 24000000 and image.format == ('PNG' if extension == '.png' else 'JPEG')
                 image.verify()
         elif extension == '.pdf':
             valid = prefix.startswith(b'%PDF-')
@@ -68,12 +68,15 @@ def validate_upload(upload):
         elif extension in ('.docx', '.xlsx', '.pptx'):
             part = {'.docx': 'word/document.xml', '.xlsx': 'xl/workbook.xml', '.pptx': 'ppt/presentation.xml'}[extension]
             with zipfile.ZipFile(upload) as archive:
-                valid = '[Content_Types].xml' in archive.namelist() and part in archive.namelist()
+                entries = archive.infolist()
+                valid = (len(entries) <= 3000 and sum(e.file_size for e in entries) <= 100 * MB
+                         and not any(e.flag_bits & 1 or e.filename.lower().endswith("vbaproject.bin") for e in entries)
+                         and '[Content_Types].xml' in archive.namelist() and part in archive.namelist())
         elif extension == '.txt':
             valid = b'\x00' not in prefix
             codecs.getincrementaldecoder('utf-8-sig')().decode(prefix, final=upload.size <= len(prefix))
         elif extension in ('.mp4', '.3gp', '.m4a'):
-            valid = prefix[4:8] == b'ftyp'
+            valid = prefix[4:8] == b'ftyp' and 16 <= int.from_bytes(prefix[:4], 'big') <= upload.size
         elif extension == '.ogg':
             valid = prefix.startswith(b'OggS') and b'OpusHead' in prefix
         elif extension == '.amr':

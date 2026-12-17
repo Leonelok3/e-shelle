@@ -174,7 +174,7 @@ class AttachmentTests(TestCase):
         self.assertEqual(b''.join(response.streaming_content), b'%PDF-1.4\nTest attachment\n%%EOF')
         self.assertIn('attachment;', response['Content-Disposition'])
         self.assertIn('filename*=', response['Content-Disposition'])
-        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(set(response['Cache-Control'].split(', ')), {'private', 'no-store', 'max-age=0', 'must-revalidate'})
         self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
         self.client.logout()
         self.assertEqual(self.client.get(msg.media_download_url).status_code, 302)

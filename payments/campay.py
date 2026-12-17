@@ -159,15 +159,25 @@ def reconcile_transaction(transaction_obj, client=None):
         provider_amount = Decimal(str(result.get("amount")))
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise CampayError("CamPay transaction amount is invalid.") from exc
-    if provider_amount != transaction_obj.montant:
+    if not provider_amount.is_finite() or provider_amount <= 0 or provider_amount != transaction_obj.montant:
         raise CampayError("CamPay transaction amount did not match.")
     if status not in {"PENDING", "SUCCESSFUL", "FAILED"}:
         raise CampayError("CamPay returned an unknown transaction status.")
 
     with transaction.atomic():
         current = Transaction.objects.select_for_update().get(pk=transaction_obj.pk)
+        if (current.methode != "campay" or current.ref_operateur != result["reference"]
+                or current.devise != result["currency"] or current.montant != provider_amount
+                or current.utilisateur_id != transaction_obj.utilisateur_id
+                or current.commande_id != transaction_obj.commande_id):
+            raise CampayError("Payment changed during verification.")
+        if current.statut == "rembourse":
+            return current
         metadata = dict(current.metadata or {})
         previous = metadata.get("campay") or {}
+        if status != "SUCCESSFUL" and (current.statut in {"succes", "pending_awaiting_manual_validation"}
+                                       or previous.get("provider_status") == "SUCCESSFUL"):
+            return current
         if previous.get("provider_status") != "SUCCESSFUL" or status == "SUCCESSFUL":
             metadata["campay"] = {
                 "provider_status": status,
@@ -202,13 +212,21 @@ def reconcile_transaction(transaction_obj, client=None):
                 "FAILED": "failed",
             }.get(status)
             if history_status:
-                PaymentHistory.objects.filter(pk=payment_id).exclude(
-                    status="success"
-                ).update(status=history_status)
                 subscription_id = metadata.get("app_subscription_id")
+                history = PaymentHistory.objects.select_for_update().filter(
+                    pk=payment_id, user_id=current.utilisateur_id, reference=current.reference,
+                    subscription_id=subscription_id, subscription__user_id=current.utilisateur_id,
+                    subscription__payment_ref=current.reference, method="campay", amount_xaf=provider_amount,
+                ).first()
+                if not history or current.devise != "XAF":
+                    raise CampayError("Subscription payment does not match.")
+                if history.status in {"success", "refunded"}:
+                    return current
+                history.status = history_status
+                history.save(update_fields=["status"])
                 if status == "FAILED" and subscription_id:
                     AppSubscription.objects.filter(
-                        pk=subscription_id,
+                        pk=subscription_id, user_id=current.utilisateur_id, payment_ref=current.reference,
                         status="pending",
                     ).update(status="cancelled")
 
