@@ -20,7 +20,7 @@
           {% if request.user.is_owner %}
             <a href="{% url 'dashboard:home' %}">Mon espace pro</a>
           {% endif %}
-          <a href="{% url 'accounts:logout' %}">Déconnexion</a>
+          <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit">Déconnexion</button></form>
         {% else %}
           <a href="{% url 'accounts:login' %}">Connexion</a>
           <a href="{% url 'accounts:signup_owner' %}" class="btn btn-gold">Ajouter mon salon</a>

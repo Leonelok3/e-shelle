@@ -116,7 +116,7 @@
             <a href="{% url 'njangi:create_group' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Créer un groupe</a>
             <div class="border-t border-gray-100 my-1"></div>
             <a href="/" class="block px-4 py-2 text-sm text-gray-500 hover:bg-gray-50">← Accueil E-Shelle</a>
-            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2 text-sm text-red-500 hover:bg-red-50">Déconnexion</a>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit" class="block px-4 py-2 text-sm text-red-500 hover:bg-red-50">Déconnexion</button></form>
           </div>
         </div>
         {% else %}

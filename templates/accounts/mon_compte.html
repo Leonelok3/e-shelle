@@ -137,10 +137,10 @@
         <span class="hidden sm:block text-sm font-semibold text-gray-600">
           {{ user.get_full_name|default:user.username }}
         </span>
-        <a href="{% url 'accounts:logout' %}"
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"
            class="text-sm font-medium text-red-500 hover:text-red-700 transition px-3 py-2 rounded-lg hover:bg-red-50">
           {% if LANGUAGE_CODE == 'en' %}Sign out{% else %}Déconnexion{% endif %}
-        </a>
+        </button></form>
       </div>
     </div>
   </nav>
@@ -622,10 +622,10 @@
                     <div class="text-sm font-semibold text-gray-700">{% if LANGUAGE_CODE == 'en' %}Sign out everywhere{% else %}Déconnexion partout{% endif %}</div>
                     <div class="text-xs text-gray-400">{% if LANGUAGE_CODE == 'en' %}Sign out of all your active devices{% else %}Déconnecte tous vos appareils actifs{% endif %}</div>
                   </div>
-                  <a href="{% url 'accounts:logout' %}"
+                  <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit"
                      class="text-sm font-bold px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 transition">
                     {% if LANGUAGE_CODE == 'en' %}Sign out{% else %}Déconnecter{% endif %}
-                  </a>
+                  </button></form>
                 </div>
               </div>
             </div>

@@ -38,6 +38,21 @@ class SecurityTests(TestCase):
         other.force_login(self.user)
         self.assertContains(other.post(self.challenge, {"code": backup}), "incorrect")
 
+    def test_logout_from_navigation_and_profile(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        url = reverse("accounts:logout")
+        page = client.get(reverse("accounts:profil"))
+        self.assertContains(page, f'method="post" action="{url}"', count=3)
+        self.assertNotContains(page, "data-open-cart")
+        self.assertNotContains(page, f'href="{url}"')
+        self.assertEqual(client.post(url).status_code, 403)
+        response = client.post(url, {"csrfmiddlewaretoken": page.context["csrf_token"]})
+        self.assertRedirects(response, reverse("accounts:login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", client.session)
+        self.assertTrue(AccountSession.objects.get(user=self.user).revoked)
+        self.assertEqual(client.get(self.url).status_code, 302)
+
     def test_remote_logout(self):
         other = Client()
         other.force_login(self.user)

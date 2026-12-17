@@ -42,7 +42,7 @@
             <a href="{% url 'dashboard:index' %}" class="btn btn-outline btn-sm" style="text-align:left">📊 Dashboard</a>
             <a href="{% url 'formations:mon_dashboard' %}" class="btn btn-outline btn-sm" style="text-align:left">📚 Mes formations</a>
             <a href="{% url 'payments:historique' %}" class="btn btn-outline btn-sm" style="text-align:left">💳 Transactions</a>
-            <a href="{% url 'accounts:logout' %}" class="btn btn-outline btn-sm" style="text-align:left;color:var(--error)">🚪 Déconnexion</a>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit" class="btn btn-outline btn-sm" style="text-align:left;color:var(--error)">🚪 Déconnexion</button></form>
           </nav>
         </div>
 

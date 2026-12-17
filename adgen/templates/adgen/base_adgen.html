@@ -55,7 +55,7 @@
             <div class="studio-menu-panel">
               <strong>{{ user.get_full_name|default:user.username }}</strong>
               <a href="{% url 'adgen:studio_pricing' %}">{% if LANGUAGE_CODE == 'en' %}Plans and usage{% else %}Forfait et utilisation{% endif %}</a>
-              <a href="{% url 'accounts:logout' %}">{% if LANGUAGE_CODE == 'en' %}Sign out{% else %}Déconnexion{% endif %}</a>
+              <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}<button type="submit">{% if LANGUAGE_CODE == 'en' %}Sign out{% else %}Déconnexion{% endif %}</button></form>
             </div>
           </details>
         {% else %}
